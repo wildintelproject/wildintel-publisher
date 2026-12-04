@@ -198,7 +198,7 @@ def test_the_doi_of_gbif_reaches_hugging_face_before_its_tag_and_gbif_ends_point
     assert status["status"] == "done", status
     tag = next(i for i, (_, action) in enumerate(world.log) if action.startswith("tag"))
     assert world.log.index(("gbif", "doi to hfh")) < tag
-    assert world.gbif.endpoints[-1].endswith("/resolve/1.0.0/camtrapdp.zip")
+    assert world.gbif.endpoints[-1].endswith("/resolve/1.0/camtrapdp.zip")
     assert status["repos"]["gbif"]["doi_synced_to_hfh"] and status["repos"]["gbif"]["archive_repointed_to_tag"]
 
 
