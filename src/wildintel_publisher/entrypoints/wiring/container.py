@@ -4,9 +4,10 @@ from __future__ import annotations
 from dishka import Container, make_container
 
 from wildintel_publisher.entrypoints.wiring.reports import ReportsProvider
+from wildintel_publisher.entrypoints.wiring.s3 import S3Provider
 from wildintel_publisher.entrypoints.wiring.sessions import SessionsProvider
 from wildintel_publisher.entrypoints.wiring.settings import SettingsProvider
 
 
 def make_app_container() -> Container:
-    return make_container(ReportsProvider(), SessionsProvider(), SettingsProvider())
+    return make_container(ReportsProvider(), SessionsProvider(), SettingsProvider(), S3Provider())

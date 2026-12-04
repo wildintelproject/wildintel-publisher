@@ -93,7 +93,7 @@ def retrying(
 ) -> tenacity.Retrying:
     """Shared tenacity.Retrying builder for every network call this project
     retries — Trapper's own API (see services.trapper) and the S3 image
-    download/upload step (see services.s3_service in the web backend), each
+    download/upload step (see modules.s3 in the web backend), each
     configured from its own TrapperSettings/S3Settings.retry_attempts/
     retry_wait_seconds. `attempts` <= 1 means "no retry, try once"; the wait
     between attempts grows exponentially (x2), starting at `wait_seconds`.
@@ -283,7 +283,7 @@ def sha256_file(path: Path, chunk_size_bytes: int = 8 * 1024 * 1024) -> str:
 
 def sha1_file(path: Path, chunk_size_bytes: int = 8 * 1024 * 1024) -> str:
     """SHA-1 hex digest of `path`'s own content (not its name, unlike
-    _image_bucket) — used by services.s3_service to name each uploaded
+    _image_bucket) — used by modules.s3 to name each uploaded
     object content-addressably: first 2 hex chars as the top folder,
     next 2 as a subfolder inside it, the full 40-char digest (no
     extension) as the object's own name — same scheme Git itself uses for
@@ -1013,17 +1013,17 @@ def rewrite_media_filepaths_to_s3(
     """Rewrites filePath in media.csv to the public URL each file was just
     uploaded to on a S3-compatible bucket — same "only rewrite what's
     actually there" behavior as rewrite_media_filepaths_to_hfh, but keyed by
-    the file's own CONTENT hash (see services.s3_service), not its name:
+    the file's own CONTENT hash (see modules.s3), not its name:
     only rows whose fileName has an entry in `content_hashes` are rewritten
     (the rest keep their original filePath, with a warning).
 
     content_hashes: {fileName: sha1 hex digest of its own content} — built
-    by the caller (services.s3_service) while it uploads each file (see
+    by the caller (modules.s3) while it uploads each file (see
     common.sha1_file), so this function never has to touch the filesystem
     or read a file's bytes itself.
 
     url_for_file: callable(content_hash: str) -> str — the caller's own
-    public URL builder (see services.s3_service._public_url_builder), so
+    public URL builder (see modules.s3.domain.objects.public_url), so
     this function stays provider-agnostic (AWS S3, MinIO, a CDN in front of
     either, ...).
 

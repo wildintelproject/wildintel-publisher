@@ -1,0 +1,188 @@
+"""Uploading the public images of a Camtrap DP package to a S3-compatible bucket (AWS S3, MinIO or any other).
+
+Not a metadata repository but a preprocessing step: it runs once on the product's own folder, before the user chooses
+where to publish, and leaves media.csv pointing at the public URLs, so every repository later treats the images as already
+hosted. Keys are made from the content of each file (see domain/objects.py), so equal files are stored once and uploading
+again is harmless."""
+from __future__ import annotations
+
+import asyncio
+import logging
+import uuid
+from pathlib import Path
+from typing import Any
+
+from wildintel_publisher.modules.products.domain.ports import PackageMedia
+from wildintel_publisher.modules.s3.domain.objects import Connection, Remote, content_key, public_url, resolve_credentials
+from wildintel_publisher.modules.s3.domain.ports import ObjectStore, Progress, S3Config, S3Service
+
+logger = logging.getLogger(__name__)
+
+
+def _initial_status() -> dict[str, Any]:
+    """'stage' is "downloading", "hashing", "uploading" or "rewriting" while running, then "done"."""
+    return {
+        "status": "running", "stage": "", "error": None,
+        "downloaded_images": 0, "uploaded": 0, "total": 0, "rewritten": None, "log": [], "dry_run": False,
+    }
+
+
+class S3UseCases(S3Service):
+    def __init__(self, config: S3Config, store: ObjectStore, media: PackageMedia, tasks: dict[str, dict[str, Any]]) -> None:
+        self._config, self._store, self._media = config, store, media
+        # In memory: one process, gone on restart. Kept by whoever builds this, so that every instance sees the same ones.
+        self._tasks = tasks
+        self._running: set[asyncio.Task] = set()
+
+    def list_remotes(self) -> list[dict]:
+        access, secret = self._config.environment_credentials()
+        return [
+            {
+                "id": r.id, "name": r.name, "endpoint_url": r.endpoint_url, "region": r.region, "bucket": r.bucket,
+                "prefix": r.prefix, "public_base_url": r.public_base_url, "verify_ssl": r.verify_ssl,
+                "has_access_key": bool(r.access_key or access), "has_secret_key": bool(r.secret_key or secret),
+            }
+            for r in self._config.remotes()
+        ]
+
+    def get_remote(self, remote_id: str) -> Remote:
+        for remote in self._config.remotes():
+            if remote.id == remote_id:
+                return remote
+        raise ValueError(f"There is no S3 remote {remote_id!r} — add it on the settings page first.")
+
+    def test_connection(
+        self, *, remote_id: str | None = None, access_key: str | None = None, secret_key: str | None = None,
+        bucket: str | None = None, endpoint_url: str | None = None, region: str | None = None,
+        verify_ssl: bool | None = None,
+    ) -> dict:
+        try:
+            remote = self.get_remote(remote_id) if remote_id else None
+        except ValueError:
+            remote = None  # a remote still being created on the settings page
+        access, secret = resolve_credentials(access_key, secret_key, remote, self._config.environment_credentials())
+        bucket = bucket or (remote.bucket if remote else None)
+        if not bucket:
+            raise ValueError("Missing S3 bucket name.")
+        self._store.check_bucket(Connection(
+            bucket=bucket, access_key=access, secret_key=secret,
+            endpoint_url=endpoint_url if endpoint_url is not None else (remote.endpoint_url if remote else None),
+            region=region if region is not None else (remote.region if remote else None),
+            verify_ssl=verify_ssl if verify_ssl is not None else (remote.verify_ssl if remote else True),
+        ))
+        return {"ok": True}
+
+    def remote_upload_config(self, remote_id: str) -> dict[str, Any]:
+        remote = self.get_remote(remote_id)
+        access, secret = resolve_credentials(None, None, remote, self._config.environment_credentials())
+        return {
+            "endpoint_url": remote.endpoint_url, "region": remote.region, "bucket": remote.bucket,
+            "prefix": remote.prefix, "public_base_url": remote.public_base_url,
+            "access_key": access, "secret_key": secret, "verify_ssl": remote.verify_ssl,
+        }
+
+    def run_upload(
+        self, *, input_dir: Path, dry_run: bool = False, media_dir: Path | None = None,
+        endpoint_url: str | None = None, region: str | None = None, bucket: str | None = None,
+        prefix: str | None = None, public_base_url: str | None = None,
+        access_key: str | None = None, secret_key: str | None = None, verify_ssl: bool | None = None,
+        progress: Progress | None = None,
+    ) -> dict[str, Any]:
+        """`media_dir` is where media.csv's relative paths are read from when that is not `input_dir` (a local source,
+        whose images stayed in the user's own folder). In a dry run nothing is uploaded, but media.csv is rewritten with
+        the same URLs, which depend on the content alone. `progress` gets partial dicts to merge into the caller's status.
+
+        Returns {"downloaded_images", "uploaded", "rewritten"}.
+
+        Raises:
+            ValueError: no bucket or keys (checked in a dry run too), or no public image could be fetched.
+        """
+        def _report(**kwargs: Any) -> None:
+            if progress is not None:
+                progress(kwargs)
+
+        if not bucket:
+            raise ValueError("Missing S3 bucket name.")
+        access, secret = resolve_credentials(access_key, secret_key, None, self._config.environment_credentials())
+        prefix = prefix or ""
+        retries = self._config.retries()
+
+        _report(stage="downloading")
+        failures = [
+            {"file": name, "key": reason, "action": "failed"}
+            for name, reason in self._media.download_public(
+                input_dir, source_dir=media_dir or input_dir, retry_attempts=retries.attempts,
+                retry_wait_seconds=retries.wait_seconds, workers=retries.download_workers,
+            )
+        ]
+        _report(log=list(failures))
+
+        files = self._media.downloaded(input_dir)
+        if not files:
+            detail = f" First failure: {failures[0]['file']} — {failures[0]['key']}" if failures else " (no public row in media.csv)"
+            raise ValueError(f"No public image could be fetched, so there's nothing to upload.{detail}")
+        _report(stage="hashing", total=len(files))
+        content_hashes = {path.name: self._media.content_hash(path) for path in files}
+
+        uploaded = 0
+        # One entry per file ("uploaded", "would-upload" or "duplicate"), reported whole each time, so that the status
+        # polled always carries the full list.
+        log: list[dict[str, str]] = list(failures)
+        _report(stage="uploading", uploaded=0, total=len(set(content_hashes.values())), log=list(log))
+        upload = None if dry_run else self._store.uploader(
+            Connection(
+                bucket=bucket, access_key=access, secret_key=secret, endpoint_url=endpoint_url, region=region,
+                verify_ssl=True if verify_ssl is None else verify_ssl,
+            ),
+            retries,
+        )
+        done: set[str] = set()
+        for path in files:
+            content_hash = content_hashes[path.name]
+            key = content_key(content_hash, prefix)
+            if content_hash in done:
+                log.append({"file": path.name, "key": key, "action": "duplicate"})
+                _report(log=list(log))
+                continue
+            if upload is not None:
+                upload(path, key)
+                uploaded += 1
+            done.add(content_hash)
+            log.append({"file": path.name, "key": key, "action": "would-upload" if dry_run else "uploaded"})
+            _report(uploaded=uploaded, log=list(log))
+
+        _report(stage="rewriting")
+        rewritten = self._media.point_to(input_dir, content_hashes, lambda content_hash: public_url(
+            content_hash, bucket=bucket, prefix=prefix, endpoint_url=endpoint_url, region=region,
+            public_base_url=public_base_url,
+        ))
+        return {"downloaded_images": len(files), "uploaded": uploaded, "rewritten": rewritten}
+
+    async def _run(self, task_id: str, *, input_dir: Path, media_dir: Path | None, config: dict[str, Any]) -> None:
+        status = self._tasks[task_id]
+        status["dry_run"] = bool(config.get("dry_run"))
+        try:
+            result = await asyncio.to_thread(
+                self.run_upload, input_dir=input_dir, media_dir=media_dir, progress=status.update, **config,
+            )
+        except Exception as exc:
+            logger.warning("S3 image upload failed: %s", exc, exc_info=logging.getLogger().isEnabledFor(logging.DEBUG))
+            status["status"] = "error"
+            status["error"] = str(exc)
+            return
+        status.update(result)
+        status["status"] = "done"
+        status["stage"] = "done"
+
+    def start_upload(self, *, input_dir: Path, media_dir: Path | None = None, config: dict[str, Any]) -> str:
+        """A failure (no bucket or keys included) shows as status "error". Safe to start again for the same folder:
+        images already there are skipped and an object with the same key is simply written again."""
+        task_id = uuid.uuid4().hex
+        self._tasks[task_id] = _initial_status()
+        task = asyncio.create_task(self._run(task_id, input_dir=input_dir, media_dir=media_dir, config=config))
+        self._running.add(task)
+        task.add_done_callback(self._running.discard)
+        return task_id
+
+    def upload_status(self, task_id: str) -> dict[str, Any] | None:
+        return self._tasks.get(task_id)

@@ -1,52 +1,35 @@
-"""FastAPI router — configuring/testing the S3-compatible bucket, and running
-the image download+upload step against a package (see
-services.s3_service.run_s3_image_upload) — which the wizard starts right
-after the metadata step is applied, before the user picks where to publish.
-
-Every endpoint resolves the saved remote's credentials fresh per call (see
-services.s3_service)."""
+"""FastAPI router — the S3-compatible remotes: listing and testing them, and uploading a package's public images to one,
+which the wizard starts once the metadata step is applied."""
 from __future__ import annotations
 
 import logging
 from pathlib import Path
 
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
+from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.api.requests import S3TestConnectionRequest, S3UploadRequest
-from wildintel_publisher.modules.s3.infrastructure import s3_service
+from wildintel_publisher.modules.s3.domain.ports import S3Service
 
 router = APIRouter(prefix="/api/s3", tags=["s3"])
+sync_router = APIRouter(route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
 
 
-@router.get("/config")
-def get_config() -> dict:
+@sync_router.get("/config")
+def get_config(s3: FromDishka[S3Service]) -> dict:
     """The saved remotes from settings.toml (no access/secret key values)."""
-    return {"remotes": s3_service.list_remotes()}
+    return {"remotes": s3.list_remotes()}
 
 
-@router.post("/test-connection")
-def test_connection(req: S3TestConnectionRequest) -> dict:
-    """Verify a S3 bucket/credentials combination. Nothing is saved — the
-    settings page saves the remote itself."""
+@sync_router.post("/test-connection")
+def test_connection(req: S3TestConnectionRequest, s3: FromDishka[S3Service]) -> dict:
+    """Verify a S3 bucket/credentials combination. Nothing is saved — the settings page saves the remote itself."""
     try:
-        remote = s3_service.get_remote(req.remote_id) if req.remote_id else None
-    except ValueError:
-        remote = None  # a remote still being created on the settings page
-    try:
-        access_key, secret_key = s3_service.resolve_credentials(req.access_key, req.secret_key, remote)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
-
-    bucket = req.bucket or (remote.bucket if remote else None)
-    endpoint_url = req.endpoint_url if req.endpoint_url is not None else (remote.endpoint_url if remote else None)
-    region = req.region if req.region is not None else (remote.region if remote else None)
-    verify_ssl = req.verify_ssl if req.verify_ssl is not None else (remote.verify_ssl if remote else True)
-
-    try:
-        return s3_service.test_connection(
-            endpoint_url=endpoint_url, region=region, bucket=bucket, access_key=access_key, secret_key=secret_key,
-            verify_ssl=verify_ssl,
+        return s3.test_connection(
+            remote_id=req.remote_id, access_key=req.access_key, secret_key=req.secret_key, bucket=req.bucket,
+            endpoint_url=req.endpoint_url, region=req.region, verify_ssl=req.verify_ssl,
         )
     except ValueError as exc:
         logger.warning("S3 test-connection failed: %s", exc)
@@ -58,30 +41,30 @@ def test_connection(req: S3TestConnectionRequest) -> dict:
 
 @router.post("/upload")
 async def start_upload(req: S3UploadRequest) -> dict:
-    """Starts downloading every public image of the package in input_dir and
-    uploading it to the saved remote remote_id, rewriting media.csv's
-    filePath to the public URLs. Returns a task_id; poll
-    GET /api/s3/upload/{task_id}. A missing bucket/credentials shows up
-    there as an error status, not here."""
+    """Starts downloading every public image of the package in input_dir and uploading it to the saved remote remote_id,
+    rewriting media.csv's filePath to the public URLs. Returns a task_id; poll GET /api/s3/upload/{task_id}. A missing
+    bucket/credentials shows up there as an error status, not here."""
+    s3 = wiring.build_s3()
     input_dir = Path(req.input_dir)
     if not (input_dir / "media.csv").is_file():
         raise HTTPException(400, f"{input_dir} has no media.csv — nothing to upload.")
     try:
-        connection = s3_service.remote_upload_config(req.remote_id)
+        connection = s3.remote_upload_config(req.remote_id)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     media_dir = Path(req.media_dir) if req.media_dir else None
-    task_id = s3_service.start_upload_task(
-        input_dir=input_dir, media_dir=media_dir, config={**connection, "dry_run": req.dry_run},
-    )
+    task_id = s3.start_upload(input_dir=input_dir, media_dir=media_dir, config={**connection, "dry_run": req.dry_run})
     return {"task_id": task_id}
 
 
-@router.get("/upload/{task_id}")
-def upload_status(task_id: str) -> dict:
-    """Poll a S3 upload task — {"status": "running"|"done"|"error", "stage",
-    "error", "downloaded_images", "uploaded", "total", "rewritten"}."""
-    result = s3_service.get_upload_task_status(task_id)
+@sync_router.get("/upload/{task_id}")
+def upload_status(task_id: str, s3: FromDishka[S3Service]) -> dict:
+    """Poll a S3 upload task — {"status": "running"|"done"|"error", "stage", "error", "downloaded_images", "uploaded",
+    "total", "rewritten"}."""
+    result = s3.upload_status(task_id)
     if result is None:
         raise HTTPException(404, f"Task {task_id!r} not found.")
     return result
+
+
+router.include_router(sync_router)

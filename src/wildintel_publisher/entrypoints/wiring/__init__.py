@@ -1,8 +1,9 @@
 """Where the modules are put together: the one place that chooses each adapter."""
 from wildintel_publisher.entrypoints.wiring.container import make_app_container
 from wildintel_publisher.entrypoints.wiring.reports import ReportsProvider, build_reports
+from wildintel_publisher.entrypoints.wiring.s3 import S3Provider, build_s3
 from wildintel_publisher.entrypoints.wiring.sessions import SessionsProvider, build_sessions
 from wildintel_publisher.entrypoints.wiring.settings import SettingsProvider, build_settings
 
-__all__ = ["ReportsProvider", "SessionsProvider", "SettingsProvider", "build_reports", "build_sessions",
+__all__ = ["ReportsProvider", "S3Provider", "SessionsProvider", "SettingsProvider", "build_reports", "build_s3", "build_sessions",
            "build_settings", "make_app_container"]

@@ -234,7 +234,7 @@ class ZenodoPublishRequest(BaseModel):
 class S3TestConnectionRequest(BaseModel):
     # Blank credentials mean "the ones saved for remote_id" (or, failing
     # that, the S3_ACCESS_KEY/S3_SECRET_KEY environment variables) — see
-    # services.s3_service.resolve_credentials. Lets the settings page test a
+    # modules.s3.domain.objects.resolve_credentials. Lets the settings page test a
     # remote's form before it's saved.
     remote_id: Optional[str] = None
     endpoint_url: Optional[str] = None
@@ -247,7 +247,7 @@ class S3TestConnectionRequest(BaseModel):
 
 class S3UploadRequest(BaseModel):
     """Starts the image download+upload step (see
-    services.s3_service.start_upload_task) against input_dir — the wizard
+    S3Service.start_upload) against input_dir — the wizard
     sends it right after the metadata step has been applied, before the user
     chooses where to publish. The connection is the saved remote remote_id
     (settings page); retries follow S3Settings.retry_attempts/

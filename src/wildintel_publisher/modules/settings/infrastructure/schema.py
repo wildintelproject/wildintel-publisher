@@ -503,7 +503,7 @@ class S3Remote(BaseModel):
     elige el paso opcional del wizard (ver S3Settings.remotes). Cada remoto es un
     repositorio S3-compatible (AWS S3, MinIO, cualquier otro que hable el
     mismo API) — el paso opcional del wizard "¿Subir las imágenes a un
-    repositorio público?" (ver services.s3_service). Independiente de a qué
+    repositorio público?" (ver modules.s3). Independiente de a qué
     repositorio(s) de metadatos se publique después (HFH/Zenodo/B2SHARE/
     GBIF): al terminar la subida, media.csv's filePath queda apuntando a la
     URL pública de cada imagen en el bucket, así que cada repo posterior la
@@ -581,7 +581,7 @@ class S3Settings(BaseModel):
     retry_attempts: int = Field(
         default=3,
         description=(
-            "How many times a network call of the image download/upload step (see services.s3_service) is "
+            "How many times a network call of the image download/upload step (see modules.s3) is "
             "attempted in total before giving up — 1 means no retry. (S3.retry_attempts)"
         ),
     )
