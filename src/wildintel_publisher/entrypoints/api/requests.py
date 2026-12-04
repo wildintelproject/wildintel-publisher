@@ -7,7 +7,7 @@ from wildintel_publisher.modules.products.infrastructure.yolo_adapter import Yol
 
 # What ends up in a publish task's final output_dir, used by the frontend to
 # chain the next repo's inputDir (see HFHService.start_publish_task
-# and its ZenodoService/b2share_service counterparts):
+# and its ZenodoService/B2ShareService counterparts):
 # - "prepared" (default): only the core Camtrap DP files (datapackage.json/
 #   deployments.csv/media.csv/observations.csv), with prepare/upload's
 #   modifications applied — none of the repo-specific extras (README,
@@ -290,7 +290,7 @@ class ZenodoDepositionsRequest(BaseModel):
 
 class B2ShareTestTokenRequest(BaseModel):
     # Blank means "use what's already saved in settings.toml" — see
-    # services.b2share_service.resolve_token.
+    # B2ShareService.resolve_token.
     token: Optional[str] = None
     environment: Optional[str] = None
 
@@ -331,7 +331,7 @@ class B2ShareRecordsRequest(BaseModel):
     token."""
     environment: str
     # Blank means "use what's already saved in settings.toml" — see
-    # services.b2share_service.resolve_token.
+    # B2ShareService.resolve_token.
     token: Optional[str] = None
     query: Optional[str] = None
 
@@ -397,7 +397,7 @@ class RepoPublishConfig(BaseModel):
     existing_deposition_id: Optional[str] = None
     # b2share-only — id of an already-published B2SHARE record to create a
     # proper linked NEW VERSION of (see
-    # wildintel_publisher.modules.b2share.infrastructure.b2share.upload_to_b2share's own
+    # wildintel_publisher.modules.b2share.infrastructure.B2ShareService.upload's own
     # docstring), instead of an unrelated fresh draft. Only consulted the
     # first time (no b2share_record.json yet under this repo's own
     # output_dir). None (the default) creates a brand new draft, same as

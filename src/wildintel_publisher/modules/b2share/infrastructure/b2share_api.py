@@ -1,0 +1,128 @@
+"""B2ShareApi on B2SHARE's InvenioRDM API."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Optional
+from urllib.parse import quote
+
+import httpx
+
+from wildintel_publisher.modules.b2share.domain.ports import B2ShareApi
+from wildintel_publisher.modules.b2share.domain.record import SEARCH_MAX_PAGES, SEARCH_PAGE_SIZE, api_base_url
+
+
+def _headers(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+
+def _check_response(response: httpx.Response, expected: tuple, context: str) -> None:
+    if response.status_code in expected:
+        return
+    try:
+        body = response.json()
+    except Exception:
+        body = response.text
+    raise RuntimeError(f"{context} failed. HTTP status={response.status_code}. Response={body}")
+
+
+class HttpB2ShareApi(B2ShareApi):
+    def token_status(self, environment: str, token: str) -> int:
+        # There is no "who am I": listing one record stands for it.
+        return httpx.get(
+            f"{api_base_url(environment)}/records", headers={"Authorization": f"Bearer {token}"}, params={"size": 1},
+            timeout=15,
+        ).status_code
+
+    def create_draft(self, environment: str, token: str, body: dict) -> dict:
+        response = httpx.post(f"{api_base_url(environment)}/records", headers=_headers(token), json=body, timeout=60)
+        _check_response(response, (200, 201), "Create B2SHARE draft")
+        return response.json()
+
+    def request_review(self, environment: str, token: str, record_id: str, community_id: str) -> None:
+        response = httpx.put(
+            f"{api_base_url(environment)}/records/{record_id}/draft/review", headers=_headers(token),
+            json={"receiver": {"community": community_id}, "type": "community-submission"}, timeout=60,
+        )
+        _check_response(response, (200, 201), "Set B2SHARE community review request")
+
+    def reserve_doi(self, environment: str, token: str, record_id: str) -> Optional[str]:
+        # Not verified against a real upload that it works before there are files: failing is not fatal.
+        response = httpx.post(
+            f"{api_base_url(environment)}/records/{record_id}/draft/pids/doi", headers=_headers(token), timeout=60,
+        )
+        _check_response(response, (200, 201), "Reserve a DOI for the B2SHARE draft")
+        doi = (response.json().get("pids", {}).get("doi") or {}).get("identifier")
+        return str(doi) if doi else None
+
+    def new_version(self, environment: str, token: str, record_id: str) -> dict:
+        # Not verified against a real upload that the new draft inherits the community.
+        response = httpx.post(
+            f"{api_base_url(environment)}/records/{record_id}/versions", headers=_headers(token), timeout=60,
+        )
+        _check_response(response, (201,), f"Create a new version of B2SHARE record {record_id}")
+        return response.json()
+
+    def update_draft(self, environment: str, token: str, record_id: str, body: dict) -> dict:
+        response = httpx.put(
+            f"{api_base_url(environment)}/records/{record_id}/draft", headers=_headers(token), json=body, timeout=60,
+        )
+        _check_response(response, (200,), f"Update B2SHARE draft metadata for {record_id}")
+        return response.json()
+
+    def get(self, environment: str, token: str, record_id: str, draft: bool = False) -> dict:
+        suffix = "/draft" if draft else ""
+        response = httpx.get(
+            f"{api_base_url(environment)}/records/{record_id}{suffix}", headers=_headers(token), timeout=60,
+        )
+        _check_response(response, (200,), "Fetch B2SHARE record")
+        return response.json()
+
+    def upload_file(self, environment: str, token: str, record_id: str, path: Path) -> None:
+        """InvenioRDM takes three steps: name the file, send its content, commit it."""
+        files = f"{api_base_url(environment)}/records/{record_id}/draft/files"
+        name, key = path.name, quote(path.name)
+        response = httpx.post(files, headers=_headers(token), json=[{"key": name}], timeout=60)
+        _check_response(response, (200, 201), f"Initialize B2SHARE file upload: {name}")
+        response = httpx.put(
+            f"{files}/{key}/content",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/octet-stream"},
+            content=path.read_bytes(), timeout=300,
+        )
+        _check_response(response, (200, 201), f"Upload file content to B2SHARE: {name}")
+        response = httpx.post(f"{files}/{key}/commit", headers=_headers(token), timeout=60)
+        _check_response(response, (200, 201), f"Commit B2SHARE file: {name}")
+
+    def submit_for_review(self, environment: str, token: str, record_id: str) -> None:
+        response = httpx.post(
+            f"{api_base_url(environment)}/records/{record_id}/draft/actions/submit-review", headers=_headers(token),
+            json={}, timeout=60,
+        )
+        _check_response(response, (200, 201, 202), "Submit B2SHARE record for community review")
+
+    def published(self, environment: str, token: str, query: Optional[str]) -> list[dict]:
+        q = "is_published:true" if not query else f"is_published:true AND ({query})"
+        found: list[dict] = []
+        for page in range(1, SEARCH_MAX_PAGES + 1):
+            response = httpx.get(
+                f"{api_base_url(environment)}/user/records", headers=_headers(token),
+                params={"q": q, "size": SEARCH_PAGE_SIZE, "page": page}, timeout=60,
+            )
+            _check_response(response, (200,), "List existing B2SHARE records")
+            hits = response.json().get("hits", {})
+            batch = hits.get("hits", [])
+            found.extend(batch)
+            total = hits.get("total")
+            if len(batch) < SEARCH_PAGE_SIZE or (isinstance(total, int) and len(found) >= total):
+                break
+        return found
+
+    def download_draft_files(self, environment: str, token: str, record_id: str, names: set[str], target_dir: Path) -> None:
+        # The address a file is written to, read back (not verified against a real instance).
+        target_dir.mkdir(parents=True, exist_ok=True)
+        for name in names:
+            response = httpx.get(
+                f"{api_base_url(environment)}/records/{record_id}/draft/files/{name}/content",
+                headers={"Authorization": f"Bearer {token}"}, timeout=300,
+            )
+            response.raise_for_status()
+            (target_dir / name).write_bytes(response.content)

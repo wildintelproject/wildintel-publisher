@@ -10,7 +10,7 @@ from typing import Iterator, Optional
 
 import yaml
 
-from wildintel_publisher.modules.zenodo.domain.ports import RecordFiles
+from wildintel_publisher.modules.products.domain.ports import RecordFiles
 
 
 class DiskRecordFiles(RecordFiles):

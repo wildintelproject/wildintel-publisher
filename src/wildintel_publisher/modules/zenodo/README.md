@@ -18,8 +18,8 @@ zenodo.release(record_dir, token=token)
 
 ## How it is made
 
-- `domain/` — `deposit.py` (metadata, states, addresses) and `ports.py` (`ZenodoService`, `ZenodoApi`, `RecordFiles`, `ZenodoConfig`).
+- `domain/` — `deposit.py` (metadata, states, addresses) and `ports.py` (`ZenodoService`, `ZenodoApi`, `ZenodoConfig`).
 - `application/use_cases.py` — `ZenodoUseCases`.
-- `infrastructure/` — `zenodo_api.py` (`HttpZenodoApi`) and `record_files.py` (`DiskRecordFiles`).
+- `infrastructure/` — `zenodo_api.py` (`HttpZenodoApi`).
 
-The files and documents of the product are built through `ProductExport` of `products`, and the Hub through `HFHService`.
+The files and documents of the product are built through `ProductExport` and `RecordFiles` of `products`, and the Hub through `HFHService`.

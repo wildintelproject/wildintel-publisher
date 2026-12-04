@@ -1,3 +1,1 @@
-"""Publishing to B2SHARE.
-
-Not yet separated into domain, application and adapters."""
+"""The adapters of the publication on B2SHARE."""

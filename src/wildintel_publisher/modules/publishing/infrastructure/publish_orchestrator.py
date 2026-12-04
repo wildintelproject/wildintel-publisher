@@ -21,7 +21,7 @@ RepoPublishConfig):
      has a DOI of its own — see primary_doi_source). Any repo whose files
      actually changed gets re-uploaded (same upload_to_X call as phase 1,
      reusing the same draft/deposition/repository).
-  3. Lock phase — ZenodoService.release/release_on_b2share/
+  3. Lock phase — ZenodoService.release/B2ShareService.release/
      tag_release_on_huggingface+release_on_huggingface for every repo, in
      order — only now, once every cross-reference has already landed.
 
@@ -115,7 +115,7 @@ session_dir is only deleted once the task actually finishes successfully
 resume_publish_all_task can pick the task back up — already-downloaded
 images (download_public_images already skips what's on disk) and
 already-uploaded Zenodo/B2SHARE files (see ZenodoService.upload/
-b2share.upload_to_b2share, which skip whatever the reused deposition/draft
+B2ShareService.upload, which skip whatever the reused deposition/draft
 already lists) aren't redone, and any repo whose own "stage" is already
 "done" is skipped entirely rather than re-run."""
 from __future__ import annotations
@@ -132,7 +132,7 @@ from pathlib import Path
 from typing import Any
 
 from wildintel_publisher.entrypoints.config import load_settings
-from wildintel_publisher.modules.b2share.infrastructure import b2share as b2share_cli
+from wildintel_publisher.modules.b2share.domain import record as b2share_record
 from wildintel_publisher.modules.products.infrastructure import common
 from wildintel_publisher.modules.publishing.infrastructure import doi_populate
 from wildintel_publisher.modules.hfh.domain import repository as hfh_repository
@@ -141,7 +141,6 @@ from wildintel_publisher.modules.zenodo.domain import deposit as zenodo_deposit
 from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.modules.sessions.domain.manifest import scrub_secrets
 
-from wildintel_publisher.modules.b2share.infrastructure import b2share_service
 from wildintel_publisher.modules.products.infrastructure import camtrapdp_service
 
 logger = logging.getLogger(__name__)
@@ -204,7 +203,7 @@ def _dry_run_zenodo_record(cfg: dict) -> dict:
 
 
 def _dry_run_b2share_record(cfg: dict) -> dict:
-    """Simulated 'upload_to_b2share' response — same idea as
+    """Simulated 'B2ShareService.upload' response — same idea as
     _dry_run_zenodo_record, with B2SHARE's own field names (pid/pid_kind)."""
     record_id = _dry_run_id()
     environment = cfg.get("environment") or "sandbox"
@@ -485,21 +484,21 @@ async def _upload_one(
         repo_status["stage"] = "preparing"
         max_zip_file = cfg.get("max_zip_file")
         await asyncio.to_thread(
-            b2share_cli.prepare_b2share_export, input_dir=input_dir, output_dir=build_dir, metadata=settings.B2SHARE,
+            wiring.build_b2share().prepare, input_dir=input_dir, output_dir=build_dir, metadata=settings.B2SHARE,
             hfh_repo_id=hfh_repo_id, self_contained=cfg["mirror_images"],
-            version=version or b2share_cli.DEFAULT_VERSION, image_timeout=timeout, overwrite=True,
+            version=version or b2share_record.DEFAULT_VERSION, image_timeout=timeout, overwrite=True,
             fit_archive_size=cfg.get("fit_archive_size", True),
             max_zip_bytes=round(max_zip_file * 1024 ** 3) if max_zip_file else None,
-            min_image_edge=cfg.get("min_image_edge") or b2share_cli.DEFAULT_MIN_IMAGE_EDGE,
+            min_image_edge=cfg.get("min_image_edge") or b2share_record.DEFAULT_MIN_IMAGE_EDGE,
             media_dir=media_dir, media_cache_dir=media_cache_dir,
         )
         repo_status["stage"] = "uploading"
         if dry_run:
             record = _dry_run_b2share_record(cfg)
-            (build_dir / b2share_cli.RECORD_FILENAME).write_text(json.dumps(record, indent=2), encoding="utf-8")
+            (build_dir / b2share_record.RECORD_FILENAME).write_text(json.dumps(record, indent=2), encoding="utf-8")
         else:
             await asyncio.to_thread(
-                b2share_cli.upload_to_b2share, build_dir, token=cfg["token"], environment=cfg["environment"],
+                wiring.build_b2share().upload, build_dir, token=cfg["token"], environment=cfg["environment"],
                 community_id=cfg["community_id"], hfh_repo_id=hfh_repo_id or cfg.get("related_hfh_repo_id"),
                 existing_record_id=cfg.get("existing_record_id"),
             )
@@ -529,7 +528,7 @@ async def _reupload_one(cfg: dict, *, build_dir: Path, dry_run: bool) -> None:
         )
     elif repo == "b2share":
         await asyncio.to_thread(
-            b2share_cli.upload_to_b2share, build_dir, token=cfg["token"], environment=cfg["environment"],
+            wiring.build_b2share().upload, build_dir, token=cfg["token"], environment=cfg["environment"],
             community_id=cfg["community_id"], hfh_repo_id=cfg.get("hfh_repo_id") or cfg.get("related_hfh_repo_id"),
         )
 
@@ -562,7 +561,7 @@ def _read_hfh_version(build_dir: Path, session_dir: Path | None = None) -> str:
 
 def _resolve_lock_dir(cfg: dict, *, session_dir: Path, build_dir: Path) -> Path:
     """A small directory holding just this repo's own record file — all
-    ZenodoService.release/release_on_b2share actually need to publish (they
+    ZenodoService.release/B2ShareService.release actually need to publish (they
     also patch a CITATION.cff/checksums next to it, but that copy is never
     uploaded anywhere after the lock, so its absence here is harmless —
     common.patch_citation_with_identifier skips a missing file). Lets
@@ -583,7 +582,7 @@ def _resolve_lock_dir(cfg: dict, *, session_dir: Path, build_dir: Path) -> Path:
 
 
 async def _lock_one(cfg: dict, *, session_dir: Path, build_dir: Path, repo_status: dict, dry_run: bool) -> None:
-    """Phase 3: ZenodoService.release/release_on_b2share, or
+    """Phase 3: ZenodoService.release/B2ShareService.release, or
     tag_release_on_huggingface+release_on_huggingface for HFH. GBIF has
     nothing left to do here — it already registered back in phase 1 (see
     _register_gbif and the module's own docstring) — so repo == "gbif"
@@ -634,7 +633,7 @@ async def _lock_one(cfg: dict, *, session_dir: Path, build_dir: Path, repo_statu
             record["published"] = True
             record_path.write_text(json.dumps(record, indent=2), encoding="utf-8")
         else:
-            record = await asyncio.to_thread(b2share_cli.release_on_b2share, lock_dir, token=cfg["token"])
+            record = await asyncio.to_thread(wiring.build_b2share().release, lock_dir, token=cfg["token"])
         repo_status["pid"] = record.get("pid")
         repo_status["repo_url"] = record.get("record_url")
     # repo == "gbif": nothing to do — see this function's own docstring.
@@ -700,7 +699,7 @@ def _cache_checksums(session_dir: Path, repo: str, build_dir: Path) -> None:
 # hfh_cli's own RECORD_FILENAME is deliberately absent — HFH never needs
 # _read_repo_record (see _download_repo_copy's own "hfh" branch, which
 # only ever needs cfg["repo_id"], already known upfront).
-_RECORD_FILENAME_BY_REPO = {"zenodo": zenodo_deposit.RECORD_FILENAME, "b2share": b2share_cli.RECORD_FILENAME}
+_RECORD_FILENAME_BY_REPO = {"zenodo": zenodo_deposit.RECORD_FILENAME, "b2share": b2share_record.RECORD_FILENAME}
 # What _capture_repo_record folds into the session's metadata.json — HFH's
 # own record included (only its "version" is ever read back, by
 # _read_hfh_version, once build_dir is gone).
@@ -814,7 +813,7 @@ async def _download_repo_copy(cfg: dict, *, session_dir: Path, build_dir: Path, 
     elif repo == "b2share":
         record = _read_repo_record(session_dir, repo, build_dir)
         await asyncio.to_thread(
-            b2share_service.download_draft_files_from_b2share, environment=cfg["environment"],
+            wiring.build_b2share().download_draft_files, environment=cfg["environment"],
             record_id=record["record_id"], token=cfg["token"], target_dir=target_dir,
         )
 
@@ -974,7 +973,7 @@ async def _finalize_one(
     elif repo == "zenodo":
         await asyncio.to_thread(wiring.build_zenodo().copy_prepared_output, output_dir=build_dir, target_dir=output_dir)
     elif repo == "b2share":
-        await asyncio.to_thread(b2share_service.copy_prepared_output_files, output_dir=build_dir, target_dir=output_dir)
+        await asyncio.to_thread(wiring.build_b2share().copy_prepared_output, output_dir=build_dir, target_dir=output_dir)
 
     if output_mode == "passthrough":
         return previous_output_dir

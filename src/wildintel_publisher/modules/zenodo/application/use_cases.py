@@ -16,7 +16,7 @@ from wildintel_publisher.modules.products.domain.envelope import (
     YOLO,
 )
 from wildintel_publisher.modules.products.domain.limits import gb_to_bytes
-from wildintel_publisher.modules.products.domain.ports import ProductExport
+from wildintel_publisher.modules.products.domain.ports import ProductExport, RecordFiles
 from wildintel_publisher.modules.zenodo.domain.deposit import (
     CITATION_FILENAME,
     CITATION_MESSAGE,
@@ -41,7 +41,6 @@ from wildintel_publisher.modules.zenodo.domain.deposit import (
     zip_filename,
 )
 from wildintel_publisher.modules.zenodo.domain.ports import (
-    RecordFiles,
     RecordLimits,
     ZenodoApi,
     ZenodoConfig,

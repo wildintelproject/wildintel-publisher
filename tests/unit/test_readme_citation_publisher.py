@@ -9,7 +9,6 @@ import csv
 import pytest
 
 from wildintel_publisher.entrypoints.config import B2ShareSettings, HFHSettings, ZenodoSettings
-from wildintel_publisher.modules.b2share.infrastructure import b2share
 from wildintel_publisher.modules.products.infrastructure import common, product
 from wildintel_publisher.entrypoints import wiring
 
@@ -83,8 +82,8 @@ def test_zenodo_readme_falls_back_to_zenodo_when_no_contributor_publisher(tmp_pa
 
 
 def test_b2share_readme_cites_the_contributor_publisher_and_copyright_holders(tmp_path):
-    path = b2share.write_readme(
-        tmp_path, "1.0.0", product.get_adapter(product.CAMTRAPDP), self_contained=True,
+    path = wiring.build_b2share().write_readme(
+        tmp_path, "1.0.0", product.CAMTRAPDP, self_contained=True,
         title="T", description="D", license_id="CC-BY-NC-4.0",
         authors=AUTHORS, date_released="2026-01-01", hfh_repo_id=None,
         publisher=PUBLISHER, copyright_holders=COPYRIGHT_HOLDERS,
@@ -99,8 +98,8 @@ def test_b2share_readme_cites_the_contributor_publisher_and_copyright_holders(tm
 
 
 def test_b2share_readme_falls_back_to_b2share_when_no_contributor_publisher(tmp_path):
-    path = b2share.write_readme(
-        tmp_path, "1.0.0", product.get_adapter(product.CAMTRAPDP), self_contained=True,
+    path = wiring.build_b2share().write_readme(
+        tmp_path, "1.0.0", product.CAMTRAPDP, self_contained=True,
         title="T", description="D", license_id="CC-BY-NC-4.0",
         authors=AUTHORS, date_released="2026-01-01", hfh_repo_id=None,
     )

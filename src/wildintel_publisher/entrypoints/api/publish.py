@@ -12,7 +12,6 @@ from wildintel_publisher.modules.products.infrastructure import product
 
 from wildintel_publisher.entrypoints import config, wiring
 from wildintel_publisher.entrypoints.api.requests import PublishAllRequest, RepoPublishConfig, ResumePublishRequest
-from wildintel_publisher.modules.b2share.infrastructure import b2share_service
 from wildintel_publisher.modules.publishing.infrastructure import previous_version_service, publish_orchestrator
 from wildintel_publisher.modules.publishing.infrastructure.previous_version_service import PreviousVersion, PreviousVersionRequest
 
@@ -25,7 +24,7 @@ def _resolve_repo_config(
     """Validates/resolves what each single-repo publish router already did
     (token fallback to settings.toml, required fields, output_dir default)
     before handing the config off to the orchestrator — see
-    HFHService/ZenodoService/b2share_service's own resolve_token/
+    HFHService/ZenodoService/B2ShareService's own resolve_token/
     save_config, reused here unchanged.
 
     In dry_run, none of that applies: no token/repo_id/community_id is
@@ -43,7 +42,7 @@ def _resolve_repo_config(
             get_output_dir = {
                 "hfh": config.get_hfh_output_dir,
                 "zenodo": config.get_zenodo_output_dir,
-                "b2share": b2share_service.get_b2share_output_dir,
+                "b2share": config.get_b2share_output_dir,
                 "gbif": config.get_gbif_output_dir,
             }[cfg.repo]
             data["output_dir"] = str(get_output_dir())
@@ -71,12 +70,12 @@ def _resolve_repo_config(
         if not cfg.community_id:
             raise HTTPException(400, "Missing the EUDAT B2SHARE community UUID.")
         try:
-            data["token"] = b2share_service.resolve_token(cfg.token, cfg.environment)
+            data["token"] = wiring.build_b2share().resolve_token(cfg.token, cfg.environment)
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
-        b2share_service.save_config(cfg.environment, cfg.community_id, cfg.token)
+        wiring.build_b2share().save_config(cfg.environment, cfg.community_id, cfg.token)
         if not data.get("output_dir"):
-            data["output_dir"] = str(b2share_service.get_b2share_output_dir())
+            data["output_dir"] = str(config.get_b2share_output_dir())
     elif cfg.repo == "gbif":
         if not cfg.archive_url:
             raise HTTPException(400, "Missing the archive URL where the Camtrap DP is already hosted.")

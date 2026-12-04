@@ -10,7 +10,7 @@ mismos tres modos que 'zenodo prepare' para el filePath de media.csv:
 - Ninguno de los dos (por defecto): filePath tal cual.
 
 Gestiona únicamente los parámetros de entrada; la lógica vive en
-wildintel_publisher.modules.b2share.infrastructure.b2share. Título/descripción/versión/
+B2ShareService. Título/descripción/versión/
 licencia/autores salen siempre de datapackage.json (el propio camtrapdp) —
 'b2share prepare' falla si no los trae, igual que 'hfh prepare'/'zenodo
 prepare'. Solo lo que no existe en el estándar Camtrap DP (environment,
@@ -25,6 +25,7 @@ from typing import Optional
 import typer
 from rich.console import Console
 
+from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
 from wildintel_publisher.entrypoints.config import (
     B2ShareSettings,
@@ -33,7 +34,8 @@ from wildintel_publisher.entrypoints.config import (
     get_trapper_output_dir,
     settings,
 )
-from wildintel_publisher.modules.b2share.infrastructure import b2share as b2share_service
+from wildintel_publisher.modules.b2share.domain.record import DEFAULT_MIN_IMAGE_EDGE, DEFAULT_VERSION
+from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
 
 console = Console()
 app     = typer.Typer(help="Commands related to B2SHARE (EUDAT).")
@@ -106,11 +108,11 @@ def prepare(
         ),
     ),
     version: str = typer.Option(
-        b2share_service.DEFAULT_VERSION, "--version",
+        DEFAULT_VERSION, "--version",
         help="Dataset version — written into README.md and CITATION.cff.",
     ),
     timeout: int = typer.Option(
-        b2share_service.DEFAULT_IMAGE_TIMEOUT, "--timeout",
+        DEFAULT_IMAGE_TIMEOUT, "--timeout",
         help="Network timeout (seconds) to download each public image. Only applies with --self-contained.",
     ),
     overwrite: bool = typer.Option(
@@ -131,7 +133,7 @@ def prepare(
         help="Camtrap DP + --self-contained only: camtrapdp.zip's own size budget, in GiB. Defaults to the per-file limit saved in the settings (B2SHARE.max_file_size_gb), else the record's own.",
     ),
     min_image_edge: int = typer.Option(
-        b2share_service.DEFAULT_MIN_IMAGE_EDGE, "--min-image-edge",
+        DEFAULT_MIN_IMAGE_EDGE, "--min-image-edge",
         help="Camtrap DP + --self-contained only: never resize an image's longest edge below this many pixels, even if --max-zip-file is still exceeded.",
     ),
 ) -> None:
@@ -143,7 +145,7 @@ def prepare(
     resolved_input_dir = Path(input_dir) if input_dir else get_trapper_output_dir()
     resolved_output_dir = Path(output_dir) if output_dir else get_b2share_output_dir()
     try:
-        b2share_service.prepare_b2share_export(
+        wiring.build_b2share().prepare(
             input_dir=resolved_input_dir,
             output_dir=resolved_output_dir,
             metadata=settings.B2SHARE,
@@ -198,7 +200,7 @@ def upload(
     community_id = _require_community_id(community_id or settings.B2SHARE.value_for("community_id", environment))
 
     try:
-        b2share_service.upload_to_b2share(
+        wiring.build_b2share().upload(
             resolved_output_dir, token=token, environment=environment, community_id=community_id,
             hfh_repo_id=hfh_repo_id, existing_record_id=existing_record_id,
         )
@@ -223,7 +225,7 @@ def release(
     token = _require_token()
 
     try:
-        b2share_service.release_on_b2share(resolved_output_dir, token=token)
+        wiring.build_b2share().release(resolved_output_dir, token=token)
     except Exception as exc:
         logging.error("Could not publish the B2SHARE record: %s", exc)
         raise typer.Exit(1) from exc
@@ -252,7 +254,7 @@ def sync_pid(
     resolved_hfh_output_dir = Path(hfh_output_dir) if hfh_output_dir else get_hfh_output_dir()
 
     try:
-        b2share_service.sync_pid_to_hfh(
+        wiring.build_b2share().sync_pid(
             b2share_output_dir=resolved_b2share_output_dir, hfh_output_dir=resolved_hfh_output_dir,
         )
     except Exception as exc:

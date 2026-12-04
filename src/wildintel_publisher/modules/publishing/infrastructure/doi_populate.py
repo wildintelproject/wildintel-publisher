@@ -7,7 +7,7 @@ de los demás.
 
 Se apoya en el mecanismo que ya existe en cada repo desde antes de este
 módulo (reservar el DOI antes de subir — ver zenodo.py's
-build_zenodo_metadata/prereserve_doi y b2share.py's reserve_doi): en el
+build_zenodo_metadata/prereserve_doi y B2ShareApi.reserve_doi): en el
 momento en que se llama a populate(), cualquier repo con PROVIDES_DOI=True
 que haya conseguido reservar el suyo ya lo tiene escrito en su propio
 CITATION.cff (campo top-level doi/url) — esta función solo necesita leerlo
@@ -42,7 +42,7 @@ import json
 from pathlib import Path
 from typing import NamedTuple, Optional
 
-from wildintel_publisher.modules.b2share.infrastructure import b2share
+from wildintel_publisher.modules.b2share.domain import record as b2share
 from wildintel_publisher.modules.products.infrastructure import common
 from wildintel_publisher.modules.hfh.domain import repository as hfh
 from wildintel_publisher.modules.zenodo.domain import deposit as zenodo

@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 
 from wildintel_publisher.modules.publishing.domain.versions import highest_version
 from wildintel_publisher.entrypoints.config import load_settings
-from wildintel_publisher.modules.b2share.infrastructure import b2share as b2share_cli
+from wildintel_publisher.modules.b2share.domain import record as b2share_domain
 from wildintel_publisher.modules.gbif.domain import registry as gbif_registry
 from wildintel_publisher.modules.zenodo.domain import deposit as zenodo_deposit
 
@@ -190,15 +190,15 @@ def _visit_zenodo(record_id: str, environment: Environment, result: PreviousVers
 
 
 def _visit_b2share(record_id: str, environment: Environment, result: PreviousVersion) -> _Visit:
-    api = b2share_cli._api_base_url(environment)
+    api = b2share_domain.api_base_url(environment)
     latest = _get_json(f"{api}/records/{record_id}/versions/latest")
     latest_id = str(latest["id"])
     metadata = latest.get("metadata") or {}
     citation = _get_citation(f"{api}/records/{latest_id}/files/{CITATION_FILENAME}/content")
-    pid, _ = b2share_cli.extract_pid(latest)
+    pid, _ = b2share_domain.extract_pid(latest)
     result.b2share = FoundRecord(
         record_id=latest_id, environment=environment,
-        url=b2share_cli.build_record_url(b2share_cli._base_url(environment), latest) or "",
+        url=b2share_domain.build_record_url(b2share_domain.base_url(environment), latest) or "",
         doi=pid, title=metadata.get("title"), version=metadata.get("version") or citation.version,
     )
     related = [str(r.get("identifier", "")) for r in metadata.get("related_identifiers") or [] if isinstance(r, dict)]

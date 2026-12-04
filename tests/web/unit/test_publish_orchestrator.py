@@ -389,9 +389,9 @@ def test_publish_all_passes_archive_size_options_through_to_zenodo_and_b2share(t
         patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_zenodo),
         patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
         patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", side_effect=fake_release_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_b2share),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.release_on_b2share", side_effect=fake_release_b2share),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.prepare", side_effect=fake_prepare_b2share),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.upload", side_effect=fake_upload_b2share),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.release", side_effect=fake_release_b2share),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1008,7 +1008,7 @@ def test_download_repo_copy_b2share_uses_the_draft_aware_call_not_the_published_
     (build_dir / "b2share_record.json").write_text(json.dumps({"record_id": "rec-1"}), encoding="utf-8")
     target_dir = tmp_path / "downloaded"
 
-    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_service.download_draft_files_from_b2share") as mock_draft:
+    with patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.download_draft_files") as mock_draft:
         asyncio.run(_download_repo_copy(
             {"repo": "b2share", "environment": "sandbox", "token": "b2_x"},
             session_dir=session_dir, build_dir=build_dir, target_dir=target_dir,
@@ -1343,9 +1343,9 @@ def test_publish_all_passes_existing_record_id_through_to_b2share(tmp_path):
         return {"pid": None, "record_url": "https://b2share.eudat.eu/records/1"}
 
     with (
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_b2share),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.release_on_b2share", side_effect=fake_release_b2share),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.prepare", side_effect=fake_prepare_b2share),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.upload", side_effect=fake_upload_b2share),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.release", side_effect=fake_release_b2share),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1391,9 +1391,9 @@ def test_publish_all_cross_references_dois_and_reuploads_changed_citation(tmp_pa
         patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare),
         patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
         patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", side_effect=fake_release_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.release_on_b2share", side_effect=fake_release_b2share),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.prepare", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.upload", side_effect=fake_upload_b2share),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.release", side_effect=fake_release_b2share),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1455,9 +1455,9 @@ def test_publish_all_gives_hfh_the_explicitly_chosen_primary_doi(tmp_path):
         patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_repo),
         patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
         patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"}),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_repo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.release_on_b2share", return_value={"pid": "10.1234/b2share.1", "pid_kind": "doi", "record_url": "https://b2share.eudat.eu/records/1"}),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.prepare", side_effect=fake_prepare_repo),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.upload", side_effect=fake_upload_b2share),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.release", return_value={"pid": "10.1234/b2share.1", "pid_kind": "doi", "record_url": "https://b2share.eudat.eu/records/1"}),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1524,14 +1524,14 @@ def test_publish_all_dry_run_never_touches_a_real_repo_but_still_populates_dois(
         "wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release",
         "wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload",
         "wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release",
-        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.upload_to_b2share",
-        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.release_on_b2share",
-        "wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.save_config", "wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.save_config", "wildintel_publisher.modules.b2share.infrastructure.b2share_service.save_config",
+        "wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.upload",
+        "wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.release",
+        "wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.save_config", "wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.save_config", "wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.save_config",
     ]
     with ExitStack() as stack:
         stack.enter_context(patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.prepare", side_effect=fake_prepare_hfh))
         stack.enter_context(patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_repo))
-        stack.enter_context(patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_repo))
+        stack.enter_context(patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.prepare", side_effect=fake_prepare_repo))
         mocks = [stack.enter_context(patch(target)) for target in never_called]
 
         with _client() as client:
@@ -1577,7 +1577,7 @@ def test_publish_all_stop_ends_the_run_before_the_next_repo_and_before_anything_
 
     with ExitStack() as stack:
         stack.enter_context(patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_zenodo))
-        prepare_b2share = stack.enter_context(patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export"))
+        prepare_b2share = stack.enter_context(patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.prepare"))
         release_zenodo = stack.enter_context(patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release"))
 
         with _client() as client:

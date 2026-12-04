@@ -7,7 +7,7 @@ README no refleja el DOI cruzado, solo su CITATION.cff")."""
 import json
 
 from wildintel_publisher.entrypoints.config import HFHSettings
-from wildintel_publisher.modules.b2share.infrastructure import b2share
+from wildintel_publisher.modules.b2share.domain import record as b2share
 from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.modules.gbif.domain import registry as gbif_registry
 from wildintel_publisher.modules.hfh.domain import repository as hfh
@@ -63,7 +63,7 @@ def test_b2share_sync_pid_to_hfh_patches_the_readme(camtrapdp_dir, tmp_path):
         "environment": "production",
     }), encoding="utf-8")
 
-    pid = b2share.sync_pid_to_hfh(b2share_output_dir=b2share_dir, hfh_output_dir=hfh_dir)
+    pid = wiring.build_b2share().sync_pid(b2share_output_dir=b2share_dir, hfh_output_dir=hfh_dir)
 
     assert pid == "10.1234/b2share.1"
     readme = (hfh_dir / hfh.README_FILENAME).read_text(encoding="utf-8")

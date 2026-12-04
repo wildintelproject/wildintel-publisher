@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Callable, Protocol
 
@@ -183,3 +184,40 @@ class ProductExport(ABC):
     @abstractmethod
     def citation_versions(self, urls: dict[str, str]) -> dict[str, str]:
         """{key: URL of a CITATION.cff} -> {key: its version}; those unreachable are left out."""
+
+
+class RecordFiles(ABC):
+    """The folder a record is built in, with the file that remembers which record it is."""
+
+    @abstractmethod
+    def is_directory(self, path: Path) -> bool: ...
+
+    @abstractmethod
+    def is_file(self, path: Path) -> bool: ...
+
+    @abstractmethod
+    def read_record(self, output_dir: Path, name: str) -> dict | None: ...
+
+    @abstractmethod
+    def write_record(self, output_dir: Path, name: str, record: dict) -> None: ...
+
+    @abstractmethod
+    def files(self, directory: Path) -> list[Path]:
+        """The files at the top of a folder, in order."""
+
+    @abstractmethod
+    def size(self, path: Path) -> int: ...
+
+    @abstractmethod
+    def replace_text(self, path: Path, old: str, new: str) -> None:
+        """Does nothing if there is no such file."""
+
+    @abstractmethod
+    def set_notes(self, citation_path: Path, notes: str) -> None: ...
+
+    @abstractmethod
+    def copy_present(self, names: list[str], source_dir: Path, target_dir: Path) -> None: ...
+
+    @abstractmethod
+    def scratch_folder(self, prefix: str) -> AbstractContextManager[Path]:
+        """A folder that is removed afterwards."""

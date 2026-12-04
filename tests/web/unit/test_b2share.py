@@ -68,7 +68,7 @@ def test_get_config_defaults_to_sandbox_and_no_token_when_unset():
 
 def test_test_token_success_saves_config():
     fake_response = MagicMock(status_code=200)
-    with patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.httpx.get", return_value=fake_response) as mock_get:
+    with patch("wildintel_publisher.modules.b2share.infrastructure.b2share_api.httpx.get", return_value=fake_response) as mock_get:
         response = _client().post("/api/b2share/test-token", json={"token": "b2_x", "environment": "production"})
     assert response.status_code == 200
     assert response.json() == {"ok": True}
@@ -90,7 +90,7 @@ def test_test_token_reports_400_when_nothing_saved():
 
 def test_test_token_maps_invalid_token_to_401():
     fake_response = MagicMock(status_code=401)
-    with patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.httpx.get", return_value=fake_response):
+    with patch("wildintel_publisher.modules.b2share.infrastructure.b2share_api.httpx.get", return_value=fake_response):
         response = _client().post("/api/b2share/test-token", json={"token": "b2_bad"})
     assert response.status_code == 401
 
@@ -100,13 +100,13 @@ def test_test_token_maps_unexpected_server_error_to_502():
     reported as 'incorrect or expired token' — it's a different problem the
     user can't fix by retyping the token."""
     fake_response = MagicMock(status_code=500)
-    with patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.httpx.get", return_value=fake_response):
+    with patch("wildintel_publisher.modules.b2share.infrastructure.b2share_api.httpx.get", return_value=fake_response):
         response = _client().post("/api/b2share/test-token", json={"token": "b2_x"})
     assert response.status_code == 502
 
 
 def test_test_token_maps_network_error_to_502():
-    with patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.httpx.get", side_effect=RuntimeError("connection refused")):
+    with patch("wildintel_publisher.modules.b2share.infrastructure.b2share_api.httpx.get", side_effect=RuntimeError("connection refused")):
         response = _client().post("/api/b2share/test-token", json={"token": "b2_x"})
     assert response.status_code == 502
 
@@ -142,9 +142,9 @@ def test_publish_mirror_mode_start_and_poll_until_done(tmp_path):
         return output_dir
 
     with (
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.prepare_b2share_export", side_effect=fake_prepare) as mock_prepare,
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.upload_to_b2share", return_value={"record_id": "123"}) as mock_upload,
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.release_on_b2share", return_value=fake_record) as mock_release,
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.prepare", side_effect=fake_prepare) as mock_prepare,
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.upload", return_value={"record_id": "123"}) as mock_upload,
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.release", return_value=fake_record) as mock_release,
     ):
         with TestClient(app) as client:
             start = client.post("/api/b2share/publish", json={
@@ -180,9 +180,9 @@ def test_publish_link_mode_passes_through_hfh_repo_id(tmp_path):
     fake_output_dir = tmp_path / "b2share"
 
     with (
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.prepare_b2share_export", return_value=fake_output_dir) as mock_prepare,
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.upload_to_b2share", return_value={}),
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.release_on_b2share", return_value={"pid": "d", "record_url": "u"}),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.prepare", return_value=fake_output_dir) as mock_prepare,
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.upload", return_value={}),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.release", return_value={"pid": "d", "record_url": "u"}),
     ):
         with TestClient(app) as client:
             start = client.post("/api/b2share/publish", json={
@@ -205,9 +205,9 @@ def test_publish_output_mode_passthrough_reports_input_dir_as_output(tmp_path):
         return output_dir
 
     with (
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.prepare_b2share_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.upload_to_b2share", return_value={"record_id": "123"}),
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.release_on_b2share", return_value={"pid": "d", "record_url": "u"}),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.prepare", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.upload", return_value={"record_id": "123"}),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.release", return_value={"pid": "d", "record_url": "u"}),
     ):
         with TestClient(app) as client:
             start = client.post("/api/b2share/publish", json={
@@ -227,7 +227,7 @@ def test_download_draft_files_from_b2share_reads_the_dict_shaped_entries_and_bui
     by filename — this must build the same .../draft/files/{key}/content
     URL upload_file itself already uses to WRITE each file, not trust an
     unverified "links" field on the draft's own response."""
-    from wildintel_publisher.modules.b2share.infrastructure.b2share_service import download_draft_files_from_b2share
+    from wildintel_publisher.entrypoints import wiring
 
     fake_draft_record = {
         "id": "rec-1", "files": {"entries": {"README.md": {"key": "README.md"}}},
@@ -237,16 +237,16 @@ def test_download_draft_files_from_b2share_reads_the_dict_shaped_entries_and_bui
     target_dir = tmp_path / "downloaded"
 
     with (
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.get_record", return_value=fake_draft_record) as mock_get_record,
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.httpx.get", return_value=fake_file_response) as mock_get,
+        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_api.HttpB2ShareApi.get", return_value=fake_draft_record) as mock_get_record,
+        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_api.httpx.get", return_value=fake_file_response) as mock_get,
     ):
-        result = download_draft_files_from_b2share(
+        result = wiring.build_b2share().download_draft_files(
             environment="sandbox", record_id="rec-1", token="b2_x", target_dir=target_dir,
         )
 
     assert result == target_dir
     assert (target_dir / "README.md").read_bytes() == b"# hello draft"
-    mock_get_record.assert_called_once_with("https://trng-b2share.eudat.eu/api", "b2_x", "rec-1", draft=True)
+    mock_get_record.assert_called_once_with("sandbox", "b2_x", "rec-1", draft=True)
     mock_get.assert_called_once_with(
         "https://trng-b2share.eudat.eu/api/records/rec-1/draft/files/README.md/content",
         headers={"Authorization": "Bearer b2_x"}, timeout=300,
@@ -256,7 +256,7 @@ def test_download_draft_files_from_b2share_reads_the_dict_shaped_entries_and_bui
 def test_publish_reports_error_status_on_failure(tmp_path):
     from wildintel_publisher.web.main import app
 
-    with patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.prepare_b2share_export", side_effect=RuntimeError("boom")):
+    with patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.prepare", side_effect=RuntimeError("boom")):
         with TestClient(app) as client:
             start = client.post("/api/b2share/publish", json={
                 "input_dir": "/tmp/camtrapdp", "token": "b2_x", "community_id": "uuid-1",
@@ -274,7 +274,7 @@ def test_publish_falls_back_to_saved_token_and_community_when_blank(tmp_path):
     from wildintel_publisher.web.main import app
 
     fake_response = MagicMock(status_code=200)
-    with patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.httpx.get", return_value=fake_response):
+    with patch("wildintel_publisher.modules.b2share.infrastructure.b2share_api.httpx.get", return_value=fake_response):
         _client().post("/api/b2share/test-token", json={"token": "b2_saved"})
 
     from dynaconf import loaders
@@ -284,9 +284,9 @@ def test_publish_falls_back_to_saved_token_and_community_when_blank(tmp_path):
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), settings.model_dump(mode="json"), merge=False)
 
     with (
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.prepare_b2share_export", return_value=None),
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.upload_to_b2share", return_value={}) as mock_upload,
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.release_on_b2share", return_value={"pid": "d", "record_url": "u"}),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.prepare", return_value=None),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.upload", return_value={}) as mock_upload,
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.release", return_value={"pid": "d", "record_url": "u"}),
     ):
         with TestClient(app) as client:
             start = client.post("/api/b2share/publish", json={"input_dir": "/tmp/camtrapdp"})
@@ -300,14 +300,14 @@ def test_publish_falls_back_to_saved_token_and_community_when_blank(tmp_path):
 def test_records_returns_the_results():
     fake_records = [{"id": "rec-1", "title": "Camera Trap Survey v1"}, {"id": "rec-2", "title": "(untitled)"}]
     with patch(
-        "wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.search_my_records", return_value=fake_records,
+        "wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.search_records", return_value=fake_records,
     ) as mock_search:
         response = _client().post("/api/b2share/records", json={
             "environment": "sandbox", "token": "b2_x", "query": "camera trap",
         })
     assert response.status_code == 200
     assert response.json() == fake_records
-    mock_search.assert_called_once_with("https://trng-b2share.eudat.eu/api", "b2_x", query="camera trap")
+    mock_search.assert_called_once_with("sandbox", "b2_x", "camera trap")
 
 
 def test_records_requires_a_token_when_none_saved():
@@ -317,7 +317,7 @@ def test_records_requires_a_token_when_none_saved():
 
 def test_records_maps_runtime_error_to_400():
     with patch(
-        "wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.search_my_records",
+        "wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.search_records",
         side_effect=RuntimeError("List existing B2SHARE records failed. HTTP status=401."),
     ):
         response = _client().post("/api/b2share/records", json={"environment": "sandbox", "token": "b2_bad"})
@@ -348,8 +348,8 @@ def _fake_hub_download(files: dict[str, str]):
 def test_sync_pid_success_with_pid():
     uploaded = []
     with (
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.get_record", return_value=PUBLISHED_RECORD) as mock_get,
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.sync_pid_to_hfh", return_value="10.5072/b2share.123"),
+        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_api.HttpB2ShareApi.get", return_value=PUBLISHED_RECORD) as mock_get,
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.sync_pid", return_value="10.5072/b2share.123"),
         patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff", "README.md": "readme"})),
         patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_file", side_effect=lambda **kw: uploaded.append(kw["path_in_repo"])),
     ):
@@ -357,7 +357,7 @@ def test_sync_pid_success_with_pid():
 
     assert response.status_code == 200, response.text
     assert response.json() == {"pid": "10.5072/b2share.123", "repo_url": "https://huggingface.co/datasets/alice/dataset"}
-    mock_get.assert_called_once_with("https://trng-b2share.eudat.eu/api", "b2_x", "rec-1")
+    mock_get.assert_called_once_with("sandbox", "b2_x", "rec-1")
     assert set(uploaded) == {"CITATION.cff", "README.md"}
 
 
@@ -369,8 +369,8 @@ def test_sync_pid_reads_the_pid_from_the_record_without_any_local_record():
         return seen["record"]["pid"]
 
     with (
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.get_record", return_value=PUBLISHED_RECORD),
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.sync_pid_to_hfh", side_effect=fake_core_sync),
+        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_api.HttpB2ShareApi.get", return_value=PUBLISHED_RECORD),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.sync_pid", side_effect=fake_core_sync),
         patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
         patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_file"),
     ):
@@ -386,8 +386,8 @@ def test_sync_pid_returns_none_pid_when_pending_moderator_approval():
     """B2SHARE-specific: unlike Zenodo, publishing doesn't guarantee an
     immediate PID/DOI — it can be pending community moderator approval."""
     with (
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.get_record", return_value={"id": "rec-1"}),
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.sync_pid_to_hfh", return_value=None),
+        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_api.HttpB2ShareApi.get", return_value={"id": "rec-1"}),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.sync_pid", return_value=None),
         patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
         patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_file") as mock_upload_file,
     ):
@@ -400,9 +400,9 @@ def test_sync_pid_returns_none_pid_when_pending_moderator_approval():
 
 def test_sync_pid_maps_runtime_error_to_400():
     with (
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.get_record", return_value=PUBLISHED_RECORD),
+        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_api.HttpB2ShareApi.get", return_value=PUBLISHED_RECORD),
         patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
-        patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.sync_pid_to_hfh", side_effect=RuntimeError("not prepared")),
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.sync_pid", side_effect=RuntimeError("not prepared")),
     ):
         response = _client().post("/api/b2share/sync-pid", json=SYNC_BODY)
 
