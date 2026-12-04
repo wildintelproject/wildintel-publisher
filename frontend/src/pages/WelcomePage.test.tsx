@@ -22,6 +22,12 @@ describe('WelcomePage', () => {
     expect(screen.getByText(/B2SHARE, GBIF, Hugging Face Hub or Zenodo/)).toBeInTheDocument()
   })
 
+  it('says whose tool it is, with a link to the website of the project', () => {
+    render(<WelcomePage onStart={() => {}} />)
+
+    expect(screen.getByRole('link', { name: /a tool of the.*wildintel.*project/i })).toHaveAttribute('href', 'https://wildintel.eu/')
+  })
+
   it('calls onStart when the Get Started button is clicked', async () => {
     const onStart = vi.fn()
     render(<WelcomePage onStart={onStart} />)
