@@ -8,6 +8,7 @@ from pathlib import Path
 from wildintel_publisher.modules.publishing.application.previous_version import PreviousVersionLookup
 from wildintel_publisher.modules.publishing.application.publish import PublishingUseCases
 from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
+from wildintel_publisher.shared.errors import NotPrepared
 
 INPUT = Path("/product")
 SESSIONS = Path("/sessions")
@@ -50,7 +51,7 @@ class FakeExport:
 
     def metadata(self, directory):
         if not self.files.is_file(directory / "metadata.json"):
-            raise RuntimeError(f"No metadata.json in {directory}.")
+            raise NotPrepared(f"No metadata.json in {directory}.")
         return self.files.read_json(directory / "metadata.json")
 
     def copy_core(self, source, target, product_type):

@@ -14,6 +14,7 @@ from wildintel_publisher.modules.publishing.application.repositories import Repo
 from wildintel_publisher.modules.publishing.application.session_files import SessionFiles
 from wildintel_publisher.modules.publishing.domain.plan import UPLOADED_STAGES, require_repo_allowed
 from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
+from wildintel_publisher.shared.errors import NotPrepared
 
 
 class Uploading:
@@ -76,9 +77,15 @@ class Uploading:
                 current_input = await self._copies.chain_input(build_dir, chain_dir)
 
     async def _require_allowed(self, input_dir: Path, repo: str) -> None:
+        """Stops a product the repository does not take.
+
+        Raises:
+            NotAccepted: the repository does not take this type of product.
+            InvalidProduct: metadata.json is there and cannot be read.
+        """
         try:
             meta = await asyncio.to_thread(self._export.metadata, input_dir)
-        except Exception:
+        except NotPrepared:
             return  # without metadata.json there is no type to check
         require_repo_allowed(meta["product_type"], repo)
 
