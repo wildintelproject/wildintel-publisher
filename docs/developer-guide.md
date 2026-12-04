@@ -198,55 +198,35 @@ type does not require touching `hfh.py`, `zenodo.py`, or `b2share.py` at all.
 
 ## Adding a new repository integration
 
-A **repository integration** (`hfh.py`, `zenodo.py`, `b2share.py`) is one module per
-external service, each exposing the same shape of commands
-(`prepare_*_export`/`upload_to_*`/`release_on_*`) so the CLI's `entrypoints/cli/*.py` and the
-web backend's orchestrator can drive any of them identically.
+A **repository integration** (`modules/hfh`, `modules/zenodo`, `modules/b2share`) is one module per external service.
+Each has its contract (`HFHService`, `ZenodoService`, `B2ShareService`) with the same shape of steps — `prepare`,
+`upload`, `release` — so the CLI and the publication to several repositories drive them alike.
 
 ### Conventions every repository module follows
 
-- **`prepare_<repo>_export(input_dir, output_dir, *, product_type, ...)`** — resolves the
-  adapter via `product.get_adapter(product_type)`, calls its `prepare()`, then generates
-  that repository's own `README.md`/`CITATION.cff`/`LICENSE`/`checksums-sha256.txt` on
-  top (each module has its own `write_readme`, rendered via
-  `common.render_text_template`; see `common.write_citation`/`write_checksums`).
-- **`upload_to_<repo>(output_dir, *, token, ...)`** — creates the remote repository/
-  draft/deposition if it doesn't exist yet, uploads every file, and writes a local
-  record file (`RECORD_FILENAME`, e.g. `zenodo_record.json`/`b2share_record.json`) into
-  `output_dir` so a later step (release, `sync-doi`, cross-repo DOI reflection) can find
-  the remote id again without re-deriving it.
-- **`release_on_<repo>(output_dir, *, token)`** — the "lock" step; see
-  [Locking a publish](publishing-guide.md#locking-a-publish) for how differently this
-  behaves per repository.
+- **`prepare(...)`** — builds the product's files and the repository's own `README.md`/`CITATION.cff`/`LICENSE`/
+  `checksums-sha256.txt`, all through `ProductExport` of `products`.
+- **`upload(output_dir, *, token, ...)`** — creates the remote repository, draft or deposition if there is none, uploads
+  the files and writes a record file (`RECORD_FILENAME`, e.g. `zenodo_record.json`) in `output_dir`, so that a later step
+  finds the remote id. Calling it again must reuse what is there.
+- **`release(...)`** — the "lock" step; see [Locking a publish](publishing-guide.md#locking-a-publish) for how
+  differently this behaves per repository.
 
 ### DOI capability: `PROVIDES_DOI`
 
-Each module declares a module-level `PROVIDES_DOI: bool` — `True` for Zenodo/B2SHARE
-(both mint their own DOI/PID), `False` for Hugging Face Hub (it never does). This is what
-lets generic, repository-agnostic code (`doi_populate.py`) ask "which of the repositories
-in this publish can ever be a DOI *source*?" without hardcoding repository names.
-
-If your new repository *does* provide its own DOI/PID:
+The domain of each module declares `PROVIDES_DOI`: `True` for Zenodo and B2SHARE (they mint a DOI/PID), `False` for
+Hugging Face Hub. If your repository does:
 
 1. Set `PROVIDES_DOI = True`.
-2. Reserve the DOI as early as possible — ideally as a side effect of creating the
-   draft/deposition, before any file upload (see `zenodo.update_deposition_metadata` and
-   `b2share.reserve_doi`) — and immediately patch it into `CITATION.cff` via
-   `common.patch_citation_with_identifier(citation_path, value=doi, kind="doi", url=doi_url, description="<Repo> DOI")`.
-   This is what lets `doi_populate.populate()` run once, after every repository has
-   uploaded, with every DOI already known.
-3. Write the reserved id into your own `RECORD_FILENAME` (e.g.
-   `<repo>_record.json`) so `doi_populate._read_identifier` can find it — add your
-   repository to `doi_populate.REPO_MODULES`/`REPO_LABELS`.
-4. Optionally define `PLACEHOLDER_CITATION_URL`, a string your `write_readme` leaves in
-   the README when no DOI is known yet — `doi_populate.populate()` replaces it with the
-   real DOI URL once one becomes available from another repository.
+2. Reserve the DOI as early as possible, before uploading any file, and write it in `CITATION.cff` with
+   `ProductExport.add_identifier`. That is what lets `PublishingService.populate` run once, after every repository has
+   uploaded, with every DOI known.
+3. Write the id in your record file, and teach `modules/publishing/domain/doi.py` to read it (`REPO_RULES`,
+   `REPO_LABELS`, `identifier_of`).
+4. Optionally leave a placeholder in the README while there is no DOI.
 
-If it doesn't provide a DOI (like Hugging Face Hub), leave `PROVIDES_DOI = False` and
-skip all of the above — `doi_populate.populate()` treats your repository purely as a DOI
-*destination*, cross-referencing others' DOIs into your `CITATION.cff`, with one of them
-as primary (`primary_doi_source` — Zenodo's, else B2SHARE's, by default; see
-`publish_orchestrator._default_primary_doi_source`; the wizard asks only for Camtrap DP).
+If it does not, `populate` only writes the others' DOIs into your `CITATION.cff`, one of them as primary (by default
+Zenodo's, else B2SHARE's; see `default_primary_doi_source`; the wizard asks only for Camtrap DP).
 
 ### `common.py` helpers to reuse rather than reimplement
 
@@ -263,16 +243,15 @@ as primary (`primary_doi_source` — Zenodo's, else B2SHARE's, by default; see
   this any time a later step patches a file that's already been checksummed.
 - `zip_directory` / `write_local_zip` — generic zip bundling for self-contained exports.
 
-### Wiring it into the CLI and web app
+### Wiring it up
 
-- **CLI**: add `src/wildintel_publisher/entrypoints/cli/<repo>.py`, following `hfh.py`/`zenodo.py`/
-  `b2share.py` for the `prepare`/`upload`/`release` (and `sync-doi`-equivalent, if your
-  repository provides a DOI) command shape, and register the Typer app in `entrypoints/cli/app.py`.
-- **Web app**: add `src/wildintel_publisher/modules/<repo>/infrastructure/<repo>_service.py`
-  (thin `asyncio.to_thread` wrappers) and `entrypoints/api/<repo>.py`, then add the
-  repository to `publish_orchestrator.py`'s upload/populate/lock phases and
-  `entrypoints/api/requests.py`'s `RepoPublishConfig`, and add a config form on the frontend
-  (see `HFHPublishForm.tsx`/`ZenodoPublishForm.tsx`/`B2SharePublishForm.tsx`).
+- **Module**: `modules/<repo>/` with `domain/` (rules and `ports.py`), `application/` (use cases), `infrastructure/`
+  (the adapter of its API) and a README listing the contract's operations; follow `modules/zenodo`.
+- **Wiring**: `entrypoints/wiring/<repo>.py`, added to the container.
+- **CLI**: `entrypoints/cli/<repo>.py`, registered in `entrypoints/cli/app.py`.
+- **Web app**: `entrypoints/api/<repo>.py`; add the repository to the steps of
+  `modules/publishing/application/publish.py` and to `domain/plan.py`, to `RepoPublishConfig` in
+  `entrypoints/api/requests.py`, and a form on the frontend (see `ZenodoPublishForm.tsx`).
 
 ### Write the docs and tests
 
