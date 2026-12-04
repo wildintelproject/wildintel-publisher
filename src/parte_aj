@@ -1,0 +1,1756 @@
+    table.add_row("repo-id", repo_id or "(not set)")
+    table.add_row("private", "yes" if private else "no (public)")
+    table.add_row("overwrite", "yes" if overwrite else "no")
+    table.add_row("mode", "mirror" if mirror_images else "link")
+    console.print(table)
+
+
+@app.command("pipeline")
+def pipeline(
+    input_dir: Optional[str] = typer.Option(
+        None, "--input-dir",
+        help=(
+            "Directory with the already-downloaded Camtrap DP package (output of 'trapper "
+            "download'). Defaults to $HOME/Documents/wildintel-publisher/trapper."
+        ),
+    ),
+    output_dir: Optional[str] = typer.Option(
+        None, "--output-dir",
+        help=(
+            "Directory where the HuggingFace Hub export is prepared. "
+            "Defaults to $HOME/Documents/wildintel-publisher/hfh."
+        ),
+    ),
+    version: str = typer.Option(
+        DEFAULT_VERSION, "--version",
+        help="Dataset version — written into README.md and CITATION.cff.",
+    ),
+    timeout: int = typer.Option(
+        DEFAULT_IMAGE_TIMEOUT, "--timeout",
+        help="Network timeout (seconds) to download each public image.",
+    ),
+    repo_id: Optional[str] = typer.Option(
+        settings.HFH.repo_id, "--repo-id", help=HFHSettings.model_fields["repo_id"].description,
+    ),
+    private: bool = typer.Option(
+        True, "--private/--public",
+        help="Creates the repository as private (default) or public, only if it doesn't exist yet.",
+    ),
+    wizard: bool = typer.Option(
+        False, "--wizard",
+        help="Asks each parameter interactively (with the configuration value as the "
+             "default) and asks for confirmation with a summary before running.",
+    ),
+    overwrite: bool = typer.Option(
+        False, "--overwrite",
+        help="Allows reusing --output-dir even if it already exists and has content (overwriting it).",
+    ),
+    mirror_images: bool = typer.Option(
+        True, "--mirror-images/--link-images",
+        help=(
+            "mirror (default): downloads the public images, uploads them to HuggingFace Hub, and "
+            "rewrites media.csv's filePath to point to them. link: doesn't touch any image — "
+            "media.csv keeps its original filePath as-is."
+        ),
+    ),
+) -> None:
+    """Runs in one go: prepare -> upload -> release."""
+    if wizard:
+        result = _wizard_prompt_pipeline_params(
+            input_dir, output_dir, version, timeout, repo_id, private, overwrite, mirror_images,
+        )
+        if result is None:
+            console.print("[yellow]⚠ Cancelled. Nothing was run.[/yellow]")
+            raise typer.Exit(0)
+        input_dir, output_dir, version, timeout, repo_id, private, overwrite, mirror_images = result
+
+    resolved_input_dir = Path(input_dir) if input_dir else get_trapper_output_dir()
+    resolved_output_dir = Path(output_dir) if output_dir else get_hfh_output_dir()
+
+    if wizard:
+        _print_pipeline_summary(
+            resolved_input_dir, resolved_output_dir, version, timeout, repo_id, private, overwrite, mirror_images,
+        )
+        if not typer.confirm("\nContinue with these parameters?", default=True):
+            console.print("[yellow]⚠ Cancelled. Nothing was run.[/yellow]")
+            raise typer.Exit(0)
+
+    repo_id = _require_repo_id(repo_id)
+    token = _require_token()
+
+    console.print("[bold cyan]── Step 1/3: prepare ──[/bold cyan]")
+    try:
+        wiring.build_hfh().prepare(
+            input_dir=resolved_input_dir,
+            output_dir=resolved_output_dir,
+            metadata=settings.HFH,
+            version=version,
+            image_timeout=timeout,
+            overwrite=overwrite,
+            mirror_images=mirror_images,
+        )
+    except Exception as exc:
+        logging.error("prepare failed: %s", exc)
+        raise typer.Exit(1) from exc
+
+    console.print("\n[bold cyan]── Step 2/3: upload ──[/bold cyan]")
+    try:
+        wiring.build_hfh().upload(
+            resolved_output_dir, repo_id=repo_id, token=token, private=private, mirror_images=mirror_images,
+        )
+    except Exception as exc:
+        logging.error("upload failed: %s", exc)
+        raise typer.Exit(1) from exc
+
+    console.print("\n[bold cyan]── Step 3/3: release ──[/bold cyan]")
+    try:
+        product_meta = wiring.build_product_metadata().read(resolved_output_dir)
+        release_version = product_meta.get("version") or DEFAULT_VERSION
+        wiring.build_hfh().tag_release(repo_id=repo_id, token=token, version=release_version)
+        wiring.build_hfh().release(repo_id=repo_id, token=token, dry_run=False, verify_only=False)
+    except Exception as exc:
+        logging.error("release failed: %s", exc)
+        raise typer.Exit(1) from exc
+
+    console.print("\n[bold green]✔  Pipeline completed.[/bold green]")
+
+=== ./wildintel_publisher/entrypoints/cli/trapper.py ===
+"""Comandos CLI del grupo 'trapper' — interacción con una instancia de Trapper.
+
+Gestiona únicamente los parámetros de entrada; la lógica de conexión y
+descarga vive en TrapperService. Los valores
+por defecto de conexión (URL/usuario/contraseña/proyecto) salen de
+settings.toml (sección TRAPPER, ver wildintel_publisher.entrypoints.config y
+'wildintel-publisher config set') — no hace falta volver a
+escribirlos en cada ejecución.
+"""
+import logging
+from pathlib import Path
+from typing import Optional
+
+import typer
+from rich.console import Console
+
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
+from wildintel_publisher.entrypoints.config import (
+    CamtrapDPSettings,
+    TrapperSettings,
+    get_trapper_output_dir,
+    settings,
+)
+from wildintel_publisher.modules.sources.domain.naming import DEFAULT_TIMEOUT
+
+console = Console()
+app     = typer.Typer(help="Commands related to Trapper.")
+app.add_typer(build_section_config_app("TRAPPER", TrapperSettings), name="config")
+
+TRAPPER_DEFAULTS = settings.TRAPPER
+CAMTRAPDP_DEFAULTS = settings.CAMTRAPDP
+
+# Igual que HFH_DEFAULT_VERSION — se repite en vez de importar
+# services.hfh aquí, para no acoplar 'trapper download' a la sección hfh.
+DEFAULT_VERSION = "1.0"
+
+
+def _trapper_help(field: str) -> str:
+    """Reutiliza la description de TrapperSettings como help= del flag equivalente."""
+    return TrapperSettings.model_fields[field].description
+
+
+def _camtrapdp_help(field: str) -> str:
+    """Igual que _trapper_help, para los campos de CamtrapDPSettings."""
+    return CamtrapDPSettings.model_fields[field].description
+
+
+def _require_connection_params(
+    trapper_url: Optional[str], trapper_user: Optional[str], trapper_password: Optional[str], project_id: Optional[int],
+) -> None:
+    """Aviso claro y temprano si falta algún dato de conexión, antes de que
+    TrapperClient falle más adentro con un mensaje menos explícito."""
+    missing = []
+    if not trapper_url:
+        missing.append(("--trapper-url", "WILDINTEL_BASE_URL", "base_url"))
+    if not trapper_user:
+        missing.append(("--trapper-user", "WILDINTEL_USER_NAME", "user_name"))
+    if not trapper_password:
+        missing.append(("--trapper-password", "WILDINTEL_USER_PASSWORD", "user_password"))
+    if project_id is None:
+        missing.append(("--project-id", None, "project_id"))
+
+    if not missing:
+        return
+
+    console.print("[red]✘  Missing Trapper connection details:[/red]")
+    for flag, envvar, field in missing:
+        via = f" (or environment variable {envvar})" if envvar else ""
+        console.print(
+            f"   {flag}{via} — or store it permanently: "
+            f"[bold]wildintel-publisher config set {field}=...[/bold]"
+        )
+    raise typer.Exit(1)
+
+
+@app.command("download")
+def download(
+    trapper_url: Optional[str] = typer.Option(
+        TRAPPER_DEFAULTS.base_url, "--trapper-url", envvar="WILDINTEL_BASE_URL", help=_trapper_help("base_url"),
+    ),
+    trapper_user: Optional[str] = typer.Option(
+        # Sin default= (a diferencia de --trapper-url/--project-id): el fallback a
+        # settings.toml se resuelve abajo, junto al de la contraseña.
+        None, "--trapper-user", envvar="WILDINTEL_USER_NAME", help=_trapper_help("user_name"),
+    ),
+    trapper_password: Optional[str] = typer.Option(
+        None, "--trapper-password", envvar="WILDINTEL_USER_PASSWORD", help=_trapper_help("user_password"),
+    ),
+    project_id: Optional[int] = typer.Option(
+        TRAPPER_DEFAULTS.project_id, "--project-id", help=_trapper_help("project_id"),
+    ),
+    deployment_id: str = typer.Option(
+        ..., "--deployment-id",
+        help=(
+            "Limits the package to this deployment (e.g. r0007-dona_0018). The server "
+            "filters by partial match against the deployment_id field, not a numeric "
+            "PK — a single value, not a list."
+        ),
+    ),
+    output_dir: Optional[str] = typer.Option(
+        None, "--output-dir",
+        help=(
+            "Directory where the Camtrap DP package is downloaded and extracted. "
+            "Defaults to $HOME/Documents/wildintel-publisher/trapper."
+        ),
+    ),
+    clear_cache: bool = typer.Option(
+        False, "--clear-cache",
+        help="Forces Trapper to regenerate the package instead of reusing an already cached one.",
+    ),
+    timeout: int = typer.Option(
+        DEFAULT_TIMEOUT, "--timeout",
+        help="Network timeout (seconds) to generate and download the package. Increase it for large projects.",
+    ),
+    title: Optional[str] = typer.Option(
+        CAMTRAPDP_DEFAULTS.dataset_name, "--title", help=_camtrapdp_help("dataset_name"),
+    ),
+    description: Optional[str] = typer.Option(
+        CAMTRAPDP_DEFAULTS.description, "--description", help=_camtrapdp_help("description"),
+    ),
+    version: str = typer.Option(
+        DEFAULT_VERSION, "--version",
+        help="Version written inside datapackage.json.",
+    ),
+    license_id: Optional[str] = typer.Option(
+        CAMTRAPDP_DEFAULTS.license_id, "--license-id", help=_camtrapdp_help("license_id"),
+    ),
+    license_name: Optional[str] = typer.Option(
+        CAMTRAPDP_DEFAULTS.license_name, "--license-name", help=_camtrapdp_help("license_name"),
+    ),
+    license_url: Optional[str] = typer.Option(
+        CAMTRAPDP_DEFAULTS.license_url, "--license-url", help=_camtrapdp_help("license_url"),
+    ),
+    include_events: bool = typer.Option(
+        True, "--include-events/--no-include-events",
+        help=(
+            "Whether the generated package includes event-level (aggregated) observations, "
+            "in addition to the media-level ones — Trapper's own API defaults this to false, "
+            "'trapper download' defaults it to true instead."
+        ),
+    ),
+) -> None:
+    """Fetches (generates, downloads and extracts) the Camtrap DP package of a Trapper classification project."""
+    trapper_user = trapper_user or TRAPPER_DEFAULTS.user_name
+    trapper_password = trapper_password or TRAPPER_DEFAULTS.user_password
+    _require_connection_params(trapper_url, trapper_user, trapper_password, project_id)
+    resolved_output_dir = Path(output_dir) if output_dir else get_trapper_output_dir()
+    try:
+        wiring.build_trapper().fetch_package(
+            trapper_url=trapper_url,
+            trapper_user=trapper_user,
+            trapper_password=trapper_password,
+            project_id=project_id,
+            deployment_id=deployment_id,
+            output_dir=resolved_output_dir,
+            clear_cache=clear_cache,
+            timeout=timeout,
+            title=title,
+            description=description,
+            version=version,
+            license_id=license_id,
+            license_name=license_name,
+            license_url=license_url,
+            include_events=include_events,
+            retry_attempts=TRAPPER_DEFAULTS.retry_attempts,
+            retry_wait_seconds=TRAPPER_DEFAULTS.retry_wait_seconds,
+        )
+    except Exception as exc:
+        logging.error("Could not fetch the Camtrap DP package: %s", exc)
+        raise typer.Exit(1) from exc
+
+
+@app.command("test-connection")
+def test_connection(
+    trapper_url: Optional[str] = typer.Option(
+        TRAPPER_DEFAULTS.base_url, "--trapper-url", envvar="WILDINTEL_BASE_URL", help=_trapper_help("base_url"),
+    ),
+    trapper_user: Optional[str] = typer.Option(
+        None, "--trapper-user", envvar="WILDINTEL_USER_NAME", help=_trapper_help("user_name"),
+    ),
+    trapper_password: Optional[str] = typer.Option(
+        None, "--trapper-password", envvar="WILDINTEL_USER_PASSWORD", help=_trapper_help("user_password"),
+    ),
+    project_id: Optional[int] = typer.Option(
+        TRAPPER_DEFAULTS.project_id, "--project-id", help=_trapper_help("project_id"),
+    ),
+) -> None:
+    """Checks that Trapper can be reached and that there is access to the given classification project."""
+    trapper_user = trapper_user or TRAPPER_DEFAULTS.user_name
+    trapper_password = trapper_password or TRAPPER_DEFAULTS.user_password
+    _require_connection_params(trapper_url, trapper_user, trapper_password, project_id)
+    try:
+        project = wiring.build_trapper().check_project(
+            trapper_url=trapper_url,
+            trapper_user=trapper_user,
+            trapper_password=trapper_password,
+            project_id=project_id,
+        )
+    except Exception as exc:
+        logging.error("Could not connect: %s", exc)
+        raise typer.Exit(1) from exc
+
+    console.print(
+        f"[green]✔  Connected to {trapper_url} — access confirmed to project "
+        f"'{project.name}' (pk={project.pk}, owner={project.owner}).[/green]"
+    )
+
+=== ./wildintel_publisher/entrypoints/cli/zenodo.py ===
+"""Comandos CLI del grupo 'zenodo' — registro de metadatos en Zenodo (sin imágenes).
+
+Gestiona únicamente los parámetros de entrada; la lógica vive en
+ZenodoService. Título/descripción/versión/
+licencia/autores salen siempre de datapackage.json (el propio camtrapdp) —
+'zenodo prepare' falla si no los trae, igual que 'hfh prepare'. Solo lo que
+no existe en el estándar Camtrap DP (environment, communities, token) sale
+de settings.toml (sección ZENODO, ver 'wildintel-publisher zenodo config').
+"""
+import logging
+import os
+from pathlib import Path
+from typing import Optional
+
+import typer
+from rich.console import Console
+
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
+from wildintel_publisher.entrypoints.config import (
+    ZenodoSettings,
+    get_hfh_output_dir,
+    get_trapper_output_dir,
+    get_zenodo_output_dir,
+    settings,
+)
+from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
+from wildintel_publisher.modules.zenodo.domain.deposit import DEFAULT_MIN_IMAGE_EDGE, DEFAULT_VERSION
+
+console = Console()
+app     = typer.Typer(help="Commands related to Zenodo (metadata only, no images).")
+app.add_typer(build_section_config_app("ZENODO", ZenodoSettings), name="config")
+
+ZENODO_TOKEN_ENV_VAR = "ZENODO_TOKEN"
+
+
+def _require_token(environment: Optional[str] = None) -> str:
+    token = os.environ.get(ZENODO_TOKEN_ENV_VAR) or settings.ZENODO.value_for("token", environment)
+    if token:
+        return token
+    base_url = "https://sandbox.zenodo.org" if (environment or settings.ZENODO.environment) == "sandbox" else "https://zenodo.org"
+    console.print(
+        "[red]✘  No Zenodo token configured.[/red]\n"
+        f"   Get one at [bold]{base_url}/account/settings/applications/tokens/new/[/bold] and export it:\n"
+        f"   [bold]export {ZENODO_TOKEN_ENV_VAR}='...'[/bold]\n"
+        "   or store it permanently: "
+        "[bold]wildintel-publisher zenodo config set sandbox_token[/bold] / [bold]production_token[/bold]"
+    )
+    raise typer.Exit(1)
+
+
+@app.command("prepare")
+def prepare(
+    input_dir: Optional[str] = typer.Option(
+        None, "--input-dir",
+        help=(
+            "Directory with the already-downloaded Camtrap DP package (output of 'trapper "
+            "download'). Defaults to $HOME/Documents/wildintel-publisher/trapper."
+        ),
+    ),
+    output_dir: Optional[str] = typer.Option(
+        None, "--output-dir",
+        help=(
+            "Directory where the Zenodo record is prepared. "
+            "Defaults to $HOME/Documents/wildintel-publisher/zenodo."
+        ),
+    ),
+    hfh_repo_id: Optional[str] = typer.Option(
+        settings.HFH.repo_id, "--hfh-repo-id",
+        help=(
+            "HuggingFace Hub repository where the images live — linked from README.md, and (unless "
+            "--self-contained) used to rewrite media.csv's filePath to the predictable HuggingFace "
+            "Hub URL of each file."
+        ),
+    ),
+    self_contained: Optional[bool] = typer.Option(
+        None, "--self-contained/--no-self-contained",
+        help=(
+            "Downloads the public images and bundles datapackage.json/CSVs + the images/ folder "
+            "into a single self-contained camtrapdp.zip (filePath relative to images/), instead of "
+            "linking to HuggingFace Hub. Takes precedence over --hfh-repo-id for the filePath rewrite. "
+            "Defaults to enabled (mirror) for Camtrap DP when --hfh-repo-id isn't also given, disabled "
+            "otherwise."
+        ),
+    ),
+    version: str = typer.Option(
+        DEFAULT_VERSION, "--version",
+        help="Dataset version — written into README.md and CITATION.cff.",
+    ),
+    timeout: int = typer.Option(
+        DEFAULT_IMAGE_TIMEOUT, "--timeout",
+        help="Network timeout (seconds) to download each public image. Only applies with --self-contained.",
+    ),
+    overwrite: bool = typer.Option(
+        False, "--overwrite",
+        help="Allows reusing --output-dir even if it already exists and has content (overwriting it).",
+    ),
+    fit_archive_size: bool = typer.Option(
+        True, "--fit-archive-size/--no-fit-archive-size",
+        help=(
+            "Camtrap DP + --self-contained only: before bundling, resize the already-downloaded "
+            "images uniformly (never below --min-image-edge) if their combined size threatens to "
+            "exceed --max-zip-file — camtrapdp.zip's final size is still checked against that limit "
+            "either way, raising an error rather than letting the later upload to Zenodo fail."
+        ),
+    ),
+    max_zip_file: Optional[float] = typer.Option(
+        None, "--max-zip-file",
+        help="Camtrap DP + --self-contained only: camtrapdp.zip's own size budget, in GiB. Defaults to the per-file limit saved in the settings (ZENODO.max_file_size_gb), else the record's own.",
+    ),
+    min_image_edge: int = typer.Option(
+        DEFAULT_MIN_IMAGE_EDGE, "--min-image-edge",
+        help="Camtrap DP + --self-contained only: never resize an image's longest edge below this many pixels, even if --max-zip-file is still exceeded.",
+    ),
+) -> None:
+    """Prepares the Zenodo record: copies the Camtrap DP from Trapper (public media only), and
+    generates README.md, CITATION.cff, LICENSE and checksums-sha256.txt. Defaults to
+    --self-contained (bundling the images into the record itself) for Camtrap DP, unless
+    --hfh-repo-id is given (which points media.csv at HuggingFace Hub instead) — pass
+    --no-self-contained to leave media.csv's filePath untouched instead."""
+    resolved_input_dir = Path(input_dir) if input_dir else get_trapper_output_dir()
+    resolved_output_dir = Path(output_dir) if output_dir else get_zenodo_output_dir()
+    try:
+        wiring.build_zenodo().prepare(
+            input_dir=resolved_input_dir,
+            output_dir=resolved_output_dir,
+            metadata=settings.ZENODO,
+            hfh_repo_id=hfh_repo_id,
+            self_contained=self_contained,
+            version=version,
+            image_timeout=timeout,
+            overwrite=overwrite,
+            fit_archive_size=fit_archive_size,
+            max_zip_bytes=round(max_zip_file * 1024 ** 3) if max_zip_file else None,
+            min_image_edge=min_image_edge,
+        )
+    except Exception as exc:
+        logging.error("Could not prepare the Zenodo record: %s", exc)
+        raise typer.Exit(1) from exc
+
+
+@app.command("upload")
+def upload(
+    output_dir: Optional[str] = typer.Option(
+        None, "--output-dir",
+        help=(
+            "Directory of the already-prepared record (the same one from 'zenodo prepare'). "
+            "Defaults to $HOME/Documents/wildintel-publisher/zenodo."
+        ),
+    ),
+    environment: str = typer.Option(
+        settings.ZENODO.environment, "--environment",
+        help="Zenodo environment: 'sandbox' (testing, no real DOI) or 'production'. (ZENODO.environment)",
+    ),
+    communities: Optional[str] = typer.Option(
+        None, "--communities",
+        help="Zenodo communities, comma-separated. Defaults to the one saved for the environment. (ZENODO.sandbox_communities/production_communities)",
+    ),
+    hfh_repo_id: Optional[str] = typer.Option(
+        settings.HFH.repo_id, "--hfh-repo-id",
+        help="HuggingFace Hub repository to link via related_identifiers.",
+    ),
+    existing_deposition_id: Optional[str] = typer.Option(
+        None, "--existing-deposition-id",
+        help=(
+            "Numeric id of an already-published Zenodo deposition to create a proper linked NEW "
+            "VERSION of (shares its conceptrecid/conceptdoi), instead of an unrelated fresh "
+            "deposition. Only consulted the first time (no zenodo_record.json yet in --output-dir)."
+        ),
+    ),
+) -> None:
+    """Creates (or reuses) a Zenodo deposition and uploads the files of the already-prepared record."""
+    resolved_output_dir = Path(output_dir) if output_dir else get_zenodo_output_dir()
+    token = _require_token(environment)
+    communities = communities or settings.ZENODO.value_for("communities", environment)
+
+    try:
+        wiring.build_zenodo().upload(
+            resolved_output_dir, token=token, environment=environment,
+            communities=communities, hfh_repo_id=hfh_repo_id, existing_deposition_id=existing_deposition_id,
+        )
+    except Exception as exc:
+        logging.error("Could not upload the record to Zenodo: %s", exc)
+        raise typer.Exit(1) from exc
+
+
+@app.command("release")
+def release(
+    output_dir: Optional[str] = typer.Option(
+        None, "--output-dir",
+        help=(
+            "Directory of the already-uploaded record (the same one from 'zenodo upload'). "
+            "Defaults to $HOME/Documents/wildintel-publisher/zenodo."
+        ),
+    ),
+) -> None:
+    """Publishes the Zenodo deposition (assigns the final DOI) and reflects it in its own CITATION.cff."""
+    resolved_output_dir = Path(output_dir) if output_dir else get_zenodo_output_dir()
+    # The token of the environment the record was UPLOADED to, not the settings' current one:
+    # a production record released while ZENODO.environment is still 'sandbox' got a 403.
+    try:
+        environment = wiring.build_zenodo().record_environment(resolved_output_dir)
+    except Exception as exc:
+        logging.error("Could not publish the Zenodo deposition: %s", exc)
+        raise typer.Exit(1) from exc
+    token = _require_token(environment)
+
+    try:
+        wiring.build_zenodo().release(resolved_output_dir, token=token)
+    except Exception as exc:
+        logging.error("Could not publish the Zenodo deposition: %s", exc)
+        raise typer.Exit(1) from exc
+
+
+@app.command("sync-doi")
+def sync_doi(
+    zenodo_output_dir: Optional[str] = typer.Option(
+        None, "--zenodo-output-dir",
+        help=(
+            "Directory of the already-published Zenodo record (the same one from 'zenodo release'). "
+            "Defaults to $HOME/Documents/wildintel-publisher/zenodo."
+        ),
+    ),
+    hfh_output_dir: Optional[str] = typer.Option(
+        None, "--hfh-output-dir",
+        help=(
+            "Directory of the already-prepared HuggingFace Hub export (the same one from 'hfh prepare'). "
+            "Defaults to $HOME/Documents/wildintel-publisher/hfh."
+        ),
+    ),
+) -> None:
+    """Reads the DOI already published on Zenodo and reflects it in the CITATION.cff of the HuggingFace
+    Hub export (regenerating its checksums). The recommended next step is 'hfh upload'."""
+    resolved_zenodo_output_dir = Path(zenodo_output_dir) if zenodo_output_dir else get_zenodo_output_dir()
+    resolved_hfh_output_dir = Path(hfh_output_dir) if hfh_output_dir else get_hfh_output_dir()
+
+    try:
+        wiring.build_zenodo().sync_doi(
+            zenodo_output_dir=resolved_zenodo_output_dir, hfh_output_dir=resolved_hfh_output_dir,
+        )
+    except Exception as exc:
+        logging.error("Could not sync the DOI with the HuggingFace Hub export: %s", exc)
+        raise typer.Exit(1) from exc
+
+=== ./wildintel_publisher/entrypoints/__init__.py ===
+"""What drives the modules and puts them together."""
+
+=== ./wildintel_publisher/entrypoints/config.py ===
+"""The app's settings, for the entry points and the wiring — and, until they are separated and given what they need, for
+the pending modules. No separated module asks for it."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from wildintel_publisher.entrypoints.wiring.settings import (  # noqa: F401
+    build_settings,
+)
+from wildintel_publisher.modules.settings.domain.models import (  # noqa: F401
+    ConfigInfo,
+)
+from wildintel_publisher.modules.settings.infrastructure.schema import (  # noqa: F401
+    Author,
+    B2ShareSettings,
+    CamtrapDPSettings,
+    GBIFInstallation,
+    GBIFSettings,
+    GeneralSettings,
+    HFHSettings,
+    LogLevel,
+    Organization,
+    ProductSettings,
+    S3Remote,
+    S3Settings,
+    Settings,
+    TrapperSettings,
+    ZenodoSettings,
+    slug_to_dataset_name,
+)
+from wildintel_publisher.shared import (  # noqa: F401
+    logging_setup,
+)
+from wildintel_publisher.shared.folders import (  # noqa: F401
+    ACTIVE_CONFIG_POINTER,
+    APP_NAME,
+    CONFIGS_DIR,
+    DEFAULT_CONFIG_FILE,
+    DEFAULT_CONFIG_ID,
+    DEFAULT_SETTINGS_DIR,
+    REPO_ROOT,
+    default_reports_dir,
+    default_sessions_dir,
+    get_app_documents_dir,
+    get_b2share_output_dir,
+    get_camtrapdp_archive_output_dir,
+    get_gbif_output_dir,
+    get_hfh_output_dir,
+    get_logs_dir,
+    get_software_output_dir,
+    get_trapper_output_dir,
+    get_zenodo_output_dir,
+    legacy_logs_dir,
+)
+
+
+def load_settings(config_file: Path | None = None) -> Settings:
+    return build_settings().load(config_file)
+
+
+def save_settings(new: Settings, config_file: Path | None = None) -> None:
+    build_settings().save(new, config_file)
+
+
+def active_config_id() -> str:
+    return build_settings().active_config_id()
+
+
+def active_config_file() -> Path:
+    return build_settings().active_config_file()
+
+
+def list_configs() -> list[ConfigInfo]:
+    return build_settings().list_configs()
+
+
+def create_config(name: str) -> str:
+    return build_settings().create_config(name)
+
+
+def set_active_config(config_id: str) -> None:
+    build_settings().set_active_config(config_id)
+
+
+def config_file_for(config_id: str) -> Path:
+    return build_settings().config_file_for(config_id)
+
+
+def reports_dir(settings: Settings | None = None) -> Path:
+    return build_settings().reports_dir(settings)
+
+
+def get_sessions_dir(settings: Settings | None = None) -> Path:
+    return build_settings().sessions_dir(settings)
+
+
+logging_setup.level_from(lambda: load_settings().GENERAL.log_level)
+
+settings = load_settings()
+
+=== ./wildintel_publisher/shared/__init__.py ===
+"""The shared kernel: what every module and entry point may lean on."""
+
+=== ./wildintel_publisher/shared/native_dialog.py ===
+"""The operating system's own "choose a folder" dialog, for the directory
+pickers of the web app — it runs on the same machine as the browser, so the
+backend can open it (a web page can't: a browser never reveals the real path
+of a folder the user picks). Each OS gets its own tool, none of them a
+dependency of this project: zenity/kdialog on Linux, osascript on macOS,
+PowerShell on Windows.
+
+pick_directory returns None when the user cancels, and raises
+NativeDialogUnavailable when there's nothing to open it with (a headless
+server, a Linux without zenity/kdialog...) — the caller falls back to the
+app's own in-page browser."""
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+
+class NativeDialogUnavailable(RuntimeError):
+    pass
+
+
+def _start_dir(initial_path: str | None) -> Path | None:
+    """The nearest existing folder of `initial_path`; None when there's no
+    path — the dialog then opens wherever the operating system decides."""
+    if not initial_path:
+        return None
+    p = Path(initial_path).expanduser()
+    while not p.is_dir():
+        if p.parent == p:
+            return None
+        p = p.parent
+    return p
+
+
+def _applescript_string(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _command(title: str, start: Path | None) -> list[str]:
+    if sys.platform == "darwin":
+        location = f" default location (POSIX file {_applescript_string(str(start))})" if start else ""
+        script = f"POSIX path of (choose folder with prompt {_applescript_string(title)}{location})"
+        return ["osascript", "-e", script]
+    if sys.platform == "win32":
+        script = (
+            "Add-Type -AssemblyName System.Windows.Forms; "
+            "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
+            f"$d.Description = '{title.replace(chr(39), chr(39) * 2)}'; "
+            + (f"$d.SelectedPath = '{str(start).replace(chr(39), chr(39) * 2)}'; " if start else "")
+            +
+            "if ($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }"
+        )
+        return ["powershell", "-NoProfile", "-STA", "-Command", script]
+    if shutil.which("zenity"):
+        command = ["zenity", "--file-selection", "--directory", f"--title={title}"]
+        return command + [f"--filename={start}/"] if start else command
+    if shutil.which("kdialog"):
+        return ["kdialog", "--getexistingdirectory", str(start or "."), "--title", title]
+    raise NativeDialogUnavailable("Neither zenity nor kdialog is installed.")
+
+
+def pick_directory(initial_path: str | None = None, title: str = "Select the directory") -> str | None:
+    """Blocks until the user chooses a folder or cancels."""
+    command = _command(title, _start_dir(initial_path))
+    try:
+        result = subprocess.run(command, capture_output=True, text=True)
+    except FileNotFoundError as exc:
+        raise NativeDialogUnavailable(str(exc)) from exc
+    chosen = result.stdout.strip()
+    if result.returncode != 0 or not chosen:
+        return None  # cancelled
+    # osascript ends a folder's path with "/".
+    return chosen[:-1] if len(chosen) > 1 and chosen.endswith("/") else chosen
+
+
+def open_directory(path: str) -> None:
+    """Shows a folder in the operating system's file manager — the same machine as the browser, see the module docstring."""
+    if sys.platform == "darwin":
+        command = ["open", path]
+    elif sys.platform.startswith("win"):
+        command = ["explorer", path]
+    else:
+        command = ["xdg-open", path]
+    try:
+        subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except FileNotFoundError as exc:
+        raise NativeDialogUnavailable(str(exc)) from exc
+
+=== ./wildintel_publisher/shared/logging_setup.py ===
+"""The app's logging: to the console and to a rotating log file in
+the log folder of the system (folders.get_logs_dir()), at the level the settings page sets
+(GENERAL.log_level) — changed on the fly when it's saved (apply_level).
+
+WILDINTEL_PUBLISHER_LOG_LEVEL, when set, wins over the settings page:
+handy for a one-off debugging session without touching settings.toml.
+
+At DEBUG, the app logs each step of its work (each image uploaded to the
+bucket, full tracebacks of errors); the libraries' own byte-level chatter
+(httpcore, urllib3, boto…) stays at INFO."""
+from __future__ import annotations
+
+import logging
+import os
+import sys
+from collections.abc import Callable
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+
+from wildintel_publisher.shared import folders
+
+LEVELS = ("ERROR", "WARNING", "INFO", "DEBUG")
+LOG_FORMAT = "%(asctime)s  %(levelname)-8s  %(threadName)-18s  %(name)s  %(message)s"
+MAX_BYTES = 5 * 1024 * 1024
+BACKUP_COUNT = 5
+ENV_LEVEL = "WILDINTEL_PUBLISHER_LOG_LEVEL"
+
+# Too chatty below INFO even when debugging the app.
+_NOISY = (
+    "httpcore", "httpx", "urllib3", "multipart", "python_multipart", "watchfiles", "asyncio", "PIL",
+    "boto3", "botocore", "s3transfer",
+)
+# uvicorn's own loggers don't propagate to the root one: they get the
+# file handler themselves.
+_UVICORN = ("uvicorn", "uvicorn.access")
+
+_MARK = "_wildintel_publisher"
+
+
+def log_file() -> Path:
+    return folders.get_logs_dir() / "wildintel-publisher.log"
+
+
+def existing_log_file() -> Path | None:
+    """The current log file, or None if nothing was logged to it yet."""
+    path = log_file()
+    return path if path.is_file() else None
+
+
+def log_snapshot() -> tuple[str, bytes] | None:
+    """The name of the current log file and what it holds now, or None if there is none.
+
+    A copy and not the file: whatever serves it logs a line of its own, and a file that grows while it is sent no
+    longer has the size announced.
+    """
+    path = existing_log_file()
+    return None if path is None else (path.name, path.read_bytes())
+
+
+def migrate_legacy_logs() -> None:
+    """Moves the log files kept where they used to be (next to settings.toml) to the log folder of the system — the ones that are
+    not there already; the old folder goes when it is empty."""
+    old, new = folders.legacy_logs_dir(), folders.get_logs_dir()
+    if not old.is_dir() or old.resolve() == new.resolve():
+        return
+    try:
+        for entry in old.iterdir():
+            if entry.is_file() and entry.name.startswith("wildintel-publisher.log") and not (new / entry.name).exists():
+                new.mkdir(parents=True, exist_ok=True)
+                entry.replace(new / entry.name)
+        old.rmdir()
+    except OSError:
+        pass  # what stays is still there to be read
+
+
+def env_override() -> str | None:
+    """WILDINTEL_PUBLISHER_LOG_LEVEL's level, if it's set to one."""
+    env = os.environ.get(ENV_LEVEL, "").strip().upper()
+    return env if env in LEVELS else None
+
+
+_settings_level: Callable[[], str] | None = None
+
+
+def level_from(source: Callable[[], str]) -> None:
+    """Where the settings page's level is read from — given by whoever has the settings (entrypoints.config)."""
+    global _settings_level
+    _settings_level = source
+
+
+def effective_level() -> str:
+    """The environment's level if set, else the settings page's."""
+    if (env := env_override()) is not None:
+        return env
+    try:
+        return _settings_level() if _settings_level else "INFO"
+    except Exception:  # an unreadable settings.toml mustn't stop logging
+        return "INFO"
+
+
+class _HealthCheckFilter(logging.Filter):
+    """Drops the access log's /api/health lines — the frontend polls it every
+    10 s — unless debugging."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if logging.getLogger().isEnabledFor(logging.DEBUG):
+            return True
+        args = record.args if isinstance(record.args, tuple) else ()
+        return not (len(args) >= 3 and str(args[2]).startswith("/api/health"))
+
+
+def _ours(handler: logging.Handler) -> bool:
+    return getattr(handler, _MARK, False)
+
+
+def _mark(handler: logging.Handler) -> logging.Handler:
+    setattr(handler, _MARK, True)
+    handler.setFormatter(logging.Formatter(LOG_FORMAT, datefmt="%Y-%m-%d %H:%M:%S"))
+    return handler
+
+
+def configure(level: str | None = None, *, console_level: str | None = None) -> None:
+    """Sets the handlers up — once, however many times it's called — and the
+    level. console_level, if given, raises the console's own threshold (the
+    command-line app shows only warnings unless --verbose; its log file
+    still gets everything at the level set)."""
+    root = logging.getLogger()
+    # A library calling logging.basicConfig() would add its own plain console
+    # handler, printing every line a second time, unformatted.
+    for handler in list(root.handlers):
+        if type(handler) is logging.StreamHandler and not _ours(handler):
+            root.removeHandler(handler)
+    if not any(_ours(h) for h in root.handlers):
+        console = _mark(logging.StreamHandler(sys.stderr))
+        console._wildintel_console = True  # type: ignore[attr-defined]
+        root.addHandler(console)
+        try:
+            migrate_legacy_logs()
+            log_file().parent.mkdir(parents=True, exist_ok=True)
+            file_handler = _mark(RotatingFileHandler(log_file(), maxBytes=MAX_BYTES, backupCount=BACKUP_COUNT,
+                                                     encoding="utf-8", delay=True))
+        except OSError as exc:  # a read-only config folder: console only
+            logging.getLogger(__name__).warning("Can't write the log file %s: %s", log_file(), exc)
+        else:
+            root.addHandler(file_handler)
+            for name in _UVICORN:
+                uvicorn_logger = logging.getLogger(name)
+                if not uvicorn_logger.propagate:
+                    uvicorn_logger.addHandler(file_handler)
+        logging.getLogger("uvicorn.access").addFilter(_HealthCheckFilter())
+    for handler in root.handlers:
+        if getattr(handler, "_wildintel_console", False):
+            handler.setLevel(console_level.upper() if console_level else logging.NOTSET)
+    apply_level(level or effective_level())
+
+
+def apply_level(level: str) -> None:
+    """Changes the level on the fly (the settings page's Save)."""
+    level = level.upper() if level.upper() in LEVELS else "INFO"
+    logging.getLogger().setLevel(level)
+    for name in _NOISY:
+        logging.getLogger(name).setLevel(max(logging.getLevelName(level), logging.INFO))
+    logging.getLogger(__name__).info("Log level: %s — log file: %s", level, log_file())
+
+
+def debugging() -> bool:
+    """Whether to log full tracebacks — logger.warning(..., exc_info=debugging())."""
+    return logging.getLogger().isEnabledFor(logging.DEBUG)
+
+
+def clear_log() -> int:
+    """Deletes the log file and its rotated copies — closing the file first
+    (Windows can't delete an open file); it's reopened on the next line
+    logged. Returns how many files were deleted."""
+    for handler in logging.getLogger().handlers:
+        if _ours(handler) and isinstance(handler, RotatingFileHandler):
+            handler.acquire()
+            try:
+                handler.close()
+            finally:
+                handler.release()
+    path = log_file()
+    deleted = 0
+    for candidate in [path, *(path.with_name(f"{path.name}.{i}") for i in range(1, BACKUP_COUNT + 1))]:
+        try:
+            candidate.unlink()
+            deleted += 1
+        except FileNotFoundError:
+            pass
+    logging.getLogger(__name__).info("Log cleared (%d file(s) deleted)", deleted)
+    return deleted
+
+=== ./wildintel_publisher/shared/folders.py ===
+"""The folders of the app in the user's system, and the repository's root (templates/)."""
+import sys
+from pathlib import Path
+
+import platformdirs
+import typer
+
+APP_NAME = "wildintel-publisher"
+
+# Cuando se ejecuta como un ejecutable PyInstaller (--onefile), __file__ vive
+# dentro del directorio temporal de extracción, no junto a templates/ como en
+# checkout normal — sys._MEIPASS es la raíz de ese bundle (ver
+# --add-data "templates:templates" en el workflow de release).
+if getattr(sys, "frozen", False):
+    REPO_ROOT = Path(sys._MEIPASS)  # type: ignore[attr-defined]
+else:
+    # src/wildintel_publisher/shared/folders.py → the repository's root (templates/).
+    REPO_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_SETTINGS_DIR = Path(typer.get_app_dir(APP_NAME))
+DEFAULT_CONFIG_FILE  = DEFAULT_SETTINGS_DIR / "settings.toml"
+# Más ficheros de configuración, además del de por defecto: uno por .toml en
+# CONFIGS_DIR; cuál se usa lo dice ACTIVE_CONFIG_POINTER (ver active_config_file).
+CONFIGS_DIR = DEFAULT_SETTINGS_DIR / "configs"
+ACTIVE_CONFIG_POINTER = DEFAULT_SETTINGS_DIR / "active-config"
+DEFAULT_CONFIG_ID = "default"
+
+
+def get_app_documents_dir() -> Path:
+    """<Documents>/wildintel-publisher — raíz de los paquetes Camtrap DP descargados."""
+    return Path(platformdirs.user_documents_dir()) / APP_NAME
+
+
+def get_trapper_output_dir() -> Path:
+    """Directorio por defecto donde 'trapper download' descarga y extrae el paquete Camtrap DP."""
+    return get_app_documents_dir() / "trapper"
+
+
+def get_hfh_output_dir() -> Path:
+    """Directorio por defecto donde 'hfh prepare' prepara el export para HuggingFace Hub."""
+    return get_app_documents_dir() / "hfh"
+
+
+def get_zenodo_output_dir() -> Path:
+    """Directorio por defecto donde 'zenodo prepare' prepara el registro para Zenodo."""
+    return get_app_documents_dir() / "zenodo"
+
+
+def get_b2share_output_dir() -> Path:
+    """Directorio por defecto donde 'b2share prepare' prepara el registro para B2SHARE."""
+    return get_app_documents_dir() / "b2share"
+
+
+def get_gbif_output_dir() -> Path:
+    """Directorio por defecto donde 'gbif register' lee/escribe gbif_linked_dataset_record.json."""
+    return get_app_documents_dir() / "gbif"
+
+
+def get_software_output_dir() -> Path:
+    """Directorio por defecto donde se clonan los repositorios git de productos software."""
+    return get_app_documents_dir() / "software"
+
+
+def get_camtrapdp_archive_output_dir() -> Path:
+    """Directorio por defecto donde se descargan/extraen los Camtrap DP obtenidos por URL pública."""
+    return get_app_documents_dir() / "camtrapdp-archive"
+
+
+def default_sessions_dir() -> Path:
+    """Dónde persisten las sesiones si GENERAL.sessions_dir no dice otra cosa:
+    <Documents>/wildintel-publisher/sessions."""
+    return get_app_documents_dir() / "sessions"
+
+
+def get_logs_dir() -> Path:
+    """Dónde va el log de la aplicación — la carpeta de logs del sistema, que es
+    estado: ~/.local/state/wildintel-publisher/log en Linux (ver logging_setup).
+    No es configurable."""
+    return Path(platformdirs.user_log_dir(APP_NAME))
+
+
+def legacy_logs_dir() -> Path:
+    """Dónde se guardaban los logs antes: junto a settings.toml."""
+    return DEFAULT_SETTINGS_DIR / "logs"
+
+
+def default_reports_dir() -> Path:
+    """Dónde se guardan los informes (reports) si GENERAL.reports_dir no dice otra cosa:
+    <Documents>/wildintel-publisher/reports."""
+    return get_app_documents_dir() / "reports"
+
+=== ./wildintel_publisher/shared/errors.py ===
+"""What the app refuses or cannot do, by kind of error, so that whoever catches one can tell them apart.
+
+Plain Python: domains, use cases and adapters raise these, and the entry points turn them into their answers (see
+`entrypoints/api/problems.py`). The message of each one is written for the person.
+
+Each one is also the built-in error it stands for (`RuntimeError`, or `ValueError` for a value or a credential), so code
+that catches those goes on working.
+"""
+from __future__ import annotations
+
+
+class PublisherError(Exception):
+    """The base of the errors of the app."""
+
+
+class InvalidProduct(PublisherError, RuntimeError):
+    """The product does not validate: a file missing, malformed or without what publishing needs."""
+
+
+class LimitExceeded(PublisherError, RuntimeError):
+    """The product is over a limit of the repository."""
+
+
+class NotAccepted(PublisherError, RuntimeError):
+    """The repository does not take this kind of product."""
+
+
+class NotPrepared(PublisherError, RuntimeError):
+    """A step is missing before this one: there is nothing prepared, uploaded or kept to go on from."""
+
+
+class AlreadyPublished(PublisherError, RuntimeError):
+    """What is already published cannot be changed."""
+
+
+class InvalidRequest(PublisherError, RuntimeError):
+    """What was asked cannot be done as asked: an address, a name or an option is not valid."""
+
+
+class InvalidValue(PublisherError, ValueError):
+    """A value given is not valid."""
+
+
+class NotConfigured(PublisherError, RuntimeError):
+    """The settings lack something this needs."""
+
+
+class MissingCredentials(PublisherError, ValueError):
+    """No token or password was given, nor is one saved."""
+
+
+class BadCredentials(PublisherError, ValueError):
+    """The token, key or password was refused."""
+
+
+class RepositoryError(PublisherError, RuntimeError):
+    """A repository refused, failed or answered something unexpected."""
+
+
+class SourceError(PublisherError, RuntimeError):
+    """A source (Trapper, a URL, git) could not give the product."""
+
+
+class NotEnoughSpace(PublisherError, RuntimeError):
+    """The disk has no room for what is about to be written."""
+
+=== ./wildintel_publisher/shared/output_mode.py ===
+"""What a publish leaves in its output folder, which every repository's request says."""
+from typing import Literal
+
+# What ends up in a publish task's final output_dir, used by the frontend to
+# chain the next repo's inputDir (see HFHService.start_publish_task
+# and its ZenodoService/B2ShareService counterparts):
+# - "prepared" (default): only the core Camtrap DP files (datapackage.json/
+#   deployments.csv/media.csv/observations.csv), with prepare/upload's
+#   modifications applied — none of the repo-specific extras (README,
+#   LICENSE, CITATION.cff, checksums, images/, zip) that were also written to
+#   the local staging directory.
+# - "passthrough": input_dir itself, unchanged — nothing new is written.
+OutputMode = Literal["prepared", "passthrough"]
+
+=== ./wildintel_publisher/shared/folder_browser.py ===
+"""The folders of this computer, for the directory picker of the web app: the backend runs where its browser does."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+
+def existing_folder(path: str) -> Path | None:
+    """The folder `path` names, `~` expanded.
+
+    Args:
+        path: What the user typed or chose.
+
+    Returns:
+        The folder, or None if there is no folder there.
+    """
+    folder = Path(path).expanduser()
+    return folder if folder.is_dir() else None
+
+
+def browse(path: str = "") -> dict[str, Any]:
+    """The subfolders of a folder, hidden ones left out.
+
+    A path that is empty or is not a folder is corrected to its nearest ancestor that is one, or to the home folder, so
+    that the picker never fails on a stale starting point.
+
+    Args:
+        path: The folder to list.
+
+    Returns:
+        {"current", "parent" (None at the root), "dirs": [{"name", "path"}]}.
+
+    Raises:
+        PermissionError: the folder cannot be listed.
+    """
+    p = Path(path).resolve() if path else Path.home()
+    while not p.is_dir():
+        if p.parent == p:
+            p = Path.home()
+            break
+        p = p.parent
+    dirs = sorted(
+        (item for item in p.iterdir() if item.is_dir() and not item.name.startswith(".")),
+        key=lambda x: x.name.lower(),
+    )
+    return {
+        "current": str(p),
+        "parent": str(p.parent) if p.parent != p else None,
+        "dirs": [{"name": d.name, "path": str(d)} for d in dirs],
+    }
+
+=== ./wildintel_publisher/shared/releases.py ===
+"""The version of the app that runs, and whether GitHub has a newer one of the web app."""
+from __future__ import annotations
+
+import platform
+from importlib.metadata import PackageNotFoundError, version as _pkg_version
+from typing import Any
+
+import httpx
+
+_GITHUB_RELEASES = "https://api.github.com/repos/wildintelproject/wildintel-publisher/releases"
+# The CLI and the web app are released independently (see CHANGELOG.md): the
+# web app's own releases are the ones tagged web-vX.Y.Z.
+_WEB_TAG_PREFIX = "web-v"
+
+
+def current_version() -> str:
+    """The installed version, or "dev" when the app runs from its sources."""
+    try:
+        return _pkg_version("wildintel-publisher")
+    except PackageNotFoundError:
+        return "dev"
+
+
+def _parse(v: str) -> tuple[int, ...]:
+    """A version as numbers, to compare; (0, 0, 0) for what is not one."""
+    try:
+        return tuple(int(x) for x in v.lstrip("v").split("-")[0].split(".")[:3])
+    except (ValueError, AttributeError):
+        return (0, 0, 0)
+
+
+def _platform_keyword() -> str:
+    """The word the release assets of this system have in their name."""
+    return {"Windows": "windows", "Darwin": "macos"}.get(platform.system(), "linux")
+
+
+def _download_url(release: dict) -> str | None:
+    """The release asset built for this OS (named ...-linux-x86_64,
+    ...-windows-x86_64.exe...), else the release's own page."""
+    keyword = _platform_keyword()
+    for asset in release.get("assets") or []:
+        if keyword in asset.get("name", "").lower():
+            return asset.get("browser_download_url")
+    return release.get("html_url")
+
+
+def _latest_web_release(releases: list[dict]) -> dict | None:
+    """The newest release of the web app, drafts and pre-releases left out."""
+    candidates = [
+        r for r in releases
+        if r.get("tag_name", "").startswith(_WEB_TAG_PREFIX) and not r.get("draft") and not r.get("prerelease")
+    ]
+    return max(candidates, key=lambda r: _parse(r["tag_name"].removeprefix(_WEB_TAG_PREFIX)), default=None)
+
+
+async def check_for_update() -> dict[str, Any]:
+    """Whether a newer release of the web app exists.
+
+    Returns:
+        {"current", "latest", "update_available", "release_url", "download_url", "error"}. "error" says it could not be
+        found out (offline, GitHub's rate limit...), which is not the same as being up to date.
+    """
+    current = current_version()
+    result = {
+        "current": current, "latest": None, "update_available": False,
+        "release_url": None, "download_url": None, "error": None,
+    }
+    if current == "dev":
+        return result
+
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            r = await client.get(
+                _GITHUB_RELEASES, params={"per_page": 30}, headers={"Accept": "application/vnd.github+json"},
+            )
+            r.raise_for_status()
+            release = _latest_web_release(r.json())
+    except Exception as exc:
+        return {**result, "error": f"Could not check for updates: {exc}"}
+
+    if release is None:
+        return result
+    latest = release["tag_name"].removeprefix(_WEB_TAG_PREFIX)
+    return {
+        **result, "latest": latest, "update_available": _parse(latest) > _parse(current),
+        "release_url": release.get("html_url"), "download_url": _download_url(release),
+    }
+
+=== ./wildintel_publisher/shared/archives.py ===
+"""Extracting a zip that came from outside."""
+from __future__ import annotations
+
+import shutil
+import zipfile
+from pathlib import Path
+
+from wildintel_publisher.shared.errors import NotEnoughSpace
+
+
+def extract_all(archive: zipfile.ZipFile, destination: Path) -> None:
+    """Extracts everything, after checking that it fits: a zip may hold far more than it weighs.
+
+    The sizes are the ones the zip declares, which `zipfile` does not read beyond. There is no limit of its own: a
+    dataset of camera traps may well take many GB.
+
+    Args:
+        archive: The open zip.
+        destination: An existing folder.
+
+    Raises:
+        NotEnoughSpace: what the zip holds is bigger than the free space; nothing is written.
+    """
+    needed = sum(entry.file_size for entry in archive.infolist())
+    free = shutil.disk_usage(destination).free
+    if needed > free:
+        raise NotEnoughSpace(
+            f"Not enough disk space to extract the zip: it needs {needed / 1e9:.1f} GB and {destination} has "
+            f"{free / 1e9:.1f} GB free."
+        )
+    archive.extractall(destination)
+
+=== ./wildintel_publisher/wpcli.py ===
+"""
+WildINTEL Publisher — CLI de gestión.
+
+Se llama wpcli (y no cli) porque wildintel-trapper-sdk, instalado en el mismo
+entorno, ya trae su propio módulo y comando "cli".
+
+Uso:
+    uv run wpcli dev [--backend-port 8767] [--frontend-port 5174]
+    uv run wpcli backend serve [dev|prod|debug] [--port 8767]
+    uv run wpcli backend test [-v] [-k filtro]
+    uv run wpcli frontend dev|build|preview|test|lint
+    uv run wpcli docs serve|build|pdf
+    uv run wpcli test [unit|integration|web|all] [-v] [-k filtro]
+    uv run wpcli package build [--format auto|appimage|windows|macos] [--version 0.1.0]
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+from enum import Enum
+from pathlib import Path
+from typing import Optional
+
+import typer
+from rich.console import Console
+from rich.panel import Panel
+
+from wildintel_publisher.web.settings import settings
+
+# ── Constantes ────────────────────────────────────────────────────────────────
+
+# src/wildintel_publisher/wpcli.py → the repository's root.
+ROOT_DIR      = Path(__file__).resolve().parents[2]
+PACKAGE_DIR   = ROOT_DIR / "src" / "wildintel_publisher"
+BUILD_DIR     = ROOT_DIR / "build"
+FRONTEND_DIR  = ROOT_DIR / "frontend"
+DIST_DIR      = ROOT_DIR / "dist"
+MKDOCS_CFG    = ROOT_DIR / "mkdocs.yml"
+SITE_DIR      = ROOT_DIR / "site"
+SPEC_FILE     = ROOT_DIR / "wildintel-publisher.spec"
+ICON          = ROOT_DIR / "docs" / "img" / "WildINTEL_onlyCircle_25.png"
+APP_NAME      = "wildintel-publisher"
+FRONTEND_PORT = 5174
+
+# Tiene que coincidir con plugins.with-pdf.enabled_if_env y .output_path en
+# mkdocs.yml — el plugin genera el PDF durante 'mkdocs build' solo si esta
+# variable vale "1"; el resto de builds (docs serve/build normales) no pagan
+# el coste de renderizar cada página con WeasyPrint.
+PDF_ENV_VAR   = "ENABLE_PDF_EXPORT"
+PDF_REL_PATH  = "pdf/wildintel-publisher.pdf"
+
+console = Console()
+app     = typer.Typer(help="WildINTEL Publisher — herramienta de gestión.")
+
+
+# ── Enums ─────────────────────────────────────────────────────────────────────
+
+class ServeMode(str, Enum):
+    dev   = "dev"
+    prod  = "prod"
+    debug = "debug"
+
+
+class TestSuite(str, Enum):
+    unit        = "unit"
+    integration = "integration"
+    web         = "web"
+    all         = "all"
+
+
+class PackageFormat(str, Enum):
+    auto     = "auto"
+    appimage = "appimage"
+    windows  = "windows"
+    macos    = "macos"
+
+
+# ── Helpers ───────────────────────────────────────────────────────────────────
+
+def _run(*args: str, cwd: Path | None = None, env: dict | None = None) -> None:
+    result = subprocess.run(list(args), cwd=cwd or ROOT_DIR, env=env)
+    if result.returncode != 0:
+        raise typer.Exit(result.returncode)
+
+
+def _require(tool: str, hint: str) -> None:
+    if shutil.which(tool) is None:
+        console.print(f"[red]✘  '{tool}' no encontrado.[/red]  {hint}")
+        raise typer.Exit(1)
+
+
+def _ensure_frontend_deps() -> None:
+    """`npm install` es fácil de olvidar (no lo marca `_require`, que solo
+    comprueba que el propio `npm` exista) — si falta, 'npm run dev' falla a
+    medias con 'vite: orden no encontrada' en vez de un error claro. Se
+    comprueba/instala aquí, antes de cualquier comando `npm` del frontend,
+    para que este paso nunca dependa de que alguien haya leído el README."""
+    if (FRONTEND_DIR / "node_modules").is_dir():
+        return
+    console.print("[yellow]No existe frontend/node_modules — instalando dependencias (npm install)...[/yellow]")
+    _run("npm", "install", cwd=FRONTEND_DIR)
+
+
+def _npm(*args: str) -> None:
+    _require("npm", "Instala Node.js desde https://nodejs.org/ (v18+)")
+    _ensure_frontend_deps()
+    _run("npm", *args, cwd=FRONTEND_DIR)
+
+
+def _uvicorn_args(port: int, *, reload: bool) -> list[str]:
+    args = ["uvicorn", "wildintel_publisher.web.main:app", "--port", str(port)]
+    if reload:
+        # PACKAGE_DIR cubre modules/, shared/, entrypoints/ y web/: editar cualquiera recarga el backend.
+        return [*args, "--reload", "--reload-dir", str(PACKAGE_DIR), "--log-level", settings.log_level.lower()]
+    return [*args, "--log-level", "warning", "--workers", "2"]
+
+
+# ── docs (manuales de usuario y desarrollador) ───────────────────────────────
+
+docs_app = typer.Typer(help="Genera o sirve la documentación del proyecto.")
+app.add_typer(docs_app, name="docs")
+
+
+@docs_app.command("serve")
+def docs_serve(
+    port: int = typer.Option(8000, "--port", "-p", help="Puerto del servidor de documentación."),
+) -> None:
+    """Sirve la documentación en local con recarga automática (http://127.0.0.1:<port>)."""
+    console.print(f"[green]Documentación en http://127.0.0.1:{port}[/green]\n")
+    _run("mkdocs", "serve", "--config-file", str(MKDOCS_CFG), "--dev-addr", f"127.0.0.1:{port}")
+
+
+@docs_app.command("build")
+def docs_build() -> None:
+    """Genera el sitio estático de la documentación en site/."""
+    console.print("[green]Generando documentación...[/green]")
+    _run("mkdocs", "build", "--config-file", str(MKDOCS_CFG))
+    console.print(f"[green]✔  Sitio generado en {SITE_DIR}[/green]")
+
+
+@docs_app.command("pdf")
+def docs_pdf() -> None:
+    """Genera un único PDF con toda la documentación (site/pdf/wildintel-publisher.pdf).
+
+    Es el mismo 'mkdocs build' de siempre, con el plugin mkdocs-with-pdf
+    activado solo para esta ejecución (vía la variable de entorno
+    ENABLE_PDF_EXPORT) — recorre el nav de mkdocs.yml en orden y renderiza
+    cada página con WeasyPrint, con portada e índice incluidos.
+    """
+    console.print("[green]Generando documentación en PDF (WeasyPrint)...[/green]")
+    _run("mkdocs", "build", "--config-file", str(MKDOCS_CFG), env={**os.environ, PDF_ENV_VAR: "1"})
+
+    pdf_path = SITE_DIR / PDF_REL_PATH
+    if not pdf_path.is_file():
+        console.print(f"[red]✘  mkdocs build terminó bien pero no encuentro {pdf_path}.[/red]")
+        raise typer.Exit(1)
+
+    console.print(f"[green]✔  PDF generado en {pdf_path}[/green]")
+
+
+@docs_app.command("screenshots")
+def docs_screenshots(
+    build: bool = typer.Option(True, "--build/--no-build", help="Compilar antes el frontend."),
+) -> None:
+    """Regenera las capturas del manual web (docs/img/web/) con datos de ejemplo
+    — el backend simulado en la página: sin Trapper, sin cuentas reales."""
+    if build:
+        _npm("run", "build")
+    _npm("run", "screenshots")
+
+
+# ── test ──────────────────────────────────────────────────────────────────────
+
+def _pytest(suite: TestSuite, verbose: bool, keyword: str | None) -> None:
+    paths = {
+        TestSuite.unit: ["tests/unit/"],
+        TestSuite.integration: ["tests/integration/"],
+        TestSuite.web: ["tests/web/"],
+        TestSuite.all: ["tests/"],
+    }[suite]
+
+    console.print(Panel(
+        f"[bold]Suite:[/bold] {suite.value}   [bold]Paths:[/bold] {', '.join(paths)}",
+        title="WildINTEL Publisher — tests",
+    ))
+
+    cmd = [sys.executable, "-m", "pytest", *paths]
+    if verbose:
+        cmd.append("-v")
+    if keyword:
+        cmd.extend(["-k", keyword])
+    _run(*cmd)
+
+
+@app.command("test")
+def test(
+    suite: TestSuite = typer.Argument(TestSuite.all, help="Suite a ejecutar."),
+    verbose: bool = typer.Option(False, "--verbose", "-v", help="Salida detallada (-v de pytest)."),
+    keyword: Optional[str] = typer.Option(None, "--keyword", "-k", help="Filtro de tests por nombre (-k de pytest)."),
+) -> None:
+    """Ejecuta los tests del proyecto con pytest (CLI y backend web)."""
+    _pytest(suite, verbose, keyword)
+
+
+# ── backend ───────────────────────────────────────────────────────────────────
+
+backend_app = typer.Typer(help="Gestiona el backend FastAPI.")
+app.add_typer(backend_app, name="backend")
+
+
+@backend_app.command("serve")
+def backend_serve(
+    mode: ServeMode = typer.Argument(ServeMode.dev, help="Modo de ejecución."),
+    port: int       = typer.Option(None, "--port", "-p", help="Puerto (por defecto: WILDINTEL_PUBLISHER_WEB_PORT o 8767)."),
+) -> None:
+    """Arranca el servidor FastAPI en el modo indicado."""
+    effective_port = port or settings.port
+    console.print(Panel(
+        f"[bold]Modo:[/bold] {mode.value}   [bold]Puerto:[/bold] {effective_port}",
+        title="WildINTEL Publisher — backend",
+    ))
+
+    if mode == ServeMode.debug:
+        _require("debugpy", "Instala las dependencias de desarrollo: uv sync --group dev")
+        console.print(f"  API:      http://localhost:{effective_port}")
+        console.print(f"  Swagger:  http://localhost:{effective_port}/docs")
+        console.print("  Debugger: localhost:5678\n")
+        _run(
+            sys.executable, "-m", "debugpy", "--listen", "5678",
+            "-m", "uvicorn", "wildintel_publisher.web.main:app", "--port", str(effective_port),
+            "--log-level", "debug",
+        )
+        return
+
+    console.print(f"  API:     http://localhost:{effective_port}")
+    console.print(f"  Swagger: http://localhost:{effective_port}/docs\n")
+    _run(*_uvicorn_args(effective_port, reload=mode == ServeMode.dev))
+
+
+@backend_app.command("test")
+def backend_test(
+    verbose: bool       = typer.Option(False, "--verbose", "-v", help="Salida detallada (-v de pytest)."),
+    keyword: str | None = typer.Option(None, "--keyword", "-k", help="Filtro de tests por nombre (-k de pytest)."),
+) -> None:
+    """Ejecuta todos los tests de Python (core, CLI y backend web) con pytest."""
+    _pytest(TestSuite.all, verbose, keyword)
+
+
+# ── frontend ──────────────────────────────────────────────────────────────────
+
+frontend_app = typer.Typer(help="Gestiona el frontend React (npm).")
+app.add_typer(frontend_app, name="frontend")
+
+
+@frontend_app.command("dev")
+def frontend_dev(
+    port: int = typer.Option(FRONTEND_PORT, "--port", "-p", help="Puerto del servidor de desarrollo."),
+) -> None:
+    """Arranca el servidor de desarrollo Vite (hot-reload)."""
+    console.print(Panel(f"[bold]Frontend:[/bold] http://localhost:{port}", title="WildINTEL Publisher — frontend dev"))
+    _npm("run", "dev", "--", "--port", str(port))
+
+
+@frontend_app.command("build")
+def frontend_build() -> None:
+    """Compila el frontend para producción → frontend/dist/."""
+    console.print("[green]Compilando frontend...[/green]")
+    _npm("run", "build")
+    console.print(f"[green]✔  Build en {FRONTEND_DIR / 'dist'}[/green]")
+
+
+@frontend_app.command("preview")
+def frontend_preview(
+    port: int = typer.Option(4174, "--port", "-p", help="Puerto del servidor de preview."),
+) -> None:
+    """Sirve el build de producción localmente."""
+    console.print(Panel(f"[bold]Preview:[/bold] http://localhost:{port}", title="WildINTEL Publisher — frontend preview"))
+    _npm("run", "preview", "--", "--port", str(port))
+
+
+@frontend_app.command("test")
+def frontend_test() -> None:
+    """Ejecuta los tests del frontend (Vitest)."""
+    console.print(Panel("Ejecutando tests del frontend...", title="WildINTEL Publisher — frontend tests"))
+    _npm("run", "test")
+
+
+@frontend_app.command("lint")
+def frontend_lint() -> None:
+    """Ejecuta oxlint sobre el código fuente."""
+    console.print("[green]Linting...[/green]")
+    _npm("run", "lint")
+
+
+# ── dev (backend + frontend juntos) ──────────────────────────────────────────
+
+@app.command()
+def dev(
+    backend_port:  int = typer.Option(None, "--backend-port", "-b", help="Puerto del backend (por defecto: WILDINTEL_PUBLISHER_WEB_PORT o 8767)."),
+    frontend_port: int = typer.Option(FRONTEND_PORT, "--frontend-port", "-f", help="Puerto del frontend Vite."),
+) -> None:
+    """Arranca backend y frontend simultáneamente en modo desarrollo."""
+    _require("npm", "Instala Node.js desde https://nodejs.org/ (v18+)")
+    _ensure_frontend_deps()
+    effective_port = backend_port or settings.port
+
+    console.print(Panel(
+        f"  [bold]Backend:[/bold]  http://localhost:{effective_port}\n"
+        f"  [bold]Frontend:[/bold] http://localhost:{frontend_port}\n"
+        f"  [bold]API docs:[/bold] http://localhost:{effective_port}/docs\n\n"
+        f"  Ctrl+C para detener ambos procesos.",
+        title="WildINTEL Publisher — dev",
+    ))
+
+    backend_proc = subprocess.Popen(
+        _uvicorn_args(effective_port, reload=True), cwd=ROOT_DIR,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    frontend_proc = subprocess.Popen(
+        ["npm", "run", "dev", "--", "--port", str(frontend_port)], cwd=FRONTEND_DIR,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+
+    def _stream(proc: subprocess.Popen, label: str, color: str) -> None:
+        for raw in iter(proc.stdout.readline, b""):
+            line = raw.decode(errors="replace").rstrip()
+            if line:
+                console.print(f"[{color}][{label}][/{color}] {line}")
+
+    for proc, label, color in ((backend_proc, "backend", "cyan"), (frontend_proc, "frontend", "green")):
+        threading.Thread(target=_stream, args=(proc, label, color), daemon=True).start()
+
+    try:
+        backend_proc.wait()
+        frontend_proc.wait()
+    except KeyboardInterrupt:
+        console.print("\n[yellow]Deteniendo...[/yellow]")
+        for proc in (backend_proc, frontend_proc):
+            proc.terminate()
+        for proc in (backend_proc, frontend_proc):
+            proc.wait()
+        console.print("[yellow]✔  Parado.[/yellow]")
+
+
+# ── package ───────────────────────────────────────────────────────────────────
+
+package_app = typer.Typer(help="Construye los paquetes de distribución (.AppImage / .exe / .dmg).")
+app.add_typer(package_app, name="package")
+
+# Cada formato se construye en su propio sistema: PyInstaller no hace
+# compilación cruzada.
+_NATIVE = {"linux": PackageFormat.appimage, "win32": PackageFormat.windows, "darwin": PackageFormat.macos}
+
+
+def _get_version(version: str | None) -> str:
+    if version:
+        return version
+    result = subprocess.run(
+        ["git", "describe", "--tags", "--exact-match"], capture_output=True, text=True, cwd=ROOT_DIR,
+    )
+    if result.returncode == 0:
+        return result.stdout.strip().lstrip("v")
+    return "0.0.0-dev"
+
+
+def _pyinstaller(*, onedir: bool) -> Path:
+    """Compila el frontend y el ejecutable (un solo binario: sin argumentos
+    arranca la web; con ellos, la CLI). Devuelve lo generado."""
+    _npm("run", "build")
+    env = {k: v for k, v in os.environ.items() if k != "WP_ONEDIR"}
+    if onedir:
+        env["WP_ONEDIR"] = "1"
+    _run(sys.executable, "-m", "PyInstaller", str(SPEC_FILE), "--noconfirm",
+         "--distpath", str(BUILD_DIR / "dist"), "--workpath", str(BUILD_DIR / "work"), env=env)
+    return BUILD_DIR / "dist" / (APP_NAME + (".exe" if sys.platform == "win32" and not onedir else ""))
+
+
+def _report(path: Path) -> None:
+    console.print(f"[green]✔  {path}  ({path.stat().st_size // (1024 * 1024)} MB)[/green]")
+
+
+def _build_appimage(version: str) -> None:
+    _require("appimagetool", "Descárgalo de https://github.com/AppImage/appimagetool/releases y ponlo en el PATH.")
+    built = _pyinstaller(onedir=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        app_dir = Path(tmp) / "AppDir"
+        shutil.copytree(built, app_dir / APP_NAME)
+        (app_dir / "AppRun").write_text(f'#!/bin/sh\nexec "$(dirname "$0")/{APP_NAME}/{APP_NAME}" "$@"\n')
+        (app_dir / "AppRun").chmod(0o755)
+        (app_dir / f"{APP_NAME}.desktop").write_text(
+            f"[Desktop Entry]\nType=Application\nName=WildINTEL Publisher\n"
+            f"Exec={APP_NAME}\nIcon={APP_NAME}\nTerminal=true\nCategories=Science;\n"
+        )
+        shutil.copy(ICON, app_dir / f"{APP_NAME}.png")
+        out = DIST_DIR / f"{APP_NAME}-{version}-linux-x86_64.AppImage"
+        _run("appimagetool", str(app_dir), str(out), env={**os.environ, "ARCH": "x86_64"})
+    _report(out)
+
+
+def _build_windows(version: str) -> None:
+    built = _pyinstaller(onedir=False)
+    out = DIST_DIR / f"{APP_NAME}-{version}-windows-x64.exe"
+    shutil.copy(built, out)
+    _report(out)
+
+
+def _build_macos(version: str) -> None:
+    _require("hdiutil", "hdiutil solo existe en macOS.")
+    built = _pyinstaller(onedir=False)
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copy(built, Path(tmp) / APP_NAME)
+        out = DIST_DIR / f"{APP_NAME}-{version}-macos-arm64.dmg"
+        _run("hdiutil", "create", "-volname", f"WildINTEL Publisher {version}", "-srcfolder", tmp,
+             "-ov", "-format", "UDZO", str(out))
+    _report(out)
+
+
+@package_app.command("build")
+def package_build(
+    fmt: PackageFormat = typer.Option(PackageFormat.auto, "--format", "-f",
+                                      help="Formato: auto (el de este sistema), appimage, windows o macos."),
+    version: str | None = typer.Option(None, "--version", "-v",
+                                       help="Versión (por defecto: el tag de git, o 0.0.0-dev)."),
+) -> None:
+    """Construye el paquete de este sistema en dist/."""
+    native = _NATIVE.get(sys.platform)
+    target = native if fmt == PackageFormat.auto else fmt
+    if target is None or target != native:
+        console.print(f"[red]✘  {fmt.value} no se puede construir en este sistema ({sys.platform}).[/red]  "
+                      "Cada paquete se construye en su propio sistema.")
+        raise typer.Exit(1)
+
+    v = _get_version(version)
+    console.print(Panel(f"[bold]Versión:[/bold] {v}   [bold]Formato:[/bold] {target.value}",
+                        title="WildINTEL Publisher — package"))
+    DIST_DIR.mkdir(parents=True, exist_ok=True)
+    {PackageFormat.appimage: _build_appimage, PackageFormat.windows: _build_windows,
+     PackageFormat.macos: _build_macos}[target](v)
+
+
+# ── entry point ───────────────────────────────────────────────────────────────
+
+if __name__ == "__main__":
+    app()
+

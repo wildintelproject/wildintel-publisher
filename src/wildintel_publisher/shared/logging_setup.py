@@ -47,6 +47,16 @@ def existing_log_file() -> Path | None:
     return path if path.is_file() else None
 
 
+def log_snapshot() -> tuple[str, bytes] | None:
+    """The name of the current log file and what it holds now, or None if there is none.
+
+    A copy and not the file: whatever serves it logs a line of its own, and a file that grows while it is sent no
+    longer has the size announced.
+    """
+    path = existing_log_file()
+    return None if path is None else (path.name, path.read_bytes())
+
+
 def migrate_legacy_logs() -> None:
     """Moves the log files kept where they used to be (next to settings.toml) to the log folder of the system — the ones that are
     not there already; the old folder goes when it is empty."""

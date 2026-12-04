@@ -231,6 +231,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- Web: downloading the log from the settings no longer fails because the app writes in it while it is being sent.
 - Before extracting a downloaded zip, the app checks that its contents fit on the disk, instead of filling it up.
 - A publish stops if `metadata.json` is there but cannot be read, instead of going on without checking that the
   repository takes that type of product.

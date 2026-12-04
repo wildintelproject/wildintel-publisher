@@ -1,0 +1,2000 @@
+            allow_download: False for a file that is patched only if there is one, such as a README: not having it only
+                means this export has none.
+
+        Returns:
+            Where it is, or None if it is nowhere.
+        """
+        cached = self._session.populate_cache(session_dir, cfg["repo"]) / filename
+        if self._files.is_file(cached):
+            return cached
+        in_build_dir = build_dir / filename
+        if self._files.is_file(in_build_dir):
+            return in_build_dir
+        if not allow_download:
+            return None
+        downloaded_dir = session_dir / f"{cfg['repo']}-download-fallback"
+        if not self._files.is_file(downloaded_dir / filename):
+            await self.download(cfg, session_dir=session_dir, build_dir=build_dir, target_dir=downloaded_dir)
+        found = downloaded_dir / filename
+        return found if self._files.is_file(found) else None
+
+    async def download(self, cfg: dict, *, session_dir: Path, build_dir: Path, target_dir: Path) -> None:
+        """Gets back from the repository what it has just been given, before it is released."""
+        await self._steps[cfg["repo"]].download(cfg, session_dir=session_dir, build_dir=build_dir, target_dir=target_dir)
+
+    async def checksums(self, cfg: dict, *, session_dir: Path, build_dir: Path) -> Path:
+        """The checksums file to update when a repository's citation is patched.
+
+        Raises:
+            RuntimeError: there is none anywhere.
+        """
+        cached = self._session.checksums_cache(session_dir, cfg["repo"])
+        if self._files.is_file(cached):
+            return cached
+        in_build_dir = build_dir / CHECKSUM_FILENAME
+        if self._files.is_file(in_build_dir):
+            return in_build_dir
+        downloaded = await self.file(cfg, session_dir=session_dir, build_dir=build_dir, filename=CHECKSUM_FILENAME)
+        if downloaded is None:
+            raise NotPrepared(
+                f"No checksums-sha256.txt found for {cfg['repo']!r} — neither cached, in its build_dir, "
+                "nor in a fresh download from the real remote."
+            )
+        return downloaded
+
+    async def folder(self, cfg: dict, *, session_dir: Path, build_dir: Path, allow_download: bool = True) -> Path:
+        """A small folder with just what patching a repository's citation needs and what gives its own DOI: CITATION.cff,
+        README.md and its record.
+
+        One already made in this run is given back as it is: it may have been patched, and making it again would lose the
+        patch.
+
+        Args:
+            cfg: The repository's configuration.
+            session_dir: The folder of the session.
+            build_dir: Its build folder.
+            allow_download: Whether CITATION.cff may be downloaded; False for a repository that will not be patched.
+                README.md is never downloaded.
+
+        Returns:
+            The folder.
+        """
+        repo = cfg["repo"]
+        folder = session_dir / f"{repo}-populate"
+        if self._files.is_file(folder / "CITATION.cff"):
+            return folder
+        self._files.make_folder(folder)
+        for filename in CITED_FILENAMES:
+            source = await self.file(
+                cfg, session_dir=session_dir, build_dir=build_dir, filename=filename,
+                allow_download=(allow_download if filename == "CITATION.cff" else False),
+            )
+            if source is not None:
+                self._files.copy(source, folder / filename)
+        record_filename = RECORD_FILENAME_BY_REPO.get(repo)
+        if record_filename:
+            try:
+                record = self._session.read_record(session_dir, repo, build_dir)
+            except RuntimeError:
+                record = None
+            if record is not None:
+                self._files.write_json(folder / record_filename, record)
+        return folder
+
+=== ./wildintel_publisher/modules/publishing/application/job.py ===
+"""What is known of one run while it goes, shared by its phases."""
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+class Cancelled(Exception):
+    """The user pressed Stop; raised only where stopping leaves nothing half done."""
+
+
+@dataclass
+class Job:
+    """One run of a publication.
+
+    Attributes:
+        task: Its state, which the app shows while it goes: "status", "repos" (the state of each one), "error"…
+        repos: The configuration of each repository, in the order they publish.
+        input_dir: The product.
+        session_dir: Where the run keeps what it needs to be resumed.
+        primary_doi_source: The repository whose DOI a repository without its own cites first.
+        dry_run: Whether nothing is published.
+        persist: Writes the state of the run in its session; called after every change.
+        build_dirs: The build folder of each repository, while it is needed.
+        input_dirs: What each repository was given.
+    """
+
+    task: dict
+    repos: list[dict]
+    input_dir: Path
+    session_dir: Path
+    primary_doi_source: str | None
+    dry_run: bool
+    persist: Callable[[], None] = lambda: None
+    build_dirs: dict[str, Path] = field(default_factory=dict)
+    input_dirs: dict[str, Path] = field(default_factory=dict)
+
+    def status_of(self, repo: str) -> dict:
+        """The state of a repository."""
+        return self.task["repos"][repo]
+
+    def config_of(self, repo: str) -> dict | None:
+        """The configuration of a repository, or None if it is not part of the run."""
+        return next((cfg for cfg in self.repos if cfg["repo"] == repo), None)
+
+    def check_not_cancelled(self) -> None:
+        """Raises Cancelled if the user asked to stop."""
+        if self.task.get("cancel_requested"):
+            raise Cancelled
+
+=== ./wildintel_publisher/modules/publishing/application/crossing.py ===
+"""The second phase of a run: once every repository has its files, and before any is released, each one cites the DOIs of
+the others and is uploaded again if its files changed."""
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+
+from wildintel_publisher.modules.gbif.domain.ports import GBIFService
+from wildintel_publisher.modules.publishing.application.copies import Copies
+from wildintel_publisher.modules.publishing.application.doi import DoiCrossing
+from wildintel_publisher.modules.publishing.application.job import Job
+from wildintel_publisher.modules.publishing.application.repositories import RepositorySteps
+from wildintel_publisher.modules.publishing.application.session_files import SessionFiles
+from wildintel_publisher.modules.publishing.domain.plan import FINALIZED_STAGES
+from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
+
+
+class Crossing:
+    """Crosses the DOIs of the repositories of a run."""
+
+    def __init__(
+        self, *, gbif: GBIFService, files: PublicationFiles, session: SessionFiles, copies: Copies, doi: DoiCrossing,
+        steps: dict[str, RepositorySteps],
+    ) -> None:
+        self._gbif, self._files, self._session = gbif, files, session
+        self._copies, self._doi, self._steps = copies, doi, steps
+
+    async def run(self, job: Job) -> None:
+        """Does it, unless an earlier run of this session already did: it did if any repository got as far as being
+        finalized, and some build folders may be gone by now."""
+        if any(job.status_of(c["repo"]).get("stage") in {"finalizing"} | FINALIZED_STAGES for c in job.repos):
+            return
+        if not job.dry_run:
+            await self._give_gbif_doi_to_hfh(job)
+        await self._cross(job)
+        job.persist()
+
+    async def _give_gbif_doi_to_hfh(self, job: Job) -> None:
+        """Writes GBIF's DOI in Hugging Face's citation, if both are in the run.
+
+        Done before the rest of the crossing so that GBIF's DOI takes the place of the main DOI there, which only an empty
+        one can be given; and before the tag, so that the tag includes it. A failure does not stop the run: the user can
+        do it by hand later.
+        """
+        gbif_cfg, hfh_cfg = job.config_of("gbif"), job.config_of("hfh")
+        gbif_status = job.task["repos"].get("gbif")
+        if not (
+            gbif_status and gbif_status.get("doi") and hfh_cfg is not None
+            and gbif_status.get("doi_synced_to_hfh") is None
+        ):
+            return
+        try:
+            folder = await self._copies.folder(hfh_cfg, session_dir=job.session_dir, build_dir=job.build_dirs["hfh"])
+            checksums = await self._copies.checksums(hfh_cfg, session_dir=job.session_dir, build_dir=job.build_dirs["hfh"])
+            await asyncio.to_thread(
+                self._gbif.publish_doi_to_hfh,
+                gbif_output_dir=Path(gbif_cfg["output_dir"]), hfh_output_dir=folder,
+                hfh_repo_id=hfh_cfg["repo_id"], hfh_token=hfh_cfg["token"], checksums_path=checksums,
+            )
+            # The output folder is filled from the build folder, which has to have the patch too.
+            self._session.copy_patches_back(folder, checksums, job.build_dirs["hfh"])
+            gbif_status["doi_synced_to_hfh"] = True
+        except Exception:
+            gbif_status["doi_synced_to_hfh"] = False
+        job.persist()
+
+    async def _cross(self, job: Job) -> None:
+        build_dirs = {repo: d for repo, d in job.build_dirs.items() if self._steps[repo].keeps_files}
+        # A repository is patched only if another one has a DOI and it has a citation to write it in; only for those is
+        # anything downloaded.
+        identifiers = self._doi.collect_identifiers(build_dirs)
+        patched = {
+            repo for repo, d in build_dirs.items()
+            if any(i.repo != repo for i in identifiers) and self._files.is_file(d / "CITATION.cff")
+        }
+        checksums = {
+            cfg["repo"]: await self._copies.checksums(cfg, session_dir=job.session_dir, build_dir=build_dirs[cfg["repo"]])
+            for cfg in job.repos if cfg["repo"] in patched
+        }
+        # Every repository gets its folder, patched or not: the ones with a DOI have to be there with their record.
+        folders = {
+            cfg["repo"]: await self._copies.folder(
+                cfg, session_dir=job.session_dir, build_dir=build_dirs[cfg["repo"]], allow_download=cfg["repo"] in patched,
+            )
+            for cfg in job.repos if cfg["repo"] in build_dirs
+        }
+        changed = await asyncio.to_thread(
+            self._doi.populate, folders, primary_doi_source=job.primary_doi_source, checksums_paths=checksums,
+        )
+        for cfg in job.repos:
+            repo = cfg["repo"]
+            if changed.get(repo) and job.status_of(repo).get("stage") != "done":
+                self._session.copy_patches_back(folders[repo], checksums[repo], job.build_dirs[repo])
+                if not job.dry_run:  # in a dry run there is nowhere to upload again
+                    await self._steps[repo].reupload(cfg, build_dir=job.build_dirs[repo])
+
+=== ./wildintel_publisher/modules/publishing/application/closing.py ===
+"""The last phase of a run: the output folders are filled, what was uploaded is released and, once Hugging Face has its
+tag, GBIF is moved to it."""
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+
+from wildintel_publisher.modules.publishing.application.job import Job
+from wildintel_publisher.modules.publishing.application.repositories import GbifSteps, RepositorySteps
+from wildintel_publisher.modules.publishing.application.session_files import SessionFiles
+from wildintel_publisher.modules.publishing.domain.plan import FINALIZED_STAGES, archive_url_for_tag
+from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
+
+
+class Closing:
+    """Finishes a run."""
+
+    def __init__(self, *, files: PublicationFiles, session: SessionFiles, steps: dict[str, RepositorySteps],
+                 gbif: GbifSteps) -> None:
+        self._files, self._session, self._steps, self._gbif = files, session, steps, gbif
+
+    async def run(self, job: Job) -> None:
+        """Finalizes every repository, then releases them in order."""
+        await self._finalize_all(job)
+        await self._release_all(job)
+        if not job.dry_run:
+            await self._move_gbif_to_the_tag(job)
+
+    async def finalize(
+        self, cfg: dict, *, session_dir: Path, build_dir: Path, previous_output_dir: str, dry_run: bool,
+    ) -> str | None:
+        """Fills the output folder of a repository.
+
+        It is done before releasing because the files cannot change any more, which lets the build folder go.
+
+        Args:
+            cfg: The repository's configuration.
+            session_dir: The folder of the session.
+            build_dir: Its build folder.
+            previous_output_dir: What the repository before it hands on.
+            dry_run: Whether nothing is published.
+
+        Returns:
+            What this repository hands on: its folder, or the previous one if its output mode is "passthrough"; None if
+            it has no output folder.
+        """
+        if not cfg.get("output_dir"):
+            return None
+        output_dir = Path(cfg["output_dir"])
+        steps = self._steps[cfg["repo"]]
+        if not steps.keeps_files:
+            return str(output_dir)  # what it has to leave there it left on registering
+        await steps.copy_output(build_dir=build_dir, output_dir=output_dir)
+        if cfg.get("output_mode", "prepared") == "passthrough":
+            return previous_output_dir
+        return str(output_dir)
+
+    async def _finalize_all(self, job: Job) -> None:
+        job.check_not_cancelled()
+        previous_output_dir = str(job.input_dir)
+        for cfg in job.repos:
+            repo = cfg["repo"]
+            status = job.status_of(repo)
+            if status.get("stage") in FINALIZED_STAGES:  # done before an interruption
+                if status.get("output_dir"):
+                    previous_output_dir = status["output_dir"]
+                continue
+            status["stage"] = "finalizing"
+            output_dir = await self.finalize(
+                cfg, session_dir=job.session_dir, build_dir=job.build_dirs[repo],
+                previous_output_dir=previous_output_dir, dry_run=job.dry_run,
+            )
+            status["output_dir"] = output_dir
+            status["stage"] = "finalized"
+            previous_output_dir = output_dir or previous_output_dir
+            self._session.discard_build_artifacts(job.session_dir, repo, job.build_dirs.pop(repo, None))
+            job.persist()
+        # Nothing is uploaded from here on.
+        self._files.remove_tree(job.session_dir / "media-cache")
+
+    async def _release_all(self, job: Job) -> None:
+        for cfg in job.repos:
+            repo = cfg["repo"]
+            status = job.status_of(repo)
+            if status.get("stage") == "done":  # never released twice
+                continue
+            job.check_not_cancelled()
+            status["stage"] = "releasing"
+            await self._steps[repo].release(
+                cfg, session_dir=job.session_dir, build_dir=job.build_dirs.get(repo) or job.session_dir / f"{repo}-build",
+                status=status, dry_run=job.dry_run,
+            )
+            status["status"] = "done"
+            status["stage"] = "done"
+            job.persist()
+
+    async def _move_gbif_to_the_tag(self, job: Job) -> None:
+        """Points GBIF at the tag Hugging Face has just got instead of its "main" branch, which a later version would
+        change. A failure does not stop the run: the dataset still works against "main"."""
+        gbif_cfg, hfh_cfg = job.config_of("gbif"), job.config_of("hfh")
+        status = job.task["repos"].get("gbif")
+        if gbif_cfg is None or status is None or hfh_cfg is None or status.get("archive_repointed_to_tag") is not None:
+            return
+        try:
+            version = await asyncio.to_thread(
+                self._session.read_hfh_version, job.build_dirs.get("hfh") or job.session_dir / "hfh-build", job.session_dir,
+            )
+            url = archive_url_for_tag(gbif_cfg["archive_url"], version)
+            kept_input = job.session_dir / "gbif-input"
+            if url is None:  # an archive given by hand, not one of Hugging Face
+                status["archive_repointed_to_tag"] = False
+            else:
+                await self._gbif.register(
+                    {**gbif_cfg, "archive_url": url},
+                    input_dir=kept_input if self._files.is_directory(kept_input) else job.input_dirs["gbif"],
+                    status=status, dry_run=False,
+                )
+                status["archive_repointed_to_tag"] = True
+        except Exception:
+            status["archive_repointed_to_tag"] = False
+        job.persist()
+
+=== ./wildintel_publisher/modules/publishing/application/uploading.py ===
+"""The first phase of a run: every repository prepares and uploads its files, one after another, each one given what the
+one before hands on. Those that give a DOI reserve it here."""
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+from typing import Any
+
+from wildintel_publisher.modules.products.domain.envelope import METADATA_FILENAME
+from wildintel_publisher.modules.products.domain.ports import ProductExport
+from wildintel_publisher.modules.publishing.application.copies import Copies
+from wildintel_publisher.modules.publishing.application.job import Job
+from wildintel_publisher.modules.publishing.application.repositories import RepositorySteps, Upload
+from wildintel_publisher.modules.publishing.application.session_files import SessionFiles
+from wildintel_publisher.modules.publishing.domain.plan import UPLOADED_STAGES, require_repo_allowed
+from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
+from wildintel_publisher.shared.errors import NotPrepared
+
+
+class Uploading:
+    """Uploads to the repositories of a run."""
+
+    def __init__(
+        self, *, files: PublicationFiles, export: ProductExport, session: SessionFiles, copies: Copies,
+        steps: dict[str, RepositorySteps],
+    ) -> None:
+        self._files, self._export, self._session = files, export, session
+        self._copies, self._steps = copies, steps
+
+    async def run(self, job: Job, *, settings: Any, media_dir: Path | None) -> None:
+        """Uploads to each repository that has not got its files yet.
+
+        Args:
+            job: The run.
+            settings: The settings of the app.
+            media_dir: Where the local images really are, which only the first repository needs: from the second on they
+                are in what it is handed.
+
+        Raises:
+            RuntimeError: a repository does not accept this kind of product, or cannot take it.
+        """
+        current_input = job.input_dir
+        for position, cfg in enumerate(job.repos):
+            repo = cfg["repo"]
+            steps = self._steps[repo]
+            status = job.status_of(repo)
+            # The next one is handed something only if there is one and this one has files to take it from.
+            chain_dir = job.session_dir / f"chain-after-{repo}"
+            hands_on = position < len(job.repos) - 1 and steps.keeps_files
+            job.check_not_cancelled()
+
+            if status.get("stage") in UPLOADED_STAGES:
+                if hands_on and self._files.is_directory(chain_dir):
+                    current_input = chain_dir
+                continue
+
+            status["status"] = "running"
+            job.input_dirs[repo] = current_input
+            build_dir = job.build_dirs.get(repo) or job.session_dir / f"{repo}-build"
+            self._files.make_folder(build_dir)
+            job.build_dirs[repo] = build_dir
+            job.persist()
+
+            await self._require_allowed(current_input, repo)
+            await steps.upload(cfg, Upload(
+                input_dir=current_input, build_dir=build_dir, settings=settings, status=status, dry_run=job.dry_run,
+                media_dir=media_dir if position == 0 else None, media_cache_dir=job.session_dir / "media-cache",
+            ))
+            status["stage"] = "uploaded"
+            self._keep_in_session(job, repo, build_dir)
+            if not steps.keeps_files and self._files.is_file(current_input / METADATA_FILENAME):
+                # Its input is deleted after the crossing, and moving GBIF to the tag still needs this metadata.json.
+                self._files.copy(current_input / METADATA_FILENAME, job.session_dir / f"{repo}-input" / METADATA_FILENAME)
+            job.persist()
+            # With "passthrough" the next one gets what this one got.
+            if hands_on and cfg.get("output_mode", "prepared") != "passthrough":
+                current_input = await self._copies.chain_input(build_dir, chain_dir)
+
+    async def _require_allowed(self, input_dir: Path, repo: str) -> None:
+        """Stops a product the repository does not take.
+
+        Raises:
+            NotAccepted: the repository does not take this type of product.
+            InvalidProduct: metadata.json is there and cannot be read.
+        """
+        try:
+            meta = await asyncio.to_thread(self._export.metadata, input_dir)
+        except NotPrepared:
+            return  # without metadata.json there is no type to check
+        require_repo_allowed(meta["product_type"], repo)
+
+    def _keep_in_session(self, job: Job, repo: str, build_dir: Path) -> None:
+        self._session.capture_metadata(job.session_dir, build_dir)
+        self._session.capture_record(job.session_dir, repo, build_dir)
+        self._session.cache_checksums(job.session_dir, repo, build_dir)
+        self._session.cache_citation_and_readme(job.session_dir, repo, build_dir)
+
+=== ./wildintel_publisher/modules/publishing/application/configuration.py ===
+"""What each repository of a run is given: what it requires, and what is filled in for it."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from wildintel_publisher.modules.b2share.domain.ports import B2ShareService
+from wildintel_publisher.modules.gbif.domain.ports import GBIFService
+from wildintel_publisher.modules.hfh.domain.ports import HFHService
+from wildintel_publisher.modules.products.domain.envelope import YOLO
+from wildintel_publisher.modules.products.domain.ports import ProductExport
+from wildintel_publisher.modules.publishing.domain.ports import PublishingConfig
+from wildintel_publisher.modules.zenodo.domain.ports import ZenodoService
+from wildintel_publisher.shared.errors import InvalidValue
+
+
+class RepositoryConfiguration:
+    """Completes the configuration of the repositories of a run before it starts."""
+
+    def __init__(
+        self, *, hfh: HFHService, zenodo: ZenodoService, b2share: B2ShareService, gbif: GBIFService,
+        export: ProductExport, config: PublishingConfig,
+    ) -> None:
+        self._hfh, self._zenodo, self._b2share, self._gbif = hfh, zenodo, b2share, gbif
+        self._export, self._config = export, config
+
+    def complete(self, cfg: dict, *, version: str | None, timeout: int | None, dry_run: bool) -> dict:
+        """One repository's configuration, ready to publish with.
+
+        The saved token or credentials are used if none is given, and what is given is saved for the next time. A dry run
+        asks for none of it, since it reaches no repository, and saves nothing.
+
+        Args:
+            cfg: What the user chose for the repository.
+            version: The version of the run.
+            timeout: Seconds to wait for one image.
+            dry_run: Whether nothing is published.
+
+        Returns:
+            A new configuration.
+
+        Raises:
+            InvalidValue: a field this repository requires is missing.
+            MissingCredentials: there is no token or password, given or saved.
+        """
+        repo = cfg["repo"]
+        data = {**cfg, "version": version, "timeout": timeout}
+        if dry_run:
+            data["token"] = cfg.get("token") or "dry-run"
+        elif repo == "hfh":
+            if not cfg.get("repo_id"):
+                raise InvalidValue("Missing the HuggingFace Hub repository (user_or_org/dataset).")
+            data["token"] = self._hfh.resolve_token(cfg.get("token"))
+            self._hfh.save_config(cfg["repo_id"], cfg.get("token"))
+        elif repo == "zenodo":
+            data["token"] = self._zenodo.resolve_token(cfg.get("token"), cfg.get("environment"))
+            self._zenodo.save_config(cfg.get("environment"), cfg.get("communities"), cfg.get("token"))
+        elif repo == "b2share":
+            if not cfg.get("community_id"):
+                raise InvalidValue("Missing the EUDAT B2SHARE community UUID.")
+            data["token"] = self._b2share.resolve_token(cfg.get("token"), cfg.get("environment"))
+            self._b2share.save_config(cfg.get("environment"), cfg["community_id"], cfg.get("token"))
+        elif repo == "gbif":
+            if not cfg.get("archive_url"):
+                raise InvalidValue("Missing the archive URL where the Camtrap DP is already hosted.")
+            if not cfg.get("publishing_organization_key") or not cfg.get("installation_key"):
+                raise InvalidValue("Missing the GBIF publishing organization/installation UUID.")
+            data["username"], data["password"] = self._gbif.resolve_credentials(
+                cfg.get("username"), cfg.get("password"), cfg.get("environment"),
+            )
+            self._gbif.save_config(
+                cfg.get("environment"), cfg["publishing_organization_key"], cfg["installation_key"],
+                cfg.get("registry_language"), cfg.get("username"), cfg.get("password"),
+            )
+        if not data.get("output_dir"):
+            data["output_dir"] = str(self._config.output_dir(repo))
+        return data
+
+    def drop_the_last_output(self, repos: list[dict], input_dir: Path) -> None:
+        """A YOLO dataset publishes like a pipe: each repository hands the next what it needs and the last one hands
+        nothing on, so it gets no output folder. Any other product keeps one per repository.
+
+        Args:
+            repos: The completed configurations, changed in place.
+            input_dir: The product.
+        """
+        try:
+            product_type = self._export.metadata(input_dir)["product_type"]
+        except RuntimeError:
+            return
+        if product_type == YOLO and repos:
+            repos[-1]["output_dir"] = None
+
+=== ./wildintel_publisher/modules/__init__.py ===
+"""What the app does, one module per concern, each a hexagon: domain, application, infrastructure."""
+
+=== ./wildintel_publisher/entrypoints/api/__init__.py ===
+"""FastAPI routers, one per module."""
+
+=== ./wildintel_publisher/entrypoints/api/problems.py ===
+"""The errors of the web API as problem details (RFC 9457), as in wildintel-uploader: every error is answered as
+``application/problem+json``,
+
+    {"type": "https://…/errors/#not-prepared", "title": "A step is missing", "status": 400,
+     "detail": "zenodo_record.json not found — run 'zenodo upload' before 'zenodo release'.",
+     "instance": "/api/zenodo/release"}
+
+``detail`` is what the app shows the person, ``type`` the kind of error, the same for every error of its kind, which a
+page can tell one from another by; it names its entry in the documentation (``docs/errors.md``).
+
+The routers say the status: what a module refuses is raised as an ``HTTPException`` *from* the error of the module, and
+the handler takes the kind from that error (``KINDS``, by its class). An error with no kind of its own is
+``about:blank``, titled as its status. A request that does not match its schema, and what fails unforeseen, are problems
+too.
+"""
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from http import HTTPStatus
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import JSONResponse
+
+from wildintel_publisher.modules.reports.domain.ports import BadFormat, ReportError
+from wildintel_publisher.modules.sessions.domain.ports import InvalidSessionId
+from wildintel_publisher.shared import errors
+from wildintel_publisher.shared.native_dialog import NativeDialogUnavailable
+
+logger = logging.getLogger(__name__)
+
+MEDIA_TYPE = "application/problem+json"
+# Where each kind is told: its entry in the documentation (docs/errors.md).
+DOCS = "https://wildintelproject.github.io/wildintel-publisher/latest/errors/#"
+
+
+@dataclass(frozen=True)
+class Kind:
+    """A kind of error: what ``type`` and ``title`` an error of it says.
+
+    Attributes:
+        slug: Its name, in the address of its entry in the documentation.
+        title: What it is, the same for every error of the kind.
+    """
+
+    slug: str
+    title: str
+
+    @property
+    def type(self) -> str:
+        """The ``type`` of a problem of this kind: the address of its entry in the documentation."""
+        return DOCS + self.slug
+
+
+# By class: an error takes the kind of the nearest of its classes here.
+KINDS: dict[type[BaseException], Kind] = {
+    errors.InvalidProduct: Kind("invalid-product", "The product does not validate"),
+    errors.LimitExceeded: Kind("limit-exceeded", "The product is over a limit of the repository"),
+    errors.NotAccepted: Kind("not-accepted", "The repository does not take this product"),
+    errors.NotPrepared: Kind("not-prepared", "A step is missing"),
+    errors.AlreadyPublished: Kind("already-published", "It is already published"),
+    errors.InvalidRequest: Kind("invalid-value", "A value is not valid"),
+    errors.InvalidValue: Kind("invalid-value", "A value is not valid"),
+    errors.NotConfigured: Kind("not-configured", "The settings lack something"),
+    errors.MissingCredentials: Kind("missing-credentials", "The credentials are missing"),
+    errors.BadCredentials: Kind("bad-credentials", "The credentials were refused"),
+    errors.RepositoryError: Kind("repository-failed", "The repository failed"),
+    errors.NotEnoughSpace: Kind("not-enough-space", "The disk is too full"),
+    errors.SourceError: Kind("source-failed", "The source could not give the product"),
+    ReportError: Kind("report-refused", "The report can't be had"),
+    BadFormat: Kind("invalid-value", "A value is not valid"),
+    InvalidSessionId: Kind("unknown-session", "No such session"),
+    NativeDialogUnavailable: Kind("no-folder-picker", "There is no folder picker"),
+}
+
+# The kinds the entry points say themselves.
+INVALID_REQUEST = Kind("invalid-request", "The request is not valid")
+SERVER_ERROR = Kind("server-error", "The app failed")
+OWN_KINDS = (INVALID_REQUEST, SERVER_ERROR)
+
+
+def kind_of(exc: BaseException | None) -> Kind | None:
+    """The kind of an error.
+
+    Args:
+        exc: The error, or None.
+
+    Returns:
+        The kind of the nearest of its classes in ``KINDS``, or None when it has none.
+    """
+    if exc is None:
+        return None
+    return next((KINDS[cls] for cls in type(exc).__mro__ if cls in KINDS), None)
+
+
+def problem(status: int, *, kind: Kind | None = None, detail: str | None = None, instance: str | None = None,
+            **extra: Any) -> dict[str, Any]:
+    """A problem detail.
+
+    Args:
+        status: The HTTP status.
+        kind: Its kind; None for ``about:blank``, titled as its status.
+        detail: What happened, for the person.
+        instance: The address that was asked.
+        **extra: Members of its own, such as ``errors``.
+
+    Returns:
+        The problem, without the members it has nothing for.
+    """
+    content = {
+        "type": kind.type if kind else "about:blank", "title": kind.title if kind else HTTPStatus(status).phrase,
+        "status": status, "detail": detail, "instance": instance, **extra,
+    }
+    return {key: value for key, value in content.items() if value is not None}
+
+
+def _answer(content: dict[str, Any], headers: dict[str, str] | None = None) -> JSONResponse:
+    return JSONResponse(content, status_code=content["status"], media_type=MEDIA_TYPE, headers=headers)
+
+
+async def _http_exception(request: Request, exc: Exception) -> JSONResponse:
+    """An ``HTTPException`` as a problem: its status, its words and the kind of the error it was raised from."""
+    assert isinstance(exc, StarletteHTTPException)
+    detail = exc.detail if isinstance(exc.detail, str) or exc.detail is None else str(exc.detail)
+    content = problem(exc.status_code, kind=kind_of(exc.__cause__), detail=detail, instance=request.url.path)
+    return _answer(content, headers=getattr(exc, "headers", None))
+
+
+def _where(loc: tuple | list) -> str:
+    """Where in a request an error is, as a person reads it: ``("body", "repos", 0)`` is ``repos.0``."""
+    parts = [str(part) for part in loc]
+    if len(parts) > 1 and parts[0] in ("body", "query", "path", "header", "cookie"):
+        parts = parts[1:]
+    return ".".join(parts)
+
+
+async def _invalid_request(request: Request, exc: Exception) -> JSONResponse:
+    """A request that does not match the schema of its route: a 422 with each wrong field in ``errors``."""
+    assert isinstance(exc, RequestValidationError)
+    found = jsonable_encoder(exc.errors())
+    detail = "; ".join(f"{_where(e.get('loc', ()))}: {e.get('msg', '')}" for e in found) or None
+    return _answer(problem(422, kind=INVALID_REQUEST, detail=detail, instance=request.url.path, errors=found))
+
+
+async def _unforeseen(request: Request, exc: Exception) -> JSONResponse:
+    """What fails unforeseen: a 500. Its traceback goes to the log."""
+    logger.error("%s %s failed: %s", request.method, request.url.path, exc, exc_info=exc)
+    return _answer(problem(
+        500, kind=SERVER_ERROR, detail="Something went wrong. The log of the app says what.", instance=request.url.path,
+    ))
+
+
+def install(app: FastAPI) -> None:
+    """Answers every error of the app as a problem.
+
+    Args:
+        app: The app.
+    """
+    app.add_exception_handler(StarletteHTTPException, _http_exception)
+    app.add_exception_handler(RequestValidationError, _invalid_request)
+    app.add_exception_handler(Exception, _unforeseen)
+
+=== ./wildintel_publisher/entrypoints/api/b2share.py ===
+"""FastAPI router — B2SHARE (EUDAT) publishing.
+
+No server-side session: every endpoint resolves the token fresh per call,
+falling back to settings.toml (see B2ShareService)."""
+import logging
+from pathlib import Path
+
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter, HTTPException
+
+from wildintel_publisher.modules.hfh.domain.ports import HFHService
+from wildintel_publisher.modules.b2share.infrastructure.api_schemas import (
+    B2ShareRecordsRequest,
+    B2SharePublishRequest,
+    B2ShareSyncPidRequest,
+    B2ShareTestTokenRequest,
+)
+from wildintel_publisher.modules.b2share.domain.ports import B2ShareService
+from wildintel_publisher.modules.b2share.domain.record import DEFAULT_VERSION
+from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
+
+router = APIRouter(prefix="/api/b2share", tags=["b2share"], route_class=DishkaSyncRoute)
+logger = logging.getLogger(__name__)
+
+
+@router.get("/config")
+def get_config(b2share: FromDishka[B2ShareService]) -> dict:
+    """Current B2SHARE defaults from settings.toml (no token value)."""
+    return b2share.connection_defaults()
+
+
+@router.post("/test-token")
+def test_token(req: B2ShareTestTokenRequest, b2share: FromDishka[B2ShareService]) -> dict:
+    """Verify a B2SHARE token, and save it (with environment, if given) to
+    settings.toml once verified — so it doesn't need to be retyped."""
+    try:
+        token = b2share.resolve_token(req.token, req.environment)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+    environment = req.environment or b2share.connection_defaults()["environment"]
+    try:
+        result = b2share.test_token(token, environment)
+    except ValueError as exc:
+        logger.warning("B2SHARE test-token failed: %s", exc)
+        raise HTTPException(401, str(exc)) from exc
+    except Exception as exc:
+        logger.warning("B2SHARE test-token failed with an unexpected error: %s", exc)
+        raise HTTPException(502, f"Could not verify the B2SHARE token: {exc}") from exc
+
+    b2share.save_config(req.environment, None, req.token)
+    return result
+
+
+@router.post("/publish")
+async def publish(req: B2SharePublishRequest, b2share: FromDishka[B2ShareService]) -> dict:
+    """Start prepare -> upload -> release as a background task.
+    Returns a task_id; poll GET /api/b2share/publish/{task_id} for status."""
+    try:
+        token = b2share.resolve_token(req.token, req.environment)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+    if not req.mirror_images and not req.hfh_repo_id:
+        raise HTTPException(400, "Link mode needs a HuggingFace Hub repository to link media.csv to.")
+
+    defaults = b2share.connection_defaults()
+    environment = req.environment or defaults["environment"]
+    community_id = req.community_id or defaults["community_id_by_environment"][environment]
+    if not community_id:
+        raise HTTPException(400, "Missing the EUDAT B2SHARE community UUID.")
+
+    b2share.save_config(req.environment, req.community_id, req.token)
+
+    task_id = b2share.start_publish(
+        input_dir=Path(req.input_dir),
+        output_dir=Path(req.output_dir) if req.output_dir else None,
+        version=req.version or DEFAULT_VERSION,
+        timeout=req.timeout or DEFAULT_IMAGE_TIMEOUT,
+        mirror_images=req.mirror_images,
+        hfh_repo_id=req.hfh_repo_id,
+        environment=environment,
+        community_id=community_id,
+        token=token,
+        output_mode=req.output_mode,
+    )
+    return {"task_id": task_id}
+
+
+@router.get("/publish/{task_id}")
+def publish_status(task_id: str, b2share: FromDishka[B2ShareService]) -> dict:
+    """Poll the status of a B2SHARE publish task."""
+    status = b2share.publish_status(task_id)
+    if status is None:
+        raise HTTPException(404, f"Task {task_id!r} not found.")
+    return status
+
+
+@router.post("/records")
+def records(req: B2ShareRecordsRequest, b2share: FromDishka[B2ShareService]) -> list[dict]:
+    """Published records belonging to the caller's own token, on
+    req.environment (sandbox/production) — B2SharePublishForm's own
+    "Search existing records" button, so the user can pick an
+    existing_record_id from a list instead of typing/tracking one by hand."""
+    try:
+        token = b2share.resolve_token(req.token, req.environment)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+    try:
+        return b2share.search_records(req.environment, token, req.query)
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/sync-pid")
+def sync_pid(req: B2ShareSyncPidRequest, b2share: FromDishka[B2ShareService], hfh: FromDishka[HFHService]) -> dict:
+    """Reflects the already-available B2SHARE PID/DOI in the HFH export's
+    CITATION.cff, and re-uploads it (plus checksums-sha256.txt) to the
+    given HuggingFace Hub repo."""
+    try:
+        hfh_token = hfh.resolve_token(req.hfh_token)
+        token = b2share.resolve_token(req.token, req.environment)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+    try:
+        return b2share.publish_pid_to_hfh(
+            environment=req.environment, record_id=req.record_id, token=token,
+            hfh_repo_id=req.hfh_repo_id,
+            hfh_token=hfh_token,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+=== ./wildintel_publisher/entrypoints/api/camtrapdp.py ===
+"""FastAPI router — reading/serving an already-obtained product directory
+(Camtrap DP, a YOLO dataset...; regardless of source: Trapper today, a local
+directory picked by the user)."""
+import logging
+from pathlib import Path
+
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
+
+from wildintel_publisher.modules.products.infrastructure.api_schemas import (
+    GenerateMetadataRequest,
+    OpenFolderRequest,
+    UpdateDatapackageRequest,
+    UpdateMetadataRequest,
+)
+from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
+from wildintel_publisher.modules.sessions.domain.ports import SessionsService
+
+router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"], route_class=DishkaSyncRoute)
+logger = logging.getLogger(__name__)
+
+
+@router.post("/generate-metadata")
+def generate_metadata(req: GenerateMetadataRequest, sessions_service: FromDishka[SessionsService], products: FromDishka[ProductMetadataService]) -> dict:
+    """The "before the flow starts" step: validates the product and writes
+    metadata.json into req.input_dir (see
+    ProductMetadataService.generate) — required once, right after a
+    product is obtained (download finishes, or a local directory is picked),
+    before any publish step or /summary call can use it.
+
+    req.session_task_id (absent for a Local Directory source, or any
+    request that predates this feature) flips that session's own phase to
+    "preprocessing"/"preprocessed" on the way in/out — a no-op if no session
+    with that task_id exists on disk (see session_store.write_preprocessing_phase)."""
+    choices = {
+        "anonymize_coordinates": req.anonymize_coordinates, "coordinate_decimals": req.coordinate_decimals,
+        "randomize_media_ids": req.randomize_media_ids, "media_id_domain": req.media_id_domain,
+    }
+    try:
+        result = products.generate(
+            req.product_type, Path(req.input_dir),
+            anonymize_coordinates=req.anonymize_coordinates, coordinate_decimals=req.coordinate_decimals,
+            randomize_media_ids=req.randomize_media_ids, media_id_domain=req.media_id_domain,
+        )
+    except RuntimeError as exc:
+        if req.session_task_id:
+            sessions_service.write_preprocessing_phase(req.session_task_id, status="error", error=str(exc), choices=choices)
+        raise HTTPException(400, str(exc)) from exc
+    if req.session_task_id:
+        sessions_service.write_preprocessing_phase(req.session_task_id, status="done", error=None, choices=choices)
+    return result
+
+
+@router.post("/complete-metadata")
+def complete_metadata(req: UpdateMetadataRequest, products: FromDishka[ProductMetadataService]) -> dict:
+    """Fills in whatever generate-metadata's best-effort extraction
+    couldn't determine from the product itself (see
+    missing_required_fields) — the wizard calls this once
+    the user has supplied the missing fields, merging only what's actually
+    provided into the existing metadata.json."""
+    updates = req.model_dump(exclude={"input_dir"}, exclude_none=True)
+    try:
+        return products.update(Path(req.input_dir), updates)
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.get("/datapackage-fields")
+def datapackage_fields(path: str, products: FromDishka[ProductMetadataService]) -> dict:
+    """name/title/description/version/homepage/contributors straight from
+    <path>/datapackage.json itself — unlike /summary above, works even
+    before generate-metadata has ever run (no metadata.json needed), so the
+    wizard's metadata-editing step can pre-fill its form right after the
+    source is downloaded/resolved."""
+    return products.read_datapackage_fields(Path(path))
+
+
+@router.post("/update-datapackage")
+def update_datapackage(req: UpdateDatapackageRequest, products: FromDishka[ProductMetadataService]) -> dict:
+    """Patches <req.input_dir>/datapackage.json itself (not metadata.json —
+    see /complete-metadata above) with whatever fields are provided. Meant
+    to be called BEFORE /generate-metadata (see
+    services.common.update_datapackage_fields's docstring for why that
+    ordering is enough to sync metadata.json for free)."""
+    updates = req.model_dump(exclude={"input_dir"}, exclude_none=True)
+    try:
+        products.update_datapackage(Path(req.input_dir), updates)
+    except (FileNotFoundError, OSError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"ok": True}
+
+
+@router.get("/summary")
+def summary(path: str, products: FromDishka[ProductMetadataService]) -> dict:
+    """Title/description/version/license/authors/homepage/product_type from
+    <path>/metadata.json (see generate_metadata)."""
+    try:
+        return products.summary(Path(path))
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.get("/download")
+def download(path: str, products: FromDishka[ProductMetadataService]) -> FileResponse:
+    """Serves <path>/datapackage.json for download."""
+    try:
+        file_path = products.datapackage_path(Path(path))
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return FileResponse(file_path, filename="datapackage.json", media_type="application/json")
+
+
+@router.post("/open-folder")
+def open_folder(req: OpenFolderRequest, products: FromDishka[ProductMetadataService]) -> dict:
+    """Opens <path> in the OS's native file manager."""
+    try:
+        products.open_folder(Path(req.path))
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except Exception as exc:
+        logger.warning("Could not open folder %s: %s", req.path, exc)
+        raise HTTPException(500, f"Could not open the folder: {exc}") from exc
+    return {"ok": True}
+
+=== ./wildintel_publisher/entrypoints/api/camtrapdp_source.py ===
+"""FastAPI router — fetching a Camtrap DP from a public URL pointing to a
+zip archive (Camtrap DP's third source-obtaining step, alongside Trapper —
+api/trapper.py — and a local directory, see
+CamtrapSourceService)."""
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter, HTTPException
+
+from wildintel_publisher.modules.products.infrastructure.api_schemas import (
+    LocalSourceResolveRequest,
+)
+from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
+    CamtrapDPArchiveFetchRequest,
+)
+from wildintel_publisher.modules.sources.domain.ports import CamtrapSourceService
+
+router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"], route_class=DishkaSyncRoute)
+
+
+@router.post("/fetch-archive")
+async def fetch_archive(req: CamtrapDPArchiveFetchRequest, sources: FromDishka[CamtrapSourceService]) -> dict:
+    """Start fetching req.url as a background task. Returns a task_id; poll
+    GET /api/camtrapdp/fetch-archive/{task_id} for status."""
+    task_id = sources.start_fetch(req.url, clear_cache=req.clear_cache)
+    return {"task_id": task_id}
+
+
+@router.post("/resolve-local-source")
+def resolve_local_source(req: LocalSourceResolveRequest, sources: FromDishka[CamtrapSourceService]) -> dict:
+    """Copies req.path's core Camtrap DP files into an app-owned working
+    directory (inside a session — see modules.sessions) and validates
+    it. Synchronous — unlike fetch-archive/Trapper's download, this never
+    touches the network, so it returns immediately instead of a task_id to
+    poll; the response's own "taskId" is what the caller should thread
+    through as req.session_task_id on every later call for this same form,
+    and into generate-metadata/publish-start afterwards."""
+    return sources.resolve_local_source(req.path, task_id=req.session_task_id)
+
+
+@router.get("/fetch-archive/{task_id}")
+def fetch_archive_status(task_id: str, sources: FromDishka[CamtrapSourceService]) -> dict:
+    """Poll the status of a Camtrap DP archive fetch task."""
+    status = sources.fetch_status(task_id)
+    if status is None:
+        raise HTTPException(404, f"Task {task_id!r} not found.")
+    return status
+
+
+@router.post("/fetch-archive/{task_id}/resume")
+async def resume_fetch_archive(task_id: str, sources: FromDishka[CamtrapSourceService]) -> dict:
+    """Resumes an interrupted public-URL fetch — same url as the original
+    request (persisted in the session); no credentials to re-enter."""
+    try:
+        resumed_task_id = sources.resume_fetch(task_id)
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"task_id": resumed_task_id}
+
+
+=== ./wildintel_publisher/entrypoints/api/fs.py ===
+"""FastAPI router — local filesystem browsing, for the directory picker used
+by the "Local Directory" Camtrap DP source."""
+import logging
+
+from fastapi import APIRouter, HTTPException
+
+from wildintel_publisher.modules.products.infrastructure.api_schemas import (
+    OpenDirectoryRequest,
+    PickDirectoryRequest,
+)
+from wildintel_publisher.shared import folder_browser, native_dialog
+
+router = APIRouter(prefix="/api/fs", tags=["fs"])
+logger = logging.getLogger(__name__)
+
+
+@router.get("/browse")
+def browse(path: str = "") -> dict:
+    """Subdirectories of `path`, for the directory picker.
+
+    No `path` (or one that doesn't exist / isn't a directory) walks up to
+    the nearest valid ancestor, falling back to the user's home directory —
+    the picker never errors out on a stale starting path, it just corrects
+    to somewhere sensible.
+    """
+    try:
+        return folder_browser.browse(path)
+    except PermissionError as exc:
+        logger.warning("Permission denied browsing %s", path)
+        raise HTTPException(403, "Permission denied.") from exc
+
+
+@router.post("/pick-directory")
+def pick_directory(req: PickDirectoryRequest) -> dict:
+    """Opens the operating system's own folder dialog (see
+    services.native_dialog) and returns the chosen path — {"path": null}
+    when the user cancels. 501 when this machine can't open one, so the
+    frontend falls back to its in-page browser."""
+    try:
+        path = native_dialog.pick_directory(req.initial_path, req.title or "Select the directory")
+    except native_dialog.NativeDialogUnavailable as exc:
+        raise HTTPException(501, f"No native folder dialog available: {exc}") from exc
+    return {"path": path}
+
+
+@router.post("/open-directory")
+def open_directory(req: OpenDirectoryRequest) -> dict:
+    """Shows a folder in this machine's file manager. 404 if it isn't a folder; 501 when there is no way to open one here."""
+    folder = folder_browser.existing_folder(req.path)
+    if folder is None:
+        raise HTTPException(404, f"{req.path!r} is not a folder.")
+    try:
+        native_dialog.open_directory(str(folder))
+    except native_dialog.NativeDialogUnavailable as exc:
+        raise HTTPException(501, f"No file manager available: {exc}") from exc
+    return {"opened": True}
+
+=== ./wildintel_publisher/entrypoints/api/gbif.py ===
+"""FastAPI router — GBIF Registry registration.
+
+No server-side session: every endpoint resolves credentials fresh per call,
+falling back to settings.toml (see GBIFService). Unlike HFH/
+Zenodo/B2SHARE there's no /publish endpoint here — GBIF never uploads
+anything of its own, so registering a dataset only ever happens as part of
+a multi-repo publish (see PublishingService and api/publish.py),
+not standalone."""
+import logging
+from pathlib import Path
+
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter, HTTPException
+
+from wildintel_publisher.modules.hfh.domain.ports import HFHService
+from wildintel_publisher.modules.gbif.infrastructure.api_schemas import (
+    GBIFOrganizationDatasetsRequest,
+    GBIFSyncDoiRequest,
+    GBIFTestCredentialsRequest,
+    GBIFValidateArchiveRequest,
+)
+from wildintel_publisher.modules.gbif.domain.ports import GBIFService
+
+router = APIRouter(prefix="/api/gbif", tags=["gbif"], route_class=DishkaSyncRoute)
+logger = logging.getLogger(__name__)
+
+
+@router.get("/config")
+def get_config(gbif: FromDishka[GBIFService]) -> dict:
+    """Current GBIF defaults from settings.toml (no credential values)."""
+    return gbif.connection_defaults()
+
+
+@router.post("/test-credentials")
+def test_credentials(req: GBIFTestCredentialsRequest, gbif: FromDishka[GBIFService]) -> dict:
+    """Verify GBIF Registry API credentials, and save them (with
+    environment, if given) to settings.toml once verified — so they don't
+    need to be retyped."""
+    try:
+        username, password = gbif.resolve_credentials(req.username, req.password, req.environment)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+    environment = req.environment or gbif.connection_defaults()["environment"]
+    try:
+        result = gbif.test_credentials(username, password, environment)
+    except ValueError as exc:
+        logger.warning("GBIF test-credentials failed: %s", exc)
+        raise HTTPException(401, str(exc)) from exc
+    except Exception as exc:
+        logger.warning("GBIF test-credentials failed with an unexpected error: %s", exc)
+        raise HTTPException(502, f"Could not verify the GBIF credentials: {exc}") from exc
+
+    gbif.save_config(req.environment, None, None, None, req.username, req.password)
+    return result
+
+
+@router.post("/validate-archive")
+def validate_archive(req: GBIFValidateArchiveRequest, gbif: FromDishka[GBIFService]) -> dict:
+    """Downloads req.archive_url, checks it's a zip, and validates the
+    extracted Camtrap DP against the official schema — catches upfront the
+    exact failure GBIF's own CAMTRAP_DP crawler otherwise hits silently (a
+    crawl that finishes with no records and no visible error) when the URL
+    doesn't point to a real archive."""
+    try:
+        return gbif.validate_archive(req.archive_url)
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.get("/installations")
+def installations(gbif: FromDishka[GBIFService]) -> list[dict]:
+    """wildintel_publisher.web.settings.toml's own GBIF.installations, offered as the selectable
+    options for GBIFPublishForm's own "Installation UUID" dropdown."""
+    return gbif.list_installations()
+
+
+@router.post("/organization-datasets")
+def organization_datasets(req: GBIFOrganizationDatasetsRequest, gbif: FromDishka[GBIFService]) -> list[dict]:
+    """Datasets already published by req.organization_key on req.environment
+    (sandbox/production) — GBIFPublishForm's own "search existing datasets"
+    button, so the user can pick a dataset_key from a list instead of
+    typing/tracking a UUID by hand. A public GBIF Registry read — no
+    credentials involved."""
+    try:
+        return gbif.search_organization_datasets(req.organization_key, req.environment)
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/sync-doi")
+def sync_doi(req: GBIFSyncDoiRequest, gbif: FromDishka[GBIFService], hfh: FromDishka[HFHService]) -> dict:
+    """Reflects the DOI GBIF assigned to the dataset (if any) in the HFH
+    export's CITATION.cff, and re-uploads it (plus checksums-sha256.txt) to
+    the given HuggingFace Hub repo."""
+    try:
+        hfh_token = hfh.resolve_token(req.hfh_token)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+    try:
+        return gbif.publish_doi_to_hfh(
+            gbif_output_dir=Path(req.gbif_output_dir),
+            hfh_output_dir=Path(req.hfh_output_dir),
+            hfh_repo_id=req.hfh_repo_id,
+            hfh_token=hfh_token,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+=== ./wildintel_publisher/entrypoints/api/health.py ===
+"""FastAPI router — health check and version info."""
+from fastapi import APIRouter
+
+from wildintel_publisher.shared import releases
+
+router = APIRouter(tags=["health"])
+
+
+@router.get("/api/health")
+def health() -> dict:
+    return {"status": "ok"}
+
+
+@router.get("/api/version")
+def version() -> dict:
+    return {"current": releases.current_version()}
+
+
+@router.get("/api/version/check")
+async def version_check() -> dict:
+    """Whether a newer web-app release exists (see shared.releases.check_for_update)."""
+    return await releases.check_for_update()
+
+=== ./wildintel_publisher/entrypoints/api/hfh.py ===
+"""FastAPI router — HuggingFace Hub publishing.
+
+No server-side session: every endpoint resolves the token fresh per call,
+falling back to settings.toml (see HFHService)."""
+import logging
+from pathlib import Path
+
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter, HTTPException
+from huggingface_hub.errors import HfHubHTTPError
+
+from wildintel_publisher.modules.hfh.infrastructure.api_schemas import (
+    HFHPublishRequest,
+    HFHTestTokenRequest,
+)
+from wildintel_publisher.modules.hfh.domain.ports import HFHService
+from wildintel_publisher.modules.hfh.domain.repository import DEFAULT_VERSION
+from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
+
+router = APIRouter(prefix="/api/hfh", tags=["hfh"], route_class=DishkaSyncRoute)
+logger = logging.getLogger(__name__)
+
+
+@router.get("/config")
+def get_config(hfh: FromDishka[HFHService]) -> dict:
+    """Current HFH defaults from settings.toml (no token value)."""
+    return hfh.connection_defaults()
+
+
+@router.get("/datasets")
+def my_datasets(hfh: FromDishka[HFHService]) -> list[dict]:
+    """The saved token's own datasets (its user's and its organizations')
+    — for the wizard's "new version" picker."""
+    try:
+        token = hfh.resolve_token(None)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    try:
+        return hfh.list_my_datasets(token)
+    except HfHubHTTPError as exc:
+        raise HTTPException(401, "Incorrect or expired HuggingFace Hub token.") from exc
+
+
+@router.get("/repo-exists")
+def repo_exists(repo_id: str, hfh: FromDishka[HFHService]) -> dict:
+    """Whether a Hugging Face Hub dataset already exists — for the wizard
+    to warn when a "new dataset" would actually publish on top of an
+    existing one. Uses the saved token when there is one, so the user's own
+    private datasets count too."""
+    try:
+        token = hfh.resolve_token(None)
+    except ValueError:
+        token = None
+    return {"exists": hfh.repo_exists(repo_id, token)}
+
+
+@router.post("/test-token")
+def test_token(req: HFHTestTokenRequest, hfh: FromDishka[HFHService]) -> dict:
+    """Verify a HuggingFace Hub token, and save it (with repo_id, if given)
+    to settings.toml once verified — so it doesn't need to be retyped."""
+    try:
+        token = hfh.resolve_token(req.token)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+    try:
+        result = hfh.test_token(token, req.repo_id, req.version)
+    except HfHubHTTPError as exc:
+        status_code = exc.response.status_code if exc.response is not None else None
+        if status_code in (401, 403):
+            logger.warning("HFH test-token failed: %s", exc)
+            raise HTTPException(401, "Incorrect or expired HuggingFace Hub token.") from exc
+        logger.warning("HFH test-token failed with an unexpected Hugging Face Hub error: %s", exc)
+        raise HTTPException(502, f"Hugging Face Hub returned an unexpected error: {exc}") from exc
+    except Exception as exc:
+        logger.warning("HFH test-token failed: %s", exc)
+        raise HTTPException(502, f"Could not reach Hugging Face Hub: {exc}") from exc
+
+    hfh.save_config(req.repo_id, req.token)
+    return result
+
+
+@router.post("/publish")
+async def publish(req: HFHPublishRequest, hfh: FromDishka[HFHService]) -> dict:
+    """Start prepare -> upload -> release as a background task.
+    Returns a task_id; poll GET /api/hfh/publish/{task_id} for status."""
+    try:
+        token = hfh.resolve_token(req.token)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+    if not req.repo_id:
+        raise HTTPException(400, "Missing the HuggingFace Hub repository (user_or_org/dataset).")
+
+    hfh.save_config(req.repo_id, req.token)
+
+    task_id = hfh.start_publish(
+        input_dir=Path(req.input_dir),
+        output_dir=Path(req.output_dir) if req.output_dir else None,
+        version=req.version or DEFAULT_VERSION,
+        timeout=req.timeout or DEFAULT_IMAGE_TIMEOUT,
+        repo_id=req.repo_id,
+        private=req.private,
+        token=token,
+        mirror_images=req.mirror_images,
+        output_mode=req.output_mode,
+    )
+    return {"task_id": task_id}
+
+
+@router.get("/publish/{task_id}")
+def publish_status(task_id: str, hfh: FromDishka[HFHService]) -> dict:
+    """Poll the status of a HuggingFace Hub publish task."""
+    status = hfh.publish_status(task_id)
+    if status is None:
+        raise HTTPException(404, f"Task {task_id!r} not found.")
+    return status
+
+
+=== ./wildintel_publisher/entrypoints/api/product.py ===
+"""FastAPI router — settings shared by every product type (Camtrap DP,
+YOLO...), independent of how the product was obtained."""
+from fastapi import APIRouter
+
+from wildintel_publisher.entrypoints.config import load_settings
+
+router = APIRouter(prefix="/api/product", tags=["product"])
+
+
+@router.get("/organizations")
+def organizations() -> list[dict]:
+    """wildintel_publisher.web.settings.toml's own PRODUCT.organizations, offered as the options for
+    BOTH the product's publisher and its rights holder in the wizard's
+    metadata-editing step (Camtrap DP and YOLO alike), and as GBIF's
+    "Publishing organization UUID" quick-fill — hand-edit settings.toml's
+    own [[PRODUCT.organizations]] to add/remove one."""
+    return [org.model_dump() for org in load_settings().PRODUCT.organizations]
+
+
+@router.get("/authors")
+def authors() -> list[dict]:
+    """settings.toml's own PRODUCT.authors, offered in the wizard's
+    metadata-editing step as quick-add options for a product's authors —
+    hand-edit settings.toml's own [[PRODUCT.authors]] (or the settings
+    page's Authors section) to add/remove one."""
+    return [author.model_dump() for author in load_settings().PRODUCT.authors]
+
+=== ./wildintel_publisher/entrypoints/api/publish.py ===
+"""FastAPI router — multi-repo publish (upload phase for every selected
+repo, then a cross-repo DOI populate pass, then the release/lock phase for
+all of them). See PublishingService for the actual flow;
+PublishingService.populate for the generic DOI cross-referencing logic."""
+from pathlib import Path
+
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter, HTTPException
+
+from wildintel_publisher.modules.publishing.infrastructure.api_schemas import (
+    PreviousVersionRequest,
+    PublishAllRequest,
+    RepoPublishConfig,
+    ResumePublishRequest,
+)
+from wildintel_publisher.modules.publishing.domain.ports import PublishingService
+from wildintel_publisher.modules.publishing.domain.previous import PreviousVersion
+from wildintel_publisher.modules.sessions.domain.ports import SessionsService
+from wildintel_publisher.shared.errors import InvalidRequest
+
+router = APIRouter(prefix="/api/publish", tags=["publish"], route_class=DishkaSyncRoute)
+
+
+def _prepare(
+    publishing: PublishingService, repos: list[RepoPublishConfig], *, version: str | None, timeout: int | None,
+    dry_run: bool, input_dir: Path | None,
+) -> list[dict]:
+    """What the user chose, completed to publish with; what is missing or wrong is a 400."""
+    try:
+        return publishing.prepare_repos(
+            [cfg.model_dump() for cfg in repos], version=version, timeout=timeout, dry_run=dry_run, input_dir=input_dir,
+        )
+    except (InvalidRequest, ValueError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/start")
+async def start(req: PublishAllRequest, publishing: FromDishka[PublishingService], sessions_service: FromDishka[SessionsService]) -> dict:
+    """Starts the whole multi-repo publish as one background task. Returns
+    a task_id; poll GET /api/publish/{task_id} for a per-repo status dict."""
+    if not req.repos:
+        raise HTTPException(400, "No repositories to publish to.")
+
+    if req.session_task_id:
+        existing = sessions_service.read_manifest(req.session_task_id)
+        if existing and existing.get("phase") == "publishing" and existing.get("status") == "running":
+            raise HTTPException(409, "This session is already publishing — resume it instead of starting a new one.")
+
+    resolved_repos = _prepare(
+        publishing, req.repos, version=req.version, timeout=req.timeout, dry_run=req.dry_run, input_dir=Path(req.input_dir),
+    )
+
+    task_id = publishing.start(
+        input_dir=Path(req.input_dir), repos=resolved_repos, primary_doi_source=req.primary_doi_source,
+        dry_run=req.dry_run, media_dir=Path(req.media_dir) if req.media_dir else None,
+        task_id=req.session_task_id,
+    )
+    return {"task_id": task_id}
+
+
+@router.get("/sessions")
+def sessions(publishing: FromDishka[PublishingService]) -> list[dict]:
+    """Publish sessions an earlier interrupted run left on disk — offered by
+    the web app on startup so the user can resume (or discard) instead of
+    starting over. Never includes credentials (session.json never stores
+    them — see PublishingService)."""
+    return publishing.unfinished_sessions()
+
+
+@router.post("/sessions/{task_id}/resume")
+async def resume(task_id: str, req: ResumePublishRequest, publishing: FromDishka[PublishingService], sessions_service: FromDishka[SessionsService]) -> dict:
+    """Resumes an interrupted session — same repos/order as the original
+    run, with freshly-supplied credentials (never persisted, so always
+    required again here). Already-finished repos, already-downloaded
+    images, and (for Zenodo/B2SHARE) already-uploaded files are skipped —
+    see PublishingService."""
+    manifest_input_dir = (sessions_service.read_manifest(task_id) or {}).get("input_dir")
+    resolved_repos = _prepare(
+        publishing, req.repos, version=req.version, timeout=req.timeout, dry_run=False,
+        input_dir=Path(manifest_input_dir) if manifest_input_dir else None,
+    )
+    try:
+        resumed_task_id = publishing.resume(task_id, resolved_repos)
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"task_id": resumed_task_id}
+
+
+@router.delete("/sessions/{task_id}")
+def discard(task_id: str, publishing: FromDishka[PublishingService]) -> dict:
+    """Permanently discards an interrupted session instead of resuming it."""
+    publishing.discard_session(task_id)
+    return {"status": "discarded"}
+
+
+@router.post("/{task_id}/cancel")
+def cancel(task_id: str, publishing: FromDishka[PublishingService]) -> dict:
+    """Stop button: the run ends before the next repository starts (see PublishingService.cancel)."""
+    if not publishing.cancel(task_id):
+        raise HTTPException(404, f"No running publish task {task_id!r}.")
+    return {"status": "cancelling"}
+
+
+@router.get("/{task_id}")
+def status(task_id: str, publishing: FromDishka[PublishingService]) -> dict:
+    """Poll the status of a multi-repo publish task — {"status", "repos":
+    {repo: {"status", "stage", "error", "repo_url", "doi", "pid",
+    "output_dir", "doi_synced_to_hfh"}}, "error", "created_at", "finished_at"}."""
+    result = publishing.status(task_id)
+    if result is None:
+        raise HTTPException(404, f"Task {task_id!r} not found.")
+    return result
+
+
+@router.post("/previous-version")
+def previous_version(req: PreviousVersionRequest, publishing: FromDishka[PublishingService]) -> PreviousVersion:
+    """For the wizard's "new version of an already published dataset":
+    finds that dataset's latest version on every repository it can reach
+    from req's one identifier (see PublishingService.find_previous_version)."""
+    try:
+        return publishing.find_previous_version(req.repo, req.identifier)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+=== ./wildintel_publisher/entrypoints/api/reports.py ===
+"""FastAPI router — the reports (modules.reports), at /api/reports."""
+from collections.abc import Callable
+from typing import TypeVar
+
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter, HTTPException, Response
+
+from wildintel_publisher.modules.reports.domain.ports import BadFormat, ReportError, ReportsService
+
+router = APIRouter(prefix="/api/reports", tags=["reports"], route_class=DishkaSyncRoute)
+Reports = FromDishka[ReportsService]
+T = TypeVar("T")
+
+
+def _http(call: Callable[[], T]) -> T:
+    """What the module refuses, as the HTTP answer: 404 a report that is not there, 400 a format it is not had as."""
+    try:
+        return call()
+    except ReportError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except BadFormat as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.get("")
+def list_reports(reports: Reports) -> list[dict]:
+    """What each report says of itself, newest first."""
+    return reports.list()
+
+
+@router.get("/{report_id}")
+def get_report(report_id: str, reports: Reports) -> dict:
+    return _http(lambda: reports.read(report_id))
+
+
+@router.get("/{report_id}/download", response_model=None)
+def download_report(report_id: str, reports: Reports, format: str = "json") -> Response:
+    """The report as a file: its own JSON, or a CSV with a row per entry."""
+    body, media_type = _http(lambda: reports.as_file(report_id, format))
+    return Response(body, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{report_id}.{format}"'})
+
+
+@router.delete("/{report_id}")
+def delete_report(report_id: str, reports: Reports) -> dict:
+    _http(lambda: reports.delete(report_id))
+    return {"status": "ok"}
+
+=== ./wildintel_publisher/entrypoints/api/s3.py ===
+"""FastAPI router — the S3-compatible remotes: listing and testing them, and uploading a package's public images to one,
+which the wizard starts once the metadata step is applied."""
+import logging
+from pathlib import Path
+
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter, HTTPException
+
+from wildintel_publisher.modules.s3.infrastructure.api_schemas import (
+    S3TestConnectionRequest,
+    S3UploadRequest,
+)
+from wildintel_publisher.modules.s3.domain.ports import S3Service
+from wildintel_publisher.shared.errors import InvalidRequest
+
+router = APIRouter(prefix="/api/s3", tags=["s3"], route_class=DishkaSyncRoute)
+logger = logging.getLogger(__name__)
+
+
+@router.get("/config")
+def get_config(s3: FromDishka[S3Service]) -> dict:
+    """The saved remotes from settings.toml (no access/secret key values)."""
+    return {"remotes": s3.list_remotes()}
+
+
+@router.post("/test-connection")
+def test_connection(req: S3TestConnectionRequest, s3: FromDishka[S3Service]) -> dict:
+    """Verify a S3 bucket/credentials combination. Nothing is saved — the settings page saves the remote itself."""
+    try:
+        return s3.test_connection(
+            remote_id=req.remote_id, access_key=req.access_key, secret_key=req.secret_key, bucket=req.bucket,
+            endpoint_url=req.endpoint_url, region=req.region, verify_ssl=req.verify_ssl,
+        )
+    except ValueError as exc:
+        logger.warning("S3 test-connection failed: %s", exc)
+        raise HTTPException(400, str(exc)) from exc
+    except Exception as exc:
+        logger.warning("S3 test-connection failed with an unexpected error: %s", exc)
+        raise HTTPException(502, f"Could not verify the S3 connection: {exc}") from exc
+
+
+@router.post("/upload")
+async def start_upload(req: S3UploadRequest, s3: FromDishka[S3Service]) -> dict:
+    """Starts downloading every public image of the package in input_dir and uploading it to the saved remote remote_id,
+    rewriting media.csv's filePath to the public URLs. Returns a task_id; poll GET /api/s3/upload/{task_id}. A missing
+    bucket/credentials shows up there as an error status, not here."""
+    try:
+        connection = s3.remote_upload_config(req.remote_id)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    media_dir = Path(req.media_dir) if req.media_dir else None
+    try:
+        task_id = s3.start_upload(
+            input_dir=Path(req.input_dir), media_dir=media_dir, config={**connection, "dry_run": req.dry_run},
+        )
+    except InvalidRequest as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"task_id": task_id}
+
+
+@router.get("/upload/{task_id}")
+def upload_status(task_id: str, s3: FromDishka[S3Service]) -> dict:
+    """Poll a S3 upload task — {"status": "running"|"done"|"error", "stage", "error", "downloaded_images", "uploaded",
+    "total", "rewritten"}."""
+    result = s3.upload_status(task_id)
+    if result is None:
+        raise HTTPException(404, f"Task {task_id!r} not found.")
+    return result
+
+
+=== ./wildintel_publisher/entrypoints/api/software.py ===
+"""FastAPI router — cloning a software application's source from a git
+repository URL (the "software" product type's source-obtaining step, see
+SoftwareSourceService)."""
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter, HTTPException
+
+from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
+    SoftwareCloneRequest,
+)
+from wildintel_publisher.modules.sources.domain.ports import SoftwareSourceService
+
+router = APIRouter(prefix="/api/software", tags=["software"], route_class=DishkaSyncRoute)
+
+
+@router.post("/clone")
+async def clone(req: SoftwareCloneRequest, sources: FromDishka[SoftwareSourceService]) -> dict:
+    """Start cloning req.url as a background task. Returns a task_id; poll
+    GET /api/software/clone/{task_id} for status."""
+    task_id = sources.start_clone(req.url, clear_cache=req.clear_cache)
+    return {"task_id": task_id}
+
+
+@router.get("/clone/{task_id}")
+def clone_status(task_id: str, software: FromDishka[SoftwareSourceService]) -> dict:
+    """Poll the status of a git clone task."""
+    status = software.clone_status(task_id)
+    if status is None:
+        raise HTTPException(404, f"Task {task_id!r} not found.")
+    return status
+
+
+@router.post("/clone/{task_id}/resume")
+async def resume_clone(task_id: str, sources: FromDishka[SoftwareSourceService]) -> dict:
+    """Resumes an interrupted git clone — same url as the original request
+    (persisted in the session); no credentials to re-enter."""
+    try:
+        resumed_task_id = sources.resume_clone(task_id)
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"task_id": resumed_task_id}
+
+
+=== ./wildintel_publisher/entrypoints/api/trapper.py ===
+"""FastAPI router — Trapper integration.
+
+No server-side session: every endpoint resolves credentials fresh per call
+(request body, falling back to settings.toml — see TrapperService).
+"""
+import logging
+
+import httpx
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter, HTTPException
+from trapper_client import err
+
+from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
+    ClassificationProjectsRequest,
+    DeploymentsRequest,
+    DownloadRequest,
+    TrapperCredentials,
+)
+from wildintel_publisher.modules.sources.domain.ports import TrapperService
+
+router = APIRouter(prefix="/api/trapper", tags=["trapper"], route_class=DishkaSyncRoute)
+logger = logging.getLogger(__name__)
+
+
+def _http_exc(exc: Exception) -> HTTPException:
+    if isinstance(exc, err.UnauthorizedError):
+        return HTTPException(401, "Incorrect Trapper username or password.")
+    if isinstance(exc, err.ForbiddenError):
+        return HTTPException(403, "You don't have permission to access this Trapper resource.")
+    if isinstance(exc, err.NotFoundError):
+        return HTTPException(404, "Trapper resource not found.")
+    if isinstance(exc, err.APIError):
+        return HTTPException(400, str(exc))
+    if isinstance(exc, httpx.ConnectError):
+        return HTTPException(502, f"Could not connect to the Trapper server: {exc}")
+    if isinstance(exc, httpx.TimeoutException):
+        return HTTPException(504, f"Timed out connecting to the Trapper server: {exc}")
+    return HTTPException(400, str(exc))
+
+
+def _resolve(trapper: TrapperService, req: TrapperCredentials) -> tuple[str, str, str]:
+    try:
+        return trapper.resolve_credentials(req.url, req.username, req.password)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.get("/config")
+def get_config(trapper: FromDishka[TrapperService]) -> dict:
+    """Current TRAPPER connection defaults from settings.toml (no password value)."""
+    return trapper.connection_defaults()
+
+
+@router.post("/test-connection")
+def test_connection(req: TrapperCredentials, trapper: FromDishka[TrapperService]) -> dict:
+    """Verify Trapper credentials (without selecting any project yet), and
+    save them to settings.toml once verified — so they don't need to be
+    retyped next time."""
+    url, username, password = _resolve(trapper, req)
+    logger.info("Trapper test-connection: url=%s user=%s", url, username)
+    try:
+        result = trapper.test_connection(url, username, password)
+    except Exception as exc:
+        logger.warning("Trapper test-connection failed: %s", exc)
+        raise _http_exc(exc) from exc
+    trapper.save_credentials(url, username, password)
+    return result
+
+
+@router.post("/research-projects")
+def research_projects(req: TrapperCredentials, trapper: FromDishka[TrapperService]) -> dict:
+    """List research projects accessible to the given Trapper user."""
+    url, username, password = _resolve(trapper, req)
+    try:
+        return {"results": trapper.list_research_projects(url, username, password)}
+    except Exception as exc:
+        raise _http_exc(exc) from exc
+
+
+@router.post("/classification-projects")
+def classification_projects(req: ClassificationProjectsRequest, trapper: FromDishka[TrapperService]) -> dict:
+    """List classification projects belonging to a research project."""
+    url, username, password = _resolve(trapper, req)
+    try:
+        return {"results": trapper.list_classification_projects(
+            url, username, password, req.research_project_pk,
+        )}
+    except Exception as exc:
+        raise _http_exc(exc) from exc
+
+
+@router.post("/deployments")
+def deployments(req: DeploymentsRequest, trapper: FromDishka[TrapperService]) -> dict:
+    """List deployments belonging to a classification project."""
+    url, username, password = _resolve(trapper, req)
+    try:
+        return {"results": trapper.list_deployments(
+            url, username, password, req.classification_project_pk,
+        )}
+    except Exception as exc:
+        raise _http_exc(exc) from exc
+
+
+@router.post("/download")
+async def download(req: DownloadRequest, trapper: FromDishka[TrapperService]) -> dict:
+    """Start fetching the Camtrap DP package as a background task.
+    Returns a task_id; poll GET /api/trapper/download/{task_id} for status."""
+    url, username, password = _resolve(trapper, req)
+    logger.info(
+        "Trapper download requested: project_id=%d deployment_id=%s clear_cache=%s include_events=%s",
+        req.project_id, req.deployment_id, req.clear_cache, req.include_events,
+    )
+    task_id = trapper.start_download(
+        url=url, username=username, password=password,
+        project_id=req.project_id, deployment_id=req.deployment_id, clear_cache=req.clear_cache,
+        include_events=req.include_events,
+    )
+    return {"task_id": task_id}
+
+
+@router.get("/download/{task_id}")
+def download_status(task_id: str, trapper: FromDishka[TrapperService]) -> dict:
+    """Poll the status of a Camtrap DP download task."""
+    status = trapper.download_status(task_id)
+    if status is None:
+        raise HTTPException(404, f"Task {task_id!r} not found.")
+    return status
+
+
+@router.post("/download/{task_id}/resume")
+async def resume_download(task_id: str, req: TrapperCredentials, trapper: FromDishka[TrapperService]) -> dict:
+    """Resumes an interrupted Trapper fetch — same project/deployment as
+    the original request (persisted in the session; url isn't secret, so
+    it's reused from there too), with freshly-supplied username/password
+    (never persisted — see modules.sessions)."""
+    _url, username, password = _resolve(trapper, req)
+    try:
+        resumed_task_id = trapper.resume_download(task_id, username=username, password=password)
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"task_id": resumed_task_id}
+
+
+=== ./wildintel_publisher/entrypoints/api/yolo.py ===
+"""FastAPI router — YOLO (AI Dataset) sources: a session-owned working copy
+of a local dataset, and the wizard's metadata editor for the keys this tool
+adds to its data.yaml (see YoloService)."""
+from pathlib import Path
+
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter, HTTPException
+
+from wildintel_publisher.modules.products.infrastructure.api_schemas import (
+    LocalSourceResolveRequest,
+    UpdateDataYamlRequest,
+    YoloDeepChecksRequest,
+    YoloStructureCheckRequest,
+)
+from wildintel_publisher.modules.products.domain.ports import YoloService
+
+router = APIRouter(prefix="/api/yolo", tags=["yolo"], route_class=DishkaSyncRoute)
+
+
+@router.post("/resolve-local-source")
+def resolve_local_source(req: LocalSourceResolveRequest, yolo: FromDishka[YoloService]) -> dict:
+    """Copies req.path's data.yaml into a session-owned working directory
+    (images/labels stay where they are) and validates the dataset — same
+    contract as /api/camtrapdp/resolve-local-source."""
+    return yolo.resolve_local_source(req.path, task_id=req.session_task_id)
+
+
+@router.get("/data-yaml-fields")
+def data_yaml_fields(path: str, yolo: FromDishka[YoloService]) -> dict:
+    """title/description/version/homepage/license/authors from
+    <path>/data.yaml, plus its classes, images per split and validation
+    warnings — works before generate-metadata has ever run."""
+    try:
+        return yolo.read_data_yaml_fields(Path(path))
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/update-data-yaml")
+def update_data_yaml(req: UpdateDataYamlRequest, yolo: FromDishka[YoloService]) -> dict:
+    """Writes the edited metadata keys into <req.input_dir>/data.yaml (the
+    working copy). Meant to be called BEFORE /api/camtrapdp/generate-metadata,
+    which re-reads them from there."""
+    try:
+        yolo.update_data_yaml(Path(req.input_dir), req.fields())
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"ok": True}
+
+
+@router.post("/structure-check")
+def structure_check(req: YoloStructureCheckRequest, yolo: FromDishka[YoloService]) -> dict:
+    """How the dataset stands on each requirement of a YOLO structure (data.yaml, its splits and classes, the
+    images, the label files) — one entry each, so the wizard can show what was read and what is wrong."""
+    return yolo.structure_checks(Path(req.input_dir))
+
+
+@router.post("/deep-checks")
+def deep_checks(req: YoloDeepChecksRequest, yolo: FromDishka[YoloService]) -> dict:
+    """Runs the deeper checks over every image (see yolo_adapter.DEEP_CHECKS) and keeps the report of the run."""
+    try:
+        return yolo.run_deep_checks(Path(req.input_dir), req.checks)
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+=== ./wildintel_publisher/entrypoints/api/zenodo.py ===
+"""FastAPI router — Zenodo publishing.
+
+No server-side session: every endpoint resolves the token fresh per call,
+falling back to settings.toml (see ZenodoService)."""
+import logging
+from pathlib import Path
+
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter, HTTPException
+
+from wildintel_publisher.modules.hfh.domain.ports import HFHService
+from wildintel_publisher.modules.zenodo.infrastructure.api_schemas import (
+    ZenodoDepositionsRequest,
+    ZenodoPublishRequest,
+    ZenodoSyncDoiRequest,
+    ZenodoTestTokenRequest,
+)
+from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
+from wildintel_publisher.modules.zenodo.domain.deposit import DEFAULT_VERSION
+from wildintel_publisher.modules.zenodo.domain.ports import ZenodoService
+
+router = APIRouter(prefix="/api/zenodo", tags=["zenodo"], route_class=DishkaSyncRoute)
+logger = logging.getLogger(__name__)
+
+
+@router.get("/config")
+def get_config(zenodo: FromDishka[ZenodoService]) -> dict:
+    """Current ZENODO defaults from settings.toml (no token value)."""
+    return zenodo.connection_defaults()
+
+
+@router.post("/test-token")
+def test_token(req: ZenodoTestTokenRequest, zenodo: FromDishka[ZenodoService]) -> dict:
+    """Verify a Zenodo token, and save it (with environment, if given) to
+    settings.toml once verified — so it doesn't need to be retyped."""
+    try:
+        token = zenodo.resolve_token(req.token, req.environment)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+    environment = req.environment or zenodo.connection_defaults()["environment"]
+    try:
+        result = zenodo.test_token(token, environment)
+    except ValueError as exc:
+        logger.warning("Zenodo test-token failed: %s", exc)
+        raise HTTPException(401, str(exc)) from exc
+    except Exception as exc:
+        logger.warning("Zenodo test-token failed with an unexpected error: %s", exc)
+        raise HTTPException(502, f"Could not verify the Zenodo token: {exc}") from exc
+
+    zenodo.save_config(req.environment, None, req.token)
+    return result
+
+
+@router.post("/publish")
+async def publish(req: ZenodoPublishRequest, zenodo: FromDishka[ZenodoService]) -> dict:
+    """Start prepare -> upload -> release as a background task.
+    Returns a task_id; poll GET /api/zenodo/publish/{task_id} for status."""
+    try:
+        token = zenodo.resolve_token(req.token, req.environment)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+    if not req.mirror_images and not req.hfh_repo_id:
+        raise HTTPException(400, "Link mode needs a HuggingFace Hub repository to link media.csv to.")
+
+    defaults = zenodo.connection_defaults()
+    environment = req.environment or defaults["environment"]
+    communities = req.communities if req.communities is not None else defaults["communities_by_environment"][environment]
+
+    zenodo.save_config(req.environment, req.communities, req.token)
+
+    task_id = zenodo.start_publish(
+        input_dir=Path(req.input_dir),
+        output_dir=Path(req.output_dir) if req.output_dir else None,
+        version=req.version or DEFAULT_VERSION,
+        timeout=req.timeout or DEFAULT_IMAGE_TIMEOUT,
+        mirror_images=req.mirror_images,
+        hfh_repo_id=req.hfh_repo_id,
+        environment=environment,
+        communities=communities,
+        token=token,
+        output_mode=req.output_mode,
+    )
+    return {"task_id": task_id}
+
+
+@router.get("/publish/{task_id}")
+def publish_status(task_id: str, zenodo: FromDishka[ZenodoService]) -> dict:
+    """Poll the status of a Zenodo publish task."""
+    status = zenodo.publish_status(task_id)
+    if status is None:
+        raise HTTPException(404, f"Task {task_id!r} not found.")
+    return status
+
+
+@router.post("/depositions")
+def depositions(req: ZenodoDepositionsRequest, zenodo: FromDishka[ZenodoService]) -> list[dict]:
+    """Published depositions belonging to the caller's own token, on
+    req.environment (sandbox/production) — ZenodoPublishForm's own "Search
+    existing depositions" button, so the user can pick an
+    existing_deposition_id from a list instead of typing/tracking a numeric
+    id by hand."""
+    try:
+        token = zenodo.resolve_token(req.token, req.environment)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+    try:
+        return zenodo.search_depositions(req.environment, token, req.query)
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/sync-doi")
+def sync_doi(req: ZenodoSyncDoiRequest, zenodo: FromDishka[ZenodoService], hfh: FromDishka[HFHService]) -> dict:
+    """Reflects the already-published Zenodo DOI in the HFH export's
+    CITATION.cff, and re-uploads it (plus checksums-sha256.txt) to the

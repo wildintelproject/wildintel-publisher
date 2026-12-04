@@ -7,7 +7,7 @@ from dataclasses import asdict
 
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from wildintel_publisher.modules.settings.infrastructure.api_schemas import NewConfigRequest, ShowWelcomeRequest
 from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
@@ -60,13 +60,14 @@ def set_show_welcome(req: ShowWelcomeRequest, service: Service) -> dict:
     return {"show_welcome": req.show}
 
 
-@router.get("/log")
-def download_log() -> FileResponse:
+@router.get("/log", response_model=None)
+def download_log() -> Response:
     """The current log file — to attach to a bug report."""
-    path = logging_setup.existing_log_file()
-    if path is None:
+    log = logging_setup.log_snapshot()
+    if log is None:
         raise HTTPException(404, "There's no log file yet.")
-    return FileResponse(path, media_type="text/plain", filename=path.name)
+    name, content = log
+    return Response(content, media_type="text/plain", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @router.delete("/log")

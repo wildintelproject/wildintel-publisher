@@ -1,0 +1,2000 @@
+# Hugging Face Hub's own `size_categories` Dataset Card bucket labels (see
+# https://huggingface.co/docs/hub/en/datasets-cards#size-categories), keyed
+# by the upper bound (exclusive) of the example count each one covers.
+_HF_SIZE_CATEGORIES = [
+    (1_000, "n<1K"),
+    (10_000, "1K<n<10K"),
+    (100_000, "10K<n<100K"),
+    (1_000_000, "100K<n<1M"),
+    (10_000_000, "1M<n<10M"),
+    (100_000_000, "10M<n<100M"),
+    (1_000_000_000, "100M<n<1B"),
+    (10_000_000_000, "1B<n<10B"),
+    (100_000_000_000, "10B<n<100B"),
+    (1_000_000_000_000, "100B<n<1T"),
+]
+
+
+def hf_size_category(example_count: int) -> str:
+    """The `size_categories` bucket label for a dataset with this many
+    examples (images for YOLO, media items for Camtrap DP) — computed from
+    what's actually on disk at prepare time, so it can't drift out of sync
+    with the dataset the way a hand-maintained tag would."""
+    for upper_bound, label in _HF_SIZE_CATEGORIES:
+        if example_count < upper_bound:
+            return label
+    return "n>1T"
+
+
+def with_identifier(
+    citation: dict, *, value: str, kind: str, url: str | None, description: str, allow_as_primary: bool = True,
+) -> dict:
+    """A citation (the content of a CITATION.cff) with one more DOI or PID.
+
+    A DOI becomes the main one ("doi" and "url") if that is allowed and there is none, or it already is it — so that
+    confirming on release the DOI reserved on upload does not list it twice. Anything else goes to "identifiers", in the
+    place of the one with the same description, so that those of several origins live together.
+
+    Args:
+        citation: The citation, changed in place.
+        value: The identifier.
+        kind: "doi", or another.
+        url: Its address.
+        description: What it is, which tells it apart from the others.
+        allow_as_primary: Whether it may be the main one.
+
+    Returns:
+        The same citation.
+    """
+    already_primary = kind == "doi" and citation.get("doi") == value
+    if kind == "doi" and allow_as_primary and (already_primary or not citation.get("doi")):
+        citation["doi"] = value
+        citation["url"] = url or citation.get("url")
+        return citation
+    identifiers = [
+        item for item in (citation.get("identifiers") or [])
+        if not (isinstance(item, dict) and item.get("description") == description)
+    ]
+    identifiers.append({"type": "doi" if kind == "doi" else "other", "value": url or value, "description": description})
+    citation["identifiers"] = identifiers
+    return citation
+
+
+def with_readme_citation_url(text: str, url: str) -> str:
+    """A README with `url` as the address of the quoted line of its "## Citation".
+
+    The address is found by its "http(s)://", not as the last word: a copyright notice may follow it. It replaces whatever
+    address is there, so it can be done again with another DOI.
+
+    Args:
+        text: The README.
+        url: The new address.
+
+    Returns:
+        The new README; the same one if it has no such line.
+    """
+    heading = text.find("## Citation")
+    if heading == -1:
+        return text
+    match = re.search(r"^> (?:.*\S)?$", text[heading:], flags=re.MULTILINE)
+    if not match:
+        return text
+    line = re.sub(r"https?://\S+", url, match.group(0))
+    return text[:heading + match.start()] + line + text[heading + match.end():]
+
+
+def preferred_citation(
+    *, title: str, authors: list, version: str, date_released: str, publisher: dict | None,
+    copyright_holders: list[str] | None,
+) -> dict | None:
+    """The "preferred-citation" of a CITATION.cff, which is the only place of the format for a publisher or a copyright.
+
+    Returns:
+        It, or None when there is neither: repeating the rest would add nothing.
+    """
+    if not (publisher or copyright_holders):
+        return None
+    year = date_released.split("-")[0] if date_released else ""
+    return {
+        "type": "dataset", "title": title, "authors": authors, "version": version, "date_released": date_released,
+        "publisher": publisher, "copyright": format_copyright(copyright_holders, year),
+    }
+
+
+def published_version(citation: object) -> str | None:
+    """The version a published CITATION.cff says, or None. The placeholder of an old template is not one."""
+    version = citation.get("version") if isinstance(citation, dict) else None
+    if version is None or str(version).startswith("REPLACE_WITH"):
+        return None
+    return str(version)
+
+=== ./wildintel_publisher/modules/products/domain/limits.py ===
+"""The limits a repository puts on a record: its weight, its number of files and the weight of each."""
+from __future__ import annotations
+
+from typing import Optional
+
+from wildintel_publisher.shared.errors import LimitExceeded
+
+GB = 1000 ** 3  # a repository's "50 GB" — the decimal one, which is also the stricter reading
+
+
+def gb_to_bytes(gb: Optional[float]) -> Optional[int]:
+    return round(gb * GB) if gb else None
+
+
+def check_limits(
+    files: list[tuple[str, int]], *, repository: str, max_record_bytes: Optional[int], max_files: Optional[int],
+    max_file_bytes: Optional[int],
+) -> None:
+    """Raises RuntimeError if the (name, size) `files` of a record break the repository's limits (None: not limited)."""
+    if max_files is not None and len(files) > max_files:
+        raise LimitExceeded(
+            f"The {repository} record would hold {len(files)} files, over its limit of {max_files} per record."
+        )
+    if max_file_bytes is not None:
+        name, size = max(files, key=lambda f: f[1], default=("", 0))
+        if size > max_file_bytes:
+            raise LimitExceeded(
+                f"{name} is {size / GB:.2f} GB, over {repository}'s limit of {max_file_bytes / GB:.2f} GB per file."
+            )
+    total = sum(size for _, size in files)
+    if max_record_bytes is not None and total > max_record_bytes:
+        raise LimitExceeded(
+            f"The {repository} record is {total / GB:.2f} GB, over its limit of {max_record_bytes / GB:.2f} GB per "
+            "record — it cannot be published there however it is zipped; ask for a larger quota or use another repository."
+        )
+
+=== ./wildintel_publisher/modules/products/domain/envelope.py ===
+"""What every product shares: its types, the names of its files and the metadata it cannot do without."""
+from __future__ import annotations
+
+METADATA_FILENAME = "metadata.json"
+CHECKSUM_FILENAME = "checksums-sha256.txt"
+# Seconds to fetch one image.
+DEFAULT_IMAGE_TIMEOUT = 60
+# Decimals kept of the coordinates when they are anonymized.
+DEFAULT_COORDINATE_DECIMALS = 2
+
+CAMTRAPDP = "camtrapdp"
+YOLO = "yolo"
+SOFTWARE = "software"
+
+# Filenames every repo's prepare_*_export writes on top of a product's own
+# files — a generic zip bundler (see zip_directory) excludes these so it
+# only ever packs the product's actual data, regardless of product type.
+GENERATED_FILENAMES = {
+    "README.md", "LICENSE", "CITATION.cff", "checksums-sha256.txt", METADATA_FILENAME,
+}
+
+# A YOLO export built "in place" (see YoloAdapter.prepare) leaves this file in its build directory:
+# it names the dataset directory the images and labels keep being read from.
+SOURCE_POINTER_FILENAME = "yolo-source.json"
+
+# Pipeline bookkeeping a build directory carries along but that is never part of a record: not
+# uploaded, not listed in checksums-sha256.txt, not counted against a repository's limits.
+BOOKKEEPING_FILENAMES = {METADATA_FILENAME, SOURCE_POINTER_FILENAME}
+
+# Fields the extractor tries to fill from the product itself but that we
+# genuinely need regardless — if any is still empty after extract_metadata,
+# the UI should ask the user to fill it in before proceeding (see
+# missing_required_fields). "homepage" is deliberately excluded: it's the
+# one field allowed to stay null indefinitely (only set once a repo
+# publishes in mirror mode — see write_homepage), never something to block on.
+REQUIRED_METADATA_FIELDS = ("title", "description", "version", "license", "authors")
+
+
+def missing_required_fields(data: dict) -> list[str]:
+    """Which of REQUIRED_METADATA_FIELDS are still empty in `data` — the
+    extractor couldn't determine them from the product itself, so the UI
+    should ask the user to fill them in before proceeding to the actual
+    publish steps."""
+    return [field for field in REQUIRED_METADATA_FIELDS if not data.get(field)]
+
+=== ./wildintel_publisher/modules/products/domain/ports.py ===
+"""What products offers the other modules of its files."""
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from contextlib import AbstractContextManager
+from pathlib import Path
+from typing import Any, Callable, Optional, Protocol
+
+
+class PackageMedia(ABC):
+    """The images of a Camtrap DP package."""
+
+    @abstractmethod
+    def has_media_table(self, package_dir: Path) -> bool:
+        """Whether the package has a media.csv."""
+
+    @abstractmethod
+    def download_public(
+        self, package_dir: Path, *, source_dir: Path, retry_attempts: int, retry_wait_seconds: float, workers: int,
+    ) -> list[tuple[str, str]]:
+        """Brings the public images media.csv lists into the package; relative paths are read from `source_dir`.
+        Returns the (file name, reason) of the ones it could not get."""
+
+    @abstractmethod
+    def downloaded(self, package_dir: Path) -> list[Path]:
+        """The image files the package holds."""
+
+    @abstractmethod
+    def content_hash(self, path: Path) -> str:
+        """The SHA-1 of the bytes of a file."""
+
+    @abstractmethod
+    def point_to(self, package_dir: Path, content_hashes: dict[str, str], url_for_hash: Callable[[str], str]) -> int:
+        """Sets in media.csv the public URL of every file with a hash; returns how many rows changed."""
+
+
+class CamtrapArchive(ABC):
+    """A Camtrap DP package inside a zip."""
+
+    @abstractmethod
+    def validate(self, zip_path: Path) -> list[str]:
+        """Checks the package against the official schema, as it is (nothing is patched in), and returns the filePath
+        of every row of its media.csv. Raises RuntimeError if it is not a valid package."""
+
+
+class ExportCitation(ABC):
+    """The citation of an export already prepared: its CITATION.cff, README.md and checksums."""
+
+    @abstractmethod
+    def exists(self, export_dir: Path) -> bool:
+        """Whether the export has a CITATION.cff."""
+
+    @abstractmethod
+    def cite_doi(self, export_dir: Path, *, doi: str, url: str, description: str, checksums_path: Path | None = None) -> None:
+        """Writes the DOI in CITATION.cff and its address in the README's citation, and updates the checksums of the
+        files that changed (by default those beside them)."""
+
+    @abstractmethod
+    def published_files(self, export_dir: Path, *, checksums_path: Path | None = None) -> list[tuple[str, Path]]:
+        """The (name, path) of the files `cite_doi` may change that are there."""
+
+
+class PackageFiles(ABC):
+    """The core files of a Camtrap DP package just obtained."""
+
+    @abstractmethod
+    def copy_core(self, source_dir: Path, target_dir: Path) -> None:
+        """Copies datapackage.json and its tables, no media."""
+
+    @abstractmethod
+    def decompress(self, package_dir: Path) -> None:
+        """Unpacks the tables that come gzipped."""
+
+    @abstractmethod
+    def fix_license(self, package_dir: Path, *, license_id: str, license_name: str | None, license_url: str | None) -> None:
+        """Puts this license in the scopes that have no real one."""
+
+    @abstractmethod
+    def validate(self, package_dir: Path) -> None:
+        """Raises RuntimeError if the package does not pass the Camtrap DP schema."""
+
+    @abstractmethod
+    def root(self, directory: Path) -> Path:
+        """The folder holding datapackage.json under `directory`."""
+
+
+class CitationTexts(Protocol):
+    """What no product format says, taken from each repository's settings."""
+
+    message: str
+    repository_code: str
+
+
+class ProductExport(ABC):
+    """The export of a product, as a repository publishes it: its files, its metadata.json and the documents written
+    beside them. `product_type` is the one metadata.json says."""
+
+    @abstractmethod
+    def metadata(self, directory: Path) -> dict:
+        """The content of metadata.json."""
+
+    @abstractmethod
+    def always_mirrors(self, product_type: str) -> bool:
+        """Whether this type has nowhere else to link its media to."""
+
+    @abstractmethod
+    def ensure_output_dir(self, output_dir: Path, *, overwrite: bool) -> None:
+        """Creates it; raises RuntimeError if it has content and `overwrite` is False."""
+
+    @abstractmethod
+    def copy_product(
+        self, input_dir: Path, export_dir: Path, *, product_type: str, mirror: bool, image_timeout: int,
+        media_dir: Path | None = None, media_cache_dir: Path | None = None, media_in_place: bool = False,
+    ) -> None:
+        """The product's files (its media too if `mirror`) and metadata.json. `media_in_place`: the media of a type that
+        ends up zipped are read from where they are, not copied first."""
+
+    @abstractmethod
+    def shard_for_hub(self, export_dir: Path) -> tuple[list[str], int]:
+        """YOLO: spreads the splits over the Hub's limit of files per folder and writes its image index. Returns the
+        splits spread and the limit."""
+
+    @abstractmethod
+    def write_readme(self, export_dir: Path, product_type: str, context: dict) -> Path:
+        """README.md from the body template of the type, with `context` and what the type itself adds."""
+
+    @abstractmethod
+    def write_license(self, export_dir: Path, product_type: str, license: dict) -> None: ...
+
+    @abstractmethod
+    def write_citation(
+        self, export_dir: Path, *, title: str, message: str, authors: list, contact: list, version: str, date_released: str,
+        license_id: str, repository_code: str, publisher: dict | None, copyright_holders: list[str],
+    ) -> None: ...
+
+    @abstractmethod
+    def bundle_local_zip(self, input_dir: Path, export_dir: Path, product_type: str, name: str, *, embed_images: bool) -> None: ...
+
+    @abstractmethod
+    def write_remote_zip(self, export_dir: Path) -> None:
+        """The zip of a Camtrap DP with media.csv as it is."""
+
+    @abstractmethod
+    def write_checksums(self, export_dir: Path) -> None: ...
+
+    @abstractmethod
+    def link_media_to_hub(self, export_dir: Path, product_type: str, repo_id: str) -> int:
+        """Points the media references to their files on the Hub; returns how many."""
+
+    @abstractmethod
+    def write_homepage(self, export_dir: Path, url: str) -> None: ...
+
+    @abstractmethod
+    def copy_core(self, export_dir: Path, target_dir: Path, product_type: str) -> None:
+        """The product's own files and metadata.json, without what a repository adds."""
+
+    @abstractmethod
+    def sha256(self, path: Path) -> str: ...
+
+    @abstractmethod
+    def fit_images(self, export_dir: Path, *, target_bytes: int, min_edge: int) -> None:
+        """Shrinks the images of the export, all alike, if together they threaten to pass `target_bytes`."""
+
+    @abstractmethod
+    def planned_zip_size(self, export_dir: Path) -> int:
+        """YOLO: what the zip of the export would weigh, before writing it."""
+
+    @abstractmethod
+    def check_repository_limits(
+        self, export_dir: Path, *, repository: str, max_record_bytes: int | None, max_files: int | None,
+        max_file_bytes: int | None, planned: list[tuple[str, int]] | None = None,
+    ) -> None:
+        """Raises RuntimeError if what would be uploaded, plus the `planned` (name, size) files, breaks the limits."""
+
+    @abstractmethod
+    def drop_zipped_sources(self, export_dir: Path, product_type: str, metadata: dict, zip_name: str) -> None:
+        """Removes the loose files a self-contained zip already holds."""
+
+    @abstractmethod
+    def add_identifier(
+        self, citation_path: Path, *, value: str, kind: str, url: str | None, description: str, allow_as_primary: bool = True,
+    ) -> bool:
+        """Writes a DOI or PID in a CITATION.cff; True if the file changed."""
+
+    @abstractmethod
+    def set_readme_citation_url(self, readme_path: Path, url: str) -> bool:
+        """Replaces the address in the README's "## Citation"; True if it changed."""
+
+    @abstractmethod
+    def update_checksums(self, checksums_path: Path, changed: dict[str, Path]) -> bool:
+        """Hashes anew only the entries of these files in a checksums file, whose other files may not be here."""
+
+    @abstractmethod
+    def citation_versions(self, urls: dict[str, str]) -> dict[str, str]:
+        """{key: URL of a CITATION.cff} -> {key: its version}; those unreachable are left out."""
+
+
+class RecordFiles(ABC):
+    """The folder a record is built in, with the file that remembers which record it is."""
+
+    @abstractmethod
+    def is_directory(self, path: Path) -> bool: ...
+
+    @abstractmethod
+    def is_file(self, path: Path) -> bool: ...
+
+    @abstractmethod
+    def read_record(self, output_dir: Path, name: str) -> dict | None: ...
+
+    @abstractmethod
+    def write_record(self, output_dir: Path, name: str, record: dict) -> None: ...
+
+    @abstractmethod
+    def files(self, directory: Path) -> list[Path]:
+        """The files at the top of a folder, in order."""
+
+    @abstractmethod
+    def size(self, path: Path) -> int: ...
+
+    @abstractmethod
+    def replace_text(self, path: Path, old: str, new: str) -> None:
+        """Does nothing if there is no such file."""
+
+    @abstractmethod
+    def set_notes(self, citation_path: Path, notes: str) -> None: ...
+
+    @abstractmethod
+    def copy_present(self, names: list[str], source_dir: Path, target_dir: Path) -> None: ...
+
+    @abstractmethod
+    def scratch_folder(self, prefix: str) -> AbstractContextManager[Path]:
+        """A folder that is removed afterwards."""
+
+
+class ProductMetadataService(ABC):
+    """The metadata.json of a product, whatever its type, and the datapackage.json of a Camtrap DP."""
+
+    @abstractmethod
+    def product_types(self) -> list[str]: ...
+
+    @abstractmethod
+    def generate(
+        self, product_type: str, input_dir: Path, *, anonymize_coordinates: bool = False, coordinate_decimals: int = 2,
+        randomize_media_ids: bool = False, media_id_domain: str = "localhost",
+    ) -> dict:
+        """Validates the raw product and writes metadata.json with what can be read from it, once, before publishing.
+        The options (Camtrap DP only) change the product itself, so every later export has them: coordinates rounded to
+        `coordinate_decimals`, and media ids that are not UUIDs replaced by ones derived from `media_id_domain`.
+
+        Raises:
+            RuntimeError: the product does not validate.
+        """
+
+    @abstractmethod
+    def read(self, input_dir: Path) -> dict:
+        """Raises RuntimeError if there is no valid metadata.json."""
+
+    @abstractmethod
+    def update(self, input_dir: Path, updates: dict) -> dict:
+        """Merges what the user supplies into metadata.json."""
+
+    @abstractmethod
+    def summary(self, input_dir: Path) -> dict:
+        """The main fields, with "hfh_repo_id" if the homepage is a Hugging Face dataset. Raises FileNotFoundError."""
+
+    @abstractmethod
+    def read_datapackage_fields(self, input_dir: Path) -> dict:
+        """From datapackage.json itself, before there is a metadata.json."""
+
+    @abstractmethod
+    def update_datapackage(self, input_dir: Path, updates: dict) -> None:
+        """Patches datapackage.json; before `generate`, which reads it from there."""
+
+    @abstractmethod
+    def datapackage_path(self, input_dir: Path) -> Path:
+        """Raises FileNotFoundError if there is none."""
+
+    @abstractmethod
+    def open_folder(self, path: Path) -> None:
+        """In the system's file manager (the app runs on the user's machine). Raises FileNotFoundError."""
+
+
+class YoloService(ABC):
+    """A local YOLO dataset: it is never modified, only a session's working copy of its data.yaml."""
+
+    @abstractmethod
+    def resolve_local_source(self, path: str, *, task_id: str | None = None) -> dict[str, Any]:
+        """Makes or refreshes the working copy: {"status", "workingDir", "sourceDir", "taskId", "error"}."""
+
+    @abstractmethod
+    def read_data_yaml_fields(self, input_dir: Path) -> dict[str, Any]:
+        """The editable keys, the classes, images per split and warnings. Raises RuntimeError."""
+
+    @abstractmethod
+    def update_data_yaml(self, input_dir: Path, fields: Any) -> None:
+        """Writes the edited keys in the working copy's data.yaml, before the metadata is generated."""
+
+    @abstractmethod
+    def structure_checks(self, input_dir: Path) -> dict[str, Any]:
+        """{"checks", "ok"}: each structural requirement of a YOLO dataset."""
+
+    @abstractmethod
+    def run_deep_checks(self, input_dir: Path, checks: list[str]) -> dict[str, Any]:
+        """Over every image, keeping a report: {"results", "report_id"}. Raises RuntimeError."""
+
+
+class ProductStore(ABC):
+    """Products on disk."""
+
+    @abstractmethod
+    def product_types(self) -> list[str]: ...
+
+    @abstractmethod
+    def generate_metadata(self, product_type: str, input_dir: Path, **options: Any) -> dict: ...
+
+    @abstractmethod
+    def read_metadata(self, input_dir: Path) -> dict: ...
+
+    @abstractmethod
+    def has_metadata(self, input_dir: Path) -> bool: ...
+
+    @abstractmethod
+    def update_metadata(self, input_dir: Path, updates: dict) -> dict: ...
+
+    @abstractmethod
+    def read_datapackage(self, input_dir: Path) -> dict: ...
+
+    @abstractmethod
+    def update_datapackage(self, input_dir: Path, updates: dict) -> None: ...
+
+    @abstractmethod
+    def datapackage_path(self, input_dir: Path) -> Path: ...
+
+
+class Desktop(ABC):
+    @abstractmethod
+    def open_folder(self, path: Path) -> None: ...
+
+
+class YoloDatasets(ABC):
+    """YOLO datasets on disk. Methods raise RuntimeError on one that cannot be read."""
+
+    @abstractmethod
+    def create_working_copy(self, source: Path, target: Path) -> Path: ...
+
+    @abstractmethod
+    def check(self, dataset: Path) -> list[str]:
+        """The warnings of a valid dataset."""
+
+    @abstractmethod
+    def class_names(self, dataset: Path) -> Any: ...
+
+    @abstractmethod
+    def split_image_counts(self, dataset: Path) -> dict: ...
+
+    @abstractmethod
+    def read_fields(self, dataset: Path) -> dict: ...
+
+    @abstractmethod
+    def update_fields(self, dataset: Path, fields: Any) -> None: ...
+
+    @abstractmethod
+    def structure_checks(self, dataset: Path) -> list[dict]: ...
+
+    @abstractmethod
+    def deep_checks(self, dataset: Path, checks: list[str]) -> list[dict]: ...
+
+    @abstractmethod
+    def root(self, dataset: Path) -> Path:
+        """Where the images and labels of a working copy really are."""
+
+
+class ProductAdapter(ABC):
+    """One implementation per product type. All paths are real directories
+    on disk; all methods are synchronous (called from a background thread by
+    the web backend, same as the rest of the publish pipeline)."""
+
+    product_type: str
+    # True when Mirror and Link can't mean anything different for this
+    # product (YOLO: its images are plain local files, with no external
+    # host a Link-mode export could point at instead) — every repo's
+    # prepare/upload then always behaves as Mirror, whatever was asked for.
+    always_mirror: bool
+
+    @abstractmethod
+    def validate(self, input_dir: Path) -> None:
+        """Raises RuntimeError if input_dir doesn't look like a valid
+        product of this type."""
+
+    @abstractmethod
+    def extract_metadata(self, input_dir: Path) -> dict:
+        """Returns {"title", "description", "version", "license" (id/name/url
+        dict), "authors" (list of {name, affiliation}), "homepage"} — called
+        once, right after the product is obtained, to seed metadata.json.
+
+        Raises:
+            RuntimeError: if a required field (title/description/license/
+            authors) can't be determined from the product.
+        """
+
+    @abstractmethod
+    def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:
+        """Best-effort: if this product type's raw source is a git checkout
+        and `version` matches an available tag, switches input_dir to that
+        exact tag before anything gets packaged — so what gets published
+        actually matches the version metadata.json ends up citing, instead
+        of whatever the default branch's HEAD happened to be at clone time.
+        Called once (see generate_metadata_json), right after
+        extract_metadata (which is what determined `version` in the first
+        place). No-op for product types with nothing analogous — only
+        SoftwareAdapter's raw source is a git checkout in this pipeline's
+        sense.
+
+        Returns:
+            The tag actually checked out, or None — either because this
+            product type has nothing analogous, `version` was empty, or (for
+            SoftwareAdapter specifically) no git tag matched it, so the
+            default branch's latest commit was left in place instead.
+            generate_metadata_json surfaces this (as "checked_out_tag", never
+            persisted to metadata.json itself) so the web wizard can warn
+            when it's falsy and a version WAS given — the CLI already prints
+            its own warning for that case directly."""
+
+    @abstractmethod
+    def prepare(
+        self, input_dir: Path, output_dir: Path, *, mirror: bool, image_timeout: int,
+        media_dir: Optional[Path] = None, media_cache_dir: Optional[Path] = None,
+    ) -> None:
+        """Copies/generates this product type's own files into output_dir
+        (already created) — the product-specific equivalent of what used to
+        be prepare_hfh_export's file-copy/media-filter/image-mirror section.
+
+        media_dir, when given, is where any large media referenced by
+        relative path should actually be read from during the mirror step —
+        distinct from input_dir when input_dir is itself just a working copy
+        of the small core files (see CamtrapDPAdapter, the only adapter that
+        currently uses it; others accept and ignore it).
+
+        media_cache_dir, when given, is a directory shared across every repo
+        of ONE multi-repo publish (see PublishingService) where
+        each media file is checked/downloaded/copied only once per session,
+        then hardlinked from there into every repo's own output_dir — see
+        common.download_public_images's own docstring for why that never
+        duplicates disk space, and why it's still safe against each repo's
+        own later in-place resizing. Only CamtrapDPAdapter currently uses
+        it; others accept and ignore it, same as media_dir."""
+
+    @abstractmethod
+    def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
+        """Mutates `input_dir` in place, rounding whatever GPS coordinates
+        this product type has to `decimals` places — a privacy option for
+        sensitive locations, applied once (see generate_metadata_json) as a
+        product-level preprocessing step, before any repo-specific prepare
+        even runs. Only means anything to CamtrapDPAdapter (rounds
+        deployments.csv's latitude/longitude — see
+        common.anonymize_deployment_coordinates); other product types accept
+        and ignore it, having no coordinates of their own."""
+
+    @abstractmethod
+    def randomize_media_ids(self, input_dir: Path, *, domain: str = "localhost") -> None:
+        """Mutates `input_dir` in place, replacing any mediaID that isn't
+        already a valid UUID with one deterministically derived from
+        `domain` (see common.randomize_media_ids) — a uniqueness/privacy
+        option so published mediaIDs don't leak whatever numbering
+        convention the original export used, and stay collision-free
+        against another source's own numbering (distinguished by `domain`)
+        if this data is later merged with another project's/repository's.
+        Applied once (see generate_metadata_json) as a product-level
+        preprocessing step, before any repo-specific prepare even runs.
+        Only means anything to CamtrapDPAdapter; other product types accept
+        and ignore it, having no mediaID of their own."""
+
+    @abstractmethod
+    def extract_core_files(self, output_dir: Path, target_dir: Path) -> None:
+        """Copies just this product type's own files out of an
+        already-prepared output_dir (which also has repo-specific extras —
+        README.md, LICENSE, CITATION.cff, checksums, images/, zip...) into
+        target_dir — used by output_mode='prepared' (see
+        HFHService/ZenodoService/B2ShareService's copy of the prepared output
+        in the web backend) so the next repo in the publish order gets back
+        a clean copy of the product, with this step's modifications applied
+        (e.g. private media filtered out), and none of this repo's extras."""
+
+    @abstractmethod
+    def link_media_to_hfh(self, output_dir: Path, hfh_repo_id: str) -> int:
+        """Rewrites whatever this product type has as "where the media
+        lives" to the predictable URL pattern of an HFH repo (its own,
+        freshly published one — hfh.py's mirror-mode upload — or an
+        external, already-published one — zenodo.py/b2share.py's link mode).
+        No-op (returns 0) for product types with no such remote reference to
+        rewrite (e.g. media that isn't referenced by URL at all)."""
+
+    @abstractmethod
+    def bundle_local_zip(self, input_dir: Path, output_dir: Path, zip_path: Path, *, embed_images: bool) -> None:
+        """Writes a single self-contained zip of this product's own files —
+        for repos like Zenodo that don't host folder structures. `input_dir`
+        is the original, untouched product (before this repo's own prepare()
+        ran) — only SoftwareAdapter reads from it directly, zipping the raw
+        clone's own files under their real names instead of output_dir's
+        already-processed (SOURCE_-renamed) copies, since a whole-repo
+        mirror has nothing meaningful prepare() needs to transform first
+        (unlike Camtrap DP's private-media filtering/image download, which
+        must run before anything gets zipped). Every other adapter zips
+        output_dir exactly as before, ignoring input_dir entirely."""
+
+    @abstractmethod
+    def readme_context(self, output_dir: Path) -> dict:
+        """Extra template variables specific to this product type's own
+        file structure/content — merged into the repo-generic README
+        context (title, description, version, license_id, apa_citation,
+        repo_id...) before rendering. {} for product types whose README
+        template needs nothing beyond the generic context."""
+
+=== ./wildintel_publisher/modules/products/domain/homepage.py ===
+"""What the "homepage" of a product says."""
+from __future__ import annotations
+
+import re
+
+_HFH_DATASET = re.compile(r"^https://huggingface\.co/datasets/([^/]+/[^/]+)/?$")
+
+
+def hfh_repo_id_of(homepage: str | None) -> str | None:
+    """The Hugging Face dataset the media were mirrored to, if the homepage is one (a link-mode publication leaves none)."""
+    match = _HFH_DATASET.match(homepage) if homepage else None
+    return match.group(1) if match else None
+
+=== ./wildintel_publisher/modules/products/domain/tables.py ===
+"""The rules on the tables of a Camtrap DP — media, observations, deployments — over their rows in memory.
+
+A row is what `csv.DictReader` gives: each column of the header with its text. The functions that change rows change them
+in place, and say what they changed, so that whoever reads and writes the files knows whether to write them.
+"""
+from __future__ import annotations
+
+import hashlib
+import uuid
+from collections.abc import Callable
+
+FILE_PUBLIC_COLUMN = "filePublic"
+MEDIA_ID_COLUMN = "mediaID"
+FILE_PATH_COLUMN = "filePath"
+FILE_NAME_COLUMN = "fileName"
+LATITUDE_COLUMN = "latitude"
+LONGITUDE_COLUMN = "longitude"
+OBSERVATION_LEVEL_COLUMN = "observationLevel"
+TRUTHY_VALUES = {"true", "1", "yes"}
+
+IMAGES_DIRNAME = "images"
+# Hugging Face Hub refuses more than 10,000 files in one folder. The images are spread over subfolders named by 2 hex
+# characters (256 of them, about 2.5 million images), taken from a hash of the file name: it can be worked out from
+# media.csv alone and does not change from one run to another.
+IMAGE_SHARD_HEX_CHARS = 2
+
+Row = dict[str, str]
+
+
+def image_bucket(file_name: str) -> str:
+    """The subfolder of images/ a file goes in.
+
+    Args:
+        file_name: The name of the file.
+
+    Returns:
+        Its first characters of the SHA-1 of the name.
+    """
+    return hashlib.sha1(file_name.encode("utf-8")).hexdigest()[:IMAGE_SHARD_HEX_CHARS]
+
+
+def public_media(rows: list[Row]) -> list[Row]:
+    """The media that may be published: those whose "filePublic" says so."""
+    return [row for row in rows if row.get(FILE_PUBLIC_COLUMN, "").strip().lower() in TRUTHY_VALUES]
+
+
+def observations_of(rows: list[Row], media_ids: set) -> list[Row]:
+    """The observations left once only `media_ids` remain.
+
+    Args:
+        rows: The observations.
+        media_ids: The media that remain.
+
+    Returns:
+        Those of a remaining media, and those of no media at all (observations of an event).
+    """
+    return [row for row in rows if not row.get(MEDIA_ID_COLUMN) or row[MEDIA_ID_COLUMN] in media_ids]
+
+
+def round_coordinates(rows: list[Row], decimals: int) -> int:
+    """Blurs the coordinates of the deployments by rounding them: unlike a random shift, the same place always gives the
+    same result, so every repository publishes the same one. Rows without a number are left as they are.
+
+    Args:
+        rows: The deployments, changed in place.
+        decimals: How many decimals are kept; 2 is about 1 km.
+
+    Returns:
+        How many rows were rounded.
+    """
+    rounded = 0
+    for row in rows:
+        try:
+            latitude, longitude = float(row[LATITUDE_COLUMN]), float(row[LONGITUDE_COLUMN])
+        except (KeyError, TypeError, ValueError):
+            continue
+        row[LATITUDE_COLUMN] = str(round(latitude, decimals))
+        row[LONGITUDE_COLUMN] = str(round(longitude, decimals))
+        rounded += 1
+    return rounded
+
+
+def replace_media_ids(rows: list[Row], domain: str) -> dict[str, str]:
+    """Replaces every media id that is not a UUID, so that the published ones do not tell how the source numbers them.
+
+    The new id is derived from `domain` and the old one: two sources with the same numbers do not collide, and doing it
+    again on the same source gives the same ids. One that already is a UUID is kept, so it can be done twice.
+
+    Args:
+        rows: The media, changed in place.
+        domain: Where the ids come from, such as the domain of the Trapper server.
+
+    Returns:
+        {old id: new id} of those replaced.
+    """
+    replaced: dict[str, str] = {}
+    for row in rows:
+        old = row.get(MEDIA_ID_COLUMN)
+        if not old:
+            continue
+        try:
+            uuid.UUID(old)
+            continue
+        except ValueError:
+            pass
+        replaced[old] = row[MEDIA_ID_COLUMN] = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{domain}:{old}"))
+    return replaced
+
+
+def apply_media_ids(rows: list[Row], replaced: dict[str, str]) -> int:
+    """Updates the references to the media ids that `replace_media_ids` replaced.
+
+    Returns:
+        How many rows changed.
+    """
+    changed = 0
+    for row in rows:
+        old = row.get(MEDIA_ID_COLUMN)
+        if old in replaced:
+            row[MEDIA_ID_COLUMN] = replaced[old]
+            changed += 1
+    return changed
+
+
+def hfh_media_url(repo_id: str, file_name: str, *, images_dirname: str = IMAGES_DIRNAME) -> str:
+    """The address a file of images/ has on Hugging Face Hub."""
+    return (
+        f"https://huggingface.co/datasets/{repo_id}/resolve/main/"
+        f"{images_dirname}/{image_bucket(file_name)}/{file_name}"
+    )
+
+
+def point_media_to(rows: list[Row], address_of: Callable[[str], str | None]) -> tuple[int, list[str]]:
+    """Sets the "filePath" of each media to its new address.
+
+    Args:
+        rows: The media, changed in place.
+        address_of: The new address of a file name, or None to keep the one it has.
+
+    Returns:
+        How many rows changed, and the file names that kept theirs.
+    """
+    changed, kept = 0, []
+    for row in rows:
+        file_name = row.get(FILE_NAME_COLUMN)
+        if not file_name:
+            continue
+        address = address_of(file_name)
+        if address is None:
+            kept.append(file_name)
+            continue
+        row[FILE_PATH_COLUMN] = address
+        changed += 1
+    return changed, kept
+
+
+def observation_level(columns: list[str], rows: list[Row]) -> str | None:
+    """The level of the observations ("event" or "media"), or None if they do not say one and only one."""
+    if OBSERVATION_LEVEL_COLUMN not in columns:
+        return None
+    levels = {row.get(OBSERVATION_LEVEL_COLUMN) for row in rows if row.get(OBSERVATION_LEVEL_COLUMN)}
+    return levels.pop() if len(levels) == 1 else None
+
+=== ./wildintel_publisher/modules/products/domain/datapackage.py ===
+"""The rules on the datapackage.json of a Camtrap DP, over its content in memory."""
+from __future__ import annotations
+
+from wildintel_publisher.modules.products.domain.contributors import PRIVATE_LICENSE_PLACEHOLDER
+
+# A Camtrap DP needs a license for its data and one for its media.
+LICENSE_SCOPES = ("data", "media")
+# The version of the official schema validated against; 1.0.1 is the first that frictionless 5.17 can read.
+CAMTRAP_DP_PROFILE_VERSION = "1.0.2"
+CAMTRAP_DP_PROFILE_URL = (
+    f"https://raw.githubusercontent.com/tdwg/camtrap-dp/{CAMTRAP_DP_PROFILE_VERSION}/camtrap-dp-profile.json"
+)
+
+
+def main_fields(data: dict) -> dict:
+    """What publishing reads of a datapackage.json.
+
+    Args:
+        data: Its content.
+
+    Returns:
+        "name", "title", "description" and "version" if they say something; "licenses", "contributors", "homepage" and
+        "temporal" always.
+    """
+    result = {key: data[key] for key in ("name", "title", "description", "version") if data.get(key)}
+    result["licenses"] = data.get("licenses") or []
+    result["contributors"] = data.get("contributors") or []
+    result["homepage"] = data.get("homepage")
+    result["temporal"] = data.get("temporal")
+    return result
+
+
+def merged(data: dict, updates: dict) -> dict:
+    """`data` with what `updates` says; a None changes nothing."""
+    return {**data, **{key: value for key, value in updates.items() if value is not None}}
+
+
+def add_missing_licenses(data: dict, *, license_id: str, license_name: str | None, license_url: str | None) -> list[str]:
+    """Gives a license to each scope without a real one: none, or the placeholder Trapper writes when the project has
+    none. The scopes that have one are not touched.
+
+    Args:
+        data: The content of datapackage.json, changed in place.
+        license_id: The license to add.
+        license_name: Its title.
+        license_url: Its address.
+
+    Returns:
+        The scopes it was added to; empty if nothing changed.
+    """
+    licenses = data.get("licenses")
+    if not isinstance(licenses, list):
+        licenses = []
+    real = {
+        lic.get("scope") for lic in licenses
+        if isinstance(lic, dict) and lic.get("name") and lic.get("name") != PRIVATE_LICENSE_PLACEHOLDER
+    }
+    missing = [scope for scope in LICENSE_SCOPES if scope not in real]
+    if not missing:
+        return []
+    kept = [
+        lic for lic in licenses
+        if not (isinstance(lic, dict) and lic.get("name") == PRIVATE_LICENSE_PLACEHOLDER and lic.get("scope") in missing)
+    ]
+    data["licenses"] = kept + [
+        {"name": license_id, "path": license_url, "title": license_name, "scope": scope} for scope in missing
+    ]
+    return missing
+
+
+def clear_compression(data: dict, decompressed: set[str]) -> bool:
+    """Removes the mark of compression of the tables that have been decompressed, so that no reader tries to again.
+
+    Trapper writes in "path" the name already decompressed and marks it with "compression"; some exports write a "path"
+    ending in ".gz" instead, which is renamed too.
+
+    Args:
+        data: The content of datapackage.json, changed in place.
+        decompressed: The paths of the tables, as they are after decompressing.
+
+    Returns:
+        Whether anything changed.
+    """
+    resources = data.get("resources")
+    if not isinstance(resources, list):
+        return False
+    changed = False
+    for resource in resources:
+        if not isinstance(resource, dict):
+            continue
+        path = resource.get("path")
+        if path in decompressed:
+            if resource.pop("compression", None) is not None:
+                changed = True
+        elif isinstance(path, str) and path.endswith(".gz") and path[:-3] in decompressed:
+            resource["path"] = path[:-3]
+            resource.pop("compression", None)
+            changed = True
+    return changed
+
+=== ./wildintel_publisher/modules/products/domain/checksums.py ===
+"""The rules on a checksums file: one "<digest>  <path>" per line."""
+from __future__ import annotations
+
+
+def with_new_digests(text: str, digests: dict[str, str]) -> str:
+    """The checksums with the digests of some files replaced.
+
+    A file that was not listed is not added: what is patched after an export was always part of it.
+
+    Args:
+        text: The content of the checksums file.
+        digests: {path as listed: its new digest}.
+
+    Returns:
+        The new content.
+    """
+    lines = []
+    for line in text.splitlines():
+        _, separator, path = line.partition("  ")
+        lines.append(f"{digests[path]}  {path}" if separator and path in digests else line)
+    return "\n".join(lines) + "\n"
+
+=== ./wildintel_publisher/modules/products/domain/versions.py ===
+"""Which of the versions of a product is the highest."""
+from __future__ import annotations
+
+import re
+from typing import Optional
+
+
+def _version_key(version: str) -> tuple:
+    return tuple(int(part) if part.isdigit() else part for part in re.split(r"[.\-]", version.lstrip("vV")))
+
+
+def highest_version(versions: list[Optional[str]]) -> Optional[str]:
+    """The highest of the versions that say something, comparing their numbers as numbers; None if none does."""
+    known = [v for v in versions if v]
+    if not known:
+        return None
+    try:
+        return max(known, key=_version_key)
+    except TypeError:  # mixed numeric/text parts — can't order them
+        return known[0]
+
+=== ./wildintel_publisher/modules/products/application/__init__.py ===
+"""The use cases on products."""
+
+=== ./wildintel_publisher/modules/products/application/metadata.py ===
+"""The metadata of a product, before it is published."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from wildintel_publisher.modules.products.domain.homepage import hfh_repo_id_of
+from wildintel_publisher.modules.products.domain.ports import Desktop, ProductMetadataService, ProductStore
+
+DATAPACKAGE_FIELDS = ("name", "title", "description", "version", "homepage", "contributors")
+
+
+class MetadataUseCases(ProductMetadataService):
+    """ProductMetadataService over a store of products and the user's desktop."""
+
+    def __init__(self, store: ProductStore, desktop: Desktop) -> None:
+        self._store, self._desktop = store, desktop
+
+    def product_types(self) -> list[str]:
+        """The product types that can be published."""
+        return self._store.product_types()
+
+    def generate(
+        self, product_type: str, input_dir: Path, *, anonymize_coordinates: bool = False, coordinate_decimals: int = 2,
+        randomize_media_ids: bool = False, media_id_domain: str = "localhost",
+    ) -> dict:
+        """Writes metadata.json from the raw product (see the contract)."""
+        return self._store.generate_metadata(
+            product_type, input_dir, anonymize_coordinates=anonymize_coordinates, coordinate_decimals=coordinate_decimals,
+            randomize_media_ids=randomize_media_ids, media_id_domain=media_id_domain,
+        )
+
+    def read(self, input_dir: Path) -> dict:
+        """The content of metadata.json."""
+        return self._store.read_metadata(input_dir)
+
+    def update(self, input_dir: Path, updates: dict) -> dict:
+        """Merges the user's changes into metadata.json and gives back the result."""
+        return self._store.update_metadata(input_dir, updates)
+
+    def summary(self, input_dir: Path) -> dict:
+        """The main fields of metadata.json.
+
+        Raises:
+            FileNotFoundError: there is no metadata.json.
+        """
+        if not self._store.has_metadata(input_dir):
+            raise FileNotFoundError(f"{input_dir / 'metadata.json'} not found.")
+        data = self._store.read_metadata(input_dir)
+        return {
+            **{key: data.get(key) for key in ("product_type", "title", "description", "version", "license")},
+            "authors": data.get("authors") or [], "homepage": data.get("homepage"),
+            "hfh_repo_id": hfh_repo_id_of(data.get("homepage")),
+        }
+
+    def read_datapackage_fields(self, input_dir: Path) -> dict:
+        # The contributors with every field they have, so that editing a role keeps the rest.
+        """The fields of datapackage.json that can be edited."""
+        data = self._store.read_datapackage(input_dir)
+        return {key: data.get(key) for key in DATAPACKAGE_FIELDS}
+
+    def update_datapackage(self, input_dir: Path, updates: dict) -> None:
+        """Changes those fields of datapackage.json."""
+        self._store.update_datapackage(input_dir, updates)
+
+    def datapackage_path(self, input_dir: Path) -> Path:
+        """Where datapackage.json is."""
+        return self._store.datapackage_path(input_dir)
+
+    def open_folder(self, path: Path) -> None:
+        """Shows a folder in the file manager."""
+        self._desktop.open_folder(path)
+
+=== ./wildintel_publisher/modules/products/application/yolo.py ===
+"""A local YOLO dataset: a working copy for the session, its metadata and its checks."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from wildintel_publisher.modules.products.domain.envelope import YOLO
+from wildintel_publisher.modules.products.domain.ports import YoloDatasets, YoloService
+from wildintel_publisher.modules.reports.domain.ports import ReportsService
+from wildintel_publisher.modules.sessions.domain.ports import SessionsService
+
+
+class YoloUseCases(YoloService):
+    """YoloService over the datasets on disk, keeping its working copy in a session and its checks as a report."""
+
+    def __init__(self, datasets: YoloDatasets, sessions: SessionsService, reports: ReportsService) -> None:
+        self._datasets, self._sessions, self._reports = datasets, sessions, reports
+
+    def resolve_local_source(self, path: str, *, task_id: str | None = None) -> dict[str, Any]:
+        # "taskId" is always given back, so that a failed attempt is retried in the same session.
+        """Makes the working copy of a local dataset in a session and checks it; a dataset that is not valid is
+        said in "error", not raised.
+        """
+        task_id = task_id or self._sessions.new_task_id()
+        output_dir = self._sessions.session_dir(task_id) / "source"
+        fetch = {"source_type": "local", "params": {"path": path}, "output_dir": str(output_dir), "input_dir": None}
+
+        def keep(status: str, error: str | None) -> None:
+            self._sessions.write_fetch_phase(
+                task_id, product_type=YOLO, source_type="local", fetch=fetch, status=status, error=error,
+            )
+
+        try:
+            working_dir = self._datasets.create_working_copy(Path(path), output_dir)
+            self._datasets.check(working_dir)
+            fetch["input_dir"] = str(working_dir)
+            keep("done", None)
+            return {"status": "valid", "workingDir": str(working_dir), "sourceDir": path, "taskId": task_id, "error": None}
+        except RuntimeError as exc:
+            keep("error", str(exc))
+            return {"status": "invalid", "workingDir": None, "sourceDir": path, "taskId": task_id, "error": str(exc)}
+
+    def read_data_yaml_fields(self, input_dir: Path) -> dict[str, Any]:
+        """The editable keys of data.yaml, with the classes, the images per split and the warnings."""
+        warnings = self._datasets.check(input_dir)
+        return {
+            **self._datasets.read_fields(input_dir),
+            "class_names": self._datasets.class_names(input_dir),
+            "split_image_counts": self._datasets.split_image_counts(input_dir),
+            "warnings": warnings,
+        }
+
+    def update_data_yaml(self, input_dir: Path, fields: Any) -> None:
+        """Writes the edited keys in the working copy's data.yaml."""
+        self._datasets.update_fields(input_dir, fields)
+
+    def structure_checks(self, input_dir: Path) -> dict[str, Any]:
+        """Each structural requirement, and whether all hold."""
+        checks = self._datasets.structure_checks(input_dir)
+        return {"checks": checks, "ok": all(c["ok"] for c in checks)}
+
+    def run_deep_checks(self, input_dir: Path, checks: list[str]) -> dict[str, Any]:
+        """Runs the checks over every image and keeps them as a report."""
+        results = self._datasets.deep_checks(input_dir, checks)
+        structure = self._datasets.structure_checks(input_dir)
+        report_id = self._reports.save_checks(self._datasets.root(input_dir), YOLO, structure, results)
+        return {"results": results, "report_id": report_id}
+
+=== ./wildintel_publisher/modules/sources/infrastructure/__init__.py ===
+"""The adapters of the sources."""
+
+=== ./wildintel_publisher/modules/sources/infrastructure/git_source.py ===
+"""git, run as a command: cloning the source of a "software" product and moving a clone to a version's tag."""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Optional
+
+from wildintel_publisher.modules.sources.domain.naming import DEFAULT_TIMEOUT
+from wildintel_publisher.modules.sources.domain.ports import GitRepositories
+from wildintel_publisher.shared.errors import SourceError
+
+
+
+def _environment() -> dict[str, str]:
+    """git must fail, not wait for a user name or password typed in a terminal nobody may be looking at. Credential
+    helpers still work."""
+    return {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+
+
+class GitCli(GitRepositories):
+    def clone(self, url: str, destination: Path, *, timeout: int = DEFAULT_TIMEOUT) -> None:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            subprocess.run(
+                ["git", "clone", "--depth", "1", url, str(destination)],
+                check=True, capture_output=True, text=True, timeout=timeout, env=_environment(),
+            )
+        except FileNotFoundError as exc:
+            raise SourceError("git is not installed or not available on PATH.") from exc
+        except subprocess.TimeoutExpired as exc:
+            raise SourceError(f"Cloning {url!r} timed out after {timeout}s.") from exc
+        except subprocess.CalledProcessError as exc:
+            shutil.rmtree(destination, ignore_errors=True)
+            raise SourceError(f"git clone failed for {url!r}: {(exc.stderr or '').strip() or exc}") from exc
+
+
+def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAULT_TIMEOUT) -> Optional[str]:
+    """Best-effort: tries `version` then `v{version}` (the two conventions a
+    bare semver field like CITATION.cff's own commonly maps to as a git
+    tag) — for whichever one exists on the remote, shallow-fetches just
+    that tag and checks it out. Never raises: if neither candidate exists,
+    `repo_dir` is left exactly as it was (whatever `clone_repository` left
+    checked out — the default branch's HEAD).
+
+    A `--depth 1` fetch of a tag unrelated to whatever's already shallowly
+    cloned is a normal, well-supported git operation — the tag's own
+    commit/tree objects don't need to share history with what's already
+    present for `git checkout` to switch to it.
+
+    Returns:
+        The tag name actually checked out, or None if neither candidate
+        exists on the remote.
+    """
+    for candidate in (version, f"v{version}"):
+        try:
+            subprocess.run(
+                ["git", "fetch", "--depth", "1", "origin", f"refs/tags/{candidate}:refs/tags/{candidate}"],
+                cwd=repo_dir, check=True, capture_output=True, text=True, timeout=timeout, env=_environment(),
+            )
+        except (OSError, subprocess.SubprocessError):
+            continue
+        subprocess.run(["git", "checkout", candidate], cwd=repo_dir, check=True, capture_output=True, text=True, timeout=timeout)
+        return candidate
+    return None
+
+=== ./wildintel_publisher/modules/sources/infrastructure/trapper_api.py ===
+"""TrapperGateway with wildintel-trapper-sdk."""
+from __future__ import annotations
+
+from typing import Any, Callable
+
+import httpx
+import tenacity
+from trapper_client import TrapperClient, err
+
+from wildintel_publisher.modules.sources.domain.ports import TrapperGateway
+from wildintel_publisher.shared.errors import SourceError
+
+# A batch size, not a limit: where() pages as it goes.
+LIST_PAGE_SIZE = 200
+
+
+def _client(url: str, username: str, password: str, **options: Any) -> TrapperClient:
+    return TrapperClient(base_url=url.rstrip("/"), user_name=username, user_password=password, **options)
+
+
+def _retrying(attempts: int, wait_seconds: float, retry_on) -> tenacity.Retrying:
+    wait = max(0.0, wait_seconds)
+    return tenacity.Retrying(
+        stop=tenacity.stop_after_attempt(max(1, attempts)), wait=tenacity.wait_exponential(multiplier=wait, min=wait),
+        retry=tenacity.retry_if_exception_type(retry_on), reraise=True,
+    )
+
+
+class SdkTrapperGateway(TrapperGateway):
+    def count_research_projects(self, url: str, username: str, password: str) -> int:
+        return _client(url, username, password).research_projects.get(page=1, page_size=1).pagination.count
+
+    def research_projects(self, url: str, username: str, password: str) -> list[dict]:
+        found = _client(url, username, password).research_projects.where(page_size=LIST_PAGE_SIZE)
+        return [{"pk": p.pk, "name": p.name, "acronym": p.acronym} for p in found]
+
+    def classification_projects(self, url: str, username: str, password: str, research_project_pk: int) -> list[dict]:
+        found = _client(url, username, password).classification_projects.where(
+            research_project=research_project_pk, page_size=LIST_PAGE_SIZE,
+        )
+        return [{"pk": p.pk, "name": p.name, "is_active": p.is_active} for p in found]
+
+    def deployments(self, url: str, username: str, password: str, classification_project_pk: int) -> list[dict]:
+        found = _client(url, username, password).deployments.where(
+            classification_project=classification_project_pk, page_size=LIST_PAGE_SIZE,
+        )
+        # `deployment_id` is the readable one a download expects; `pk` only a key for the interface.
+        return [{"pk": d.pk, "deployment_id": d.deployment_id, "location_id": d.location_id} for d in found]
+
+    def project(self, url: str, username: str, password: str, project_id: int) -> Any:
+        client = _client(url, username, password)
+        try:
+            return client.classification_projects.find(pk=project_id)
+        except httpx.ConnectError as exc:
+            raise SourceError(f"Could not connect to {url}: {exc}") from exc
+        except httpx.TimeoutException as exc:
+            raise SourceError(f"Timed out connecting to {url}: {exc}") from exc
+        except err.UnauthorizedError as exc:
+            raise SourceError("Incorrect Trapper username or password.") from exc
+        except err.ForbiddenError as exc:
+            raise SourceError(f"The user does not have permission to access classification project {project_id}.") from exc
+        except err.NotFoundError as exc:
+            raise SourceError(f"Classification project {project_id} does not exist on {url}.") from exc
+        except err.APIError as exc:
+            raise SourceError(f"Trapper API error: {exc}") from exc
+
+    def package(
+        self, url: str, username: str, password: str, *, project_id: int, deployment_id: str, clear_cache: bool,
+        timeout: int, options: dict, retry_attempts: int, retry_wait_seconds: float, say: Callable[[str], None],
+    ) -> bytes:
+        """The package's URL carries its own one-time token (`?rt=...`), so it is fetched as it is."""
+        client = _client(url, username, password, timeout=timeout)
+        say(
+            "  Using Trapper's own defaults for: approved_only=True, exclude_blank=False, "
+            "trapper_url_token=True, release=False, private_human=True, private_vehicle=True "
+            "(not yet configurable from wildintel-publisher)."
+        )
+        say(f"Generating (or reusing) the Camtrap DP package for project {project_id}...")
+        try:
+            for attempt in _retrying(retry_attempts, retry_wait_seconds, (httpx.TimeoutException, httpx.ConnectError)):
+                with attempt:
+                    response = client.classification_package.get_project_package(
+                        project_pk=project_id, clear_cache=clear_cache,
+                        all_deployments=False, filter_deployments=deployment_id, **options,
+                    )
+        except httpx.TimeoutException as exc:
+            raise SourceError(
+                f"Timed out ({timeout}s) generating the Camtrap DP package for project "
+                f"{project_id}. If the project is large, try a higher --timeout."
+            ) from exc
+        except httpx.ConnectError as exc:
+            raise SourceError(f"Could not connect to {url}: {exc}") from exc
+
+        if response.data is None or not response.data.package:
+            message = response.data.message if response.data else "No response from the server."
+            errors = response.data.errors if response.data else None
+            raise SourceError(f"Could not generate the Camtrap DP package: {message}" + (f"\n{errors}" if errors else ""))
+
+        say(response.data.message)
+        say(f"Downloading from {response.data.package} ...")
+        try:
+            for attempt in _retrying(retry_attempts, retry_wait_seconds, httpx.TimeoutException):
+                with attempt:
+                    file_response = client.make_request(endpoint=response.data.package, method="GET")
+        except httpx.TimeoutException as exc:
+            raise SourceError(
+                f"Timed out ({timeout}s) downloading the Camtrap DP package. Try a higher --timeout."
+            ) from exc
+        return file_response.content
+
+=== ./wildintel_publisher/modules/sources/infrastructure/source_files.py ===
+"""SourceFiles on disk."""
+from __future__ import annotations
+
+import hashlib
+import shutil
+import tempfile
+import zipfile
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Iterator
+
+import httpx
+
+from wildintel_publisher.modules.sources.domain.ports import SourceFiles
+from wildintel_publisher.shared.archives import extract_all
+from wildintel_publisher.shared.errors import InvalidProduct, SourceError
+
+
+class DiskSourceFiles(SourceFiles):
+    def has_content(self, directory: Path) -> bool:
+        return directory.is_dir() and any(directory.iterdir())
+
+    def is_directory(self, path: Path) -> bool:
+        return path.is_dir()
+
+    def remove(self, directory: Path) -> None:
+        if directory.exists():
+            shutil.rmtree(directory)
+
+    def identity(self, path: Path) -> str:
+        return hashlib.sha1(str(path.resolve()).encode("utf-8")).hexdigest()[:16]
+
+    def extract(self, content: bytes, destination: Path, zip_name: str) -> None:
+        destination.mkdir(parents=True, exist_ok=True)
+        zip_path = destination / zip_name
+        zip_path.write_bytes(content)
+        with zipfile.ZipFile(zip_path) as zf:
+            extract_all(zf, destination)
+
+    @contextmanager
+    def downloaded_archive(self, url: str, timeout: int) -> Iterator[Path]:
+        with tempfile.TemporaryDirectory(prefix="camtrapdp-archive-fetch-") as tmp:
+            zip_path = Path(tmp) / "archive.zip"
+            try:
+                with httpx.stream("GET", url, follow_redirects=True, timeout=timeout) as response:
+                    if response.status_code != 200:
+                        raise SourceError(f"Could not download {url}: HTTP {response.status_code}.")
+                    with zip_path.open("wb") as f:
+                        for chunk in response.iter_bytes():
+                            f.write(chunk)
+            except httpx.HTTPError as exc:
+                raise SourceError(f"Could not download {url}: {exc}") from exc
+            if not zipfile.is_zipfile(zip_path):
+                raise InvalidProduct(
+                    f"{url} is not a valid zip archive — it must be a zip containing the whole Camtrap "
+                    "DP package (e.g. camtrapdp-remote.zip), not a bare datapackage.json."
+                )
+            extracted = Path(tmp) / "extracted"
+            extracted.mkdir()
+            with zipfile.ZipFile(zip_path) as zf:
+                extract_all(zf, extracted)
+            yield extracted
+
+    def move(self, source: Path, destination: Path) -> None:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        self.remove(destination)
+        shutil.move(str(source), str(destination))
+
+=== ./wildintel_publisher/modules/sources/infrastructure/api_schemas.py ===
+"""The Pydantic schemas the API takes for sources."""
+from typing import Optional
+
+from pydantic import BaseModel
+
+
+class TrapperCredentials(BaseModel):
+    # All optional: a blank field means "use what's already saved in
+    # settings.toml" — see TrapperService.resolve_credentials.
+    url: Optional[str] = None
+    username: Optional[str] = None
+    password: Optional[str] = None
+
+
+class ClassificationProjectsRequest(TrapperCredentials):
+    research_project_pk: int
+
+
+class DeploymentsRequest(TrapperCredentials):
+    classification_project_pk: int
+
+
+class DownloadRequest(TrapperCredentials):
+    project_id: int
+    deployment_id: str
+    clear_cache: bool = False
+    # Whether the generated package includes event-level (aggregated)
+    # observations, in addition to the media-level ones — Trapper's own API
+    # defaults this to false; wildintel-publisher defaults it to true
+    # instead (see modules.sources.fetch_camtrapdp_package).
+    include_events: bool = True
+
+
+class SoftwareCloneRequest(BaseModel):
+    url: str
+    # If true, discards any previously cloned copy at the derived
+    # destination and re-clones from scratch (see modules.sources git_source.
+    # clone_repository) — same "clear_cache" contract DownloadRequest's own
+    # flag has for Trapper.
+    clear_cache: bool = False
+
+
+class CamtrapDPArchiveFetchRequest(BaseModel):
+    url: str
+    # If true, discards any previously fetched extraction at the derived
+    # destination and re-fetches from scratch (see CamtrapSourceService.
+    # fetch_camtrap_dp_archive) — same "clear_cache" contract as Trapper's/
+    # software's own source-fetching requests.
+    clear_cache: bool = False
+
+=== ./wildintel_publisher/modules/sources/__init__.py ===
+"""Where the products come from: TRAPPER, Camtrap DP archives, git repositories."""
+
+=== ./wildintel_publisher/modules/sources/domain/__init__.py ===
+"""Plain Python: the rules of the sources of the products."""
+
+=== ./wildintel_publisher/modules/sources/domain/naming.py ===
+"""The folder each source is kept in, and the defaults of a fetch."""
+from __future__ import annotations
+
+import re
+
+# Seconds. Generating a package without cache takes long on large projects; cloning and downloading too.
+DEFAULT_TIMEOUT = 300
+# Written in datapackage.json by a fetch of the web app; not a setting.
+DEFAULT_VERSION = "1.0"
+TRAPPER_ZIP_FILENAME = "camtrapdp.zip"
+
+
+def is_url(value: str) -> bool:
+    return value.startswith("http://") or value.startswith("https://")
+
+
+def archive_slug(url: str) -> str:
+    """'https://.../camtrapdp-remote.zip' -> 'camtrapdp-remote'."""
+    name = url.rstrip("/").rsplit("/", 1)[-1]
+    name = re.sub(r"\.zip$", "", name, flags=re.IGNORECASE)
+    return re.sub(r"[^\w.-]", "-", name).strip("-") or "camtrapdp"
+
+
+def repository_slug(url: str) -> str:
+    """'https://github.com/user/repo.git' and 'git@host:group/repo.git' -> 'repo'."""
+    name = url.rstrip("/").rsplit("/", 1)[-1]
+    if "/" not in name:
+        name = name.rsplit(":", 1)[-1]  # scp-like git@host:path
+    name = re.sub(r"\.git$", "", name)
+    return re.sub(r"[^\w.-]", "-", name).strip("-") or "repository"
+
+
+def trapper_slug(project_id: int, deployment_id: str, include_events: bool) -> str:
+    """One folder per project, deployment and events, the only things the wizard varies. Title, description, version and
+    license are not part of it: changing them from the CLI without --clear-cache serves the cached copy."""
+    deployment = re.sub(r"[^\w.-]", "-", deployment_id).strip("-") or "all"
+    return f"project-{project_id}-{deployment}-events{int(include_events)}"
+
+=== ./wildintel_publisher/modules/sources/domain/ports.py ===
+"""The contracts of the sources — Trapper, an archive or a folder with a Camtrap DP, and a git repository — and what
+they need."""
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from contextlib import AbstractContextManager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+
+@dataclass(frozen=True)
+class License:
+    id: str | None
+    name: str | None
+    url: str | None
+
+
+@dataclass(frozen=True)
+class FetchDefaults:
+    """What the settings say a fetch from Trapper writes, and how it retries."""
+    title: str | None
+    description: str | None
+    license: License
+    retry_attempts: int
+    retry_wait_seconds: float
+
+
+class TrapperService(ABC):
+    @abstractmethod
+    def connection_defaults(self) -> dict:
+        """The saved connection; of the password, only whether it is there."""
+
+    @abstractmethod
+    def resolve_credentials(self, url: str | None, username: str | None, password: str | None) -> tuple[str, str, str]:
+        """Fills the blanks from the settings. Raises ValueError naming what is still missing."""
+
+    @abstractmethod
+    def save_credentials(self, url: str, username: str, password: str) -> None:
+        """Saves a connection that has worked."""
+
+    @abstractmethod
+    def test_connection(self, url: str, username: str, password: str) -> dict:
+        """{"ok": True, "research_projects_count"}. The client's own errors pass through."""
+
+    @abstractmethod
+    def check_project(self, *, trapper_url: str, trapper_user: str, trapper_password: str, project_id: int) -> Any:
+        """The classification project, if it can be reached. Raises RuntimeError saying why not."""
+
+    @abstractmethod
+    def list_research_projects(self, url: str, username: str, password: str) -> list[dict]: ...
+
+    @abstractmethod
+    def list_classification_projects(self, url: str, username: str, password: str, research_project_pk: int) -> list[dict]: ...
+
+    @abstractmethod
+    def list_deployments(self, url: str, username: str, password: str, classification_project_pk: int) -> list[dict]: ...
+
+    @abstractmethod
+    def fetch_package(
+        self, *, trapper_url: str, trapper_user: str, trapper_password: str, project_id: int, deployment_id: str,
+        output_dir: Path, clear_cache: bool = False, timeout: int = 300, title: Optional[str] = None,
+        description: Optional[str] = None, version: Optional[str] = None, license_id: Optional[str] = None,
+        license_name: Optional[str] = None, license_url: Optional[str] = None, include_events: bool = True,
+        retry_attempts: int = 3, retry_wait_seconds: float = 2.0,
+    ) -> Path:
+        """Generates (or reuses) the package of a classification project, downloads and extracts it."""
+
+    @abstractmethod
+    def start_download(
+        self, *, url: str, username: str, password: str, project_id: int, deployment_id: str, clear_cache: bool = False,
+        include_events: bool = True,
+    ) -> str:
+        """`fetch_package` in the background, in a new session; returns its id. Needs a running event loop."""
+
+    @abstractmethod
+    def resume_download(self, task_id: str, *, username: str, password: str) -> str:
+        """Repeats an interrupted download. Raises RuntimeError if the session is not one."""
+
+    @abstractmethod
+    def download_status(self, task_id: str) -> dict[str, Any] | None: ...
+
+
+class CamtrapSourceService(ABC):
+    @abstractmethod
+    def fetch_archive(self, url: str, output_dir: Path, *, clear_cache: bool = False, timeout: int = 300) -> Path:
+        """Downloads a zip with a Camtrap DP, validates it and keeps it extracted."""
+
+    @abstractmethod
+    def copy_local_source(self, source_dir: Path, output_dir: Path, *, use_hash_subdir: bool = True) -> Path:
+        """A validated working copy of the core files of a folder, which is never touched."""
+
+    @abstractmethod
+    def start_fetch(self, url: str, *, clear_cache: bool = False) -> str:
+        """`fetch_archive` in the background, in a new session; returns its id. Needs a running event loop."""
+
+    @abstractmethod
+    def resume_fetch(self, task_id: str) -> str:
+        """Repeats an interrupted fetch. Raises RuntimeError if the session is not one."""
+
+    @abstractmethod
+    def fetch_status(self, task_id: str) -> dict[str, Any] | None: ...
+
+    @abstractmethod
+    def resolve_local_source(self, path: str, *, task_id: str | None = None) -> dict[str, Any]:
+        """`copy_local_source` in a session: {"status", "workingDir", "sourceDir", "taskId", "error"}."""
+
+
+class SoftwareSourceService(ABC):
+    @abstractmethod
+    def clone(self, url: str, output_dir: Path, *, clear_cache: bool = False) -> Path:
+        """A shallow clone in output_dir/<repository>; one already there is reused unless `clear_cache`."""
+
+    @abstractmethod
+    def start_clone(self, url: str, *, clear_cache: bool = False) -> str:
+        """`clone` in the background, in a new session; returns its id. Needs a running event loop."""
+
+    @abstractmethod
+    def resume_clone(self, task_id: str) -> str:
+        """Repeats an interrupted clone. Raises RuntimeError if the session is not one."""
+
+    @abstractmethod
+    def clone_status(self, task_id: str) -> dict[str, Any] | None: ...
+
+
+class TrapperGateway(ABC):
+    @abstractmethod
+    def count_research_projects(self, url: str, username: str, password: str) -> int: ...
+
+    @abstractmethod
+    def research_projects(self, url: str, username: str, password: str) -> list[dict]: ...
+
+    @abstractmethod
+    def classification_projects(self, url: str, username: str, password: str, research_project_pk: int) -> list[dict]: ...
+
+    @abstractmethod
+    def deployments(self, url: str, username: str, password: str, classification_project_pk: int) -> list[dict]: ...
+
+    @abstractmethod
+    def project(self, url: str, username: str, password: str, project_id: int) -> Any: ...
+
+    @abstractmethod
+    def package(
+        self, url: str, username: str, password: str, *, project_id: int, deployment_id: str, clear_cache: bool,
+        timeout: int, options: dict, retry_attempts: int, retry_wait_seconds: float, say: Callable[[str], None],
+    ) -> bytes:
+        """The zip of the package. Raises RuntimeError."""
+
+
+class SourceFiles(ABC):
+    @abstractmethod
+    def has_content(self, directory: Path) -> bool: ...
+
+    @abstractmethod
+    def is_directory(self, path: Path) -> bool: ...
+
+    @abstractmethod
+    def remove(self, directory: Path) -> None:
+        """Removes a folder if it is there."""
+
+    @abstractmethod
+    def identity(self, path: Path) -> str:
+        """A short name for a folder, the same for the same folder."""
+
+    @abstractmethod
+    def extract(self, content: bytes, destination: Path, zip_name: str) -> None:
+        """Keeps the zip in `destination` and extracts it there."""
+
+    @abstractmethod
+    def downloaded_archive(self, url: str, timeout: int) -> AbstractContextManager[Path]:
+        """A temporary folder with the zip at `url` extracted. Raises RuntimeError."""
+
+    @abstractmethod
+    def move(self, source: Path, destination: Path) -> None:
+        """Moves a folder to `destination`, replacing it."""
+
+
+class GitRepositories(ABC):
+    @abstractmethod
+    def clone(self, url: str, destination: Path) -> None:
+        """Shallow clone. Raises RuntimeError."""
+
+
+class TrapperConfig(ABC):
+    @abstractmethod
+    def connection(self) -> tuple[str | None, str | None, str | None]:
+        """The saved url, user and password."""
+
+    @abstractmethod
+    def save_connection(self, url: str, username: str, password: str) -> None: ...
+
+    @abstractmethod
+    def fetch_defaults(self) -> FetchDefaults: ...
+
+
+LicenseSetting = Callable[[], License]
+
+=== ./wildintel_publisher/modules/sources/application/__init__.py ===
+"""The use cases of the sources of the products."""
+
+=== ./wildintel_publisher/modules/sources/application/tasks.py ===
+"""A source fetched in the background: its state is polled, and written in its session, so that it can be resumed."""
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+from typing import Any, Callable
+
+from wildintel_publisher.modules.sessions.domain.ports import SessionsService
+from wildintel_publisher.shared.errors import NotPrepared
+
+
+class BackgroundFetches:
+    def __init__(self, sessions: SessionsService, statuses: dict[str, dict[str, Any]], *, product_type: str, source_type: str) -> None:
+        self._sessions = sessions
+        # In memory: one process, gone on restart. Kept by whoever builds this, so that every instance sees the same ones.
+        self._statuses = statuses
+        self._product_type, self._source_type = product_type, source_type
+        self._running: set[asyncio.Task] = set()
+
+    def new_task(self) -> tuple[str, Path]:
+        """A new session and the folder its source goes in."""
+        task_id = self._sessions.new_task_id()
+        return task_id, self._sessions.session_dir(task_id) / "source"
+
+    def manifest_of(self, task_id: str, what: str) -> dict[str, Any]:
+        """The fetch an interruption left, with its params and output_dir."""
+        manifest = self._sessions.read_manifest(task_id)
+        if manifest is None or manifest.get("fetch", {}).get("source_type") != self._source_type:
+            raise NotPrepared(f"No interrupted {what} session found for task {task_id!r}.")
+        return manifest["fetch"]
+
+    def record(self, task_id: str, fetch: dict, status: str, error: str | None = None) -> None:
+        self._sessions.write_fetch_phase(
+            task_id, product_type=self._product_type, source_type=self._source_type, fetch=fetch, status=status, error=error,
+        )
+
+    def fetch_record(self, params: dict, output_dir: Path) -> dict:
+        """What the session keeps of a fetch: never a credential."""
+        return {"source_type": self._source_type, "params": params, "output_dir": str(output_dir), "input_dir": None}
+
+    def launch(self, task_id: str, params: dict, output_dir: Path, work: Callable[[], Path], *, record_start: bool) -> None:
+        self._statuses[task_id] = {"status": "running", "path": None, "error": None}
+        if record_start:
+            self.record(task_id, self.fetch_record(params, output_dir), "running")
+        task = asyncio.create_task(self._run(task_id, params, output_dir, work))
+        self._running.add(task)
+        task.add_done_callback(self._running.discard)
+
+    async def _run(self, task_id: str, params: dict, output_dir: Path, work: Callable[[], Path]) -> None:
+        fetch = self.fetch_record(params, output_dir)
+        try:
+            path = await asyncio.to_thread(work)
+            self._statuses[task_id] = {"status": "done", "path": str(path), "error": None}
+            fetch["input_dir"] = str(path)
+            self.record(task_id, fetch, "done")
+        except Exception as exc:
+            self._statuses[task_id] = {"status": "error", "path": None, "error": str(exc)}
+            self.record(task_id, fetch, "error", str(exc))
+
+    def status(self, task_id: str) -> dict[str, Any] | None:
+        return self._statuses.get(task_id)
+
+=== ./wildintel_publisher/modules/sources/application/trapper.py ===
+"""The Camtrap DP of a Trapper classification project. No session with Trapper is kept: each call logs in afresh, and no
+credential is stored beyond the request that brought it."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+from wildintel_publisher.modules.products.domain.ports import PackageFiles
+from wildintel_publisher.modules.sources.application.tasks import BackgroundFetches
+from wildintel_publisher.modules.sources.domain.naming import DEFAULT_TIMEOUT, DEFAULT_VERSION, TRAPPER_ZIP_FILENAME, trapper_slug
+from wildintel_publisher.modules.sources.domain.ports import SourceFiles, TrapperConfig, TrapperGateway, TrapperService
+from wildintel_publisher.shared.errors import MissingCredentials
+
+
+class TrapperUseCases(TrapperService):
+    def __init__(
+        self, gateway: TrapperGateway, config: TrapperConfig, files: SourceFiles, package: PackageFiles,
+        tasks: BackgroundFetches, say: Callable[[str], None],
+    ) -> None:
+        self._gateway, self._config, self._files, self._package = gateway, config, files, package
+        self._tasks, self._say = tasks, say
+
+    def connection_defaults(self) -> dict:
+        url, username, password = self._config.connection()
+        return {"base_url": url, "user_name": username, "has_password": bool(password)}
+
+    def resolve_credentials(self, url: str | None, username: str | None, password: str | None) -> tuple[str, str, str]:
+        saved_url, saved_username, saved_password = self._config.connection()
+        resolved = (url or saved_url, username or saved_username, password or saved_password)
+        missing = [name for name, value in zip(("url", "username", "password"), resolved) if not value]
+        if missing:
+            raise MissingCredentials(f"Missing Trapper {'/'.join(missing)} — provide it, or save it in the configuration first.")
+        return resolved
+
+    def save_credentials(self, url: str, username: str, password: str) -> None:
+        self._config.save_connection(url, username, password)
+
+    def test_connection(self, url: str, username: str, password: str) -> dict:
+        return {"ok": True, "research_projects_count": self._gateway.count_research_projects(url, username, password)}
+
+    def check_project(self, *, trapper_url: str, trapper_user: str, trapper_password: str, project_id: int) -> Any:
+        return self._gateway.project(trapper_url, trapper_user, trapper_password, project_id)
+
+    def list_research_projects(self, url: str, username: str, password: str) -> list[dict]:
+        return self._gateway.research_projects(url, username, password)
+
+    def list_classification_projects(self, url: str, username: str, password: str, research_project_pk: int) -> list[dict]:
+        return self._gateway.classification_projects(url, username, password, research_project_pk)
+
+    def list_deployments(self, url: str, username: str, password: str, classification_project_pk: int) -> list[dict]:
+        return self._gateway.deployments(url, username, password, classification_project_pk)
+
+    def fetch_package(
+        self, *, trapper_url: str, trapper_user: str, trapper_password: str, project_id: int, deployment_id: str,
+        output_dir: Path, clear_cache: bool = False, timeout: int = DEFAULT_TIMEOUT, title: Optional[str] = None,
+        description: Optional[str] = None, version: Optional[str] = None, license_id: Optional[str] = None,
+        license_name: Optional[str] = None, license_url: Optional[str] = None, include_events: bool = True,
+        retry_attempts: int = 3, retry_wait_seconds: float = 2.0,
+    ) -> Path:
+        """Args:
+            deployment_id: limits the package to it. The server filters by partial match on the `deployment_id` text (e.g.
+                "r0007-dona_0018"), not by a numeric key whatever trapper-client says: one string, not a list.
+            timeout: network timeout to generate and download; generating takes long with clear_cache or large projects.
+            title, description, version: written by Trapper in datapackage.json. Its 'licenses'/'keywords' parameters are
+                deliberately not used: how it parses lists is not verified.
+            license_id, license_name, license_url: patched into the license scopes Trapper left as "private".
+            include_events: event-level observations too. The API's default is False, so it is always sent.
+            retry_attempts, retry_wait_seconds: retries of each call that times out or cannot connect.
+
+        Returns output_dir/<project-deployment-events>, with the extracted package and its zip. A folder already there is
+        returned without touching the network, unless `clear_cache`.
+
+        Raises:
+            RuntimeError: Trapper could not generate the package, a timeout, or the server is unreachable.
+        """
+        destination = output_dir / trapper_slug(project_id, deployment_id, include_events)
+        if clear_cache:
+            self._files.remove(destination)
+        if self._files.has_content(destination):
+            self._say(f"[green]✔  Reusing the already-fetched Camtrap DP at {destination}[/green]")
+            return destination
+
+        options: dict = {"include_events": include_events}
+        for name, value in (("title", title), ("description", description), ("version", version)):
+            if value:
+                options[name] = value
+        content = self._gateway.package(
+            trapper_url, trapper_user, trapper_password, project_id=project_id, deployment_id=deployment_id,
+            clear_cache=clear_cache, timeout=timeout, options=options, retry_attempts=retry_attempts,
+            retry_wait_seconds=retry_wait_seconds, say=self._say,
+        )
+
+        self._say(f"Extracting to {destination} ...")
+        self._files.extract(content, destination, TRAPPER_ZIP_FILENAME)
+        self._package.decompress(destination)
+        if license_id:
+            # WildINTEL policy: every dataset is published under CC-BY-NC-4.0, the default of the settings; fixed on
+            # purpose, not meant to vary by project.
+            self._package.fix_license(destination, license_id=license_id, license_name=license_name, license_url=license_url)
+        self._say(f"[green]✔  Camtrap DP for project {project_id} ready in {destination}[/green]")
+        return destination
+
+    def _download(self, task_id: str, username: str, password: str, params: dict, output_dir: Path, *, record_start: bool) -> None:
+        defaults = self._config.fetch_defaults()
+
+        def work() -> Path:
+            return self.fetch_package(
+                trapper_url=params["url"], trapper_user=username, trapper_password=password,
+                project_id=params["project_id"], deployment_id=params["deployment_id"], output_dir=output_dir,
+                clear_cache=params["clear_cache"], title=defaults.title, description=defaults.description,
+                version=DEFAULT_VERSION, license_id=defaults.license.id, license_name=defaults.license.name,
+                license_url=defaults.license.url, include_events=params["include_events"],
+                retry_attempts=defaults.retry_attempts, retry_wait_seconds=defaults.retry_wait_seconds,
+            )
+
+        self._tasks.launch(task_id, params, output_dir, work, record_start=record_start)
+
+    def start_download(
+        self, *, url: str, username: str, password: str, project_id: int, deployment_id: str, clear_cache: bool = False,
+        include_events: bool = True,
+    ) -> str:
+        task_id, output_dir = self._tasks.new_task()
+        params = {
+            "url": url, "project_id": project_id, "deployment_id": deployment_id,
+            "clear_cache": clear_cache, "include_events": include_events,
+        }
+        self._download(task_id, username, password, params, output_dir, record_start=True)
+        return task_id
+
+    def resume_download(self, task_id: str, *, username: str, password: str) -> str:
+        """The same project, deployment and url as before, with credentials given again. Completed work is not redone
+        because `fetch_package` skips what is already there."""
+        fetch = self._tasks.manifest_of(task_id, "Trapper fetch")
+        self._download(task_id, username, password, fetch["params"], Path(fetch["output_dir"]), record_start=False)
+        return task_id
+
+    def download_status(self, task_id: str) -> dict[str, Any] | None:
+        return self._tasks.status(task_id)
+
+=== ./wildintel_publisher/modules/sources/application/camtrapdp.py ===
+"""A Camtrap DP from a public URL of a zip, or from a folder: two of its three sources, with Trapper. Neither ever
+changes the original, since preparing a product works in place."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from wildintel_publisher.modules.products.domain.ports import PackageFiles
+from wildintel_publisher.modules.sessions.domain.ports import SessionsService
+from wildintel_publisher.modules.sources.application.tasks import BackgroundFetches
+from wildintel_publisher.modules.sources.domain.naming import DEFAULT_TIMEOUT, archive_slug, is_url
+from wildintel_publisher.modules.sources.domain.ports import CamtrapSourceService, LicenseSetting, SourceFiles
+from wildintel_publisher.shared.errors import InvalidRequest
+
+
+class CamtrapSourceUseCases(CamtrapSourceService):
+    def __init__(
+        self, files: SourceFiles, package: PackageFiles, license_setting: LicenseSetting, sessions: SessionsService,
+        archives: BackgroundFetches, locals_: BackgroundFetches,
+    ) -> None:
+        self._files, self._package, self._license = files, package, license_setting
+        self._sessions, self._archives, self._locals = sessions, archives, locals_
+
+    def _fix_license(self, package_dir: Path) -> None:
+        """A package from a folder or a URL is often a Trapper export got by hand, with its "private" placeholder: it gets
+        the license of the settings, as a fetch from Trapper does."""
+        license_ = self._license()  # of the active settings, which can change while the app runs
+        if license_.id:
+            self._package.fix_license(package_dir, license_id=license_.id, license_name=license_.name, license_url=license_.url)
+
+    def fetch_archive(self, url: str, output_dir: Path, *, clear_cache: bool = False, timeout: int = DEFAULT_TIMEOUT) -> Path:
+        """Kept extracted in output_dir/<name>, so the URL can then serve as GBIF's archive URL. What is already there is
+        reused unless `clear_cache`.
+
+        Raises:
+            RuntimeError: not http(s), not downloadable, not a zip, or not a valid Camtrap DP.
+        """
+        if not is_url(url):
+            raise InvalidRequest(f"Source URL must be a public http(s) URL, got: {url}")
+        destination = output_dir / archive_slug(url)
+        if clear_cache:
+            self._files.remove(destination)
+        if self._files.has_content(destination):
+            return destination
+
+        with self._files.downloaded_archive(url, timeout) as extracted:
+            root = self._package.root(extracted)
+            # An archive made elsewhere may carry gzipped tables.
+            self._package.decompress(root)
+            self._fix_license(root)
+            self._package.validate(root)
+            self._files.move(root, destination)
+        return destination
+
+    def copy_local_source(self, source_dir: Path, output_dir: Path, *, use_hash_subdir: bool = True) -> Path:
+        """Only datapackage.json and the tables are copied: media with relative paths stay in `source_dir`, read from there
+        by the mirror step. Copied anew each time (they are small, and a cache could be stale).
+
+        `use_hash_subdir` puts each source in its own subfolder, for an output_dir shared by several (the CLI); a session's
+        own folder does not need it.
+
+        Raises:
+            RuntimeError: `source_dir` is not a folder, or the copy does not pass validation.
+        """
+        if not self._files.is_directory(source_dir):
+            raise InvalidRequest(f"{source_dir} does not exist or is not a directory.")
+        destination = output_dir / self._files.identity(source_dir) if use_hash_subdir else output_dir
+        self._files.remove(destination)
+        self._package.copy_core(source_dir, destination)
+        self._package.decompress(destination)
+        self._fix_license(destination)
+        self._package.validate(destination)

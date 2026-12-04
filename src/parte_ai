@@ -1,0 +1,2000 @@
+    given HuggingFace Hub repo."""
+    try:
+        hfh_token = hfh.resolve_token(req.hfh_token)
+        token = zenodo.resolve_token(req.token, req.environment)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+    try:
+        return zenodo.publish_doi_to_hfh(
+            environment=req.environment, deposition_id=req.deposition_id, token=token,
+            hfh_repo_id=req.hfh_repo_id,
+            hfh_token=hfh_token,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+=== ./wildintel_publisher/entrypoints/api/app_settings.py ===
+"""FastAPI router — the app's own settings.toml (see
+modules.settings), edited on the settings page. A secret field
+(json_schema_extra={"secret": True} in its schema) never goes back to the
+frontend as a value: the response replaces it with a has_<field> boolean,
+and saving one left blank keeps what's already saved."""
+from dataclasses import asdict
+
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse, Response
+
+from wildintel_publisher.modules.settings.infrastructure.api_schemas import NewConfigRequest, ShowWelcomeRequest
+from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
+from wildintel_publisher.shared import logging_setup
+from wildintel_publisher.entrypoints.config import Settings, default_reports_dir, default_sessions_dir
+from wildintel_publisher.modules.settings.domain.ports import SettingsService
+
+router = APIRouter(prefix="/api/settings", tags=["settings"], route_class=DishkaSyncRoute)
+Service = FromDishka[SettingsService]
+
+
+def _public(settings: Settings, service: SettingsService) -> dict:
+    data = settings.model_dump(mode="json")
+    for section, fields in service.secret_fields().items():
+        # S3 keeps its secrets per saved remote, not in the section itself.
+        records = data["S3"]["remotes"] if section == "S3.remotes" else [data[section]]
+        for record in records:
+            for field in fields:
+                record[f"has_{field}"] = bool(record.pop(field))
+    # Read-only: where the log goes, and whether the environment overrides
+    # the level set here.
+    data["GENERAL"]["log_file"] = str(logging_setup.log_file())
+    data["GENERAL"]["log_level_override"] = logging_setup.env_override()
+    data["GENERAL"]["config_file"] = str(service.active_config_file())
+    data["GENERAL"]["default_reports_dir"] = str(default_reports_dir())
+    data["GENERAL"]["default_sessions_dir"] = str(default_sessions_dir())
+    return data
+
+
+@router.get("")
+def get_settings(service: Service) -> dict:
+    return _public(service.load(), service)
+
+
+@router.put("")
+def update_settings(new: Settings, service: Service) -> dict:
+    """Replaces every setting — except a secret field left blank, which
+    keeps the saved one (an S3 remote's, by its id)."""
+    service.replace(new)
+    logging_setup.apply_level(logging_setup.effective_level())
+    return _public(new, service)
+
+
+@router.put("/show-welcome")
+def set_show_welcome(req: ShowWelcomeRequest, service: Service) -> dict:
+    """Changes only whether the welcome page is shown when the app opens — what its tick does."""
+    settings = service.load()
+    settings.GENERAL.show_welcome = req.show
+    service.save(settings)
+    return {"show_welcome": req.show}
+
+
+@router.get("/log", response_model=None)
+def download_log() -> Response:
+    """The current log file — to attach to a bug report."""
+    log = logging_setup.log_snapshot()
+    if log is None:
+        raise HTTPException(404, "There's no log file yet.")
+    name, content = log
+    return Response(content, media_type="text/plain", headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@router.delete("/log")
+def delete_log() -> dict:
+    """Deletes the log file and its rotated copies — logging goes on, into a
+    new one."""
+    return {"deleted": logging_setup.clear_log()}
+
+
+def _configs(service: SettingsService) -> list[dict]:
+    return [asdict(config) for config in service.list_configs()]
+
+
+@router.get("/configs")
+def get_configs(service: Service) -> list[dict]:
+    """Every settings file the user can switch to, the one in use flagged."""
+    return _configs(service)
+
+
+@router.post("/configs")
+def add_config(req: NewConfigRequest, service: Service) -> list[dict]:
+    """Writes a new settings file with the default values (it doesn't become
+    the active one) and returns the updated list."""
+    try:
+        service.create_config(req.name)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return _configs(service)
+
+
+@router.post("/configs/{config_id}/activate")
+def activate_config(config_id: str, service: Service) -> list[dict]:
+    """Makes `config_id` the settings file the whole app reads and saves."""
+    try:
+        service.set_active_config(config_id)
+    except KeyError:
+        raise HTTPException(404, f"There's no config {config_id!r}.") from None
+    return _configs(service)
+
+
+def _existing_config_file(config_id: str, service: SettingsService):
+    try:
+        path = service.saved_config_file(config_id)
+    except KeyError:
+        raise HTTPException(404, f"There's no config {config_id!r}.") from None
+    if path is None:
+        raise HTTPException(404, "There's no settings file yet.")
+    return path
+
+
+@router.get("/configs/{config_id}/download")
+def download_config(config_id: str, service: Service) -> FileResponse:
+    """The settings file itself, as saved — secrets (tokens, passwords)
+    included, since it's a backup of the file; it's the user's own file, on
+    their own machine."""
+    path = _existing_config_file(config_id, service)
+    return FileResponse(path, media_type="application/toml", filename=path.name)
+
+
+@router.post("/configs/{config_id}/open-folder")
+def open_config_folder(config_id: str, service: Service, products: FromDishka[ProductMetadataService]) -> dict:
+    """Opens the directory holding that settings file in the OS's file manager."""
+    path = _existing_config_file(config_id, service)
+    try:
+        products.open_folder(path.parent)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(500, f"Could not open the folder: {exc}") from exc
+    return {"ok": True}
+
+=== ./wildintel_publisher/entrypoints/wiring/__init__.py ===
+"""Where the modules are put together: the one place that chooses each adapter."""
+from wildintel_publisher.entrypoints.wiring.container import make_app_container
+from wildintel_publisher.entrypoints.wiring.gbif import GBIFProvider, build_gbif
+from wildintel_publisher.entrypoints.wiring.hfh import HFHProvider, build_hfh
+from wildintel_publisher.entrypoints.wiring.reports import ReportsProvider, build_reports
+from wildintel_publisher.entrypoints.wiring.s3 import S3Provider, build_s3
+from wildintel_publisher.entrypoints.wiring.sessions import SessionsProvider, build_sessions
+from wildintel_publisher.entrypoints.wiring.settings import SettingsProvider, build_settings
+
+from wildintel_publisher.entrypoints.wiring.sources import (
+    SourcesProvider,
+    build_camtrap_source,
+    build_software_source,
+    build_trapper,
+)
+
+from wildintel_publisher.entrypoints.wiring.zenodo import ZenodoProvider, build_zenodo
+
+from wildintel_publisher.entrypoints.wiring.b2share import B2ShareProvider, build_b2share
+
+from wildintel_publisher.entrypoints.wiring.publishing import PublishingProvider, build_publishing
+
+from wildintel_publisher.entrypoints.wiring.products import ProductsProvider, build_product_metadata, build_yolo
+
+__all__ = ["ProductsProvider", "build_product_metadata", "build_yolo", "PublishingProvider", "build_publishing", "B2ShareProvider", "build_b2share", "ZenodoProvider", "build_zenodo", "HFHProvider", "build_hfh", "SourcesProvider", "build_camtrap_source", "build_software_source", "build_trapper", "GBIFProvider", "build_gbif", "ReportsProvider", "S3Provider", "SessionsProvider", "SettingsProvider", "build_reports", "build_s3", "build_sessions",
+           "build_settings", "make_app_container"]
+
+=== ./wildintel_publisher/entrypoints/wiring/container.py ===
+"""The container of the app: every module's provider (Dishka)."""
+from __future__ import annotations
+
+from dishka import Container, make_container
+
+from wildintel_publisher.entrypoints.wiring.b2share import B2ShareProvider
+from wildintel_publisher.entrypoints.wiring.publishing import PublishingProvider
+from wildintel_publisher.entrypoints.wiring.products import ProductsProvider
+from wildintel_publisher.entrypoints.wiring.gbif import GBIFProvider
+from wildintel_publisher.entrypoints.wiring.hfh import HFHProvider
+from wildintel_publisher.entrypoints.wiring.reports import ReportsProvider
+from wildintel_publisher.entrypoints.wiring.s3 import S3Provider
+from wildintel_publisher.entrypoints.wiring.sessions import SessionsProvider
+from wildintel_publisher.entrypoints.wiring.settings import SettingsProvider
+from wildintel_publisher.entrypoints.wiring.sources import SourcesProvider
+from wildintel_publisher.entrypoints.wiring.zenodo import ZenodoProvider
+
+
+def make_app_container() -> Container:
+    return make_container(ReportsProvider(), SessionsProvider(), SettingsProvider(), S3Provider(), GBIFProvider(), SourcesProvider(), HFHProvider(), ZenodoProvider(), B2ShareProvider(), PublishingProvider(), ProductsProvider())
+
+=== ./wildintel_publisher/entrypoints/wiring/reports.py ===
+"""The reports, put together."""
+from __future__ import annotations
+
+from dishka import Provider, Scope, provide
+
+from wildintel_publisher.entrypoints import config
+from wildintel_publisher.modules.reports.application.use_cases import ReportsUseCases
+from wildintel_publisher.modules.reports.domain.ports import ReportsService
+from wildintel_publisher.modules.reports.infrastructure.report_files import ReportFiles
+
+
+def build_reports() -> ReportsService:
+    """The reports, as files in the folder the settings say."""
+    return ReportsUseCases(ReportFiles(lambda: config.reports_dir()))
+
+
+class ReportsProvider(Provider):
+    @provide(scope=Scope.APP)
+    def service(self) -> ReportsService:
+        return build_reports()
+
+=== ./wildintel_publisher/entrypoints/wiring/sessions.py ===
+"""The sessions, put together."""
+from __future__ import annotations
+
+from dishka import Provider, Scope, provide
+
+from wildintel_publisher.modules.sessions.application.use_cases import SessionsUseCases
+from wildintel_publisher.modules.sessions.domain.ports import SessionsService
+from wildintel_publisher.modules.sessions.infrastructure.session_files import SessionFiles
+from wildintel_publisher.entrypoints import config
+
+
+def build_sessions() -> SessionsService:
+    """The sessions, as folders in the folder the settings say."""
+    return SessionsUseCases(SessionFiles(lambda: config.get_sessions_dir()))
+
+
+class SessionsProvider(Provider):
+    @provide(scope=Scope.APP)
+    def service(self) -> SessionsService:
+        return build_sessions()
+
+=== ./wildintel_publisher/entrypoints/wiring/settings.py ===
+"""The settings, put together."""
+from __future__ import annotations
+
+from dishka import Provider, Scope, provide
+
+from wildintel_publisher.modules.settings.application.use_cases import SettingsUseCases
+from wildintel_publisher.modules.settings.domain.ports import SettingsService
+from wildintel_publisher.modules.settings.infrastructure.toml_files import TomlSettingsFiles
+from wildintel_publisher.shared import folders
+
+
+def build_settings() -> SettingsService:
+    """The settings, as TOML files in the app's folder of the user."""
+    return SettingsUseCases(
+        TomlSettingsFiles(lambda: folders.DEFAULT_CONFIG_FILE, lambda: folders.CONFIGS_DIR, lambda: folders.ACTIVE_CONFIG_POINTER),
+        default_reports_dir=lambda: folders.default_reports_dir(), default_sessions_dir=lambda: folders.default_sessions_dir(),
+    )
+
+
+class SettingsProvider(Provider):
+    @provide(scope=Scope.APP)
+    def service(self) -> SettingsService:
+        return build_settings()
+
+=== ./wildintel_publisher/entrypoints/wiring/s3.py ===
+"""The S3 image hosting, put together."""
+from __future__ import annotations
+
+import os
+from functools import cache
+from typing import Any
+
+from dishka import Provider, Scope, provide
+
+from wildintel_publisher.modules.products.infrastructure.package_media import FilePackageMedia
+from wildintel_publisher.entrypoints import config
+from wildintel_publisher.modules.s3.application.use_cases import S3UseCases
+from wildintel_publisher.modules.s3.domain.objects import Remote
+from wildintel_publisher.modules.s3.domain.ports import Retries, S3Config, S3Service
+from wildintel_publisher.modules.s3.infrastructure.boto_store import BotoStore
+
+ACCESS_KEY_ENV_VAR = "S3_ACCESS_KEY"
+SECRET_KEY_ENV_VAR = "S3_SECRET_KEY"
+
+_upload_tasks: dict[str, dict[str, Any]] = {}
+
+
+class SettingsS3Config(S3Config):
+    """The remotes and retries of settings.toml, read anew each time."""
+
+    def remotes(self) -> list[Remote]:
+        return [Remote(**remote.model_dump(include=set(Remote.__dataclass_fields__))) for remote in config.load_settings().S3.remotes]
+
+    def retries(self) -> Retries:
+        settings = config.load_settings()
+        return Retries(settings.S3.retry_attempts, settings.S3.retry_wait_seconds, settings.TRAPPER.download_workers)
+
+    def environment_credentials(self) -> tuple[str | None, str | None]:
+        return os.environ.get(ACCESS_KEY_ENV_VAR), os.environ.get(SECRET_KEY_ENV_VAR)
+
+
+@cache
+def build_s3() -> S3Service:
+    return S3UseCases(SettingsS3Config(), BotoStore(), FilePackageMedia(), _upload_tasks)
+
+
+class S3Provider(Provider):
+    @provide(scope=Scope.APP)
+    def service(self) -> S3Service:
+        return build_s3()
+
+=== ./wildintel_publisher/entrypoints/wiring/gbif.py ===
+"""The GBIF registration, put together."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from dishka import Provider, Scope, provide
+from dynaconf import loaders
+from rich.console import Console
+
+from wildintel_publisher.modules.products.infrastructure.export_files import FileExportCitation, ZipCamtrapArchive
+from wildintel_publisher.entrypoints import config
+from wildintel_publisher.modules.gbif.application.use_cases import GBIFUseCases
+from wildintel_publisher.modules.gbif.domain.ports import GBIFConfig, GBIFService
+from wildintel_publisher.modules.gbif.infrastructure.files import DownloadedArchive, HuggingFaceFiles, JsonRecords
+from wildintel_publisher.modules.gbif.infrastructure.registry_api import HttpGBIFRegistry
+
+USERNAME_ENV_VAR = "GBIF_USERNAME"
+PASSWORD_ENV_VAR = "GBIF_PASSWORD"
+
+console = Console()
+
+
+class SettingsGBIFConfig(GBIFConfig):
+    """The GBIF section of settings.toml, read anew each time."""
+
+    def environment(self) -> str:
+        return config.load_settings().GBIF.environment
+
+    def registry_language(self) -> str:
+        return config.load_settings().GBIF.registry_language
+
+    def output_dir(self) -> Path:
+        return config.get_gbif_output_dir()
+
+    def value(self, field: str, environment: str | None = None) -> str | None:
+        return config.load_settings().GBIF.value_for(field, environment)
+
+    def environment_credentials(self) -> tuple[str | None, str | None]:
+        return os.environ.get(USERNAME_ENV_VAR), os.environ.get(PASSWORD_ENV_VAR)
+
+    def installations(self) -> list[dict]:
+        return [installation.model_dump() for installation in config.load_settings().GBIF.installations]
+
+    def save(
+        self, environment: str | None, publishing_organization_key: str | None, installation_key: str | None,
+        registry_language: str | None, username: str | None, password: str | None,
+    ) -> None:
+        # The whole Settings is written back, so that no other section is lost.
+        settings = config.load_settings()
+        if environment:
+            settings.GBIF.environment = environment
+        prefix = settings.GBIF.environment
+        for name, value in (("publishing_organization_key", publishing_organization_key),
+                            ("installation_key", installation_key), ("username", username), ("password", password)):
+            if value:
+                setattr(settings.GBIF, f"{prefix}_{name}", value)
+        if registry_language:
+            settings.GBIF.registry_language = registry_language
+        loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
+
+
+def build_gbif() -> GBIFService:
+    return GBIFUseCases(
+        SettingsGBIFConfig(), HttpGBIFRegistry(), JsonRecords(), DownloadedArchive(ZipCamtrapArchive()),
+        FileExportCitation(), HuggingFaceFiles(), console.print,
+    )
+
+
+class GBIFProvider(Provider):
+    @provide(scope=Scope.APP)
+    def service(self) -> GBIFService:
+        return build_gbif()
+
+=== ./wildintel_publisher/entrypoints/wiring/sources.py ===
+"""The sources, put together."""
+from __future__ import annotations
+
+from functools import cache
+from typing import Any
+
+from dishka import Provider, Scope, provide
+from dynaconf import loaders
+from rich.console import Console
+
+from wildintel_publisher.modules.products.infrastructure.package_files import FilePackageFiles
+from wildintel_publisher.entrypoints import config
+from wildintel_publisher.entrypoints.wiring.sessions import build_sessions
+from wildintel_publisher.modules.sources.application.camtrapdp import CamtrapSourceUseCases
+from wildintel_publisher.modules.sources.application.software import SoftwareSourceUseCases
+from wildintel_publisher.modules.sources.application.tasks import BackgroundFetches
+from wildintel_publisher.modules.sources.application.trapper import TrapperUseCases
+from wildintel_publisher.modules.sources.domain.ports import (
+    CamtrapSourceService,
+    FetchDefaults,
+    License,
+    SoftwareSourceService,
+    TrapperConfig,
+    TrapperService,
+)
+from wildintel_publisher.modules.sources.infrastructure.git_source import GitCli
+from wildintel_publisher.modules.sources.infrastructure.source_files import DiskSourceFiles
+from wildintel_publisher.modules.sources.infrastructure.trapper_api import SdkTrapperGateway
+
+console = Console()
+
+# The state of the background fetches, one process wide.
+_downloads: dict[str, dict[str, Any]] = {}
+_archive_fetches: dict[str, dict[str, Any]] = {}
+_clones: dict[str, dict[str, Any]] = {}
+
+
+def camtrapdp_license() -> License:
+    settings = config.load_settings().CAMTRAPDP
+    return License(settings.license_id, settings.license_name, settings.license_url)
+
+
+class SettingsTrapperConfig(TrapperConfig):
+    """The TRAPPER section of settings.toml, shared with the CLI and read anew each time."""
+
+    def connection(self) -> tuple[str | None, str | None, str | None]:
+        trapper = config.load_settings().TRAPPER
+        return trapper.base_url, trapper.user_name, trapper.user_password
+
+    def save_connection(self, url: str, username: str, password: str) -> None:
+        # The whole Settings is written back, so that no other section is lost.
+        settings = config.load_settings()
+        settings.TRAPPER.base_url, settings.TRAPPER.user_name, settings.TRAPPER.user_password = url, username, password
+        loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
+
+    def fetch_defaults(self) -> FetchDefaults:
+        settings = config.load_settings()
+        return FetchDefaults(
+            settings.CAMTRAPDP.dataset_name, settings.CAMTRAPDP.description, camtrapdp_license(),
+            settings.TRAPPER.retry_attempts, settings.TRAPPER.retry_wait_seconds,
+        )
+
+
+def _package_files():
+
+    return FilePackageFiles()
+
+
+@cache
+def build_trapper() -> TrapperService:
+    tasks = BackgroundFetches(build_sessions(), _downloads, product_type="camtrapdp", source_type="trapper")
+    return TrapperUseCases(SdkTrapperGateway(), SettingsTrapperConfig(), DiskSourceFiles(), _package_files(), tasks, console.print)
+
+
+@cache
+def build_camtrap_source() -> CamtrapSourceService:
+    sessions = build_sessions()
+    return CamtrapSourceUseCases(
+        DiskSourceFiles(), _package_files(), camtrapdp_license, sessions,
+        BackgroundFetches(sessions, _archive_fetches, product_type="camtrapdp", source_type="archive"),
+        BackgroundFetches(sessions, {}, product_type="camtrapdp", source_type="local"),
+    )
+
+
+@cache
+def build_software_source() -> SoftwareSourceService:
+    tasks = BackgroundFetches(build_sessions(), _clones, product_type="software", source_type="git")
+    return SoftwareSourceUseCases(GitCli(), DiskSourceFiles(), tasks)
+
+
+class SourcesProvider(Provider):
+    @provide(scope=Scope.APP)
+    def trapper(self) -> TrapperService:
+        return build_trapper()
+
+    @provide(scope=Scope.APP)
+    def camtrap_source(self) -> CamtrapSourceService:
+        return build_camtrap_source()
+
+    @provide(scope=Scope.APP)
+    def software_source(self) -> SoftwareSourceService:
+        return build_software_source()
+
+=== ./wildintel_publisher/entrypoints/wiring/hfh.py ===
+"""The publication on Hugging Face Hub, put together."""
+from __future__ import annotations
+
+import os
+from functools import cache
+from pathlib import Path
+from typing import Any
+
+from dishka import Provider, Scope, provide
+from dynaconf import loaders
+from rich.console import Console
+
+from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
+from wildintel_publisher.entrypoints import config
+from wildintel_publisher.modules.hfh.application.use_cases import HFHUseCases
+from wildintel_publisher.modules.hfh.domain.ports import HFHConfig, HFHService
+from wildintel_publisher.modules.hfh.infrastructure.export_files import DiskExportFiles
+from wildintel_publisher.modules.hfh.infrastructure.hub import HuggingFaceHub
+from wildintel_publisher.modules.products.domain.ports import CitationTexts
+
+TOKEN_ENV_VAR = "HF_TOKEN"
+
+console = Console()
+_publish_tasks: dict[str, dict[str, Any]] = {}
+
+
+class SettingsHFHConfig(HFHConfig):
+    """The HFH section of settings.toml, read anew each time."""
+
+    def username(self) -> str | None:
+        return config.load_settings().HFH.username
+
+    def saved_token(self) -> str | None:
+        return config.load_settings().HFH.token
+
+    def environment_token(self) -> str | None:
+        return os.environ.get(TOKEN_ENV_VAR)
+
+    def output_dir(self) -> Path:
+        return config.get_hfh_output_dir()
+
+    def citation_texts(self) -> CitationTexts:
+        return config.load_settings().HFH
+
+    def save(self, username: str | None, token: str | None) -> None:
+        # The whole Settings is written back, so that no other section is lost.
+        settings = config.load_settings()
+        if username:
+            settings.HFH.username = username
+        if token:
+            settings.HFH.token = token
+        loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
+
+
+@cache
+def build_hfh() -> HFHService:
+    return HFHUseCases(
+        SettingsHFHConfig(), HuggingFaceHub(), DiskExportFiles(), FileProductExport(), _publish_tasks, console.print,
+    )
+
+
+class HFHProvider(Provider):
+    @provide(scope=Scope.APP)
+    def service(self) -> HFHService:
+        return build_hfh()
+
+=== ./wildintel_publisher/entrypoints/wiring/zenodo.py ===
+"""The publication on Zenodo, put together."""
+from __future__ import annotations
+
+import os
+from functools import cache
+from pathlib import Path
+from typing import Any
+
+from dishka import Provider, Scope, provide
+from dynaconf import loaders
+from rich.console import Console
+
+from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
+from wildintel_publisher.modules.products.infrastructure.record_files import DiskRecordFiles
+from wildintel_publisher.entrypoints import config
+from wildintel_publisher.entrypoints.wiring.hfh import build_hfh
+from wildintel_publisher.modules.zenodo.application.use_cases import ZenodoUseCases
+from wildintel_publisher.modules.zenodo.domain.ports import RecordLimits, ZenodoConfig, ZenodoService
+from wildintel_publisher.modules.zenodo.infrastructure.zenodo_api import HttpZenodoApi
+
+TOKEN_ENV_VAR = "ZENODO_TOKEN"
+
+console = Console()
+_publish_tasks: dict[str, dict[str, Any]] = {}
+
+
+class SettingsZenodoConfig(ZenodoConfig):
+    """The ZENODO section of settings.toml, read anew each time."""
+
+    def environment(self) -> str:
+        return config.load_settings().ZENODO.environment
+
+    def value(self, field: str, environment: str | None = None) -> str | None:
+        return config.load_settings().ZENODO.value_for(field, environment)
+
+    def environment_token(self) -> str | None:
+        return os.environ.get(TOKEN_ENV_VAR)
+
+    def output_dir(self) -> Path:
+        return config.get_zenodo_output_dir()
+
+    def limits(self) -> RecordLimits:
+        return config.load_settings().ZENODO
+
+    def save(self, environment: str | None, communities: str | None, token: str | None) -> None:
+        # The whole Settings is written back, so that no other section is lost.
+        settings = config.load_settings()
+        if environment:
+            settings.ZENODO.environment = environment
+        if communities:
+            setattr(settings.ZENODO, f"{settings.ZENODO.environment}_communities", communities)
+        if token:
+            setattr(settings.ZENODO, f"{settings.ZENODO.environment}_token", token)
+        loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
+
+
+@cache
+def build_zenodo() -> ZenodoService:
+    return ZenodoUseCases(
+        SettingsZenodoConfig(), HttpZenodoApi(), DiskRecordFiles(), FileProductExport(), build_hfh(), _publish_tasks,
+        console.print,
+    )
+
+
+class ZenodoProvider(Provider):
+    @provide(scope=Scope.APP)
+    def service(self) -> ZenodoService:
+        return build_zenodo()
+
+=== ./wildintel_publisher/entrypoints/wiring/b2share.py ===
+"""The publication on B2SHARE, put together."""
+from __future__ import annotations
+
+import os
+from functools import cache
+from pathlib import Path
+from typing import Any
+
+from dishka import Provider, Scope, provide
+from dynaconf import loaders
+from rich.console import Console
+
+from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
+from wildintel_publisher.modules.products.infrastructure.record_files import DiskRecordFiles
+from wildintel_publisher.entrypoints import config
+from wildintel_publisher.entrypoints.wiring.hfh import build_hfh
+from wildintel_publisher.modules.b2share.application.use_cases import B2ShareUseCases
+from wildintel_publisher.modules.b2share.domain.ports import RecordLimits, B2ShareConfig, B2ShareService
+from wildintel_publisher.modules.b2share.infrastructure.b2share_api import HttpB2ShareApi
+
+TOKEN_ENV_VAR = "B2SHARE_TOKEN"
+
+console = Console()
+_publish_tasks: dict[str, dict[str, Any]] = {}
+
+
+class SettingsB2ShareConfig(B2ShareConfig):
+    """The B2SHARE section of settings.toml, read anew each time."""
+
+    def environment(self) -> str:
+        return config.load_settings().B2SHARE.environment
+
+    def value(self, field: str, environment: str | None = None) -> str | None:
+        return config.load_settings().B2SHARE.value_for(field, environment)
+
+    def environment_token(self) -> str | None:
+        return os.environ.get(TOKEN_ENV_VAR)
+
+    def output_dir(self) -> Path:
+        return config.get_b2share_output_dir()
+
+    def limits(self) -> RecordLimits:
+        return config.load_settings().B2SHARE
+
+    def save(self, environment: str | None, community_id: str | None, token: str | None) -> None:
+        # The whole Settings is written back, so that no other section is lost.
+        settings = config.load_settings()
+        if environment:
+            settings.B2SHARE.environment = environment
+        if community_id:
+            setattr(settings.B2SHARE, f"{settings.B2SHARE.environment}_community_id", community_id)
+        if token:
+            setattr(settings.B2SHARE, f"{settings.B2SHARE.environment}_token", token)
+        loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
+
+
+@cache
+def build_b2share() -> B2ShareService:
+    return B2ShareUseCases(
+        SettingsB2ShareConfig(), HttpB2ShareApi(), DiskRecordFiles(), FileProductExport(), build_hfh(), _publish_tasks,
+        console.print,
+    )
+
+
+class B2ShareProvider(Provider):
+    @provide(scope=Scope.APP)
+    def service(self) -> B2ShareService:
+        return build_b2share()
+
+=== ./wildintel_publisher/entrypoints/wiring/publishing.py ===
+"""Publishing to several repositories, put together."""
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+from typing import Any
+
+from dishka import Provider, Scope, provide
+
+from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
+from wildintel_publisher.entrypoints import config
+from wildintel_publisher.entrypoints.wiring.b2share import build_b2share
+from wildintel_publisher.entrypoints.wiring.gbif import build_gbif
+from wildintel_publisher.entrypoints.wiring.hfh import build_hfh
+from wildintel_publisher.entrypoints.wiring.reports import build_reports
+from wildintel_publisher.entrypoints.wiring.sessions import build_sessions
+from wildintel_publisher.entrypoints.wiring.zenodo import build_zenodo
+from wildintel_publisher.modules.publishing.application.previous_version import PreviousVersionLookup
+from wildintel_publisher.modules.publishing.application.publish import PublishingUseCases
+from wildintel_publisher.modules.publishing.domain.ports import PublishingConfig, PublishingService
+from wildintel_publisher.modules.publishing.infrastructure.publication_files import DiskPublicationFiles
+from wildintel_publisher.modules.publishing.infrastructure.published import HttpPublishedRepositories
+
+_publish_tasks: dict[str, dict[str, Any]] = {}
+_running: set[asyncio.Task] = set()
+
+
+class SettingsPublishingConfig(PublishingConfig):
+    """PublishingConfig over the settings and the app's folders."""
+
+    def output_dir(self, repo: str) -> Path:
+        """The repository's folder inside the app's documents folder."""
+        return {
+            "hfh": config.get_hfh_output_dir, "zenodo": config.get_zenodo_output_dir,
+            "b2share": config.get_b2share_output_dir, "gbif": config.get_gbif_output_dir,
+        }[repo]()
+
+    def settings(self) -> Any:
+        return config.load_settings()
+
+
+def build_publishing() -> PublishingService:
+    settings = SettingsPublishingConfig()
+    return PublishingUseCases(
+        hfh=build_hfh(), zenodo=build_zenodo(), b2share=build_b2share(), gbif=build_gbif(), sessions=build_sessions(),
+        reports=build_reports(), export=FileProductExport(), files=DiskPublicationFiles(), config=settings,
+        previous=PreviousVersionLookup(HttpPublishedRepositories(), settings), tasks=_publish_tasks, running=_running,
+    )
+
+
+class PublishingProvider(Provider):
+    @provide(scope=Scope.APP)
+    def service(self) -> PublishingService:
+        return build_publishing()
+
+=== ./wildintel_publisher/entrypoints/wiring/products.py ===
+"""Products, put together; and the product types whose adapter needs something from the settings or from `sources`."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from dishka import Provider, Scope, provide
+
+from wildintel_publisher.entrypoints import config
+from wildintel_publisher.entrypoints.wiring.reports import build_reports
+from wildintel_publisher.entrypoints.wiring.sessions import build_sessions
+from wildintel_publisher.modules.products.application.metadata import MetadataUseCases
+from wildintel_publisher.modules.products.application.yolo import YoloUseCases
+from wildintel_publisher.modules.products.domain.ports import ProductMetadataService, YoloService
+from wildintel_publisher.modules.products.infrastructure import product
+from wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter import CamtrapDPAdapter
+from wildintel_publisher.modules.products.infrastructure.desktop import SystemDesktop
+from wildintel_publisher.modules.products.infrastructure.product_store import DiskProductStore
+from wildintel_publisher.modules.products.infrastructure.software_adapter import SoftwareAdapter
+from wildintel_publisher.modules.products.infrastructure.yolo_datasets import DiskYoloDatasets
+from wildintel_publisher.modules.sources.infrastructure import git_source
+
+
+def _checkout_matching_tag(repository: Path, version: str) -> str | None:
+    return git_source.checkout_matching_tag(repository, version)
+
+
+product.register_adapter(CamtrapDPAdapter(download_workers=lambda: config.load_settings().TRAPPER.download_workers))
+product.register_adapter(SoftwareAdapter(checkout_tag=_checkout_matching_tag))
+
+
+def build_product_metadata() -> ProductMetadataService:
+    """The metadata use cases over the products on disk."""
+    return MetadataUseCases(DiskProductStore(), SystemDesktop())
+
+
+def build_yolo() -> YoloService:
+    """The YOLO use cases, with the sessions and the reports."""
+    return YoloUseCases(DiskYoloDatasets(), build_sessions(), build_reports())
+
+
+class ProductsProvider(Provider):
+    """Gives the contracts of products to the routers."""
+
+    @provide(scope=Scope.APP)
+    def metadata(self) -> ProductMetadataService:
+        """One for the whole app."""
+        return build_product_metadata()
+
+    @provide(scope=Scope.APP)
+    def yolo(self) -> YoloService:
+        """One for the whole app."""
+        return build_yolo()
+
+=== ./wildintel_publisher/entrypoints/cli/__init__.py ===
+"""The command line (Typer)."""
+
+=== ./wildintel_publisher/entrypoints/cli/app.py ===
+"""
+wildintel-publisher — CLI principal.
+
+Uso:
+    uv run wildintel-publisher --help
+"""
+from typing import Annotated
+
+import typer
+
+from wildintel_publisher.shared import logging_setup
+from wildintel_publisher.entrypoints.cli import b2share as b2share_cmd
+from wildintel_publisher.entrypoints.cli import camtrapdp as camtrapdp_cmd
+from wildintel_publisher.entrypoints.cli import gbif as gbif_cmd
+from wildintel_publisher.entrypoints.cli import general as general_cmd
+from wildintel_publisher.entrypoints.cli import hfh as hfh_cmd
+from wildintel_publisher.entrypoints.cli import product as product_cmd
+from wildintel_publisher.entrypoints.cli import trapper as trapper_cmd
+from wildintel_publisher.entrypoints.cli import zenodo as zenodo_cmd
+
+app = typer.Typer(help="wildintel-publisher — fetches products (Camtrap DP, YOLO datasets...) and publishes them to HuggingFace Hub, Zenodo, B2SHARE and GBIF.")
+app.add_typer(general_cmd.app, name="general")
+app.add_typer(trapper_cmd.app, name="trapper")
+app.add_typer(camtrapdp_cmd.app, name="camtrapdp")
+app.add_typer(product_cmd.app, name="product")
+app.add_typer(hfh_cmd.app, name="hfh")
+app.add_typer(zenodo_cmd.app, name="zenodo")
+app.add_typer(b2share_cmd.app, name="b2share")
+app.add_typer(gbif_cmd.app, name="gbif")
+
+
+@app.callback()
+def main(
+    verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Show the log's messages on the terminal as it works.")] = False,
+) -> None:
+    # The log file gets the settings' level (see 'general config'); the
+    # terminal only warnings, unless --verbose.
+    logging_setup.configure(console_level="DEBUG" if verbose else "WARNING")
+
+
+@app.command()
+def version() -> None:
+    """Shows the installed version."""
+    from importlib.metadata import version as _version
+    typer.echo(_version("wildintel-publisher"))
+
+
+if __name__ == "__main__":
+    app()
+
+=== ./wildintel_publisher/entrypoints/cli/product.py ===
+"""Comandos CLI del grupo 'product' — genera metadata.json a partir de
+cualquier producto ya obtenido (una descarga de Trapper, un directorio local
+con un dataset YOLO...), antes de arrancar el flujo de publicación (ver
+ProductMetadataService.generate). 'hfh prepare'/'zenodo prepare'/
+'b2share prepare' requieren que este paso se haya ejecutado ya sobre
+--input-dir."""
+import logging
+from pathlib import Path
+
+import typer
+from rich.console import Console
+
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.modules.products.domain.envelope import DEFAULT_COORDINATE_DECIMALS, missing_required_fields
+
+console = Console()
+app     = typer.Typer(help="Commands to prepare metadata.json for any supported product type.")
+
+
+@app.command("generate-metadata")
+def generate_metadata(
+    input_dir: str = typer.Option(..., "--input-dir", help="Directory with the already-obtained product."),
+    product_type: str = typer.Option(
+        ..., "--product-type",
+        help=f"One of: {', '.join(wiring.build_product_metadata().product_types())}.",
+    ),
+    anonymize_coordinates: bool = typer.Option(
+        False, "--anonymize-coordinates/--no-anonymize-coordinates",
+        help=(
+            "Rounds deployments.csv's latitude/longitude to --coordinate-decimals places, in "
+            "--input-dir itself (Camtrap DP only) — a privacy option for sensitive camera-trap "
+            "locations. Applied once here, so every repo that later prepares its own export from "
+            "this same --input-dir (directly, or chained from another repo's own output) inherits "
+            "the same already-anonymized coordinates automatically."
+        ),
+    ),
+    coordinate_decimals: int = typer.Option(
+        DEFAULT_COORDINATE_DECIMALS, "--coordinate-decimals",
+        help="Decimal places to round to when --anonymize-coordinates is set (2 ≈ 1.1 km).",
+    ),
+    randomize_media_ids: bool = typer.Option(
+        False, "--randomize-media-ids/--no-randomize-media-ids",
+        help=(
+            "Replaces every mediaID in media.csv (and matching observations.csv references) that "
+            "isn't already a UUID with one derived from --media-id-domain, in --input-dir itself "
+            "(Camtrap DP only) — keeps published mediaIDs from leaking the original export's own "
+            "numbering convention, and collision-free against another source's own numbering "
+            "(distinguished by --media-id-domain) if this data is later merged with another "
+            "project's/repository's. Applied once here, same as --anonymize-coordinates."
+        ),
+    ),
+    media_id_domain: str = typer.Option(
+        "localhost", "--media-id-domain",
+        help=(
+            "Namespace used with --randomize-media-ids to derive each new mediaID — typically the "
+            "domain of the Trapper server or public URL this product came from, so two different "
+            "sources' own numbering never collides. Deterministic: the same --media-id-domain and "
+            "original mediaID always produce the same UUID, so re-running this against the same "
+            "source doesn't change ids that were already derived."
+        ),
+    ),
+) -> None:
+    """Validates the product and writes metadata.json into --input-dir —
+    required once, before 'hfh prepare'/'zenodo prepare'/'b2share prepare'
+    can use --input-dir."""
+    try:
+        metadata = wiring.build_product_metadata().generate(
+            product_type, Path(input_dir),
+            anonymize_coordinates=anonymize_coordinates, coordinate_decimals=coordinate_decimals,
+            randomize_media_ids=randomize_media_ids, media_id_domain=media_id_domain,
+        )
+    except Exception as exc:
+        logging.error("Could not generate metadata.json: %s", exc)
+        raise typer.Exit(1) from exc
+
+    console.print(f"[green]✔  metadata.json written to {input_dir} ({product_type}):[/green]")
+    console.print(f"   title: {metadata.get('title')}")
+    console.print(f"   license: {(metadata.get('license') or {}).get('id')}")
+    authors = ", ".join(a.get("name") or "?" for a in metadata.get("authors") or [])
+    console.print(f"   authors: {authors}")
+
+    missing = missing_required_fields(metadata)
+    if missing:
+        console.print(
+            f"[yellow]⚠  Missing required field(s): {', '.join(missing)} — "
+            f"edit {input_dir}/metadata.json before publishing.[/yellow]"
+        )
+
+=== ./wildintel_publisher/entrypoints/cli/b2share.py ===
+"""Comandos CLI del grupo 'b2share' — registro en B2SHARE (EUDAT), con los
+mismos tres modos que 'zenodo prepare' para el filePath de media.csv:
+
+- --self-contained: igual que 'zenodo prepare' --self-contained (descarga
+  las imágenes, las empaqueta DENTRO de camtrapdp.zip y borra los ficheros
+  sueltos — 'b2share upload' solo sube ese zip, nunca las imágenes una a
+  una: la API de B2SHARE limita cada record a 100 ficheros).
+- --hfh-repo-id (sin --self-contained): no descarga nada, reescribe
+  filePath a la URL predecible de HuggingFace Hub.
+- Ninguno de los dos (por defecto): filePath tal cual.
+
+Gestiona únicamente los parámetros de entrada; la lógica vive en
+B2ShareService. Título/descripción/versión/
+licencia/autores salen siempre de datapackage.json (el propio camtrapdp) —
+'b2share prepare' falla si no los trae, igual que 'hfh prepare'/'zenodo
+prepare'. Solo lo que no existe en el estándar Camtrap DP (environment,
+community_id, token) sale de settings.toml (sección B2SHARE, ver
+'wildintel-publisher b2share config').
+"""
+import logging
+import os
+from pathlib import Path
+from typing import Optional
+
+import typer
+from rich.console import Console
+
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
+from wildintel_publisher.entrypoints.config import (
+    B2ShareSettings,
+    get_b2share_output_dir,
+    get_hfh_output_dir,
+    get_trapper_output_dir,
+    settings,
+)
+from wildintel_publisher.modules.b2share.domain.record import DEFAULT_MIN_IMAGE_EDGE, DEFAULT_VERSION
+from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
+
+console = Console()
+app     = typer.Typer(help="Commands related to B2SHARE (EUDAT).")
+app.add_typer(build_section_config_app("B2SHARE", B2ShareSettings), name="config")
+
+B2SHARE_TOKEN_ENV_VAR = "B2SHARE_TOKEN"
+
+
+def _require_token(environment: Optional[str] = None) -> str:
+    token = os.environ.get(B2SHARE_TOKEN_ENV_VAR) or settings.B2SHARE.value_for("token", environment)
+    if token:
+        return token
+    base_url = "https://trng-b2share.eudat.eu" if (environment or settings.B2SHARE.environment) == "sandbox" else "https://b2share.eudat.eu"
+    console.print(
+        "[red]✘  No B2SHARE token configured.[/red]\n"
+        f"   Get one at [bold]{base_url}/user/profile[/bold] (Applications -> Personal access tokens) "
+        "and export it:\n"
+        f"   [bold]export {B2SHARE_TOKEN_ENV_VAR}='...'[/bold]\n"
+        "   or store it permanently: "
+        "[bold]wildintel-publisher b2share config set sandbox_token[/bold] / [bold]production_token[/bold]"
+    )
+    raise typer.Exit(1)
+
+
+def _require_community_id(community_id: Optional[str]) -> str:
+    if community_id:
+        return community_id
+    console.print(
+        "[red]✘  Missing the EUDAT B2SHARE community UUID.[/red]\n"
+        "   Request one at https://b2share.eudat.eu if you don't have one yet, and pass it with "
+        "--community-id, or store it permanently: "
+        "[bold]wildintel-publisher b2share config set sandbox_community_id=<uuid>[/bold] (or production_community_id)"
+    )
+    raise typer.Exit(1)
+
+
+@app.command("prepare")
+def prepare(
+    input_dir: Optional[str] = typer.Option(
+        None, "--input-dir",
+        help=(
+            "Directory with the already-downloaded Camtrap DP package (output of 'trapper "
+            "download'). Defaults to $HOME/Documents/wildintel-publisher/trapper."
+        ),
+    ),
+    output_dir: Optional[str] = typer.Option(
+        None, "--output-dir",
+        help=(
+            "Directory where the B2SHARE record is prepared. "
+            "Defaults to $HOME/Documents/wildintel-publisher/b2share."
+        ),
+    ),
+    hfh_repo_id: Optional[str] = typer.Option(
+        settings.HFH.repo_id, "--hfh-repo-id",
+        help=(
+            "HuggingFace Hub repository where the images live — linked from README.md, and (unless "
+            "--self-contained) used to rewrite media.csv's filePath to the predictable HuggingFace "
+            "Hub URL of each file."
+        ),
+    ),
+    self_contained: Optional[bool] = typer.Option(
+        None, "--self-contained/--no-self-contained",
+        help=(
+            "Same as 'zenodo prepare' --self-contained: downloads the public images and bundles "
+            "datapackage.json/CSVs plus images/ into a single camtrapdp.zip (filePath relative to "
+            "images/ inside it), removing the loose files afterwards. Needed because B2SHARE caps "
+            "each record at 100 files — uploading one file per image would exceed that for most "
+            "datasets. Takes precedence over --hfh-repo-id for the filePath rewrite. Defaults to "
+            "enabled (mirror) for Camtrap DP when --hfh-repo-id isn't also given, disabled otherwise."
+        ),
+    ),
+    version: str = typer.Option(
+        DEFAULT_VERSION, "--version",
+        help="Dataset version — written into README.md and CITATION.cff.",
+    ),
+    timeout: int = typer.Option(
+        DEFAULT_IMAGE_TIMEOUT, "--timeout",
+        help="Network timeout (seconds) to download each public image. Only applies with --self-contained.",
+    ),
+    overwrite: bool = typer.Option(
+        False, "--overwrite",
+        help="Allows reusing --output-dir even if it already exists and has content (overwriting it).",
+    ),
+    fit_archive_size: bool = typer.Option(
+        True, "--fit-archive-size/--no-fit-archive-size",
+        help=(
+            "Camtrap DP + --self-contained only: before bundling, resize the already-downloaded "
+            "images uniformly (never below --min-image-edge) if their combined size threatens to "
+            "exceed --max-zip-file — camtrapdp.zip's final size is still checked against that limit "
+            "either way, raising an error rather than letting the later upload to B2SHARE fail."
+        ),
+    ),
+    max_zip_file: Optional[float] = typer.Option(
+        None, "--max-zip-file",
+        help="Camtrap DP + --self-contained only: camtrapdp.zip's own size budget, in GiB. Defaults to the per-file limit saved in the settings (B2SHARE.max_file_size_gb), else the record's own.",
+    ),
+    min_image_edge: int = typer.Option(
+        DEFAULT_MIN_IMAGE_EDGE, "--min-image-edge",
+        help="Camtrap DP + --self-contained only: never resize an image's longest edge below this many pixels, even if --max-zip-file is still exceeded.",
+    ),
+) -> None:
+    """Prepares the B2SHARE record: copies the Camtrap DP from Trapper (public media only), and
+    generates README.md, CITATION.cff, LICENSE and checksums-sha256.txt. Defaults to
+    --self-contained (hosting the images on B2SHARE itself) for Camtrap DP, unless --hfh-repo-id
+    is given (which points media.csv at HuggingFace Hub instead) — pass --no-self-contained to
+    leave media.csv's filePath untouched instead."""
+    resolved_input_dir = Path(input_dir) if input_dir else get_trapper_output_dir()
+    resolved_output_dir = Path(output_dir) if output_dir else get_b2share_output_dir()
+    try:
+        wiring.build_b2share().prepare(
+            input_dir=resolved_input_dir,
+            output_dir=resolved_output_dir,
+            metadata=settings.B2SHARE,
+            hfh_repo_id=hfh_repo_id,
+            self_contained=self_contained,
+            version=version,
+            image_timeout=timeout,
+            overwrite=overwrite,
+            fit_archive_size=fit_archive_size,
+            max_zip_bytes=round(max_zip_file * 1024 ** 3) if max_zip_file else None,
+            min_image_edge=min_image_edge,
+        )
+    except Exception as exc:
+        logging.error("Could not prepare the B2SHARE record: %s", exc)
+        raise typer.Exit(1) from exc
+
+
+@app.command("upload")
+def upload(
+    output_dir: Optional[str] = typer.Option(
+        None, "--output-dir",
+        help=(
+            "Directory of the already-prepared record (the same one from 'b2share prepare'). "
+            "Defaults to $HOME/Documents/wildintel-publisher/b2share."
+        ),
+    ),
+    environment: str = typer.Option(
+        settings.B2SHARE.environment, "--environment",
+        help="B2SHARE environment: 'sandbox' (testing) or 'production'. (B2SHARE.environment)",
+    ),
+    community_id: Optional[str] = typer.Option(
+        None, "--community-id",
+        help="UUID of the EUDAT B2SHARE community. Defaults to the one saved for the environment. (B2SHARE.sandbox_community_id/production_community_id)",
+    ),
+    hfh_repo_id: Optional[str] = typer.Option(
+        settings.HFH.repo_id, "--hfh-repo-id",
+        help="HuggingFace Hub repository to link (only relevant if the record was prepared without --self-contained).",
+    ),
+    existing_record_id: Optional[str] = typer.Option(
+        None, "--existing-record-id",
+        help=(
+            "Id of an already-published B2SHARE record to create a proper linked NEW VERSION of "
+            "(shares its parent id), instead of an unrelated fresh draft. Only consulted the first "
+            "time (no b2share_record.json yet in --output-dir)."
+        ),
+    ),
+) -> None:
+    """Creates (or reuses) a B2SHARE draft and uploads the files of the already-prepared record (the
+    single camtrapdp.zip in --self-contained mode, or the loose Camtrap DP files otherwise)."""
+    resolved_output_dir = Path(output_dir) if output_dir else get_b2share_output_dir()
+    token = _require_token(environment)
+    community_id = _require_community_id(community_id or settings.B2SHARE.value_for("community_id", environment))
+
+    try:
+        wiring.build_b2share().upload(
+            resolved_output_dir, token=token, environment=environment, community_id=community_id,
+            hfh_repo_id=hfh_repo_id, existing_record_id=existing_record_id,
+        )
+    except Exception as exc:
+        logging.error("Could not upload the record to B2SHARE: %s", exc)
+        raise typer.Exit(1) from exc
+
+
+@app.command("release")
+def release(
+    output_dir: Optional[str] = typer.Option(
+        None, "--output-dir",
+        help=(
+            "Directory of the already-uploaded record (the same one from 'b2share upload'). "
+            "Defaults to $HOME/Documents/wildintel-publisher/b2share."
+        ),
+    ),
+) -> None:
+    """Publishes (submits for publication) the B2SHARE draft. It may remain pending approval by
+    a moderator of the EUDAT community — in that case, use 'b2share sync-pid' later."""
+    resolved_output_dir = Path(output_dir) if output_dir else get_b2share_output_dir()
+    # The token of the environment the record was UPLOADED to, not the settings' current one.
+    try:
+        environment = wiring.build_b2share().record_environment(resolved_output_dir)
+    except Exception as exc:
+        logging.error("Could not publish the B2SHARE record: %s", exc)
+        raise typer.Exit(1) from exc
+    token = _require_token(environment)
+
+    try:
+        wiring.build_b2share().release(resolved_output_dir, token=token)
+    except Exception as exc:
+        logging.error("Could not publish the B2SHARE record: %s", exc)
+        raise typer.Exit(1) from exc
+
+
+@app.command("sync-pid")
+def sync_pid(
+    b2share_output_dir: Optional[str] = typer.Option(
+        None, "--b2share-output-dir",
+        help=(
+            "Directory of the already-published B2SHARE record (the same one from 'b2share release'). "
+            "Defaults to $HOME/Documents/wildintel-publisher/b2share."
+        ),
+    ),
+    hfh_output_dir: Optional[str] = typer.Option(
+        None, "--hfh-output-dir",
+        help=(
+            "Directory of the already-prepared HuggingFace Hub export (the same one from 'hfh prepare'). "
+            "Defaults to $HOME/Documents/wildintel-publisher/hfh."
+        ),
+    ),
+) -> None:
+    """Reads the PID/DOI already assigned on B2SHARE (if any) and reflects it in the CITATION.cff of the
+    HuggingFace Hub export (regenerating its checksums). The recommended next step is 'hfh upload'."""
+    resolved_b2share_output_dir = Path(b2share_output_dir) if b2share_output_dir else get_b2share_output_dir()
+    resolved_hfh_output_dir = Path(hfh_output_dir) if hfh_output_dir else get_hfh_output_dir()
+
+    try:
+        wiring.build_b2share().sync_pid(
+            b2share_output_dir=resolved_b2share_output_dir, hfh_output_dir=resolved_hfh_output_dir,
+        )
+    except Exception as exc:
+        logging.error("Could not sync the PID/DOI with the HuggingFace Hub export: %s", exc)
+        raise typer.Exit(1) from exc
+
+=== ./wildintel_publisher/entrypoints/cli/camtrapdp.py ===
+"""Comandos CLI del grupo 'camtrapdp' — los valores por defecto de cualquier
+Camtrap DP (título, descripción, licencia), venga de Trapper, de un directorio
+local o de una URL pública. Ver config.CamtrapDPSettings."""
+import typer
+
+from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
+from wildintel_publisher.entrypoints.config import CamtrapDPSettings
+
+app = typer.Typer(help="Defaults for any Camtrap DP (title, description, license).")
+app.add_typer(build_section_config_app("CAMTRAPDP", CamtrapDPSettings), name="config")
+
+=== ./wildintel_publisher/entrypoints/cli/config_commands.py ===
+"""Motor genérico para inspeccionar y editar una sección de settings.toml.
+
+Usado por 'trapper config' (sección TRAPPER) y 'hfh config' (sección HFH) —
+build_section_config_app() construye un sub-Typer show/get/set/wizard para
+cualquier sección dada, en vez de duplicar la misma lógica en cada una.
+
+Importante: save_settings() siempre reescribe el Settings COMPLETO (todas las
+secciones), no solo la que se está editando — settings.toml se sobreescribe
+entero en cada guardado (loaders.toml_loader.write(..., merge=False)), así
+que guardar solo una sección borraría el resto.
+"""
+from typing import Any, Type, get_origin
+
+import typer
+from pydantic import BaseModel, TypeAdapter, ValidationError
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+
+from wildintel_publisher.entrypoints.config import active_config_file, Settings, load_settings, save_settings
+
+console = Console()
+
+SECRET_MASK = "••••••••"
+
+
+def print_section(title: str) -> None:
+    """Cabecera de sección — mismo estilo que wildintel-tools (regla verde +
+    título en negrita, ver src/wildintel_tools/ui/typer/commands/wizards/zooniverse.py).
+    Compartida por todos los wizards (config y pipeline)."""
+    rule = "━" * 67
+    console.print()
+    console.print(f"[green]{rule}[/green]")
+    console.print(f"[bold green]{title}[/bold green]")
+    console.print(f"[green]{rule}[/green]")
+
+
+def _is_secret_field(model: Type[BaseModel], field: str) -> bool:
+    """True para campos marcados con json_schema_extra={"secret": True} en
+    config.py — nunca se muestran en claro por 'show', ni se piden con eco
+    en pantalla."""
+    extra = model.model_fields[field].json_schema_extra
+    return bool(isinstance(extra, dict) and extra.get("secret"))
+
+
+def _format_value(value: Any, secret: bool = False) -> str:
+    if secret:
+        return SECRET_MASK if value else "(not set)"
+    return str(value)
+
+
+def _parse_value(annotation: Any, raw: str) -> Any:
+    origin = get_origin(annotation)
+    if origin is list:
+        items = [v.strip() for v in raw.split(",") if v.strip()]
+        return TypeAdapter(annotation).validate_python(items)
+    return TypeAdapter(annotation).validate_python(raw)
+
+
+def build_section_config_app(section: str, model: Type[BaseModel]) -> typer.Typer:
+    """Construye un sub-Typer con show/get/set/wizard para una única sección
+    de settings.toml (ej. section="TRAPPER", model=TrapperSettings)."""
+    app = typer.Typer(help=f"Inspect or edit the {section} section of settings.toml.")
+
+    def _resolve_field(field: str):
+        if field not in model.model_fields:
+            fields = ", ".join(model.model_fields)
+            raise typer.BadParameter(f"Unknown field: '{field}'. Use one of: {fields}.")
+        return model.model_fields[field]
+
+    def _apply_update(settings: Settings, field: str, value: Any) -> Settings:
+        section_model = getattr(settings, section)
+        new_section = model.model_validate(section_model.model_dump(mode="json") | {field: value})
+        return settings.model_copy(update={section: new_section})
+
+    def _prompt_field(section_model: BaseModel, field: str) -> Any:
+        field_info = model.model_fields[field]
+        current = getattr(section_model, field)
+        label = field_info.description or field
+
+        if _is_secret_field(model, field):
+            console.print(f"\n[bold]{field}[/bold] — {label}")
+            console.print(f"  Current value: {'set (hidden)' if current else 'not set'}")
+            raw = typer.prompt(
+                "  New value (Enter to keep it unchanged)", default="", show_default=False, hide_input=True,
+            )
+            return current if raw == "" else raw
+
+        default_str = "" if current is None else str(current)
+        while True:
+            console.print(f"\n[bold]{field}[/bold] — {label}")
+            raw = typer.prompt("  Value", default=default_str)
+            if raw == "" and current is None:
+                return None
+            try:
+                return _parse_value(field_info.annotation, raw)
+            except ValidationError as e:
+                console.print(f"  [red]Invalid value:[/red] {e}")
+
+    @app.command("show")
+    def config_show() -> None:
+        """Shows the current values of the section in settings.toml (secrets are masked)."""
+        section_model = getattr(load_settings(), section)
+        console.print(f"[bold]{active_config_file()}[/bold]")
+        table = Table(title=f"[{section}]")
+        table.add_column("Field")
+        table.add_column("Value")
+        for field in model.model_fields:
+            table.add_row(field, _format_value(getattr(section_model, field), _is_secret_field(model, field)))
+        console.print(table)
+
+    @app.command("get")
+    def config_get(field: str = typer.Argument(..., help="Field name.")) -> None:
+        """Shows the value of a single field."""
+        section_model = getattr(load_settings(), section)
+        _resolve_field(field)
+        console.print(getattr(section_model, field))
+
+    @app.command("set")
+    def config_set(
+        assignment: str = typer.Argument(
+            ...,
+            help=(
+                "FIELD=VALUE assignment, or just FIELD for secret fields — prompts for "
+                "the value with hidden input instead of writing it in plain text in the command."
+            ),
+        ),
+    ) -> None:
+        """Changes the value of a field and saves it to settings.toml."""
+        settings = load_settings()
+
+        if "=" in assignment:
+            field, raw_value = assignment.split("=", 1)
+            field_info = _resolve_field(field)
+        else:
+            field = assignment
+            field_info = _resolve_field(field)
+            if not _is_secret_field(model, field):
+                raise typer.BadParameter("Expected format: FIELD=VALUE.")
+            raw_value = typer.prompt(f"Value of {field}", hide_input=True)
+
+        try:
+            parsed_value = _parse_value(field_info.annotation, raw_value)
+            new_settings = _apply_update(settings, field, parsed_value)
+        except ValidationError as e:
+            console.print(f"[red]✘  Invalid value for {field}:[/red]\n{e}")
+            raise typer.Exit(1)
+
+        save_settings(new_settings)
+        secret = _is_secret_field(model, field)
+        new_value = getattr(getattr(new_settings, section), field)
+        console.print(f"[green]✔  {section}.{field} = {_format_value(new_value, secret)}[/green]")
+
+    @app.command("wizard")
+    def config_wizard() -> None:
+        """Interactive assistant: asks for each field of the section and saves the changes."""
+        settings = load_settings()
+        original_section_model = getattr(settings, section)
+
+        console.print()
+        console.print(Panel(
+            f"This assistant asks for each field of the [bold]{section}[/bold] section of "
+            "settings.toml, and saves the changes at the end.\n\n"
+            "Each question shows the current value in brackets — press [bold]Enter[/bold] "
+            "to keep it.",
+            title=f"⚙️  {section} configuration assistant",
+            border_style="cyan",
+        ))
+        if not typer.confirm("\nContinue?", default=True):
+            console.print("[yellow]⚠ Cancelled. Nothing was changed.[/yellow]")
+            raise typer.Exit(0)
+
+        print_section(f"{section} fields")
+
+        new_settings = settings
+        for field in model.model_fields:
+            value = _prompt_field(getattr(new_settings, section), field)
+            new_settings = _apply_update(new_settings, field, value)
+            secret = _is_secret_field(model, field)
+            console.print(f"[green]✓[/green] {field}: [bold]{_format_value(value, secret)}[/bold]\n")
+
+        print_section("Summary of changes")
+        table = Table(title="Changes")
+        table.add_column("Field")
+        table.add_column("Previous value")
+        table.add_column("New value")
+        changed = False
+        new_section_model = getattr(new_settings, section)
+        for field in model.model_fields:
+            old_value = getattr(original_section_model, field)
+            new_value = getattr(new_section_model, field)
+            if old_value != new_value:
+                changed = True
+                secret = _is_secret_field(model, field)
+                table.add_row(field, _format_value(old_value, secret), _format_value(new_value, secret))
+
+        if not changed:
+            console.print("[yellow]⚠ No value was changed.[/yellow]")
+            raise typer.Exit(0)
+
+        console.print(table)
+        if not typer.confirm("\nSave this configuration?", default=True):
+            console.print("[yellow]⚠ Cancelled. Nothing was saved.[/yellow]")
+            raise typer.Exit(0)
+
+        save_settings(new_settings)
+        console.print(f"[green]✔  Configuration saved to {active_config_file()}[/green]")
+
+    return app
+
+=== ./wildintel_publisher/entrypoints/cli/gbif.py ===
+"""Comandos CLI del grupo 'gbif' — registro (no subida) de un dataset en el
+Registry de GBIF, apuntando a un camtrapdp ya alojado en cualquier otra
+parte (HuggingFace Hub, Zenodo, B2SHARE, un servidor propio...).
+
+Gestiona únicamente los parámetros de entrada; la lógica vive en
+GBIFService. Título/descripción/licencia salen
+siempre de metadata.json (ver services.product), igual que en hfh/zenodo/
+b2share. Solo lo que la Registry API de GBIF exige y no existe en el
+estándar Camtrap DP (environment, claves de organización/instalación,
+credenciales) sale de settings.toml (sección GBIF, ver 'wildintel-publisher
+gbif config').
+"""
+import logging
+import os
+from pathlib import Path
+from typing import Optional
+
+import typer
+from rich.console import Console
+
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
+from wildintel_publisher.entrypoints.config import (
+    GBIFSettings,
+    get_gbif_output_dir,
+    get_hfh_output_dir,
+    get_trapper_output_dir,
+    settings,
+)
+from wildintel_publisher.modules.products.domain.envelope import CAMTRAPDP
+
+console = Console()
+app     = typer.Typer(help="Commands related to GBIF (register a Camtrap DP already hosted elsewhere).")
+app.add_typer(build_section_config_app("GBIF", GBIFSettings), name="config")
+
+GBIF_USERNAME_ENV_VAR = "GBIF_USERNAME"
+GBIF_PASSWORD_ENV_VAR = "GBIF_PASSWORD"
+
+
+def _require_credentials(environment: Optional[str] = None) -> tuple:
+    username = os.environ.get(GBIF_USERNAME_ENV_VAR) or settings.GBIF.value_for("username", environment)
+    password = os.environ.get(GBIF_PASSWORD_ENV_VAR) or settings.GBIF.value_for("password", environment)
+    if username and password:
+        return username, password
+    console.print(
+        "[red]✘  No GBIF Registry API credentials configured.[/red]\n"
+        "   Sign up for a free account at [bold]https://www.gbif.org/user/profile[/bold] "
+        "(or https://www.gbif-test.org for the sandbox — a separate account) and export it:\n"
+        f"   [bold]export {GBIF_USERNAME_ENV_VAR}='...'[/bold]\n"
+        f"   [bold]export {GBIF_PASSWORD_ENV_VAR}='...'[/bold]\n"
+        "   or store them permanently: "
+        "[bold]wildintel-publisher gbif config set sandbox_username[/bold] / "
+        "[bold]sandbox_password[/bold] (or production_username / production_password)\n"
+        "   Testing against --environment sandbox (gbif-test.org) only? GBIF publishes a "
+        "shared demo login for exactly that — no signup needed: username "
+        "[bold]ws_client_demo[/bold], password [bold]Demo123[/bold] (pairs with the demo "
+        "organization/installation below)."
+    )
+    raise typer.Exit(1)
+
+
+def _require_organization_and_installation(organization_key: Optional[str], installation_key: Optional[str]) -> tuple:
+    if organization_key and installation_key:
+        return organization_key, installation_key
+    console.print(
+        "[red]✘  Missing GBIF publishing organization/installation.[/red]\n"
+        "   GBIF only accepts data from an [bold]organization[/bold] endorsed by a GBIF "
+        "Participant Node — this is a manual review process (days, not instant) and cannot "
+        "be automated via API:\n"
+        "   1. Request endorsement at [bold]https://www.gbif.org/become-a-publisher[/bold] "
+        "(see https://www.gbif.org/endorsement-guidelines for what the node looks at; "
+        "sandbox equivalent requested separately via gbif-test.org).\n"
+        "   2. Once endorsed, find your organization's UUID in its gbif.org page URL "
+        "(https://www.gbif.org/publisher/<uuid>) and set it with:\n"
+        "      [bold]wildintel-publisher gbif config set sandbox_publishing_organization_key=<uuid>[/bold] (or production_...)\n"
+        "   3. From that same organization's admin page, add an installation (any technical "
+        "type works, e.g. a plain IPT) and set its UUID (found the same way) with:\n"
+        "      [bold]wildintel-publisher gbif config set sandbox_installation_key=<uuid>[/bold] (or production_...)\n"
+        "   Just want to smoke-test --environment sandbox first, without registering "
+        "anything of your own? GBIF's gbif-test.org demo login (username ws_client_demo / "
+        "password Demo123) has permission to create datasets under a shared 'Test "
+        "Organization #1' / 'Test HTTP installation' pair:\n"
+        "      [bold]wildintel-publisher gbif config set sandbox_publishing_organization_key="
+        "0a16da09-7719-40de-8d4f-56a15ed52fb6[/bold]\n"
+        "      [bold]wildintel-publisher gbif config set sandbox_installation_key="
+        "92d76df5-3de1-4c89-be03-7a17abad962a[/bold]\n"
+        "   (shared/public — fine for a connectivity smoke test, not for anything you "
+        "actually care about keeping)."
+    )
+    raise typer.Exit(1)
+
+
+@app.command("register")
+def register(
+    archive_url: str = typer.Option(
+        ..., "--archive-url",
+        help=(
+            "Public URL where the Camtrap DP package is already hosted (HuggingFace Hub, "
+            "Zenodo, B2SHARE, your own server...) — GBIF will crawl it from there. No file "
+            "is uploaded; this only registers that URL."
+        ),
+    ),
+    input_dir: Optional[str] = typer.Option(
+        None, "--input-dir",
+        help=(
+            "Directory carrying metadata.json (from 'product generate-metadata') — read for "
+            "title/description/license. Defaults to $HOME/Documents/wildintel-publisher/trapper."
+        ),
+    ),
+    output_dir: Optional[str] = typer.Option(
+        None, "--output-dir",
+        help=(
+            "Directory where gbif_linked_dataset_record.json is read/written, to tell a first "
+            "'register' (creates the dataset) from a later one (updates it). Defaults to "
+            "$HOME/Documents/wildintel-publisher/gbif."
+        ),
+    ),
+    environment: str = typer.Option(
+        settings.GBIF.environment, "--environment",
+        help="GBIF environment: 'sandbox' (gbif-test.org, testing) or 'production' (gbif.org). (GBIF.environment)",
+    ),
+    publishing_organization_key: Optional[str] = typer.Option(
+        None, "--publishing-organization-key",
+        help="UUID of your organization already registered on gbif.org. Defaults to the one saved for the environment. (GBIF.sandbox_publishing_organization_key/production_publishing_organization_key)",
+    ),
+    installation_key: Optional[str] = typer.Option(
+        None, "--installation-key",
+        help="UUID of your installation already registered on gbif.org. Defaults to the one saved for the environment. (GBIF.sandbox_installation_key/production_installation_key)",
+    ),
+    registry_language: str = typer.Option(
+        settings.GBIF.registry_language, "--registry-language",
+        help="Language code (ISO 639-2/T) required by the Registry API. (GBIF.registry_language)",
+    ),
+    dataset_key: Optional[str] = typer.Option(
+        None, "--dataset-key",
+        help=(
+            "UUID of an existing GBIF dataset to update — takes priority over whatever "
+            "--output-dir's own gbif_linked_dataset_record.json remembers. Omit to fall back "
+            "to that file, or to create a brand new dataset if there's nothing there either."
+        ),
+    ),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Shows what would be registered/updated, without calling the Registry API.",
+    ),
+) -> None:
+    """Registers (or updates) the dataset in the GBIF Registry by API — no IPT involved.
+
+    Requires that the Camtrap DP is already hosted somewhere public
+    (--archive-url), and that GBIF.publishing_organization_key/
+    installation_key are configured (create them once, by hand, on gbif.org
+    or its sandbox gbif-test.org). Uses your gbif.org account credentials
+    via the GBIF_USERNAME/GBIF_PASSWORD environment variables — the
+    Registry API uses Basic Auth, not a token. The first run creates the
+    dataset; later runs update its metadata and replace the CAMTRAP_DP
+    endpoint with the current --archive-url.
+    """
+    resolved_input_dir = Path(input_dir) if input_dir else get_trapper_output_dir()
+    resolved_output_dir = Path(output_dir) if output_dir else get_gbif_output_dir()
+
+    username, password = _require_credentials(environment)
+    organization_key, installation = _require_organization_and_installation(
+        publishing_organization_key or settings.GBIF.value_for("publishing_organization_key", environment),
+        installation_key or settings.GBIF.value_for("installation_key", environment),
+    )
+
+    try:
+        metadata = wiring.build_product_metadata().read(resolved_input_dir)
+    except Exception as exc:
+        logging.error("Could not read metadata.json: %s", exc)
+        raise typer.Exit(1) from exc
+
+    if metadata["product_type"] != CAMTRAPDP:
+        console.print(
+            f"[red]✘  GBIF only accepts Camtrap DP (biodiversity occurrence data) — "
+            f"{resolved_input_dir} is a {metadata['product_type']!r} product.[/red]"
+        )
+        raise typer.Exit(1)
+
+    license_info = metadata.get("license") or {}
+
+    try:
+        wiring.build_gbif().register(
+            archive_url,
+            resolved_output_dir,
+            environment=environment,
+            publishing_organization_key=organization_key,
+            installation_key=installation,
+            username=username,
+            password=password,
+            title=metadata["title"],
+            description=metadata["description"],
+            license_url=license_info.get("url") or "",
+            registry_language=registry_language,
+            homepage=metadata.get("homepage"),
+            dataset_key=dataset_key,
+            dry_run=dry_run,
+        )
+    except Exception as exc:
+        logging.error("Could not register the dataset on GBIF: %s", exc)
+        raise typer.Exit(1) from exc
+
+
+@app.command("sync-doi")
+def sync_doi(
+    gbif_output_dir: Optional[str] = typer.Option(
+        None, "--gbif-output-dir",
+        help=(
+            "Directory of the already-registered GBIF dataset (the same one from 'gbif register'). "
+            "Defaults to $HOME/Documents/wildintel-publisher/gbif."
+        ),
+    ),
+    hfh_output_dir: Optional[str] = typer.Option(
+        None, "--hfh-output-dir",
+        help=(
+            "Directory of the already-prepared HuggingFace Hub export (the same one from 'hfh prepare'). "
+            "Defaults to $HOME/Documents/wildintel-publisher/hfh."
+        ),
+    ),
+) -> None:
+    """Reads the DOI GBIF assigned to the dataset (if any — only organizations with their own
+    DataCite arrangement configured with GBIF get one automatically) and reflects it in the
+    CITATION.cff of the HuggingFace Hub export (regenerating its checksums). The recommended
+    next step is 'hfh upload'."""
+    resolved_gbif_output_dir = Path(gbif_output_dir) if gbif_output_dir else get_gbif_output_dir()
+    resolved_hfh_output_dir = Path(hfh_output_dir) if hfh_output_dir else get_hfh_output_dir()
+
+    try:
+        wiring.build_gbif().sync_doi(
+            gbif_output_dir=resolved_gbif_output_dir, hfh_output_dir=resolved_hfh_output_dir,
+        )
+    except Exception as exc:
+        logging.error("Could not sync the DOI with the HuggingFace Hub export: %s", exc)
+        raise typer.Exit(1) from exc
+
+=== ./wildintel_publisher/entrypoints/cli/general.py ===
+"""Comandos CLI del grupo 'general' — el log de la aplicación: su nivel
+(GENERAL.log_level), dónde está, y borrarlo. Ver logging_setup."""
+import typer
+from rich.console import Console
+
+from wildintel_publisher.shared import logging_setup
+from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
+from wildintel_publisher.entrypoints.config import GeneralSettings
+
+console = Console()
+app     = typer.Typer(help="General settings: the log level, the log file.")
+app.add_typer(build_section_config_app("GENERAL", GeneralSettings), name="config")
+
+
+@app.command("log-file")
+def log_file() -> None:
+    """Shows where the log file is."""
+    console.print(str(logging_setup.log_file()), soft_wrap=True)
+
+
+@app.command("clear-log")
+def clear_log(
+    yes: bool = typer.Option(False, "--yes", "-y", help="Don't ask for confirmation."),
+) -> None:
+    """Deletes the log file and its rotated copies."""
+    if not yes and not typer.confirm("Delete the log file and its older copies? This can't be undone."):
+        console.print("Cancelled.")
+        return
+    console.print(f"[green]✔ Log cleared[/green] ({logging_setup.clear_log()} file(s) deleted).")
+
+=== ./wildintel_publisher/entrypoints/cli/hfh.py ===
+"""Comandos CLI del grupo 'hfh' — preparación del export para HuggingFace Hub.
+
+Gestiona únicamente los parámetros de entrada; la lógica vive en
+HFHService. Título/descripción/versión/
+licencia/autores salen siempre de datapackage.json (el propio camtrapdp) —
+'hfh prepare' falla si no los trae. Solo lo que no existe en el estándar
+Camtrap DP (message, repository_code, repo_id, token) sale de settings.toml
+(sección HFH, ver 'wildintel-publisher hfh config').
+"""
+import logging
+import os
+from pathlib import Path
+from typing import Optional
+
+import typer
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app, print_section
+from wildintel_publisher.entrypoints.config import (
+    HFHSettings,
+    get_hfh_output_dir,
+    get_trapper_output_dir,
+    settings,
+)
+from wildintel_publisher.modules.hfh.domain.repository import DEFAULT_VERSION
+from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
+
+console = Console()
+app     = typer.Typer(help="Commands related to HuggingFace Hub.")
+app.add_typer(build_section_config_app("HFH", HFHSettings), name="config")
+
+HF_TOKEN_ENV_VAR = "HF_TOKEN"
+
+
+def _require_repo_id(repo_id: Optional[str]) -> str:
+    if repo_id:
+        return repo_id
+    console.print(
+        "[red]✘  Missing the HuggingFace Hub repository.[/red]\n"
+        "   --repo-id, or store it permanently: "
+        "[bold]wildintel-publisher hfh config set repo_id=user_or_org/dataset[/bold]"
+    )
+    raise typer.Exit(1)
+
+
+def _require_token() -> str:
+    token = os.environ.get(HF_TOKEN_ENV_VAR) or settings.HFH.token
+    if token:
+        return token
+    console.print(
+        "[red]✘  No HuggingFace Hub token configured.[/red]\n"
+        "   Get one at [bold]https://huggingface.co/settings/tokens[/bold] (write permission) and export it:\n"
+        f"   [bold]export {HF_TOKEN_ENV_VAR}='hf_xxxxxxxxxxxxxxxxxxxxxxxxx'[/bold]\n"
+        "   or store it permanently: "
+        "[bold]wildintel-publisher hfh config set token[/bold]"
+    )
+    raise typer.Exit(1)
+
+
+@app.command("prepare")
+def prepare(
+    input_dir: Optional[str] = typer.Option(
+        None, "--input-dir",
+        help=(
+            "Directory with the already-downloaded Camtrap DP package (output of 'trapper "
+            "download'). Defaults to $HOME/Documents/wildintel-publisher/trapper."
+        ),
+    ),
+    output_dir: Optional[str] = typer.Option(
+        None, "--output-dir",
+        help=(
+            "Directory where the HuggingFace Hub export is prepared. "
+            "Defaults to $HOME/Documents/wildintel-publisher/hfh."
+        ),
+    ),
+    version: str = typer.Option(
+        DEFAULT_VERSION, "--version",
+        help="Dataset version — written into README.md and CITATION.cff.",
+    ),
+    timeout: int = typer.Option(
+        DEFAULT_IMAGE_TIMEOUT, "--timeout",
+        help="Network timeout (seconds) to download each public image.",
+    ),
+    overwrite: bool = typer.Option(
+        False, "--overwrite",
+        help="Allows reusing --output-dir even if it already exists and has content (overwriting it).",
+    ),
+    mirror_images: bool = typer.Option(
+        True, "--mirror-images/--link-images",
+        help=(
+            "mirror (default): downloads the public images and bundles a local, self-contained zip. "
+            "link: doesn't download any image — media.csv keeps its original filePath as-is."
+        ),
+    ),
+) -> None:
+    """Prepares the HuggingFace Hub export: copies the Camtrap DP from Trapper (public media only),
+    downloads its images (unless --link-images), and generates README.md, CITATION.cff, LICENSE
+    and checksums-sha256.txt."""
+    resolved_input_dir = Path(input_dir) if input_dir else get_trapper_output_dir()
+    resolved_output_dir = Path(output_dir) if output_dir else get_hfh_output_dir()
+    try:
+        wiring.build_hfh().prepare(
+            input_dir=resolved_input_dir,
+            output_dir=resolved_output_dir,
+            metadata=settings.HFH,
+            version=version,
+            image_timeout=timeout,
+            overwrite=overwrite,
+            mirror_images=mirror_images,
+        )
+    except Exception as exc:
+        logging.error("Could not prepare the HuggingFace Hub export: %s", exc)
+        raise typer.Exit(1) from exc
+
+
+@app.command("upload")
+def upload(
+    output_dir: Optional[str] = typer.Option(
+        None, "--output-dir",
+        help=(
+            "Directory of the already-prepared export (the same one from 'hfh prepare'). "
+            "Defaults to $HOME/Documents/wildintel-publisher/hfh."
+        ),
+    ),
+    repo_id: Optional[str] = typer.Option(
+        settings.HFH.repo_id, "--repo-id", help=HFHSettings.model_fields["repo_id"].description,
+    ),
+    private: bool = typer.Option(
+        True, "--private/--public",
+        help="Creates the repository as private (default) or public, only if it doesn't exist yet.",
+    ),
+    mirror_images: bool = typer.Option(
+        True, "--mirror-images/--link-images",
+        help=(
+            "mirror (default): rewrites filePath in media.csv to point to the already-uploaded "
+            "images. link: leaves media.csv untouched — must match the mode 'hfh prepare' used."
+        ),
+    ),
+) -> None:
+    """Uploads the already-prepared export to HuggingFace Hub, and (in mirror mode) rewrites
+    filePath in media.csv to point to the already-uploaded images (instead of Trapper)."""
+    resolved_output_dir = Path(output_dir) if output_dir else get_hfh_output_dir()
+    repo_id = _require_repo_id(repo_id)
+    token = _require_token()
+
+    try:
+        wiring.build_hfh().upload(
+            resolved_output_dir, repo_id=repo_id, token=token, private=private, mirror_images=mirror_images,
+        )
+    except Exception as exc:
+        logging.error("Could not upload the export to HuggingFace Hub: %s", exc)
+        raise typer.Exit(1) from exc
+
+
+@app.command("release")
+def release(
+    output_dir: Optional[str] = typer.Option(
+        None, "--output-dir",
+        help=(
+            "Directory of the already-uploaded export (the same one from 'hfh upload') — read only to "
+            "know which version to tag. Defaults to $HOME/Documents/wildintel-publisher/hfh."
+        ),
+    ),
+    repo_id: Optional[str] = typer.Option(
+        settings.HFH.repo_id, "--repo-id", help=HFHSettings.model_fields["repo_id"].description,
+    ),
+    dry_run: bool = typer.Option(
+        False, "--dry-run",
+        help="Shows whether it's already public/accessible, without changing anything.",
+    ),
+    verify_only: bool = typer.Option(
+        False, "--verify-only",
+        help="Only checks the current visibility/accessibility, without changing anything.",
+    ),
+) -> None:
+    """Tags the uploaded version (locking it — see 'hfh upload') and makes the HuggingFace Hub
+    repository public, verifying it's accessible without a token."""
+    if dry_run and verify_only:
+        console.print("[red]✘  Use --dry-run or --verify-only, not both.[/red]")
+        raise typer.Exit(1)
+
+    repo_id = _require_repo_id(repo_id)
+    token = _require_token()
+
+    if not dry_run and not verify_only:
+        resolved_output_dir = Path(output_dir) if output_dir else get_hfh_output_dir()
+        try:
+            product_meta = wiring.build_product_metadata().read(resolved_output_dir)
+            version = product_meta.get("version") or DEFAULT_VERSION
+            wiring.build_hfh().tag_release(repo_id=repo_id, token=token, version=version)
+        except Exception as exc:
+            logging.error("Could not tag the repository: %s", exc)
+            raise typer.Exit(1) from exc
+
+    try:
+        wiring.build_hfh().release(repo_id=repo_id, token=token, dry_run=dry_run, verify_only=verify_only)
+    except Exception as exc:
+        logging.error("Could not make the repository public: %s", exc)
+        raise typer.Exit(1) from exc
+
+
+def _wizard_prompt_pipeline_params(
+    input_dir: Optional[str], output_dir: Optional[str], version: str, timeout: int,
+    repo_id: Optional[str], private: bool, overwrite: bool, mirror_images: bool,
+) -> Optional[tuple]:
+    """Asks each pipeline parameter interactively, showing as the default
+    value the same one non-interactive mode would already use (a passed
+    flag, or otherwise the one in settings.toml/config.py). Returns None if
+    the user doesn't want to continue after the initial notice."""
+    console.print()
+    console.print(Panel(
+        "This assistant publishes the dataset to HuggingFace Hub in one go: "
+        "[bold]prepare[/bold] -> [bold]upload[/bold] -> [bold]release[/bold].\n\n"
+        "It will ask you, one by one, for the parameters of each step. Each question "
+        "shows in brackets the value you already have configured — press "
+        "[bold]Enter[/bold] to keep it.",
+        title="🚀 HuggingFace Hub publishing assistant",
+        border_style="cyan",
+    ))
+    if not typer.confirm("\nContinue?", default=True):
+        return None
+
+    print_section("Pipeline parameters")
+    console.print()
+
+    default_input_dir = str(Path(input_dir) if input_dir else get_trapper_output_dir())
+    new_input_dir = typer.prompt("Directory with the already-downloaded Camtrap DP (--input-dir)", default=default_input_dir)
+    console.print(f"[green]✓[/green] input-dir: [bold]{new_input_dir}[/bold]\n")
+
+    default_output_dir = str(Path(output_dir) if output_dir else get_hfh_output_dir())
+    new_output_dir = typer.prompt("Directory where the export will be prepared (--output-dir)", default=default_output_dir)
+    console.print(f"[green]✓[/green] output-dir: [bold]{new_output_dir}[/bold]\n")
+
+    new_version = typer.prompt("Dataset version (--version)", default=version)
+    console.print(f"[green]✓[/green] version: [bold]{new_version}[/bold]\n")
+
+    new_timeout = typer.prompt("Network timeout in seconds (--timeout)", default=timeout, type=int)
+    console.print(f"[green]✓[/green] timeout: [bold]{new_timeout}[/bold]\n")
+
+    new_repo_id = typer.prompt("HuggingFace Hub repository (--repo-id)", default=repo_id or "").strip() or None
+    console.print(f"[green]✓[/green] repo-id: [bold]{new_repo_id or '(not set)'}[/bold]\n")
+
+    new_private = typer.confirm("Create the repository as private if it doesn't exist yet? (--private/--public)", default=private)
+    console.print(f"[green]✓[/green] private: [bold]{'yes' if new_private else 'no (public)'}[/bold]\n")
+
+    new_overwrite = typer.confirm("Reuse --output-dir even if it already has content? (--overwrite)", default=overwrite)
+    console.print(f"[green]✓[/green] overwrite: [bold]{'yes' if new_overwrite else 'no'}[/bold]\n")
+
+    new_mirror_images = typer.confirm(
+        "Mirror images to HuggingFace Hub? (yes = mirror, no = link, keeps the original filePath) "
+        "(--mirror-images/--link-images)",
+        default=mirror_images,
+    )
+    console.print(f"[green]✓[/green] mode: [bold]{'mirror' if new_mirror_images else 'link'}[/bold]")
+
+    return (
+        new_input_dir, new_output_dir, new_version, new_timeout, new_repo_id, new_private, new_overwrite,
+        new_mirror_images,
+    )
+
+
+def _print_pipeline_summary(
+    input_dir: Path, output_dir: Path, version: str, timeout: int, repo_id: Optional[str], private: bool,
+    overwrite: bool, mirror_images: bool,
+) -> None:
+    print_section("Summary")
+    table = Table(title="Pipeline parameters")
+    table.add_column("Parameter")
+    table.add_column("Value")
+    table.add_row("input-dir", str(input_dir))
+    table.add_row("output-dir", str(output_dir))
+    table.add_row("version", version)
+    table.add_row("timeout", str(timeout))

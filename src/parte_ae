@@ -1,0 +1,2000 @@
+        return destination
+
+    def _fetch(self, task_id: str, params: dict, output_dir: Path, *, record_start: bool) -> None:
+        self._archives.launch(
+            task_id, params, output_dir,
+            lambda: self.fetch_archive(params["url"], output_dir, clear_cache=params["clear_cache"]),
+            record_start=record_start,
+        )
+
+    def start_fetch(self, url: str, *, clear_cache: bool = False) -> str:
+        task_id, output_dir = self._archives.new_task()
+        self._fetch(task_id, {"url": url, "clear_cache": clear_cache}, output_dir, record_start=True)
+        return task_id
+
+    def resume_fetch(self, task_id: str) -> str:
+        fetch = self._archives.manifest_of(task_id, "archive fetch")
+        self._fetch(task_id, fetch["params"], Path(fetch["output_dir"]), record_start=False)
+        return task_id
+
+    def fetch_status(self, task_id: str) -> dict[str, Any] | None:
+        return self._archives.status(task_id)
+
+    def resolve_local_source(self, path: str, *, task_id: str | None = None) -> dict[str, Any]:
+        """Synchronous: a few small files. The first call of a form makes a session; later ones (the live preview, as the
+        path is edited) give its id back, so that one session is reused. "taskId" is set even on failure."""
+        task_id = task_id or self._sessions.new_task_id()
+        output_dir = self._sessions.session_dir(task_id) / "source"
+        fetch = self._locals.fetch_record({"path": path}, output_dir)
+        try:
+            working_dir = self.copy_local_source(Path(path), output_dir, use_hash_subdir=False)
+            fetch["input_dir"] = str(working_dir)
+            self._locals.record(task_id, fetch, "done")
+            return {"status": "valid", "workingDir": str(working_dir), "sourceDir": path, "taskId": task_id, "error": None}
+        except Exception as exc:
+            self._locals.record(task_id, fetch, "error", str(exc))
+            return {"status": "invalid", "workingDir": None, "sourceDir": path, "taskId": task_id, "error": str(exc)}
+
+=== ./wildintel_publisher/modules/sources/application/software.py ===
+"""The source of a "software" product: a git clone."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from wildintel_publisher.modules.sources.application.tasks import BackgroundFetches
+from wildintel_publisher.modules.sources.domain.naming import repository_slug
+from wildintel_publisher.modules.sources.domain.ports import GitRepositories, SoftwareSourceService, SourceFiles
+
+
+class SoftwareSourceUseCases(SoftwareSourceService):
+    def __init__(self, git: GitRepositories, files: SourceFiles, tasks: BackgroundFetches) -> None:
+        self._git, self._files, self._tasks = git, files, tasks
+
+    def clone(self, url: str, output_dir: Path, *, clear_cache: bool = False) -> Path:
+        destination = output_dir / repository_slug(url)
+        if clear_cache:
+            self._files.remove(destination)
+        if not self._files.has_content(destination):
+            self._git.clone(url, destination)
+        return destination
+
+    def _clone(self, task_id: str, params: dict, output_dir: Path, *, record_start: bool) -> None:
+        self._tasks.launch(
+            task_id, params, output_dir, lambda: self.clone(params["url"], output_dir, clear_cache=params["clear_cache"]),
+            record_start=record_start,
+        )
+
+    def start_clone(self, url: str, *, clear_cache: bool = False) -> str:
+        task_id, output_dir = self._tasks.new_task()
+        self._clone(task_id, {"url": url, "clear_cache": clear_cache}, output_dir, record_start=True)
+        return task_id
+
+    def resume_clone(self, task_id: str) -> str:
+        fetch = self._tasks.manifest_of(task_id, "git clone")
+        self._clone(task_id, fetch["params"], Path(fetch["output_dir"]), record_start=False)
+        return task_id
+
+    def clone_status(self, task_id: str) -> dict[str, Any] | None:
+        return self._tasks.status(task_id)
+
+=== ./wildintel_publisher/modules/hfh/infrastructure/__init__.py ===
+"""The adapters of the publication on Hugging Face Hub."""
+
+=== ./wildintel_publisher/modules/hfh/infrastructure/hub.py ===
+"""Hub with huggingface_hub."""
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import httpx
+from huggingface_hub import HfApi, create_repo, hf_hub_download, snapshot_download, upload_file, upload_folder, whoami
+from huggingface_hub.utils import EntryNotFoundError, HfHubHTTPError, RepositoryNotFoundError
+
+from wildintel_publisher.modules.hfh.domain.ports import Hub
+from wildintel_publisher.shared.errors import AlreadyPublished, RepositoryError
+
+
+class HuggingFaceHub(Hub):
+    def whoami(self, token: str) -> dict:
+        return whoami(token=token)
+
+    def repo_exists(self, repo_id: str, token: str | None) -> bool:
+        try:
+            HfApi(token=token).repo_info(repo_id=repo_id, repo_type="dataset", token=token)
+            return True
+        except (RepositoryNotFoundError, HfHubHTTPError):
+            return False
+
+    def create_repo(self, repo_id: str, token: str, *, private: bool) -> None:
+        create_repo(repo_id=repo_id, repo_type="dataset", private=private, token=token, exist_ok=True)
+
+    def tags(self, repo_id: str, token: str | None) -> list[str]:
+        try:
+            refs = HfApi(token=token).list_repo_refs(repo_id=repo_id, repo_type="dataset", token=token)
+        except (RepositoryNotFoundError, HfHubHTTPError):
+            return []
+        return [ref.name for ref in refs.tags]
+
+    def datasets_of(self, token: str, owners: list[str]) -> list[dict]:
+        api = HfApi(token=token)
+        found = [d for owner in owners for d in api.list_datasets(author=owner, expand=["cardData", "lastModified"])]
+
+        def tags(repo_id: str) -> list[str]:
+            try:
+                return [tag.name for tag in api.list_repo_refs(repo_id, repo_type="dataset").tags]
+            except Exception:
+                return []
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            versions = dict(zip([d.id for d in found], pool.map(lambda d: tags(d.id), found)))
+        return [
+            {
+                "id": d.id, "title": getattr(d.card_data, "pretty_name", None) or d.id, "tags": versions.get(d.id) or [],
+                # A dataset has no publication date of its own: its last change is when its latest version went out.
+                "published": d.last_modified.date().isoformat() if getattr(d, "last_modified", None) else None,
+            }
+            for d in found
+        ]
+
+    def upload_export(self, folder: Path, repo_id: str, token: str, *, message: str, ignore: list[str]) -> None:
+        upload_folder(
+            folder_path=str(folder), repo_id=repo_id, repo_type="dataset", token=token, commit_message=message,
+            ignore_patterns=ignore,
+            # "main", and the tag made from it, holds exactly this export: what an earlier version had and this one has not
+            # is deleted in the same commit (earlier tags keep it; .gitattributes is never deleted).
+            delete_patterns="*",
+        )
+
+    def create_tag(self, repo_id: str, tag: str, token: str) -> None:
+        try:
+            HfApi(token=token).create_tag(repo_id=repo_id, tag=tag, repo_type="dataset", token=token)
+        except HfHubHTTPError as exc:
+            status = exc.response.status_code if exc.response is not None else None
+            if status == 409:
+                raise AlreadyPublished(
+                    f"Version '{tag}' was already published to {repo_id} (a tag with that name "
+                    "already exists) — bump metadata.json's version before publishing again."
+                ) from exc
+            raise RepositoryError(f"Could not tag {repo_id} with version '{tag}': {exc}") from exc
+
+    def is_private(self, repo_id: str, token: str) -> bool:
+        return HfApi(token=token).dataset_info(repo_id=repo_id, token=token).private
+
+    def make_public(self, repo_id: str, token: str) -> None:
+        api = HfApi(token=token)
+        # huggingface_hub renamed this between versions.
+        try:
+            api.update_repo_settings(repo_id=repo_id, repo_type="dataset", private=False, token=token)
+        except (TypeError, AttributeError):
+            api.update_repo_visibility(repo_id=repo_id, repo_type="dataset", private=False, token=token)
+
+    def is_reachable(self, url: str) -> bool:
+        try:
+            response = httpx.head(url, follow_redirects=True, timeout=15)
+            if response.status_code in (403, 405):
+                response = httpx.get(url, follow_redirects=True, timeout=15)
+            return 200 <= response.status_code < 400
+        except httpx.HTTPError:
+            return False
+
+    def snapshot(self, repo_id: str, token: str, target_dir: Path) -> None:
+        target_dir.mkdir(parents=True, exist_ok=True)
+        snapshot_download(repo_id=repo_id, repo_type="dataset", token=token, local_dir=str(target_dir))
+
+    def download_file(self, repo_id: str, token: str, name: str, folder: Path) -> None:
+        try:
+            hf_hub_download(repo_id=repo_id, repo_type="dataset", filename=name, token=token, local_dir=str(folder))
+        except EntryNotFoundError:
+            pass
+
+    def upload_file(self, repo_id: str, token: str, name: str, path: Path, message: str) -> None:
+        upload_file(
+            path_or_fileobj=str(path), path_in_repo=name, repo_id=repo_id, repo_type="dataset", token=token,
+            commit_message=message,
+        )
+
+=== ./wildintel_publisher/modules/hfh/infrastructure/export_files.py ===
+"""ExportFiles on disk."""
+from __future__ import annotations
+
+import json
+import shutil
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Iterator
+
+import yaml
+
+from wildintel_publisher.modules.hfh.domain.ports import ExportFiles
+
+
+class DiskExportFiles(ExportFiles):
+    def is_directory(self, path: Path) -> bool:
+        return path.is_dir()
+
+    def is_file(self, path: Path) -> bool:
+        return path.is_file()
+
+    def set_repo_id_in_readme(self, readme: Path, placeholder: str, repo_id: str) -> None:
+        if readme.is_file():
+            readme.write_text(readme.read_text(encoding="utf-8").replace(placeholder, repo_id), encoding="utf-8")
+
+    def set_url_in_citation(self, citation: Path, url: str) -> None:
+        if not citation.is_file():
+            return
+        data = yaml.safe_load(citation.read_text(encoding="utf-8")) or {}
+        data["url"] = url
+        citation.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
+
+    def write_record(self, output_dir: Path, name: str, record: dict) -> None:
+        (output_dir / name).write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    def copy_present(self, names: list[str], source_dir: Path, target_dir: Path) -> None:
+        for name in names:
+            if (source_dir / name).is_file():
+                shutil.copy2(source_dir / name, target_dir / name)
+
+    def lines(self, path: Path) -> list[str] | None:
+        return path.read_text(encoding="utf-8").splitlines() if path.is_file() else None
+
+    def write_lines(self, path: Path, lines: list[str]) -> None:
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def delete(self, path: Path) -> None:
+        path.unlink(missing_ok=True)
+
+    @contextmanager
+    def scratch_folder(self, prefix: str) -> Iterator[Path]:
+        folder = Path(tempfile.mkdtemp(prefix=prefix))
+        try:
+            yield folder
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+
+=== ./wildintel_publisher/modules/hfh/infrastructure/api_schemas.py ===
+"""The Pydantic schemas the API takes for hfh."""
+from typing import Optional
+
+from pydantic import BaseModel
+
+from wildintel_publisher.shared.output_mode import OutputMode
+
+
+class HFHTestTokenRequest(BaseModel):
+    # Blank means "use what's already saved in settings.toml" — see
+    # HFHService.resolve_token.
+    repo_id: Optional[str] = None
+    token: Optional[str] = None
+    # If given together with repo_id, checks upfront whether this version
+    # was already published there (see HFHService.test_token) —
+    # just a heads-up, publishing still enforces it for real.
+    version: Optional[str] = None
+
+
+class HFHPublishRequest(BaseModel):
+    input_dir: str
+    output_dir: Optional[str] = None
+    version: Optional[str] = None
+    timeout: Optional[int] = None
+    repo_id: Optional[str] = None
+    private: bool = True
+    token: Optional[str] = None
+    # mirror (default): downloads/uploads the images and rewrites media.csv's
+    # filePath to point to them. link: leaves media.csv untouched.
+    mirror_images: bool = True
+    output_mode: OutputMode = "prepared"
+
+=== ./wildintel_publisher/modules/hfh/__init__.py ===
+"""Publishing to Hugging Face Hub."""
+
+=== ./wildintel_publisher/modules/hfh/domain/__init__.py ===
+"""Plain Python: the rules of the publication on Hugging Face Hub."""
+
+=== ./wildintel_publisher/modules/hfh/domain/repository.py ===
+"""What a dataset repository on Hugging Face Hub holds of an export."""
+from __future__ import annotations
+
+from wildintel_publisher.shared.errors import InvalidRequest
+
+DEFAULT_VERSION = "1.0"
+# HFH never makes a DOI of its own (Zenodo and B2SHARE do): it can only be given another's, cross-referenced.
+PROVIDES_DOI = False
+
+README_FILENAME = "README.md"
+CITATION_FILENAME = "CITATION.cff"
+CHECKSUM_FILENAME = "checksums-sha256.txt"
+# The local record of an upload: repo_id and version, for whoever tags later without the build folder.
+RECORD_FILENAME = "hfh_record.json"
+# Written at prepare time, when the destination is not known yet; the upload replaces it.
+PLACEHOLDER_REPO_ID = "REPLACE_WITH_HF_USER/dataset"
+
+# Kept in the user's output folder beside the product's own files: syncing a DOI or PID later needs the three (it writes
+# CITATION.cff and the README's citation, and hashes them again).
+KEPT_EXTRA_FILES = [CITATION_FILENAME, CHECKSUM_FILENAME, README_FILENAME]
+SYNC_FILENAMES = (CITATION_FILENAME, README_FILENAME, CHECKSUM_FILENAME)
+
+
+def dataset_url(repo_id: str) -> str:
+    return f"https://huggingface.co/datasets/{repo_id}"
+
+
+def check_repo_id(repo_id: str) -> None:
+    if "/" not in repo_id:
+        raise InvalidRequest(f"Invalid repo_id: '{repo_id}' — must have the format user_or_organization/dataset.")
+
+
+def with_new_hashes(checksum_lines: list[str], hashes: dict[str, str]) -> list[str]:
+    """The lines of checksums-sha256.txt with those of the files in `hashes` replaced."""
+    result = []
+    for line in checksum_lines:
+        parts = line.split(None, 1)
+        result.append(f"{hashes[parts[1]]}  {parts[1]}" if len(parts) == 2 and parts[1] in hashes else line)
+    return result
+
+=== ./wildintel_publisher/modules/hfh/domain/ports.py ===
+"""The contract of the publication on Hugging Face Hub, and what it needs."""
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from contextlib import AbstractContextManager
+from pathlib import Path
+from typing import Any, Callable, Optional, TypeVar
+
+from wildintel_publisher.modules.products.domain.ports import CitationTexts
+
+_T = TypeVar("_T")
+
+
+class HFHService(ABC):
+    @abstractmethod
+    def connection_defaults(self) -> dict:
+        """The defaults of the settings; of the token, only whether it is there."""
+
+    @abstractmethod
+    def resolve_token(self, token: str | None) -> str:
+        """The given one, else HF_TOKEN, else the saved one. Raises ValueError if there is none."""
+
+    @abstractmethod
+    def save_config(self, repo_id: str | None, token: str | None) -> None:
+        """Saves the token and the user or organization of `repo_id` (the dataset's name is each product's)."""
+
+    @abstractmethod
+    def test_token(self, token: str, repo_id: str | None = None, version: str | None = None) -> dict:
+        """{"ok", "username", "version_conflict"}; the Hub's own errors pass through."""
+
+    @abstractmethod
+    def repo_exists(self, repo_id: str, token: str | None) -> bool: ...
+
+    @abstractmethod
+    def list_my_datasets(self, token: str) -> list[dict]:
+        """The datasets of the token's user and organizations: {"id", "title", "version", "published"}."""
+
+    @abstractmethod
+    def tag_exists(self, repo_id: str, tag: str, token: str) -> bool:
+        """False too if the repository does not exist."""
+
+    @abstractmethod
+    def prepare(
+        self, *, input_dir: Path, output_dir: Path, metadata: CitationTexts, version: str = "1.0", image_timeout: int = 60,
+        overwrite: bool = False, mirror_images: bool = True, media_dir: Optional[Path] = None,
+        media_cache_dir: Optional[Path] = None,
+    ) -> Path:
+        """Builds the export of the product in `input_dir`: its files, README.md, CITATION.cff, LICENSE and checksums."""
+
+    @abstractmethod
+    def write_readme(
+        self, export_dir: Path, metadata: CitationTexts, version: str, product_type: str, *, title: str, description: str,
+        license_id: str, authors: list, date_released: str, mirror_images: bool = True, publisher: dict | None = None,
+        copyright_holders: list[str] | None = None,
+    ) -> Path:
+        """The dataset card of an export."""
+
+    @abstractmethod
+    def upload(self, output_dir: Path, *, repo_id: str, token: str, private: bool = True, mirror_images: bool = True) -> str:
+        """Uploads the export, without tagging it yet; returns the repository's URL."""
+
+    @abstractmethod
+    def tag_release(self, *, repo_id: str, token: str, version: str) -> str:
+        """Tags what was uploaded: from then on that version is closed."""
+
+    @abstractmethod
+    def release(self, *, repo_id: str, token: str, dry_run: bool = False, verify_only: bool = False) -> bool:
+        """Makes the repository public and checks, without a token, that it is."""
+
+    @abstractmethod
+    def copy_prepared_output(self, *, output_dir: Path, target_dir: Path) -> Path:
+        """The product's own files with the changes of the publication, CITATION.cff, README.md and checksums."""
+
+    @abstractmethod
+    def download_repo(self, *, repo_id: str, token: str, target_dir: Path) -> Path: ...
+
+    @abstractmethod
+    def sync_in_repo(self, *, repo_id: str, token: str, commit_message: str, edit: Callable[[Path], Optional[_T]]) -> Optional[_T]:
+        """Edits the citation of a published dataset in place on the Hub."""
+
+    @abstractmethod
+    def start_publish(
+        self, *, input_dir: Path, output_dir: Path | None, version: str, timeout: int, repo_id: str, private: bool, token: str,
+        mirror_images: bool = True, output_mode: str = "prepared",
+    ) -> str:
+        """prepare, upload, tag and release in the background (needs a running event loop); returns the task's id."""
+
+    @abstractmethod
+    def publish_status(self, task_id: str) -> dict[str, Any] | None: ...
+
+
+class Hub(ABC):
+    """Hugging Face Hub, datasets only."""
+
+    @abstractmethod
+    def whoami(self, token: str) -> dict: ...
+
+    @abstractmethod
+    def repo_exists(self, repo_id: str, token: str | None) -> bool: ...
+
+    @abstractmethod
+    def create_repo(self, repo_id: str, token: str, *, private: bool) -> None: ...
+
+    @abstractmethod
+    def tags(self, repo_id: str, token: str | None) -> list[str]:
+        """Empty if the repository does not exist."""
+
+    @abstractmethod
+    def datasets_of(self, token: str, owners: list[str]) -> list[dict]:
+        """{"id", "title", "version tags", "published"} of every dataset of those owners."""
+
+    @abstractmethod
+    def upload_export(self, folder: Path, repo_id: str, token: str, *, message: str, ignore: list[str]) -> None:
+        """One commit after which the repository holds exactly this folder."""
+
+    @abstractmethod
+    def create_tag(self, repo_id: str, tag: str, token: str) -> None:
+        """Raises RuntimeError, saying so when the tag is already there."""
+
+    @abstractmethod
+    def is_private(self, repo_id: str, token: str) -> bool: ...
+
+    @abstractmethod
+    def make_public(self, repo_id: str, token: str) -> None: ...
+
+    @abstractmethod
+    def is_reachable(self, url: str) -> bool:
+        """Without a token."""
+
+    @abstractmethod
+    def snapshot(self, repo_id: str, token: str, target_dir: Path) -> None: ...
+
+    @abstractmethod
+    def download_file(self, repo_id: str, token: str, name: str, folder: Path) -> None:
+        """Does nothing if the repository has no such file."""
+
+    @abstractmethod
+    def upload_file(self, repo_id: str, token: str, name: str, path: Path, message: str) -> None: ...
+
+
+class ExportFiles(ABC):
+    """The files of an export that are Hugging Face Hub's own business."""
+
+    @abstractmethod
+    def is_directory(self, path: Path) -> bool: ...
+
+    @abstractmethod
+    def is_file(self, path: Path) -> bool: ...
+
+    @abstractmethod
+    def set_repo_id_in_readme(self, readme: Path, placeholder: str, repo_id: str) -> None: ...
+
+    @abstractmethod
+    def set_url_in_citation(self, citation: Path, url: str) -> None: ...
+
+    @abstractmethod
+    def write_record(self, output_dir: Path, name: str, record: dict) -> None: ...
+
+    @abstractmethod
+    def copy_present(self, names: list[str], source_dir: Path, target_dir: Path) -> None: ...
+
+    @abstractmethod
+    def lines(self, path: Path) -> list[str] | None:
+        """None if there is no such file."""
+
+    @abstractmethod
+    def write_lines(self, path: Path, lines: list[str]) -> None: ...
+
+    @abstractmethod
+    def delete(self, path: Path) -> None: ...
+
+    @abstractmethod
+    def scratch_folder(self, prefix: str) -> AbstractContextManager[Path]:
+        """A folder that is removed afterwards."""
+
+
+class HFHConfig(ABC):
+    @abstractmethod
+    def username(self) -> str | None: ...
+
+    @abstractmethod
+    def saved_token(self) -> str | None: ...
+
+    @abstractmethod
+    def environment_token(self) -> str | None: ...
+
+    @abstractmethod
+    def output_dir(self) -> Path: ...
+
+    @abstractmethod
+    def citation_texts(self) -> CitationTexts: ...
+
+    @abstractmethod
+    def save(self, username: str | None, token: str | None) -> None: ...
+
+=== ./wildintel_publisher/modules/hfh/application/__init__.py ===
+"""The use cases of the publication on Hugging Face Hub."""
+
+=== ./wildintel_publisher/modules/hfh/application/use_cases.py ===
+"""Publishing a product as a dataset of Hugging Face Hub: prepare, upload, tag, release. The product is not obtained
+here: it comes from a source, with its metadata.json."""
+from __future__ import annotations
+
+import asyncio
+import uuid
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Callable, Optional, TypeVar
+
+from wildintel_publisher.modules.hfh.domain.ports import ExportFiles, HFHConfig, HFHService, Hub
+from wildintel_publisher.modules.hfh.domain.repository import (
+    CHECKSUM_FILENAME,
+    CITATION_FILENAME,
+    DEFAULT_VERSION,
+    KEPT_EXTRA_FILES,
+    PLACEHOLDER_REPO_ID,
+    README_FILENAME,
+    RECORD_FILENAME,
+    SYNC_FILENAMES,
+    check_repo_id,
+    dataset_url,
+    with_new_hashes,
+)
+from wildintel_publisher.modules.products.domain.citation import format_apa_citation
+from wildintel_publisher.modules.products.domain.envelope import CAMTRAPDP, DEFAULT_IMAGE_TIMEOUT, METADATA_FILENAME, YOLO
+from wildintel_publisher.modules.products.domain.ports import CitationTexts, ProductExport
+from wildintel_publisher.modules.products.domain.versions import highest_version
+from wildintel_publisher.shared.errors import AlreadyPublished, MissingCredentials, NotPrepared, RepositoryError
+
+_T = TypeVar("_T")
+
+
+class HFHUseCases(HFHService):
+    def __init__(
+        self, config: HFHConfig, hub: Hub, files: ExportFiles, export: ProductExport,
+        tasks: dict[str, dict[str, Any]], say: Callable[[str], None],
+    ) -> None:
+        self._config, self._hub, self._files, self._export, self._say = config, hub, files, export, say
+        # In memory: one process, gone on restart. "output_dir" is what the next repository of a chain reads from.
+        self._tasks = tasks
+        self._running: set[asyncio.Task] = set()
+
+    # ── the connection ──
+
+    def connection_defaults(self) -> dict:
+        return {
+            "username": self._config.username(),
+            "output_dir": str(self._config.output_dir()),
+            "version": DEFAULT_VERSION,
+            "timeout": DEFAULT_IMAGE_TIMEOUT,
+            "has_token": bool(self._config.environment_token() or self._config.saved_token()),
+        }
+
+    def resolve_token(self, token: str | None) -> str:
+        resolved = token or self._config.environment_token() or self._config.saved_token()
+        if not resolved:
+            raise MissingCredentials("Missing HuggingFace Hub token — provide one, or save it in the configuration first.")
+        return resolved
+
+    def save_config(self, repo_id: str | None, token: str | None) -> None:
+        self._config.save(repo_id.split("/", 1)[0] if repo_id else None, token)
+
+    def test_token(self, token: str, repo_id: str | None = None, version: str | None = None) -> dict:
+        """Warns, besides, if that version is already published there: only a heads-up, the upload checks it for real."""
+        info = self._hub.whoami(token)
+        conflict = bool(repo_id and version and self.tag_exists(repo_id, version, token))
+        return {"ok": True, "username": info.get("name"), "version_conflict": conflict}
+
+    def repo_exists(self, repo_id: str, token: str | None) -> bool:
+        return self._hub.repo_exists(repo_id, token)
+
+    def list_my_datasets(self, token: str) -> list[dict]:
+        info = self._hub.whoami(token)
+        owners = [info.get("name"), *(org.get("name") for org in info.get("orgs") or [])]
+        datasets = self._hub.datasets_of(token, [owner for owner in owners if owner])
+        return sorted(
+            (
+                {"id": d["id"], "title": d["title"], "version": highest_version(d["tags"]), "published": d["published"]}
+                for d in datasets
+            ),
+            key=lambda d: d["title"].lower(),
+        )
+
+    def tag_exists(self, repo_id: str, tag: str, token: str) -> bool:
+        return tag in self._hub.tags(repo_id, token)
+
+    # ── the publication ──
+
+    def prepare(
+        self, *, input_dir: Path, output_dir: Path, metadata: CitationTexts, version: str = DEFAULT_VERSION,
+        image_timeout: int = DEFAULT_IMAGE_TIMEOUT, overwrite: bool = False, mirror_images: bool = True,
+        media_dir: Optional[Path] = None, media_cache_dir: Optional[Path] = None,
+    ) -> Path:
+        """With `mirror_images` the images are brought into the export and, but for YOLO, a zip with relative paths is
+        made; without it ("link") the media references stay as they came. Title, description, version, license, authors and
+        homepage come from metadata.json alone; message and repository_code, which no product format has, from `metadata`.
+
+        Raises:
+            RuntimeError: no `input_dir` or metadata.json, an output folder with content and no `overwrite`, or a product
+            that does not pass its validation.
+        """
+        if not self._files.is_directory(input_dir):
+            raise NotPrepared(
+                f"{input_dir} does not exist — generate the package first with 'trapper download' "
+                "(or pass --input-dir pointing to where you downloaded it)."
+            )
+        export = self._export
+        export.ensure_output_dir(output_dir, overwrite=overwrite)
+        meta = export.metadata(input_dir)
+        product_type = meta["product_type"]
+        mirror_images = mirror_images or export.always_mirrors(product_type)
+
+        self._say(f"Copying the product from {input_dir} to {output_dir} ...")
+        export.copy_product(
+            input_dir, output_dir, product_type=product_type, mirror=mirror_images, image_timeout=image_timeout,
+            media_dir=media_dir, media_cache_dir=media_cache_dir,
+        )
+        if product_type == YOLO:
+            sharded, limit = export.shard_for_hub(output_dir)
+            for split in sharded:
+                self._say(
+                    f"  {split}: over {limit:,} files in one folder — spread "
+                    "over hash-named subfolders (Hugging Face Hub's own per-folder limit)."
+                )
+
+        version = meta.get("version") or version
+        license_ = meta["license"]
+        authors = meta["authors"]
+        publisher = meta.get("publisher")
+        holders = meta.get("copyright_holders") or []
+        released = datetime.now().date().isoformat()
+
+        self.write_readme(
+            output_dir, metadata, version, product_type, title=meta["title"], description=meta["description"],
+            license_id=license_["id"], authors=authors, date_released=released, mirror_images=mirror_images,
+            publisher=publisher, copyright_holders=holders,
+        )
+        export.write_license(output_dir, product_type, license_)
+        export.write_citation(
+            output_dir, title=meta["title"], message=metadata.message, authors=authors, contact=meta.get("contact") or [],
+            version=version, date_released=released, license_id=license_["id"], repository_code=metadata.repository_code,
+            publisher=publisher, copyright_holders=holders,
+        )
+        # Not for YOLO: its loose files are the whole dataset already, and a zip would double the repository.
+        if mirror_images and product_type != YOLO:
+            export.bundle_local_zip(input_dir, output_dir, product_type, f"{product_type}-local.zip", embed_images=False)
+        export.write_checksums(output_dir)
+        self._say(f"[green]✔  HuggingFace Hub export prepared in {output_dir}[/green]")
+        return output_dir
+
+    def write_readme(
+        self, export_dir: Path, metadata: CitationTexts, version: str, product_type: str, *, title: str, description: str,
+        license_id: str, authors: list, date_released: str, mirror_images: bool = True, publisher: dict | None = None,
+        copyright_holders: list[str] | None = None,
+    ) -> Path:
+        """The body shared by the repositories for a type, with HFH's own format and location parts. In the APA citation the
+        contributor with role "publisher", if any, takes the place of "Hugging Face", and rights holders get a © notice."""
+        return self._export.write_readme(export_dir, product_type, {
+            "dataset_name": title, "version": version, "description": description,
+            "repo_id": PLACEHOLDER_REPO_ID, "license_id": license_id, "repository_code": metadata.repository_code,
+            "mirror_images": mirror_images, "record_noun": "export",
+            "format_template": f"hfh/_readme-format-{product_type}.md.j2",
+            "location_template": "hfh/_readme-location.md.j2",
+            "apa_citation": format_apa_citation(
+                authors=authors, title=title, version=version, date_released=date_released,
+                publisher=(publisher or {}).get("name") or "Hugging Face", url=dataset_url(PLACEHOLDER_REPO_ID),
+                copyright_holders=copyright_holders,
+            ),
+        })
+
+    def upload(self, output_dir: Path, *, repo_id: str, token: str, private: bool = True, mirror_images: bool = True) -> str:
+        """Everything but metadata.json and the record, which are bookkeeping. Not tagged yet, so that DOIs of other
+        repositories can be written in first; calling it again after that is safe (a new commit).
+
+        README.md and CITATION.cff get the real repo_id first. With `mirror_images` the media references point to the Hub
+        and metadata.json's homepage is the repository. A Camtrap DP always gets camtrapdp-remote.zip, with media.csv as it
+        is then: the address of that zip (what GBIF downloads) is permanent in either mode.
+
+        Raises:
+            RuntimeError: bad repo_id or token, a version already published, or a failed creation or upload.
+        """
+        check_repo_id(repo_id)
+        try:
+            self._hub.whoami(token)
+        except Exception as exc:
+            raise RepositoryError(f"Invalid or unauthorized HuggingFace Hub token: {exc}") from exc
+
+        export = self._export
+        meta = export.metadata(output_dir)
+        product_type = meta["product_type"]
+        mirror_images = mirror_images or export.always_mirrors(product_type)
+        version = meta.get("version") or DEFAULT_VERSION
+
+        if not self._hub.repo_exists(repo_id, token):
+            self._say(f"Repository {repo_id} does not exist — creating it ({'private' if private else 'public'})...")
+            try:
+                self._hub.create_repo(repo_id, token, private=private)
+            except Exception as exc:
+                raise RepositoryError(f"Could not create repository {repo_id}: {exc}") from exc
+        elif self.tag_exists(repo_id, version, token):
+            # Before spending bandwidth; the check that cannot be raced is the one when tagging.
+            raise AlreadyPublished(
+                f"Version '{version}' has already been published to {repo_id} (a tag with that name "
+                "already exists) — bump metadata.json's version before publishing again."
+            )
+
+        url = dataset_url(repo_id)
+        self._files.set_repo_id_in_readme(output_dir / README_FILENAME, PLACEHOLDER_REPO_ID, repo_id)
+        self._files.set_url_in_citation(output_dir / CITATION_FILENAME, url)
+        if mirror_images:
+            rewritten = export.link_media_to_hub(output_dir, product_type, repo_id)
+            self._say(f"  {rewritten} media reference(s) now pointing to HuggingFace Hub.")
+            export.write_homepage(output_dir, url)
+        if product_type == CAMTRAPDP:
+            export.write_remote_zip(output_dir)
+        export.write_checksums(output_dir)
+
+        self._say(f"Uploading {output_dir} to {repo_id} ...")
+        try:
+            self._hub.upload_export(
+                output_dir, repo_id, token, message=f"Publish version {version} via wildintel-publisher",
+                ignore=[METADATA_FILENAME, RECORD_FILENAME],
+            )
+        except Exception as exc:
+            raise RepositoryError(f"Could not upload the export to {repo_id}: {exc}") from exc
+
+        self._files.write_record(
+            output_dir, RECORD_FILENAME, {"repo_id": repo_id, "version": version, "repo_url": url, "tagged": False},
+        )
+        self._say(f"[green]✔  Uploaded to {url} (not tagged yet — see 'hfh release').[/green]")
+        return url
+
+    def tag_release(self, *, repo_id: str, token: str, version: str) -> str:
+        self._hub.create_tag(repo_id, version, token)
+        self._say(f"  Tagged {repo_id} as '{version}'.")
+        url = dataset_url(repo_id)
+        self._say(f"[green]✔  Published at {url}[/green]")
+        return url
+
+    def release(self, *, repo_id: str, token: str, dry_run: bool = False, verify_only: bool = False) -> bool:
+        """`dry_run` only reports; `verify_only` changes nothing either but raises RuntimeError if it is not public."""
+        if not self._hub.is_private(repo_id, token):
+            self._say(f"Repository {repo_id} is already public.")
+        elif dry_run or verify_only:
+            self._say(f"[yellow]Repository {repo_id} is still private.[/yellow]")
+        else:
+            self._say(f"Making repository {repo_id} public ...")
+            self._hub.make_public(repo_id, token)
+
+        url = dataset_url(repo_id)
+        accessible = self._hub.is_reachable(url) and self._hub.is_reachable(f"{url}/tree/main")
+        if verify_only and not accessible:
+            raise RepositoryError(f"{repo_id} is not publicly accessible yet ({url}).")
+        if accessible:
+            self._say(f"[green]✔  {repo_id} is publicly accessible without a token: {url}[/green]")
+        else:
+            self._say(f"[red]✘  {repo_id} is not publicly accessible yet.[/red]")
+        return accessible
+
+    # ── after publishing ──
+
+    def copy_prepared_output(self, *, output_dir: Path, target_dir: Path) -> Path:
+        """What the user's output folder gets; LICENSE, images/ and the zips stay in the build folder."""
+        self._export.copy_core(output_dir, target_dir, self._export.metadata(output_dir)["product_type"])
+        self._files.copy_present(KEPT_EXTRA_FILES, output_dir, target_dir)
+        return target_dir
+
+    def download_repo(self, *, repo_id: str, token: str, target_dir: Path) -> Path:
+        self._hub.snapshot(repo_id, token, target_dir)
+        return target_dir
+
+    def sync_in_repo(self, *, repo_id: str, token: str, commit_message: str, edit: Callable[[Path], Optional[_T]]) -> Optional[_T]:
+        """Downloads CITATION.cff, README.md and checksums to a scratch folder, lets `edit` rewrite them and uploads them
+        back, so it works from any computer. `edit` returns something truthy if it changed anything; otherwise nothing is
+        uploaded. The repository's checksums are kept, replacing only the lines of the changed files.
+
+        Raises:
+            RuntimeError: the repository has no CITATION.cff.
+        """
+        with self._files.scratch_folder("hfh-sync-") as folder:
+            for name in SYNC_FILENAMES:
+                self._hub.download_file(repo_id, token, name, folder)
+            if not self._files.is_file(folder / CITATION_FILENAME):
+                raise NotPrepared(f"{repo_id} has no CITATION.cff — publish the dataset there first.")
+            sums = folder / CHECKSUM_FILENAME
+            repo_sums = self._files.lines(sums)
+
+            result = edit(folder)
+            if not result:
+                return result
+
+            if repo_sums is not None:
+                hashes = {
+                    name: self._export.sha256(folder / name)
+                    for name in (CITATION_FILENAME, README_FILENAME) if self._files.is_file(folder / name)
+                }
+                self._files.write_lines(sums, with_new_hashes(repo_sums, hashes))
+            else:
+                self._files.delete(sums)  # the repository had none: none is made up from two files
+
+            for name in SYNC_FILENAMES:
+                if self._files.is_file(folder / name):
+                    self._hub.upload_file(repo_id, token, name, folder / name, commit_message)
+            return result
+
+    # ── in the background ──
+
+    def start_publish(
+        self, *, input_dir: Path, output_dir: Path | None, version: str, timeout: int, repo_id: str, private: bool, token: str,
+        mirror_images: bool = True, output_mode: str = "prepared",
+    ) -> str:
+        """Everything is built in a scratch folder, gone at the end; `output_dir` only gets what `copy_prepared_output`
+        gives. In the final status "output_dir" is that folder, or `input_dir` when `output_mode` is "passthrough"."""
+        output_dir = output_dir or self._config.output_dir()
+        task_id = str(uuid.uuid4())
+        self._tasks[task_id] = {"status": "running", "stage": "preparing", "repo_url": None, "output_dir": None, "error": None}
+        texts = self._config.citation_texts()
+
+        async def _run() -> None:
+            try:
+                with self._files.scratch_folder("hfh-build-") as build_dir:
+                    await asyncio.to_thread(
+                        self.prepare, input_dir=input_dir, output_dir=build_dir, metadata=texts, version=version,
+                        image_timeout=timeout, overwrite=True, mirror_images=mirror_images,
+                    )
+                    self._tasks[task_id]["stage"] = "uploading"
+                    url = await asyncio.to_thread(
+                        self.upload, build_dir, repo_id=repo_id, token=token, private=private, mirror_images=mirror_images,
+                    )
+                    self._tasks[task_id]["stage"] = "releasing"
+                    # The version in metadata.json wins over the one asked for, as in the upload.
+                    meta = await asyncio.to_thread(self._export.metadata, build_dir)
+                    await asyncio.to_thread(
+                        self.tag_release, repo_id=repo_id, token=token, version=meta.get("version") or version,
+                    )
+                    await asyncio.to_thread(self.release, repo_id=repo_id, token=token, dry_run=False, verify_only=False)
+                    await asyncio.to_thread(self.copy_prepared_output, output_dir=build_dir, target_dir=output_dir)
+                    self._tasks[task_id] = {
+                        "status": "done", "stage": "done", "repo_url": url,
+                        "output_dir": str(input_dir if output_mode == "passthrough" else output_dir), "error": None,
+                    }
+            except Exception as exc:
+                self._tasks[task_id] = {
+                    "status": "error", "stage": self._tasks[task_id]["stage"],
+                    "repo_url": None, "output_dir": None, "error": str(exc),
+                }
+
+        task = asyncio.create_task(_run())
+        self._running.add(task)
+        task.add_done_callback(self._running.discard)
+        return task_id
+
+    def publish_status(self, task_id: str) -> dict[str, Any] | None:
+        return self._tasks.get(task_id)
+
+=== ./wildintel_publisher/modules/zenodo/infrastructure/__init__.py ===
+"""The adapters of the publication on Zenodo."""
+
+=== ./wildintel_publisher/modules/zenodo/infrastructure/zenodo_api.py ===
+"""ZenodoApi on Zenodo's REST API (the legacy deposit API, and InvenioRDM's for what only it has)."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Optional
+
+import httpx
+
+from wildintel_publisher.modules.zenodo.domain.deposit import SEARCH_MAX_PAGES, SEARCH_PAGE_SIZE, api_base_url
+from wildintel_publisher.modules.zenodo.domain.ports import ZenodoApi
+from wildintel_publisher.shared.errors import RepositoryError
+
+
+def _headers(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+
+def _check_response(response: httpx.Response, expected: tuple, context: str) -> None:
+    if response.status_code in expected:
+        return
+    try:
+        body = response.json()
+    except Exception:
+        body = response.text
+    raise RepositoryError(f"{context} failed. HTTP status={response.status_code}. Response={body}")
+
+
+def _iter_file(fh, chunk_size: int = 8 * 1024 * 1024):
+    while chunk := fh.read(chunk_size):
+        yield chunk
+
+
+def set_default_preview(
+    api_base_url: str, token: str, deposition_id: int, filename: Optional[str],
+    copyright_text: Optional[str] = None,
+) -> None:
+    """Sets, on the draft, what only Zenodo's InvenioRDM API
+    (/records/{id}/draft) exposes — not the legacy /deposit/depositions one
+    this module otherwise uses (in today's Zenodo both share the same id):
+    files.default_preview (`filename`, if given) and the record's "copyright"
+    free text (`copyright_text`, if given — the legacy API drops it
+    silently). A full GET -> PUT round-trip, since that PUT replaces the whole
+    draft. Must run AFTER the last legacy metadata update:
+    update_deposition_metadata silently resets them (verified against
+    sandbox.zenodo.org)."""
+    url = f"{api_base_url}/records/{deposition_id}/draft"
+    headers = {**_headers(token), "Accept": "application/vnd.inveniordm.v1+json"}
+    response = httpx.get(url, headers=headers, timeout=60)
+    _check_response(response, (200,), "Fetch Zenodo draft")
+    draft = response.json()
+    body = {key: draft[key] for key in ("metadata", "access", "pids", "custom_fields") if key in draft}
+    body["files"] = {"enabled": True, **({"default_preview": filename} if filename else {})}
+    if copyright_text:
+        body["metadata"] = {**body.get("metadata", {}), "copyright": copyright_text}
+    response = httpx.put(url, headers=headers, json=body, timeout=60)
+    _check_response(response, (200,), "Update the Zenodo draft (default preview / copyright)")
+
+
+class HttpZenodoApi(ZenodoApi):
+    def _depositions(self, environment: str, suffix: str = "") -> str:
+        return f"{api_base_url(environment)}/deposit/depositions{suffix}"
+
+    def token_status(self, environment: str, token: str) -> int:
+        # Zenodo has no "who am I": listing one deposition stands for it.
+        return httpx.get(
+            self._depositions(environment), headers={"Authorization": f"Bearer {token}"}, params={"size": 1}, timeout=15,
+        ).status_code
+
+    def create(self, environment: str, token: str) -> dict:
+        response = httpx.post(self._depositions(environment), headers=_headers(token), json={}, timeout=60)
+        _check_response(response, (200, 201), "Create Zenodo deposition")
+        return response.json()
+
+    def get(self, environment: str, token: str, deposition_id) -> dict:
+        response = httpx.get(self._depositions(environment, f"/{deposition_id}"), headers=_headers(token), timeout=60)
+        _check_response(response, (200,), "Fetch Zenodo deposition")
+        return response.json()
+
+    def update_metadata(self, environment: str, token: str, deposition_id, metadata: dict) -> dict:
+        response = httpx.put(
+            self._depositions(environment, f"/{deposition_id}"), headers=_headers(token), json={"metadata": metadata},
+            timeout=60,
+        )
+        _check_response(response, (200, 201), "Update Zenodo deposition metadata")
+        return response.json()
+
+    def upload_file(self, bucket_url: str, token: str, path: Path) -> None:
+        # Streamed from disk (archives can be tens of GB) with its length; the write timeout is per chunk.
+        headers = {
+            "Authorization": f"Bearer {token}", "Content-Type": "application/octet-stream",
+            "Content-Length": str(path.stat().st_size),
+        }
+        with path.open("rb") as fh:
+            response = httpx.put(
+                f"{bucket_url}/{path.name}", headers=headers, content=_iter_file(fh),
+                timeout=httpx.Timeout(60, write=600, read=3600),
+            )
+        _check_response(response, (200, 201), f"Upload file to Zenodo: {path.name}")
+
+    def set_default_preview(
+        self, environment: str, token: str, deposition_id, filename: str | None, copyright_text: str | None = None,
+    ) -> None:
+        set_default_preview(api_base_url(environment), token, deposition_id, filename, copyright_text=copyright_text)
+
+    def publish(self, environment: str, token: str, deposition_id) -> None:
+        response = httpx.post(
+            self._depositions(environment, f"/{deposition_id}/actions/publish"), headers=_headers(token), timeout=60,
+        )
+        _check_response(response, (200, 201, 202), "Publish Zenodo deposition")
+
+    def new_version(self, environment: str, token: str, deposition_id) -> dict:
+        """The answer of the action is the published deposition, now with a "latest_draft" link: the draft is fetched
+        from there."""
+        response = httpx.post(
+            self._depositions(environment, f"/{deposition_id}/actions/newversion"), headers=_headers(token), timeout=60,
+        )
+        _check_response(response, (201,), f"Create a new version of Zenodo deposition {deposition_id}")
+        latest_draft = response.json().get("links", {}).get("latest_draft")
+        if not latest_draft:
+            raise RepositoryError(f"Zenodo's newversion response for deposition {deposition_id} has no links.latest_draft.")
+        draft = httpx.get(latest_draft, headers=_headers(token), timeout=60)
+        _check_response(draft, (200,), f"Fetch the new version of Zenodo deposition {deposition_id}")
+        return draft.json()
+
+    def delete_file(self, environment: str, token: str, deposition_id, file_id: str) -> None:
+        response = httpx.delete(
+            self._depositions(environment, f"/{deposition_id}/files/{file_id}"), headers=_headers(token), timeout=60,
+        )
+        _check_response(response, (204,), f"Delete inherited file {file_id!r} from Zenodo deposition {deposition_id}")
+
+    def published(self, environment: str, token: str, query: Optional[str]) -> list[dict]:
+        params: dict = {"status": "published", "size": SEARCH_PAGE_SIZE}
+        if query:
+            params["q"] = query
+        found: list[dict] = []
+        for page in range(1, SEARCH_MAX_PAGES + 1):
+            response = httpx.get(
+                self._depositions(environment), headers=_headers(token), params={**params, "page": page}, timeout=60,
+            )
+            _check_response(response, (200,), "List existing Zenodo depositions")
+            batch = response.json()
+            found.extend(batch)
+            if len(batch) < SEARCH_PAGE_SIZE:
+                break
+        return found
+
+    def download_files(self, token: str, deposition: dict, target_dir: Path) -> None:
+        target_dir.mkdir(parents=True, exist_ok=True)
+        for info in deposition.get("files", []):
+            name = info.get("filename") or info.get("key")
+            links = info.get("links") or {}
+            url = links.get("download") or links.get("self")
+            if not name or not url:
+                continue
+            response = httpx.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=300)
+            response.raise_for_status()
+            (target_dir / name).write_bytes(response.content)
+
+=== ./wildintel_publisher/modules/zenodo/infrastructure/api_schemas.py ===
+"""The Pydantic schemas the API takes for zenodo."""
+from typing import Optional
+
+from pydantic import BaseModel
+
+from wildintel_publisher.shared.output_mode import OutputMode
+
+
+class ZenodoTestTokenRequest(BaseModel):
+    # Blank means "use what's already saved in settings.toml" — see
+    # ZenodoService.resolve_token.
+    token: Optional[str] = None
+    environment: Optional[str] = None
+
+
+class ZenodoPublishRequest(BaseModel):
+    input_dir: str
+    output_dir: Optional[str] = None
+    version: Optional[str] = None
+    timeout: Optional[int] = None
+    # mirror: downloads the public images and bundles them inside Zenodo's
+    # own camtrapdp.zip (self_contained=True). link: doesn't download
+    # anything — rewrites media.csv's filePath to hfh_repo_id's HuggingFace
+    # Hub URLs (self_contained=False). Mirrors the same two-mode choice as
+    # HFH's own mirror_images.
+    mirror_images: bool = True
+    hfh_repo_id: Optional[str] = None
+    environment: Optional[str] = None
+    communities: Optional[str] = None
+    token: Optional[str] = None
+    output_mode: OutputMode = "prepared"
+
+
+class ZenodoSyncDoiRequest(BaseModel):
+    # The deposition whose DOI is synced — read from Zenodo itself, so no
+    # local output folder is needed.
+    environment: str
+    deposition_id: int
+    # Blank means "use what's saved in settings.toml".
+    token: Optional[str] = None
+    hfh_repo_id: str
+    hfh_token: Optional[str] = None
+
+
+class ZenodoDepositionsRequest(BaseModel):
+    """See services.zenodo.search_my_depositions — ZenodoPublishForm's own
+    "Search existing depositions" button, so the user can pick an
+    existing_deposition_id instead of typing/tracking a numeric id by hand.
+    Unlike GBIF's public Registry search (scoped by organization_key),
+    Zenodo's deposit API is always scoped to the caller's own token."""
+    environment: str
+    # Blank means "use what's already saved in settings.toml" — see
+    # ZenodoService.resolve_token.
+    token: Optional[str] = None
+    query: Optional[str] = None
+
+=== ./wildintel_publisher/modules/zenodo/__init__.py ===
+"""Publishing to Zenodo."""
+
+=== ./wildintel_publisher/modules/zenodo/domain/__init__.py ===
+"""Plain Python: the rules of the publication on Zenodo."""
+
+=== ./wildintel_publisher/modules/zenodo/domain/deposit.py ===
+"""What a Zenodo deposition is told and what it answers. sandbox.zenodo.org for tests (no real DOI), zenodo.org for real."""
+from __future__ import annotations
+
+from typing import Optional
+
+DEFAULT_VERSION = "1.0"
+# A DOI source, unlike HFH: see modules.publishing.
+PROVIDES_DOI = True
+ENVIRONMENTS = ("sandbox", "production")
+
+README_FILENAME = "README.md"
+CITATION_FILENAME = "CITATION.cff"
+RECORD_FILENAME = "zenodo_record.json"
+SANDBOX_DOI_DESCRIPTION = "Zenodo Sandbox DOI for workflow testing only"
+SANDBOX_NOTES = (
+    "This CITATION.cff contains a Zenodo Sandbox DOI for workflow testing only. "
+    "Do not use the Sandbox DOI for formal citation."
+)
+CITATION_MESSAGE = "If you use this dataset, please cite it as below."
+REPOSITORY_CODE = "https://github.com/wildintelproject/wildintel-publisher"
+
+# The zip of a self-contained record holds the images too: Zenodo keeps loose files, no folders.
+SELF_CONTAINED_ZIP_FILENAME = "camtrapdp.zip"
+# Zenodo's cap per file; images are shrunk to try to stay under it, and the zip is checked anyway.
+DEFAULT_MAX_ZIP_BYTES = 50 * 1024 ** 3
+DEFAULT_MIN_IMAGE_EDGE = 640
+# What the README cites in self-contained mode until the DOI is reserved. Never replaced in the sandbox.
+PLACEHOLDER_CITATION_URL = "(DOI assigned by Zenodo upon publication)"
+PLACEHOLDER_REPO_ID = "REPLACE_WITH_HF_USER/dataset"
+# Which file the record's page previews first; unset, Zenodo takes the checksums, first in alphabetical order.
+DEFAULT_PREVIEW_FILENAME = README_FILENAME
+
+SEARCH_PAGE_SIZE = 100
+SEARCH_MAX_PAGES = 50
+
+
+def base_url(environment: str) -> str:
+    return "https://sandbox.zenodo.org" if environment == "sandbox" else "https://zenodo.org"
+
+
+def api_base_url(environment: str) -> str:
+    return f"{base_url(environment)}/api"
+
+
+def zip_filename(product_type: str) -> str:
+    return SELF_CONTAINED_ZIP_FILENAME if product_type == "camtrapdp" else f"{product_type}.zip"
+
+
+def citation_url(*, self_contained: bool, hfh_repo_id: Optional[str], homepage: Optional[str]) -> str:
+    """What the README cites: the DOI to come, else the Hugging Face dataset, else the product's homepage."""
+    if self_contained:
+        return PLACEHOLDER_CITATION_URL
+    if hfh_repo_id:
+        return f"https://huggingface.co/datasets/{hfh_repo_id}"
+    return homepage or f"https://huggingface.co/datasets/{PLACEHOLDER_REPO_ID}"
+
+
+def deposition_summary(deposition: dict, versions: dict[str, str]) -> dict:
+    metadata = deposition.get("metadata") or {}
+    return {
+        "id": str(deposition["id"]), "title": metadata.get("title") or "(untitled)",
+        "version": metadata.get("version") or versions.get(str(deposition["id"])),
+        "published": (metadata.get("publication_date") or deposition.get("created") or "")[:10] or None,
+    }
+
+
+def extract_reserved_doi(deposition: dict) -> Optional[str]:
+    """Prioridad: metadata.prereserve_doi.doi (draft con prereserve_doi=True) ->
+    metadata.doi (ya publicado) -> doi de nivel superior (también solo tras publicar)."""
+    metadata = deposition.get("metadata", {})
+    if isinstance(metadata, dict):
+        prereserve = metadata.get("prereserve_doi")
+        if isinstance(prereserve, dict) and prereserve.get("doi"):
+            return str(prereserve["doi"])
+        if metadata.get("doi"):
+            return str(metadata["doi"])
+    if deposition.get("doi"):
+        return str(deposition["doi"])
+    return None
+
+
+def is_already_published(deposition: dict) -> bool:
+    if deposition.get("submitted") is True:
+        return True
+    if str(deposition.get("state", "")).lower() in {"done", "published"}:
+        return True
+    links = deposition.get("links", {})
+    if isinstance(links, dict) and not links.get("publish"):
+        if deposition.get("record_id") or deposition.get("doi"):
+            return True
+    return False
+
+
+def build_zenodo_metadata(
+    *, title: str, description: str, authors: list, license_id: str, communities: Optional[str],
+    related_identifier_url: Optional[str], version: Optional[str] = None,
+    collection_period: Optional[dict] = None,
+) -> dict:
+    """Metadata for Zenodo's (legacy) deposit API. `collection_period`
+    ({"start", "end"} ISO dates, metadata.json's own) becomes a "Collected"
+    entry under "Dates". The record's "copyright" is NOT here: this API drops
+    it silently — it is set through the InvenioRDM
+    one (ZenodoApi.set_default_preview)."""
+    creators = []
+    for author in authors:
+        if author.get("given_names"):
+            name = f"{author.get('family_names', '')}, {author.get('given_names', '')}"
+        else:
+            name = author.get("name", "")
+        creator = {"name": name}
+        if author.get("affiliation"):
+            creator["affiliation"] = author["affiliation"]
+        creators.append(creator)
+
+    metadata = {
+        "title": title,
+        "upload_type": "dataset",
+        "description": description,
+        "creators": creators,
+        "access_right": "open",
+        "license": license_id.lower(),
+        "prereserve_doi": True,
+    }
+    if version:
+        # The dataset's own version — shown on the record page, instead of
+        # Zenodo's own "v1/v2..." numbering of its record versions.
+        metadata["version"] = version
+    if collection_period:
+        metadata["dates"] = [{
+            "type": "collected",
+            "start": collection_period["start"],
+            "end": collection_period["end"],
+            "description": "Period during which the data was collected.",
+        }]
+    if related_identifier_url:
+        metadata["related_identifiers"] = [
+            {"identifier": related_identifier_url, "relation": "isSupplementTo", "resource_type": "dataset", "scheme": "url"}
+        ]
+    if communities:
+        community_slugs = [c.strip() for c in communities.split(",") if c.strip()]
+        if community_slugs:
+            metadata["communities"] = [{"identifier": slug} for slug in community_slugs]
+
+    return metadata
+
+=== ./wildintel_publisher/modules/zenodo/domain/ports.py ===
+"""The contract of the publication on Zenodo, and what it needs."""
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from pathlib import Path
+from typing import Any, Optional, Protocol
+
+from wildintel_publisher.modules.products.domain.ports import CitationTexts
+
+
+class RecordLimits(CitationTexts, Protocol):
+    """The limits of a record, from the settings (None: not limited)."""
+
+    max_record_size_gb: float | None
+    max_files: int | None
+    max_file_size_gb: float | None
+
+
+class ZenodoService(ABC):
+    @abstractmethod
+    def connection_defaults(self) -> dict:
+        """The defaults of the settings; of the token, only whether it is there."""
+
+    @abstractmethod
+    def resolve_token(self, token: str | None, environment: str | None = None) -> str:
+        """The given one, else ZENODO_TOKEN, else the saved one. Raises ValueError if there is none."""
+
+    @abstractmethod
+    def save_config(self, environment: str | None, communities: str | None, token: str | None) -> None: ...
+
+    @abstractmethod
+    def test_token(self, token: str, environment: str) -> dict:
+        """{"ok": True}. Raises ValueError if Zenodo rejects it, RuntimeError on any other error."""
+
+    @abstractmethod
+    def search_depositions(self, environment: str, token: str, query: str | None = None) -> list[dict]:
+        """The token's published depositions (the latest version of each): {"id", "title", "version", "published"}."""
+
+    @abstractmethod
+    def download_files(self, *, environment: str, deposition_id: int, token: str, target_dir: Path) -> Path: ...
+
+    @abstractmethod
+    def prepare(
+        self, *, input_dir: Path, output_dir: Path, metadata: RecordLimits, hfh_repo_id: Optional[str] = None,
+        self_contained: Optional[bool] = None, version: str = "1.0", image_timeout: int = 60, overwrite: bool = False,
+        fit_archive_size: bool = True, max_zip_bytes: Optional[int] = None, min_image_edge: int = 640,
+        media_dir: Optional[Path] = None, media_cache_dir: Optional[Path] = None,
+    ) -> Path:
+        """Builds the record of the product in `input_dir`."""
+
+    @abstractmethod
+    def write_readme(
+        self, export_dir: Path, version: str, product_type: str, *, title: str, description: str, license_id: str,
+        authors: list, date_released: str, hfh_repo_id: Optional[str], homepage: Optional[str] = None,
+        self_contained: bool, publisher: Optional[dict] = None, copyright_holders: Optional[list[str]] = None,
+    ) -> Path: ...
+
+    @abstractmethod
+    def upload(
+        self, output_dir: Path, *, token: str, environment: str, communities: Optional[str], hfh_repo_id: Optional[str],
+        existing_deposition_id: Optional[str] = None,
+    ) -> dict:
+        """Creates or reuses the deposition and uploads the record, without publishing; returns the local record."""
+
+    @abstractmethod
+    def release(self, output_dir: Path, *, token: str) -> dict:
+        """Publishes the deposition of `output_dir` and writes its DOI in the citation."""
+
+    @abstractmethod
+    def record_environment(self, output_dir: Path) -> str:
+        """The environment the record was uploaded to: what its token is picked by."""
+
+    @abstractmethod
+    def cite_doi(self, citation_path: Path, *, doi: str, record_url: str, environment: str) -> None:
+        """Writes a Zenodo DOI in a CITATION.cff; a sandbox one only as a test identifier."""
+
+    @abstractmethod
+    def sync_doi(self, *, zenodo_output_dir: Path, hfh_output_dir: Path) -> str:
+        """Writes the published DOI in the HuggingFace Hub export, locally."""
+
+    @abstractmethod
+    def publish_doi_to_hfh(self, *, environment: str, deposition_id: int, token: str, hfh_repo_id: str, hfh_token: str) -> dict:
+        """Writes the published DOI in a dataset on the Hub itself: {"doi", "repo_url"}."""
+
+    @abstractmethod
+    def copy_prepared_output(self, *, output_dir: Path, target_dir: Path) -> Path:
+        """The product's own files with the changes of the publication, and zenodo_record.json."""
+
+    @abstractmethod
+    def start_publish(
+        self, *, input_dir: Path, output_dir: Path | None, version: str, timeout: int, mirror_images: bool,
+        hfh_repo_id: str | None, environment: str, communities: str | None, token: str, output_mode: str = "prepared",
+    ) -> str:
+        """prepare, upload and release in the background (needs a running event loop); returns the task's id."""
+
+    @abstractmethod
+    def publish_status(self, task_id: str) -> dict[str, Any] | None: ...
+
+
+class ZenodoApi(ABC):
+    """Zenodo's API; the token goes in a header, never in the address. Methods raise RuntimeError on an error answer."""
+
+    @abstractmethod
+    def token_status(self, environment: str, token: str) -> int: ...
+
+    @abstractmethod
+    def create(self, environment: str, token: str) -> dict: ...
+
+    @abstractmethod
+    def get(self, environment: str, token: str, deposition_id) -> dict: ...
+
+    @abstractmethod
+    def update_metadata(self, environment: str, token: str, deposition_id, metadata: dict) -> dict: ...
+
+    @abstractmethod
+    def upload_file(self, bucket_url: str, token: str, path: Path) -> None: ...
+
+    @abstractmethod
+    def set_default_preview(
+        self, environment: str, token: str, deposition_id, filename: str | None, copyright_text: str | None = None,
+    ) -> None: ...
+
+    @abstractmethod
+    def publish(self, environment: str, token: str, deposition_id) -> None: ...
+
+    @abstractmethod
+    def new_version(self, environment: str, token: str, deposition_id) -> dict:
+        """The draft of a new version, linked to the published one."""
+
+    @abstractmethod
+    def delete_file(self, environment: str, token: str, deposition_id, file_id: str) -> None: ...
+
+    @abstractmethod
+    def published(self, environment: str, token: str, query: str | None) -> list[dict]: ...
+
+    @abstractmethod
+    def download_files(self, token: str, deposition: dict, target_dir: Path) -> None: ...
+
+
+class ZenodoConfig(ABC):
+    @abstractmethod
+    def environment(self) -> str: ...
+
+    @abstractmethod
+    def value(self, field: str, environment: str | None = None) -> str | None:
+        """The saved token or communities of an environment."""
+
+    @abstractmethod
+    def environment_token(self) -> str | None: ...
+
+    @abstractmethod
+    def output_dir(self) -> Path: ...
+
+    @abstractmethod
+    def limits(self) -> RecordLimits: ...
+
+    @abstractmethod
+    def save(self, environment: str | None, communities: str | None, token: str | None) -> None: ...
+
+=== ./wildintel_publisher/modules/zenodo/application/__init__.py ===
+"""The use cases of the publication on Zenodo."""
+
+=== ./wildintel_publisher/modules/zenodo/application/use_cases.py ===
+"""Publishing a product on Zenodo, which gives it a permanent DOI: prepare, upload, release."""
+from __future__ import annotations
+
+import asyncio
+import uuid
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+from wildintel_publisher.modules.hfh.domain.ports import HFHService
+from wildintel_publisher.modules.products.domain.citation import format_apa_citation, format_copyright
+from wildintel_publisher.modules.products.domain.envelope import (
+    BOOKKEEPING_FILENAMES,
+    CAMTRAPDP,
+    DEFAULT_IMAGE_TIMEOUT,
+    YOLO,
+)
+from wildintel_publisher.modules.products.domain.limits import gb_to_bytes
+from wildintel_publisher.modules.products.domain.ports import ProductExport, RecordFiles
+from wildintel_publisher.modules.zenodo.domain.deposit import (
+    CITATION_FILENAME,
+    CITATION_MESSAGE,
+    DEFAULT_MAX_ZIP_BYTES,
+    DEFAULT_MIN_IMAGE_EDGE,
+    DEFAULT_PREVIEW_FILENAME,
+    DEFAULT_VERSION,
+    ENVIRONMENTS,
+    PLACEHOLDER_CITATION_URL,
+    PLACEHOLDER_REPO_ID,
+    README_FILENAME,
+    RECORD_FILENAME,
+    REPOSITORY_CODE,
+    SANDBOX_DOI_DESCRIPTION,
+    SANDBOX_NOTES,
+    base_url,
+    build_zenodo_metadata,
+    citation_url,
+    deposition_summary,
+    extract_reserved_doi,
+    is_already_published,
+    zip_filename,
+)
+from wildintel_publisher.modules.zenodo.domain.ports import (
+    RecordLimits,
+    ZenodoApi,
+    ZenodoConfig,
+    ZenodoService,
+)
+from wildintel_publisher.shared.errors import AlreadyPublished, BadCredentials, LimitExceeded, MissingCredentials, NotPrepared, RepositoryError
+
+
+class ZenodoUseCases(ZenodoService):
+    def __init__(
+        self, config: ZenodoConfig, api: ZenodoApi, files: RecordFiles, export: ProductExport, hfh: HFHService,
+        tasks: dict[str, dict[str, Any]], say: Callable[[str], None],
+    ) -> None:
+        self._config, self._api, self._files, self._export = config, api, files, export
+        self._hfh, self._say = hfh, say
+        # In memory: one process, gone on restart. "output_dir" is what the next repository of a chain reads from.
+        self._tasks = tasks
+        self._running: set[asyncio.Task] = set()
+
+    # ── the connection ──
+
+    def _token_of(self, environment: str | None) -> str | None:
+        return self._config.environment_token() or self._config.value("token", environment)
+
+    def connection_defaults(self) -> dict:
+        return {
+            "environment": self._config.environment(),
+            "communities": self._config.value("communities"),
+            "communities_by_environment": {env: self._config.value("communities", env) for env in ENVIRONMENTS},
+            "output_dir": str(self._config.output_dir()),
+            "version": DEFAULT_VERSION,
+            "timeout": DEFAULT_IMAGE_TIMEOUT,
+            "has_token": bool(self._token_of(None)),
+            # Per environment: the wizard's selector can differ from the saved default.
+            "has_token_by_environment": {env: bool(self._token_of(env)) for env in ENVIRONMENTS},
+        }
+
+    def resolve_token(self, token: str | None, environment: str | None = None) -> str:
+        resolved = token or self._token_of(environment)
+        if not resolved:
+            raise MissingCredentials("Missing Zenodo token — provide one, or save it in the configuration first.")
+        return resolved
+
+    def save_config(self, environment: str | None, communities: str | None, token: str | None) -> None:
+        self._config.save(environment, communities, token)
+
+    def test_token(self, token: str, environment: str) -> dict:
+        status = self._api.token_status(environment, token)
+        if status in (401, 403):
+            raise BadCredentials(f"Incorrect or expired Zenodo token (HTTP {status}).")
+        if status != 200:
+            raise RepositoryError(f"Zenodo returned an unexpected error (HTTP {status}).")
+        return {"ok": True}
+
+    def search_depositions(self, environment: str, token: str, query: str | None = None) -> list[dict]:
+        depositions = self._api.published(environment, token, query)
+        # Only records published before "version" was sent lack it: read from their CITATION.cff.
+        versions = self._export.citation_versions({
+            str(d["id"]): f"{base_url(environment)}/api/records/{d['id']}/files/{CITATION_FILENAME}/content"
+            for d in depositions if not (d.get("metadata") or {}).get("version")
+        })
+        return [deposition_summary(d, versions) for d in depositions]
+
+    def download_files(self, *, environment: str, deposition_id: int, token: str, target_dir: Path) -> Path:
+        self._api.download_files(token, self._api.get(environment, token, deposition_id), target_dir)
+        return target_dir
+
+    # ── the publication ──
+
+    def prepare(
+        self, *, input_dir: Path, output_dir: Path, metadata: RecordLimits, hfh_repo_id: Optional[str] = None,
+        self_contained: Optional[bool] = None, version: str = DEFAULT_VERSION, image_timeout: int = DEFAULT_IMAGE_TIMEOUT,
+        overwrite: bool = False, fit_archive_size: bool = True, max_zip_bytes: Optional[int] = None,
+        min_image_edge: int = DEFAULT_MIN_IMAGE_EDGE, media_dir: Optional[Path] = None,
+        media_cache_dir: Optional[Path] = None,
+    ) -> Path:
+        """Three ways for the media: `self_contained` puts them in the record's zip (it wins over `hfh_repo_id`);
+        `hfh_repo_id` alone points them to that Hugging Face dataset; neither leaves the references as they came. None
+        means self-contained for a Camtrap DP without `hfh_repo_id`, and not for other types.
+
+        A self-contained Camtrap DP has its images shrunk (`fit_archive_size`, never below `min_image_edge`) if together
+        they threaten to pass `max_zip_bytes`; the zip is checked against it anyway.
+
+        Raises:
+            RuntimeError: no `input_dir` or metadata.json, an output folder with content and no `overwrite`, a product that
+            does not pass its validation, or a record over Zenodo's limits.
+        """
+        if not self._files.is_directory(input_dir):
+            raise NotPrepared(
+                f"{input_dir} does not exist — generate the package first with 'trapper download' "
+                "(or pass --input-dir pointing to where you downloaded it)."
+            )
+        export = self._export
+        meta = export.metadata(input_dir)
+        product_type = meta["product_type"]
+        if self_contained is None:
+            self_contained = product_type == CAMTRAPDP and not hfh_repo_id
+        if export.always_mirrors(product_type):
+            self_contained = True
+        if self_contained and hfh_repo_id:
+            self._say(
+                "[yellow]⚠ Both --self-contained and --hfh-repo-id were given — --self-contained "
+                "takes precedence, --hfh-repo-id is ignored for the filePath rewrite (it's still "
+                "used to link the HuggingFace Hub dataset from README.md).[/yellow]"
+            )
+        export.ensure_output_dir(output_dir, overwrite=overwrite)
+        self._say(f"Copying the product from {input_dir} to {output_dir} ...")
+        export.copy_product(
+            input_dir, output_dir, product_type=product_type, mirror=self_contained, image_timeout=image_timeout,
+            media_dir=media_dir, media_cache_dir=media_cache_dir,
+            # A YOLO dataset ends up zipped: its images are zipped straight from where they are.
+            media_in_place=product_type == YOLO,
+        )
+        if not self_contained and hfh_repo_id:
+            rewritten = export.link_media_to_hub(output_dir, product_type, hfh_repo_id)
+            self._say(f"  {rewritten} media reference(s) now pointing to HuggingFace Hub.")
+
+        version = meta.get("version") or version
+        license_ = meta["license"]
+        publisher = meta.get("publisher")
+        holders = meta.get("copyright_holders") or []
+        released = datetime.now().date().isoformat()
+        self.write_readme(
+            output_dir, version, product_type, title=meta["title"], description=meta["description"],
+            license_id=license_["id"], authors=meta["authors"], date_released=released, hfh_repo_id=hfh_repo_id,
+            homepage=meta.get("homepage"), self_contained=self_contained, publisher=publisher, copyright_holders=holders,
+        )
+        export.write_license(output_dir, product_type, license_)
+        export.write_citation(
+            output_dir, title=meta["title"], message=CITATION_MESSAGE, authors=meta["authors"],
+            contact=meta.get("contact") or [], version=version, date_released=released, license_id=license_["id"],
+            repository_code=REPOSITORY_CODE, publisher=publisher, copyright_holders=holders,
+        )
+
+        record_bytes = gb_to_bytes(metadata.max_record_size_gb)
+        file_bytes = max_zip_bytes or gb_to_bytes(metadata.max_file_size_gb)
+        if self_contained:
+            name = zip_filename(product_type)
+            # An explicit size wins; else the settings' limit; else Zenodo's own cap.
+            limit = file_bytes or record_bytes or DEFAULT_MAX_ZIP_BYTES
+            if product_type == CAMTRAPDP and fit_archive_size:
+                export.fit_images(output_dir, target_bytes=limit, min_edge=min_image_edge)
+            if product_type == YOLO:
+                # Built only if it can fit: its size is known from the files it will hold.
+                export.check_repository_limits(
+                    output_dir, repository="Zenodo", max_record_bytes=record_bytes, max_files=metadata.max_files,
+                    max_file_bytes=file_bytes, planned=[(name, export.planned_zip_size(output_dir))],
+                )
+            export.bundle_local_zip(input_dir, output_dir, product_type, name, embed_images=True)
+            export.drop_zipped_sources(output_dir, product_type, meta, name)
+            if product_type == CAMTRAPDP:
+                size = self._files.size(output_dir / name)
+                if size > limit:
+                    raise LimitExceeded(
+                        f"{name} is {size / 1024**3:.2f} GiB, over Zenodo's own "
+                        f"{limit / 1024**3:.2f} GiB per-file upload limit"
+                        + (" even after resizing images" if fit_archive_size else "")
+                        + " — try a smaller --min-image-edge, or use --hfh-repo-id (Link mode) instead, "
+                        "which doesn't bundle any image into the record itself."
+                    )
+        elif hfh_repo_id and product_type == CAMTRAPDP:
+            # media.csv points to the Hub: with the same remote zip, this record serves as GBIF's archive on its own.
+            export.write_remote_zip(output_dir)
+        export.write_checksums(output_dir)
+        export.check_repository_limits(
+            output_dir, repository="Zenodo", max_record_bytes=record_bytes, max_files=metadata.max_files,
+            max_file_bytes=file_bytes,
+        )
+        self._say(f"[green]✔  Zenodo record prepared in {output_dir}[/green]")
+        return output_dir
+
+    def write_readme(
+        self, export_dir: Path, version: str, product_type: str, *, title: str, description: str, license_id: str,
+        authors: list, date_released: str, hfh_repo_id: Optional[str], homepage: Optional[str] = None,
+        self_contained: bool, publisher: Optional[dict] = None, copyright_holders: Optional[list[str]] = None,
+    ) -> Path:
+        """The body shared by the repositories for a type, with Zenodo's own format part."""
+        return self._export.write_readme(export_dir, product_type, {
+            "dataset_name": title, "version": version, "description": description,
+            "hfh_repo_id": hfh_repo_id or PLACEHOLDER_REPO_ID, "homepage": homepage, "self_contained": self_contained,
+            "zip_filename": zip_filename(product_type), "license_id": license_id, "repository_code": REPOSITORY_CODE,
+            "record_noun": "record", "format_template": f"zenodo/_readme-format-{product_type}.md.j2",
+            "location_template": None,
+            "apa_citation": format_apa_citation(
+                authors=authors, title=title, version=version, date_released=date_released,
+                publisher=(publisher or {}).get("name") or "Zenodo",
+                url=citation_url(self_contained=self_contained, hfh_repo_id=hfh_repo_id, homepage=homepage),
+                copyright_holders=copyright_holders,
+            ),
+        })
+
+    def _record(self, output_dir: Path) -> dict:
+        record = self._files.read_record(output_dir, RECORD_FILENAME)
+        if record is None:
+            raise NotPrepared(
+                f"{output_dir / RECORD_FILENAME} not found — run 'zenodo upload' before 'zenodo release'/'zenodo sync-doi'."
+            )
+        return record
+
+    def record_environment(self, output_dir: Path) -> str:
+        return self._record(output_dir)["environment"]
+
+    def upload(
+        self, output_dir: Path, *, token: str, environment: str, communities: Optional[str], hfh_repo_id: Optional[str],
+        existing_deposition_id: Optional[str] = None,
+    ) -> dict:
+        """Reuses the deposition of zenodo_record.json if there is one (files already there are not sent again, so an
+        interrupted upload resumes); else `existing_deposition_id` makes a linked new version of that published one, its
+        inherited files removed; else a new deposition. The metadata reserves the DOI, which goes into CITATION.cff and
+        README.md before they are uploaded (never into the README, nor as the main identifier, in the sandbox).
+
+        Raises:
+            RuntimeError: a call to Zenodo fails, or the deposition of the record is already published.
+        """
+        meta = self._export.metadata(output_dir)
+        zenodo_metadata = build_zenodo_metadata(
+            title=meta["title"], description=meta["description"], authors=meta["authors"],
+            license_id=meta["license"]["id"], communities=communities,
+            related_identifier_url=f"https://huggingface.co/datasets/{hfh_repo_id}" if hfh_repo_id else None,
+            version=meta.get("version"), collection_period=meta.get("collection_period"),
+        )
+        api = self._api
+        already_uploaded: set[str] = set()
+        record = self._files.read_record(output_dir, RECORD_FILENAME)
+        if record is not None:
+            deposition_id = record["deposition_id"]
+            self._say(f"Reusing the existing Zenodo deposition: {deposition_id}")
+            deposition = api.get(environment, token, deposition_id)
+            if is_already_published(deposition):
+                raise AlreadyPublished(
+                    f"Deposition {deposition_id} is already published — it cannot be modified. "
+                    "For a new version, delete zenodo_record.json and run 'zenodo upload' again "
+                    "(this will create a new deposition, unrelated to the already-published one)."
+                )
+            # What the deposition lists is the truth of what was sent, not any local state.
+            already_uploaded = {f["filename"] for f in deposition.get("files", [])}
+        elif existing_deposition_id:
+            self._say(f"Creating a new version of Zenodo deposition {existing_deposition_id}...")
+            deposition = api.new_version(environment, token, existing_deposition_id)
+            deposition_id = deposition["id"]
+            for f in deposition.get("files", []):
+                api.delete_file(environment, token, deposition_id, f["id"])
+        else:
+            self._say("Creating a new deposition on Zenodo...")
+            deposition_id = api.create(environment, token)["id"]
+
+        deposition = api.update_metadata(environment, token, deposition_id, zenodo_metadata)
+        bucket_url = deposition.get("links", {}).get("bucket")
+        if not bucket_url:
+            raise RepositoryError("Zenodo's response does not include links.bucket — files cannot be uploaded.")
+
+        doi = extract_reserved_doi(deposition)
+        record_url = deposition.get("links", {}).get("html") or f"{base_url(environment)}/deposit/{deposition_id}"
+        if doi:
+            self.cite_doi(output_dir / CITATION_FILENAME, doi=doi, record_url=record_url, environment=environment)
+            if environment != "sandbox":
+                self._files.replace_text(output_dir / README_FILENAME, PLACEHOLDER_CITATION_URL, f"https://doi.org/{doi}")
+            self._export.write_checksums(output_dir)
+            self._say(f"[green]✔  DOI reserved ahead of upload: {doi}[/green]")
+
+        files = [p for p in self._files.files(output_dir) if p.name not in (RECORD_FILENAME, *BOOKKEEPING_FILENAMES)]
+        to_upload = [p for p in files if p.name not in already_uploaded]
+        for path in files:
+            if path.name in already_uploaded:
+                self._say(f"  [green]✓[/green] {path.name} (already uploaded, skipped)")
+        self._say(f"Uploading {len(to_upload)} file(s) to deposition {deposition_id} ...")
+        for path in to_upload:
+            api.upload_file(bucket_url, token, path)
+            self._say(f"  [green]✓[/green] {path.name}")
+
+        preview = DEFAULT_PREVIEW_FILENAME if any(p.name == DEFAULT_PREVIEW_FILENAME for p in files) else None
+        copyright_text = format_copyright(meta.get("copyright_holders") or [], datetime.now().year)
+        if preview or copyright_text:
+            # Only how the record's page looks: never worth failing the upload.
+            try:
+                api.set_default_preview(environment, token, deposition_id, preview, copyright_text=copyright_text)
+                if preview:
+                    self._say(f"  {preview} set as the record's default preview.")
+                if copyright_text:
+                    self._say(f"  Copyright set: {copyright_text}")
+            except Exception as exc:
+                self._say(f"[yellow]⚠ Could not set the default preview / copyright ({exc}).[/yellow]")
+
+        record = {
+            "deposition_id": deposition_id, "environment": environment, "doi": doi, "record_url": record_url,
+            "published": False,
+        }
+        self._files.write_record(output_dir, RECORD_FILENAME, record)
+        self._say(f"[green]✔  Deposition {deposition_id} prepared (reserved DOI: {doi or 'not yet available'}).[/green]")
+        return record
+
+    def release(self, output_dir: Path, *, token: str) -> dict:
+        """Raises RuntimeError if there is no zenodo_record.json or the publication fails."""
+        record = self._record(output_dir)
+        environment, deposition_id = record["environment"], record["deposition_id"]
+        deposition = self._api.get(environment, token, deposition_id)
+        if is_already_published(deposition):
+            self._say(f"Deposition {deposition_id} was already published.")
+        else:
+            self._say(f"Publishing deposition {deposition_id} ...")
+            self._api.publish(environment, token, deposition_id)
+            deposition = self._api.get(environment, token, deposition_id)
+
+        doi = extract_reserved_doi(deposition)
+        if not doi:
+            raise RepositoryError(f"Zenodo did not return a DOI for deposition {deposition_id}.")
+        links = deposition.get("links", {})
+        record.update({
+            "doi": doi, "record_url": links.get("record_html") or links.get("html") or record["record_url"],
+            "published": True,
+        })
+        self._files.write_record(output_dir, RECORD_FILENAME, record)
+        self.cite_doi(output_dir / CITATION_FILENAME, doi=doi, record_url=record["record_url"], environment=environment)
+        self._export.write_checksums(output_dir)
+        self._say(f"[green]✔  Published — DOI: {doi} ({record['record_url']})[/green]")
+        return record
+
+    # ── the DOI ──
+
+    def cite_doi(self, citation_path: Path, *, doi: str, record_url: str, environment: str) -> None:
+        """In production as the main doi/url. A sandbox one goes in `identifiers`, marked as for testing only, with a
+        note, so that it is never taken for a citation."""
+        if environment == "sandbox":
+            changed = self._export.add_identifier(
+                citation_path, value=doi, kind="doi", url=None, description=SANDBOX_DOI_DESCRIPTION, allow_as_primary=False,
+            )
+            if changed and self._files.is_file(citation_path):
+                self._files.set_notes(citation_path, SANDBOX_NOTES)
+        else:
+            self._export.add_identifier(citation_path, value=doi, kind="doi", url=record_url, description="Zenodo DOI")
+
+    def sync_doi(self, *, zenodo_output_dir: Path, hfh_output_dir: Path) -> str:
+        """Raises RuntimeError if the deposition is not published or the export has no CITATION.cff."""
+        record = self._record(zenodo_output_dir)
+        doi = record.get("doi")
+        if not doi or not record.get("published"):
+            raise NotPrepared(
+                f"The Zenodo deposition in {zenodo_output_dir} is not published yet — run 'zenodo release' first."
+            )
+        citation = hfh_output_dir / CITATION_FILENAME
+        if not self._files.is_file(citation):
+            raise NotPrepared(f"{citation} not found — run 'hfh prepare' first.")
+        self.cite_doi(citation, doi=doi, record_url=record["record_url"], environment=record["environment"])
+        # A sandbox DOI is never the main one: the README keeps citing its own repository.
+        if record["environment"] != "sandbox":
+            self._export.set_readme_citation_url(hfh_output_dir / README_FILENAME, record["record_url"])
+        self._export.write_checksums(hfh_output_dir)
+        self._say(f"[green]✔  DOI {doi} reflected in {citation}.[/green]")
+        self._say("   Re-upload with [bold]hfh upload[/bold] to publish the change.")
+        return doi
+
+    def publish_doi_to_hfh(self, *, environment: str, deposition_id: int, token: str, hfh_repo_id: str, hfh_token: str) -> dict:
+        """The DOI is read from the deposition, not from a local folder: the last repository of a publication writes none,
+        and it may have been published from another computer."""
+        deposition = self._api.get(environment, token, deposition_id)
+        links = deposition.get("links", {})
+        record = {
+            "environment": environment, "deposition_id": deposition_id, "doi": extract_reserved_doi(deposition),
+            "record_url": links.get("record_html") or links.get("html") or f"{base_url(environment)}/deposit/{deposition_id}",
+            "published": is_already_published(deposition),
+        }
+
+        def edit(hfh_dir: Path) -> str:
+            with self._files.scratch_folder("zenodo-record-") as record_dir:
+                self._files.write_record(record_dir, RECORD_FILENAME, record)
+                return self.sync_doi(zenodo_output_dir=record_dir, hfh_output_dir=hfh_dir)
+
+        doi = self._hfh.sync_in_repo(
+            repo_id=hfh_repo_id, token=hfh_token, edit=edit,
+            commit_message=f"Sync Zenodo DOI ({record['doi']}) via wildintel-publisher",
+        )
+        return {"doi": doi, "repo_url": f"https://huggingface.co/datasets/{hfh_repo_id}"}
+
+    # ── after publishing, and in the background ──
+
+    def copy_prepared_output(self, *, output_dir: Path, target_dir: Path) -> Path:
+        """zenodo_record.json goes too, for syncing the DOI later; the rest of the record stays in the build folder."""
+        self._export.copy_core(output_dir, target_dir, self._export.metadata(output_dir)["product_type"])
+        self._files.copy_present([RECORD_FILENAME], output_dir, target_dir)
+        return target_dir
+
+    def start_publish(
+        self, *, input_dir: Path, output_dir: Path | None, version: str, timeout: int, mirror_images: bool,
+        hfh_repo_id: str | None, environment: str, communities: str | None, token: str, output_mode: str = "prepared",
+    ) -> str:
+        """Everything is built in a scratch folder; `output_dir` only gets what `copy_prepared_output` gives. In the final
+        status "output_dir" is that folder, or `input_dir` when `output_mode` is "passthrough"."""
+        output_dir = output_dir or self._config.output_dir()
+        task_id = str(uuid.uuid4())
+        self._tasks[task_id] = {
+            "status": "running", "stage": "preparing", "doi": None, "record_url": None, "output_dir": None, "error": None,
+        }
+        limits = self._config.limits()
+
+        async def _run() -> None:
+            try:
+                with self._files.scratch_folder("zenodo-build-") as build_dir:
+                    await asyncio.to_thread(
+                        self.prepare, input_dir=input_dir, output_dir=build_dir, metadata=limits,
+                        hfh_repo_id=hfh_repo_id, self_contained=mirror_images, version=version, image_timeout=timeout,
+                        overwrite=True,
+                    )
+                    self._tasks[task_id]["stage"] = "uploading"
+                    await asyncio.to_thread(
+                        self.upload, build_dir, token=token, environment=environment, communities=communities,
+                        hfh_repo_id=hfh_repo_id,
+                    )
+                    self._tasks[task_id]["stage"] = "releasing"
+                    record = await asyncio.to_thread(self.release, build_dir, token=token)
+                    await asyncio.to_thread(self.copy_prepared_output, output_dir=build_dir, target_dir=output_dir)
+                    self._tasks[task_id] = {
+                        "status": "done", "stage": "done", "doi": record.get("doi"), "record_url": record.get("record_url"),
+                        "output_dir": str(input_dir if output_mode == "passthrough" else output_dir), "error": None,
+                    }
+            except Exception as exc:
+                self._tasks[task_id] = {
+                    "status": "error", "stage": self._tasks[task_id]["stage"],
+                    "doi": None, "record_url": None, "output_dir": None, "error": str(exc),
+                }
+
+        task = asyncio.create_task(_run())
+        self._running.add(task)
+        task.add_done_callback(self._running.discard)
+        return task_id
+
+    def publish_status(self, task_id: str) -> dict[str, Any] | None:
+        return self._tasks.get(task_id)
+
+=== ./wildintel_publisher/modules/b2share/infrastructure/__init__.py ===
+"""The adapters of the publication on B2SHARE."""
+
+=== ./wildintel_publisher/modules/b2share/infrastructure/b2share_api.py ===
+"""B2ShareApi on B2SHARE's InvenioRDM API."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Optional
+from urllib.parse import quote
+
+import httpx
+
+from wildintel_publisher.modules.b2share.domain.ports import B2ShareApi
+from wildintel_publisher.modules.b2share.domain.record import SEARCH_MAX_PAGES, SEARCH_PAGE_SIZE, api_base_url
+from wildintel_publisher.shared.errors import RepositoryError
+
+
+def _headers(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+
+def _check_response(response: httpx.Response, expected: tuple, context: str) -> None:
+    if response.status_code in expected:
+        return
+    try:
+        body = response.json()
+    except Exception:
+        body = response.text
+    raise RepositoryError(f"{context} failed. HTTP status={response.status_code}. Response={body}")
+
+
+class HttpB2ShareApi(B2ShareApi):
+    def token_status(self, environment: str, token: str) -> int:
+        # There is no "who am I": listing one record stands for it.
+        return httpx.get(
+            f"{api_base_url(environment)}/records", headers={"Authorization": f"Bearer {token}"}, params={"size": 1},
+            timeout=15,
+        ).status_code
+
+    def create_draft(self, environment: str, token: str, body: dict) -> dict:
+        response = httpx.post(f"{api_base_url(environment)}/records", headers=_headers(token), json=body, timeout=60)
+        _check_response(response, (200, 201), "Create B2SHARE draft")
+        return response.json()
+
+    def request_review(self, environment: str, token: str, record_id: str, community_id: str) -> None:
+        response = httpx.put(
+            f"{api_base_url(environment)}/records/{record_id}/draft/review", headers=_headers(token),
+            json={"receiver": {"community": community_id}, "type": "community-submission"}, timeout=60,
+        )
+        _check_response(response, (200, 201), "Set B2SHARE community review request")
+
+    def reserve_doi(self, environment: str, token: str, record_id: str) -> Optional[str]:
+        # Not verified against a real upload that it works before there are files: failing is not fatal.
+        response = httpx.post(
+            f"{api_base_url(environment)}/records/{record_id}/draft/pids/doi", headers=_headers(token), timeout=60,
+        )
+        _check_response(response, (200, 201), "Reserve a DOI for the B2SHARE draft")
+        doi = (response.json().get("pids", {}).get("doi") or {}).get("identifier")
+        return str(doi) if doi else None
+
+    def new_version(self, environment: str, token: str, record_id: str) -> dict:
+        # Not verified against a real upload that the new draft inherits the community.
+        response = httpx.post(
+            f"{api_base_url(environment)}/records/{record_id}/versions", headers=_headers(token), timeout=60,
+        )
+        _check_response(response, (201,), f"Create a new version of B2SHARE record {record_id}")
+        return response.json()
+
+    def update_draft(self, environment: str, token: str, record_id: str, body: dict) -> dict:
+        response = httpx.put(
+            f"{api_base_url(environment)}/records/{record_id}/draft", headers=_headers(token), json=body, timeout=60,
+        )
+        _check_response(response, (200,), f"Update B2SHARE draft metadata for {record_id}")
+        return response.json()
+
+    def get(self, environment: str, token: str, record_id: str, draft: bool = False) -> dict:
+        suffix = "/draft" if draft else ""
+        response = httpx.get(
+            f"{api_base_url(environment)}/records/{record_id}{suffix}", headers=_headers(token), timeout=60,
+        )
+        _check_response(response, (200,), "Fetch B2SHARE record")
+        return response.json()
+
+    def upload_file(self, environment: str, token: str, record_id: str, path: Path) -> None:
+        """InvenioRDM takes three steps: name the file, send its content, commit it."""
+        files = f"{api_base_url(environment)}/records/{record_id}/draft/files"
+        name, key = path.name, quote(path.name)
+        response = httpx.post(files, headers=_headers(token), json=[{"key": name}], timeout=60)
+        _check_response(response, (200, 201), f"Initialize B2SHARE file upload: {name}")
+        response = httpx.put(
+            f"{files}/{key}/content",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/octet-stream"},
+            content=path.read_bytes(), timeout=300,
+        )
+        _check_response(response, (200, 201), f"Upload file content to B2SHARE: {name}")
+        response = httpx.post(f"{files}/{key}/commit", headers=_headers(token), timeout=60)
+        _check_response(response, (200, 201), f"Commit B2SHARE file: {name}")
+
+    def submit_for_review(self, environment: str, token: str, record_id: str) -> None:
+        response = httpx.post(
+            f"{api_base_url(environment)}/records/{record_id}/draft/actions/submit-review", headers=_headers(token),

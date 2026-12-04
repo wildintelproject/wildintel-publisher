@@ -1,0 +1,2000 @@
+    apps/media_classification/tasks/data_packages.py:290-294 del servidor),
+    añade la licencia indicada. Los scopes que ya tengan una licencia real
+    no se tocan.
+
+    Llamada desde las tres fuentes de un Camtrap DP con estos mismos valores
+    por defecto (settings.CAMTRAPDP.license_id/license_name/license_url, ver
+    config.py) — Trapper (TrapperService.fetch_package, con
+    --license-id/--license-name/--license-url configurables por si el
+    usuario quiere otra cosa), Local Directory
+    (CamtrapSourceService.copy_local_source) y Public URL
+    (CamtrapSourceService.fetch_archive) — un export de Trapper
+    (que es de donde viene este placeholder) puede llegar por cualquiera de
+    las tres, no solo descargándolo directamente con 'trapper download'."""
+    datapackage_path = output_dir / DATAPACKAGE_FILENAME
+    if not datapackage_path.is_file():
+        return
+    try:
+        data = json.loads(datapackage_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return
+    scopes = datapackage.add_missing_licenses(
+        data, license_id=license_id, license_name=license_name, license_url=license_url,
+    )
+    if not scopes:
+        return
+    datapackage_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    console.print(f"  datapackage.json: license '{license_id}' added for scope(s) {', '.join(scopes)}.")
+
+
+def keep_only_public_media(output_dir: Path) -> set:
+    """Reescribe media.csv dejando solo las filas con filePublic=true.
+
+    Returns:
+        El conjunto de mediaID que se han conservado (público), para poder
+        arrastrar el filtro a observations.csv.
+
+    Raises:
+        RuntimeError: si no hay media.csv, o le falta la columna filePublic.
+    """
+    media_csv = output_dir / MEDIA_CSV_FILENAME
+    if not media_csv.is_file():
+        raise InvalidProduct(f"{media_csv} not found inside the copied Camtrap DP package.")
+
+    fieldnames, rows = read_csv(media_csv)
+    if FILE_PUBLIC_COLUMN not in fieldnames:
+        raise InvalidProduct(
+            f"{media_csv} does not have the '{FILE_PUBLIC_COLUMN}' column — cannot "
+            "distinguish public from non-public media."
+        )
+
+    public_rows = tables.public_media(rows)
+    write_csv(media_csv, fieldnames, public_rows)
+    console.print(
+        f"  {MEDIA_CSV_FILENAME}: {len(rows) - len(public_rows)} non-public media row(s) removed, {len(public_rows)} remain."
+    )
+    if MEDIA_ID_COLUMN in fieldnames:
+        return {row[MEDIA_ID_COLUMN] for row in public_rows}
+    return set()
+
+
+def drop_observations_of_removed_media(output_dir: Path, public_media_ids: set) -> None:
+    """Reescribe observations.csv quitando las filas que referencian un
+    mediaID que ya no está en media.csv (media no pública eliminada). Las
+    filas sin mediaID (observaciones no ligadas a un fichero, ej. basadas en
+    evento) no se tocan."""
+    observations_csv = output_dir / OBSERVATIONS_CSV_FILENAME
+    if not observations_csv.is_file() or not public_media_ids:
+        return
+    fieldnames, rows = read_csv(observations_csv)
+    if MEDIA_ID_COLUMN not in fieldnames:
+        return
+    kept_rows = tables.observations_of(rows, public_media_ids)
+    removed = len(rows) - len(kept_rows)
+    if removed:
+        write_csv(observations_csv, fieldnames, kept_rows)
+        console.print(f"  {OBSERVATIONS_CSV_FILENAME}: {removed} non-public media row(s) removed, {len(kept_rows)} remain.")
+
+
+def anonymize_deployment_coordinates(output_dir: Path, *, decimals: int = DEFAULT_COORDINATE_DECIMALS) -> int:
+    """Redondea latitude/longitude en deployments.csv a `decimals`
+    decimales — un difuminado determinista (la misma coordenada da siempre
+    el mismo resultado, a diferencia de un desplazamiento aleatorio), para
+    que Zenodo/B2SHARE/HFH publiquen exactamente las mismas coordenadas
+    difuminadas para un mismo deployment sin importar cuántas veces (o en
+    qué combinación de repos) se prepare.
+
+    No-op si deployments.csv no existe o no tiene esas columnas — nunca
+    lanza, y las filas con latitude/longitude vacías o no numéricas se
+    dejan tal cual.
+
+    Returns:
+        Cuántas filas se han redondeado.
+    """
+    deployments_csv = output_dir / DEPLOYMENTS_CSV_FILENAME
+    if not deployments_csv.is_file():
+        return 0
+    fieldnames, rows = read_csv(deployments_csv)
+    if LATITUDE_COLUMN not in fieldnames or LONGITUDE_COLUMN not in fieldnames:
+        return 0
+    rounded = tables.round_coordinates(rows, decimals)
+    if rounded:
+        write_csv(deployments_csv, fieldnames, rows)
+        console.print(f"  {DEPLOYMENTS_CSV_FILENAME}: {rounded} deployment(s) coordinates rounded to {decimals} decimal(s).")
+    return rounded
+
+
+def randomize_media_ids(output_dir: Path, *, domain: str = "localhost") -> int:
+    """Reemplaza en media.csv cualquier mediaID que no sea ya un UUID válido
+    por uno determinista — uuid.uuid5(uuid.NAMESPACE_URL, f"{domain}:{old_id}") —,
+    y actualiza toda referencia coincidente en observations.csv para que el
+    enlace entre ambas tablas siga intacto — así los mediaID publicados no
+    delatan la convención de numeración original (ids secuenciales, o
+    derivados del propio id interno de Trapper).
+
+    `domain` es lo que de verdad garantiza que dos fuentes DISTINTAS con el
+    mismo mediaID numérico original no colisionen (el propio mediaID
+    original, sin más, no lo garantiza — dos repositorios distintos pueden
+    asignar "1", "2", "3"...) — normalmente el dominio del servidor Trapper o
+    de la URL pública de origen (ver el campo "Media ID domain" del wizard
+    web). Por ser determinista, además, volver a procesar la MISMA fuente
+    (mismo domain + mismo mediaID original) reproduce siempre el mismo UUID
+    — a diferencia de un uuid4() puramente aleatorio, que cambiaría en cada
+    pasada aunque la foto real sea la misma.
+
+    Solo toca los mediaID que aún NO son un UUID válido — de ahí que sea
+    idempotente (una segunda pasada no vuelve a generar otros distintos, a
+    diferencia de regenerar incondicionalmente cada vez), la misma garantía
+    que ya ofrece anonymize_deployment_coordinates y de la que depende, por
+    ejemplo, el wizard web al volver a llamar a esto tras pulsar "Back".
+
+    No-op si media.csv no existe o no tiene esa columna — nunca lanza. Las
+    filas de observations.csv sin mediaID (basadas en evento, no en un
+    fichero) no se tocan, igual que en drop_observations_of_removed_media.
+
+    Returns:
+        Cuántos mediaID se han sustituido.
+    """
+    media_csv = output_dir / MEDIA_CSV_FILENAME
+    if not media_csv.is_file():
+        return 0
+    fieldnames, rows = read_csv(media_csv)
+    if MEDIA_ID_COLUMN not in fieldnames:
+        return 0
+    replaced = tables.replace_media_ids(rows, domain)
+    if not replaced:
+        return 0
+    write_csv(media_csv, fieldnames, rows)
+    console.print(f"  {MEDIA_CSV_FILENAME}: {len(replaced)} mediaID(s) replaced with UUIDs derived from {domain!r}.")
+
+    observations_csv = output_dir / OBSERVATIONS_CSV_FILENAME
+    if observations_csv.is_file():
+        obs_fieldnames, obs_rows = read_csv(observations_csv)
+        if MEDIA_ID_COLUMN in obs_fieldnames:
+            updated = tables.apply_media_ids(obs_rows, replaced)
+            if updated:
+                write_csv(observations_csv, obs_fieldnames, obs_rows)
+                console.print(f"  {OBSERVATIONS_CSV_FILENAME}: {updated} mediaID reference(s) updated to match.")
+
+    return len(replaced)
+
+
+def write_license(
+    template_file: Path, output_dir: Path, *, license_id: str, license_name: str, license_url: str,
+    product_type: str,
+) -> Path:
+    """product_type gates LICENSE.j2's own camera-trap/Trapper provenance
+    paragraph (product.CAMTRAPDP only) — the same distinction the README
+    templates already make (see README-camtrapdp-body.md.j2's Privacy
+    section vs. README-yolo-body.md.j2/README-software-body.md.j2, which
+    have none), so a YOLO or software LICENSE file no longer claims a
+    Trapper/camera-trap provenance it doesn't have."""
+    path = output_dir / "LICENSE"
+    text = render_text_template(
+        template_file,
+        license_id=license_id,
+        license_name=license_name,
+        license_url=license_url,
+        product_type=product_type,
+    )
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def write_citation(
+    template_file: Path, output_dir: Path, *,
+    title: str, message: str, authors: list, version: str, date_released: str,
+    license_id: str, repository_code: str,
+    contact: list | None = None,
+    publisher: dict | None = None,
+    copyright_holders: list[str] | None = None,
+    url: str | None = None, doi: str | None = None,
+    identifiers: list | None = None, notes: str | None = None,
+) -> Path:
+    """url/doi/identifiers/notes are never known yet the one time this is
+    called (at prepare time, before the destination repo/DOI/PID exists) —
+    they're declared here (rather than left as undefined Jinja variables)
+    so the fields this file can eventually gain are visible from the
+    function signature, not just from CITATION.cff.j2's own comment. They
+    get filled in afterwards by patching the already-written YAML directly
+    (see hfh.py's _patch_citation_with_repo_id, zenodo.py's
+    _patch_citation_with_doi, b2share.py's _patch_citation_with_pid) —
+    never through a second call to this function.
+
+    contact (Camtrap DP only — see resolve_contact) is CITATION.cff's own
+    "contact" field, distinct from "authors" — empty/None just omits the
+    field, since it's optional there.
+
+    publisher/copyright_holders (Camtrap DP only — see resolve_publisher/
+    resolve_copyright_holders) come from contributors whose role is
+    "publisher"/"rightsHolder". Neither has a top-level field in
+    CITATION.cff (verified against the real CFF JSON schema: "publisher"
+    and "copyright" only exist inside a "reference" object, additionalProperties
+    is false at the root) — so both are rendered inside a preferred-citation
+    block instead, which the CFF schema requires to repeat its own authors/
+    title/type regardless. copyright_holders becomes a single free-text
+    "© <year> <name(s)>" string there, the year taken from date_released.
+    The whole preferred-citation block is omitted when neither is given —
+    a bare repeat of title/authors/version/date-released adds nothing on
+    its own. A contributor can carry more than one role (e.g. a second
+    datapackage.json entry for the same person/organization with role
+    "publisher" alongside their "principalInvestigator" one) — nothing
+    here special-cases that: they simply show up wherever each of their
+    own role's entry routes them (authors AND publisher, in that example)."""
+    path = output_dir / "CITATION.cff"
+    text = render_text_template(
+        template_file,
+        cff_version="1.2.0",
+        title=title,
+        message=message,
+        citation_type="dataset",
+        authors=authors,
+        contact=contact,
+        preferred_citation=citation_rules.preferred_citation(
+            title=title, authors=authors, version=version, date_released=date_released, publisher=publisher,
+            copyright_holders=copyright_holders,
+        ),
+        version=version,
+        date_released=date_released,
+        license_id=license_id,
+        repository_code=repository_code,
+        url=url,
+        doi=doi,
+        identifiers=identifiers,
+        notes=notes,
+    )
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def patch_citation_with_identifier(
+    citation_path: Path, *, value: str, kind: str, url: Optional[str], description: str,
+    allow_as_primary: bool = True,
+) -> bool:
+    """Escribe un DOI/PID en un CITATION.cff ya renderizado — patrón
+    genérico compartido por zenodo.py's _patch_citation_with_doi/b2share.py's
+    _patch_citation_with_pid (ambos ahora envoltorios finos sobre esta
+    función, cada uno con su propia política: Zenodo nunca usa
+    `allow_as_primary=True` en sandbox, y añade además su propio campo
+    "notes"; B2SHARE distingue "doi" de "epic") y por
+    PublishingService.populate (que cruza el DOI de un repo en el CITATION.cff
+    de otro, con su propio `description` identificando de qué repo viene).
+
+    Si `kind` es "doi", `allow_as_primary` es True, y el CITATION.cff
+    todavía no tiene un "doi" de nivel superior, se escribe ahí (+ "url").
+    En cualquier otro caso se añade (o reemplaza, casando por
+    `description`) una entrada en la lista "identifiers", sin tocar el
+    campo principal — así conviven varios DOI/PID de distintos orígenes sin
+    pisarse.
+
+    Si el CITATION.cff ya tiene EXACTAMENTE este valor como "doi" de nivel
+    superior, se trata también como el caso "primario" (re-confirma/
+    actualiza su "url" si ha cambiado, p.ej. de la URL del draft a la del
+    record ya publicado) en vez de cavar hacia identifiers — evita que una
+    llamada posterior con el mismo DOI (reservado pronto y confirmado otra
+    vez al publicar) lo duplique también ahí.
+
+    Returns:
+        True si el fichero cambió de verdad (el caller debe entonces
+        regenerar checksums, y volver a subirlo si ya estaba subido).
+    """
+    if not citation_path.is_file():
+        return False
+    original_text = citation_path.read_text(encoding="utf-8")
+    citation = citation_rules.with_identifier(
+        yaml.safe_load(original_text) or {}, value=value, kind=kind, url=url, description=description,
+        allow_as_primary=allow_as_primary,
+    )
+    new_text = yaml.safe_dump(citation, sort_keys=False, allow_unicode=True)
+    if new_text == original_text:
+        return False
+    citation_path.write_text(new_text, encoding="utf-8")
+    return True
+
+
+def patch_readme_citation_url(readme_path: Path, url: str) -> bool:
+    """Replaces the URL in the rendered README's '## Citation' blockquote
+    (the APA citation line — see format_apa_citation) with `url`, whatever
+    was already there — the dataset's own repo URL (the default every
+    write_readme renders), an already cross-referenced DOI from an earlier
+    call, or nothing meaningful yet.
+
+    Matches on the http(s):// pattern itself, not on "last token on the
+    line" — format_apa_citation may append a "© <year> <holder(s)>" notice
+    AFTER the URL (see its own copyright_holders param), so the URL is no
+    longer necessarily the line's last word.
+
+    Unlike a one-shot placeholder swap (e.g. zenodo.py's own
+    PLACEHOLDER_CITATION_URL, resolved exactly once, always early — Zenodo/
+    B2SHARE reserve their own DOI right at upload time), a repo that never
+    provides its own DOI (HFH — see PROVIDES_DOI) may or may not ever get
+    one cross-referenced from another repo, and that can happen well after
+    its own README already shows its default (own-repo) citation URL — from
+    the SAME publish run's PublishingService.populate(), or a separate, later
+    'zenodo sync-doi'/'b2share sync-pid'/'gbif sync-doi' run entirely. This
+    finds and replaces whatever's currently there instead, so it works
+    correctly no matter when it's called — including more than once, if a
+    later run cross-references a different DOI still.
+
+    Returns:
+        True if the README was actually changed.
+    """
+    if not readme_path.is_file():
+        return False
+    text = readme_path.read_text(encoding="utf-8")
+    new_text = citation_rules.with_readme_citation_url(text, url)
+    if new_text == text:
+        return False
+    readme_path.write_text(new_text, encoding="utf-8")
+    return True
+
+
+def _warn_kept_paths(missing: list[str], was_not: str) -> None:
+    """Says which media kept their filePath because their file was not got where it was to point."""
+    if missing:
+        console.print(
+            f"  [yellow]{len(missing)} row(s) of media.csv keep their original filePath "
+            f"(the file was not {was_not}): {', '.join(missing[:5])}"
+            + (", ..." if len(missing) > 5 else "") + "[/yellow]"
+        )
+
+
+def rewrite_media_filepaths_to_hfh(output_dir: Path, repo_id: str, *, images_dirname: str = IMAGES_DIRNAME) -> int:
+    """Rewrites filePath in media.csv to the predictable HuggingFace Hub URL
+    for each file (https://huggingface.co/datasets/{repo_id}/resolve/main/
+    {images_dirname}/{bucket}/{fileName}, bucket = _image_bucket(fileName))
+    — the same predictable, sharded pattern used by 'hfh upload'. If
+    `output_dir`/<images_dirname>/ exists locally (images were downloaded
+    here), only rows whose file is actually present there are rewritten
+    (the rest keep their original filePath, with a warning); if it doesn't
+    exist (e.g. 'zenodo prepare --hfh-repo-id' without downloading anything
+    locally), every row is rewritten unconditionally, trusting that the
+    file already lives on HuggingFace Hub.
+
+    Returns:
+        Number of rewritten rows.
+    """
+    media_csv = output_dir / MEDIA_CSV_FILENAME
+    fieldnames, rows = read_csv(media_csv)
+    if FILE_PATH_COLUMN not in fieldnames or FILE_NAME_COLUMN not in fieldnames:
+        return 0
+
+    images_dir = output_dir / images_dirname
+    check_local = images_dir.is_dir()
+
+    def address_of(file_name: str) -> str | None:
+        if check_local and not (images_dir / tables.image_bucket(file_name) / file_name).is_file():
+            return None
+        return tables.hfh_media_url(repo_id, file_name, images_dirname=images_dirname)
+
+    rewritten, missing = tables.point_media_to(rows, address_of)
+    write_csv(media_csv, fieldnames, rows)
+    _warn_kept_paths(missing, f"downloaded to {images_dirname}/")
+    return rewritten
+
+
+def rewrite_media_filepaths_to_s3(
+    output_dir: Path, content_hashes: dict[str, str], url_for_file: Callable[[str], str],
+) -> int:
+    """Rewrites filePath in media.csv to the public URL each file was just
+    uploaded to on a S3-compatible bucket — same "only rewrite what's
+    actually there" behavior as rewrite_media_filepaths_to_hfh, but keyed by
+    the file's own CONTENT hash (see modules.s3), not its name:
+    only rows whose fileName has an entry in `content_hashes` are rewritten
+    (the rest keep their original filePath, with a warning).
+
+    content_hashes: {fileName: sha1 hex digest of its own content} — built
+    by the caller (modules.s3) while it uploads each file (see
+    common.sha1_file), so this function never has to touch the filesystem
+    or read a file's bytes itself.
+
+    url_for_file: callable(content_hash: str) -> str — the caller's own
+    public URL builder (see modules.s3.domain.objects.public_url), so
+    this function stays provider-agnostic (AWS S3, MinIO, a CDN in front of
+    either, ...).
+
+    Returns:
+        Number of rewritten rows.
+    """
+    media_csv = output_dir / MEDIA_CSV_FILENAME
+    fieldnames, rows = read_csv(media_csv)
+    if FILE_PATH_COLUMN not in fieldnames or FILE_NAME_COLUMN not in fieldnames:
+        return 0
+
+    def address_of(file_name: str) -> str | None:
+        content_hash = content_hashes.get(file_name)
+        return None if content_hash is None else url_for_file(content_hash)
+
+    rewritten, missing = tables.point_media_to(rows, address_of)
+    write_csv(media_csv, fieldnames, rows)
+    _warn_kept_paths(missing, "uploaded to the bucket")
+    return rewritten
+
+
+def _link_or_copy(source: Path, destination: Path) -> None:
+    """Hard links `destination` to `source` when possible — same directory
+    entry count as a real copy would give in disk usage terms (near-zero:
+    just another name for the same inode), but instant, and always safe
+    against later mutation: the only code that ever rewrites a mirrored
+    image's own bytes (fit_images_to_size) writes to a temp file and swaps
+    it in via Path.replace, which dereferences the old inode rather than
+    overwriting its shared content. Falls back to a real copy if hardlinking
+    isn't possible (e.g. source/destination on different filesystems —
+    never the case for download_public_images's own cache_dir, always under
+    the same session_dir, but cheap to guard against regardless)."""
+    try:
+        destination.hardlink_to(source)
+    except OSError:
+        shutil.copy2(source, destination)
+
+
+def download_public_images(
+    output_dir: Path, *, input_dir: Path, images_dirname: str = IMAGES_DIRNAME, timeout: int = DEFAULT_IMAGE_TIMEOUT,
+    cache_dir: Path | None = None, retry_attempts: int = 3, retry_wait_seconds: float = 2.0,
+    only_public: bool = False, workers: int = DEFAULT_DOWNLOAD_WORKERS,
+) -> dict[str, Any]:
+    """Trae a `output_dir`/<images_dirname>/ cada fichero referenciado en
+    media.csv (ya filtrado a solo público) — su columna filePath admite las
+    dos formas que reconoce el propio estándar Camtrap DP: una URL absoluta
+    (como la entrega Trapper, con token de un solo uso, o un Camtrap DP ya
+    publicado obtenido vía Public URL) se descarga por red sin autenticación
+    adicional; cualquier otra cosa se trata como una ruta relativa a
+    `input_dir` — el paquete ya trae sus propias imágenes localmente (p.ej.
+    un directorio local ya autocontenido, con el mismo convenio que genera
+    write_local_zip) — y simplemente se copia de ahí. Ya presentes en
+    destino (mismo nombre) se saltan; los fallos de un fichero concreto no
+    abortan el resto.
+
+    Cada fichero se guarda bajo un subdirectorio de 2 caracteres hex
+    (`_image_bucket(fileName)`), no suelto en la raíz de <images_dirname>/
+    — HuggingFace Hub rechaza el push si algún directorio del repo supera
+    los 10 000 ficheros, y un dataset grande de cámaras trampa lo supera
+    con facilidad.
+
+    cache_dir, si se da, se consulta/rellena ANTES que la descarga/copia
+    real — cada fichero se materializa ahí una vez y de ahí a `destination`
+    va como HARDLINK (ver _link_or_copy), no una copia real: sin coste de
+    espacio ni de tiempo extra por cada repo que lo reutiliza. Seguro pese a
+    que cada repo redimensiona después sus propias imágenes in-place a su
+    propio min_image_edge/tamaño objetivo (ver fit_images_to_size), porque
+    esa función nunca reescribe el contenido de un inode compartido: escribe
+    a un fichero temporal y lo intercambia con Path.replace, que solo
+    desreferencia el inode antiguo. Pensado para PublishingService: una
+    única caché por sesión compartida entre todos los repos de una
+    publicación multi-repo, para que cada mediaID solo se descargue/copie de
+    su origen real UNA vez por sesión, sin importar a cuántos repos se
+    publique — y sin duplicar el espacio en disco entre `cache_dir` y el
+    images/ propio de cada repo.
+
+    retry_attempts/retry_wait_seconds: reintentos (ver common.retrying) de
+    cada descarga por red individual que falle con un httpx.HTTPError
+    (timeout, conexión, o respuesta de error) — un fallo de un fichero
+    concreto sigue sin abortar el resto tras agotar los reintentos.
+
+    only_public: salta las filas cuyo filePublic no sea verdadero (cuando
+    media.csv aún no se ha filtrado a solo público — ver
+    keep_only_public_media), sin modificar media.csv.
+
+    workers: cuántos ficheros se traen a la vez (hilos) — pensado para
+    TrapperSettings.download_workers; 1 los trae de uno en uno. Un fileName
+    repetido en media.csv se trae una sola vez.
+
+    Devuelve {"failures": [(fileName, motivo), ...]} — los ficheros que no se
+    pudieron traer, para que el llamador los muestre además del log de consola."""
+    media_csv = output_dir / MEDIA_CSV_FILENAME
+    fieldnames, rows = read_csv(media_csv)
+    failures: list[tuple[str, str]] = []
+    if FILE_PATH_COLUMN not in fieldnames:
+        console.print(f"  [yellow]{media_csv} does not have the '{FILE_PATH_COLUMN}' column — no image will be downloaded.[/yellow]")
+        return {"failures": failures}
+    if only_public and FILE_PUBLIC_COLUMN in fieldnames:
+        rows = [row for row in rows if row.get(FILE_PUBLIC_COLUMN, "").strip().lower() in TRUTHY_VALUES]
+
+    images_dir = output_dir / images_dirname
+    images_dir.mkdir(parents=True, exist_ok=True)
+
+    if not rows:
+        console.print("  No public images to download.")
+        return {"failures": failures}
+
+    console.print(f"Fetching {len(rows)} public image(s) into {images_dir} ({workers} at once) ...")
+
+    def fetch_one(row: dict, client: httpx.Client) -> tuple[str, Optional[tuple[str, str]]]:
+        """Brings one file. Returns (outcome, failure) — outcome is one of
+        downloaded/copied/cached/skipped/failed, failure the (fileName,
+        reason) pair of a failed one. Runs in a worker thread: it only
+        touches its own destination (and, per distinct name, its cache
+        entry), so nothing is shared but the thread-safe httpx client."""
+        file_path = row.get(FILE_PATH_COLUMN)
+        file_name = row.get(FILE_NAME_COLUMN) or row.get(MEDIA_ID_COLUMN)
+        if not file_path or not file_name:
+            return "failed", (file_name or row.get(MEDIA_ID_COLUMN) or "?", "media.csv row has no filePath/fileName")
+
+        bucket = _image_bucket(file_name)
+        bucket_dir = images_dir / bucket
+        bucket_dir.mkdir(exist_ok=True)
+        destination = bucket_dir / file_name
+        if destination.exists():
+            return "skipped", None
+
+        cache_destination = None
+        if cache_dir is not None:
+            cache_bucket_dir = cache_dir / bucket
+            cache_bucket_dir.mkdir(parents=True, exist_ok=True)
+            cache_destination = cache_bucket_dir / file_name
+            if cache_destination.is_file():
+                _link_or_copy(cache_destination, destination)
+                return "cached", None
+
+        # Absent a cache, fetched straight into `destination`; with one,
+        # fetched into the cache first so it's there for the next repo
+        # too, then hardlinked (see _link_or_copy) into `destination`
+        # just like a cache hit above would have.
+        fetch_destination = cache_destination or destination
+
+        if file_path.startswith("http://") or file_path.startswith("https://"):
+            try:
+                for attempt in retrying(retry_attempts, retry_wait_seconds, retry_on=httpx.HTTPError):
+                    with attempt:
+                        response = client.get(file_path)
+                        response.raise_for_status()
+            except httpx.HTTPError as exc:
+                console.print(f"  [red]✘  Could not download {file_name}: {exc}[/red]")
+                return "failed", (file_name, f"could not download {file_path}: {exc}")
+            fetch_destination.write_bytes(response.content)
+            outcome = "downloaded"
+        else:
+            source = input_dir / file_path
+            if not source.is_file():
+                console.print(f"  [red]✘  {file_name}: local file not found at {source}[/red]")
+                return "failed", (file_name, f"local file not found at {source}")
+            shutil.copy2(source, fetch_destination)
+            outcome = "copied"
+
+        if cache_destination is not None:
+            _link_or_copy(fetch_destination, destination)
+        return outcome, None
+
+    # Two rows with the same fileName would race on one destination — keep
+    # the first, the way the sequential loop's "already exists" skip did.
+    unique_rows: list[dict] = []
+    seen_names: set[str] = set()
+    for row in rows:
+        name = row.get(FILE_NAME_COLUMN) or row.get(MEDIA_ID_COLUMN)
+        if name:
+            if name in seen_names:
+                continue
+            seen_names.add(name)
+        unique_rows.append(row)
+    counts = {"downloaded": 0, "copied": 0, "cached": 0, "skipped": len(rows) - len(unique_rows), "failed": 0}
+    with httpx.Client(timeout=timeout, limits=httpx.Limits(max_connections=workers)) as client, \
+            ThreadPoolExecutor(max_workers=workers, thread_name_prefix="download") as pool:
+        for outcome, failure in track(
+            pool.map(lambda row: fetch_one(row, client), unique_rows), total=len(unique_rows), description="Fetching images",
+        ):
+            counts[outcome] += 1
+            if failure is not None:
+                failures.append(failure)
+    downloaded, copied, cached, skipped, failed = (counts[k] for k in ("downloaded", "copied", "cached", "skipped", "failed"))
+
+    cache_note = f"{cached} reused from cache, " if cache_dir is not None else ""
+    console.print(
+        f"[green]✔  Images: {downloaded} downloaded, {copied} copied locally, {cache_note}"
+        f"{skipped} already existed, {failed} failed.[/green]"
+    )
+    return {"failures": failures}
+
+
+_FIT_SIZE_NOOP_THRESHOLD = 0.9   # skip resizing entirely if already under this fraction of target_bytes
+_FIT_SIZE_TARGET_MARGIN = 0.85   # scale for this fraction of target_bytes, not 100% (zip/tables overhead, rounding)
+
+
+def fit_images_to_size(images_dir: Path, *, target_bytes: int, min_edge: int = 640, quality: int = 85) -> None:
+    """Downscales every image under `images_dir` in place, uniformly, so
+    their combined size fits within `target_bytes` — meant to run right
+    after download_public_images (mirror mode) and before write_local_zip
+    bundles them into --self-contained's own zip, so Zenodo's/B2SHARE's own
+    per-file upload cap doesn't get hit with no way to recover other than
+    dropping media entirely (see each module's own DEFAULT_MAX_ZIP_BYTES).
+
+    A no-op whenever what's already on disk fits under
+    `target_bytes * _FIT_SIZE_NOOP_THRESHOLD` — no resizing, no re-encoding,
+    images untouched. Otherwise computes a single scale factor up front —
+    `sqrt(target_bytes * _FIT_SIZE_TARGET_MARGIN / current_size)`, since a
+    JPEG's size roughly scales with its pixel count, which scales with
+    scale² — and applies it to every image the same way, so the whole
+    dataset ends up at one consistent resolution rather than some images
+    sharper than others depending on download order. This is a single pass:
+    no build-the-zip-then-measure-then-redo loop, since the images are
+    already local at this point and their combined size is measured
+    directly, not estimated.
+
+    Never shrinks an image's longest edge below `min_edge` pixels, and never
+    upscales one already smaller than that — past that floor, shrinking
+    further trades away more identifiability (species, individual markings)
+    than it saves in bytes, so a still-oversized result is left for the
+    caller's own final size check to catch and report, rather than silently
+    degraded further here.
+
+    Only files Pillow can open as images are touched, each re-saved in its
+    own original format (JPEG stays JPEG at `quality`, PNG stays PNG, ...) —
+    video files (if any) are left exactly as they were, and still count
+    fully toward whatever the final zip ends up weighing.
+    """
+    image_paths = [p for p in images_dir.rglob("*") if p.is_file()] if images_dir.is_dir() else []
+    if not image_paths:
+        return
+
+    current_size = sum(p.stat().st_size for p in image_paths)
+    if current_size <= target_bytes * _FIT_SIZE_NOOP_THRESHOLD:
+        return
+
+    scale = min(1.0, (target_bytes * _FIT_SIZE_TARGET_MARGIN / current_size) ** 0.5)
+    console.print(
+        f"  Images: {current_size / 1024**3:.2f} GiB would exceed the archive's "
+        f"{target_bytes / 1024**3:.2f} GiB budget — resizing to ~{scale:.0%} of original "
+        f"dimensions (never below {min_edge}px on the longest edge)..."
+    )
+
+    resized = skipped = failed = 0
+    for image_path in track(image_paths, description="Resizing images"):
+        try:
+            with Image.open(image_path) as img:
+                width, height = img.size
+                longest_edge = max(width, height)
+                target_longest_edge = min(longest_edge, max(min_edge, round(longest_edge * scale)))
+                if target_longest_edge == longest_edge:
+                    skipped += 1
+                    continue
+                image_scale = target_longest_edge / longest_edge
+                new_size = (max(1, round(width * image_scale)), max(1, round(height * image_scale)))
+                save_format = img.format or "JPEG"
+                resized_img = img.resize(new_size, Image.LANCZOS)
+            # img (and its file handle) is closed before writing anything —
+            # saved to a fresh temp file, then swapped onto image_path via
+            # Path.replace, rather than reopened/overwritten in place: a
+            # file that reached here as a hardlink (see
+            # download_public_images's own cache_dir, shared across every
+            # repo of one session) has its shared inode simply dereferenced
+            # by the swap, never mutated — the cache's own copy (and any
+            # OTHER repo's still-hardlinked one) stays exactly as it was.
+            save_kwargs: dict[str, Any] = {"optimize": True}
+            if save_format == "JPEG":
+                if resized_img.mode not in ("RGB", "L"):
+                    resized_img = resized_img.convert("RGB")
+                save_kwargs["quality"] = quality
+            tmp_path = image_path.with_name(f"{image_path.name}.tmp")
+            resized_img.save(tmp_path, format=save_format, **save_kwargs)
+            tmp_path.replace(image_path)
+            resized += 1
+        except Exception as exc:
+            console.print(f"  [red]✘  Could not resize {image_path.name}: {exc}[/red]")
+            failed += 1
+
+    new_size_bytes = sum(p.stat().st_size for p in images_dir.rglob("*") if p.is_file())
+    console.print(
+        f"[green]✔  Images: {resized} resized, {skipped} already small enough, {failed} failed "
+        f"— now {new_size_bytes / 1024**3:.2f} GiB.[/green]"
+    )
+
+
+def write_local_zip(
+    output_dir: Path, *, images_dirname: str = IMAGES_DIRNAME, zip_filename: str = LOCAL_ZIP_FILENAME,
+    embed_images: bool = False,
+) -> Path:
+    """Crea <zip_filename>: datapackage.json, deployments.csv, media.csv y
+    observations.csv ya presentes en `output_dir` (solo media pública), pero
+    con filePath de media.csv reescrito a una ruta relativa
+    (<images_dirname>/<bucket>/<fichero>, bucket = _image_bucket(fichero),
+    mismo esquema de sharding que download_public_images) en vez de la URL
+    remota.
+
+    Si `embed_images` es False (por defecto, uso de hfh), el zip asume que
+    `output_dir`/<images_dirname>/ ya vive físicamente al lado del zip — para
+    usar el paquete en local junto a esa carpeta ya descargada, sin depender
+    de red. Los ficheros van sueltos en la raíz del zip.
+
+    Si `embed_images` es True (uso de zenodo/b2share --self-contained), la
+    carpeta de imágenes se empaqueta DENTRO del propio zip, de forma que un
+    único fichero (el zip) contenga todo lo necesario — imprescindible en
+    Zenodo (que no aloja estructuras de carpetas, solo ficheros sueltos) y,
+    desde la migración de B2SHARE a InvenioRDM, también en B2SHARE (que limita
+    cada record a 100 ficheros — un fichero por imagen suelta lo agotaría en
+    cualquier dataset mediano). Al ser ya autocontenido, en este caso el zip
+    queda además listo para usarse como GBIF's --archive-url (ver
+    modules.gbif/write_remote_zip, cuyas mismas dos correcciones se aplican
+    aquí):
+      - Los cuatro ficheros y la carpeta de imágenes se anidan dentro de una
+        única carpeta raíz (el propio nombre del zip) — GBIF exige
+        exactamente un directorio raíz al descomprimir, o trata el dataset
+        entero como vacío sin ningún error visible.
+      - El datapackage.json empaquetado recibe el campo
+        `gbifIngestion.observationLevel` (detectado en observations.csv),
+        sin el cual GBIF filtraría silenciosamente todas las observaciones."""
+    fieldnames, rows = read_csv(output_dir / MEDIA_CSV_FILENAME)
+    images_dir = output_dir / images_dirname
+    if FILE_PATH_COLUMN in fieldnames and FILE_NAME_COLUMN in fieldnames:
+        for row in rows:
+            file_name = row.get(FILE_NAME_COLUMN)
+            if file_name and (images_dir / _image_bucket(file_name) / file_name).is_file():
+                row[FILE_PATH_COLUMN] = f"{images_dirname}/{_image_bucket(file_name)}/{file_name}"
+
+    media_csv_buffer = io.StringIO()
+    writer = csv.DictWriter(media_csv_buffer, fieldnames=fieldnames)
+    writer.writeheader()
+    writer.writerows(rows)
+
+    zip_path = output_dir / zip_filename
+    root_dirname = zip_path.stem if embed_images else None
+    observation_level = tables.observation_level(*read_csv(output_dir / OBSERVATIONS_CSV_FILENAME)) if embed_images else None
+
+    def arcname(name: str) -> str:
+        return f"{root_dirname}/{name}" if root_dirname else name
+
+    with ZipFile(zip_path, "w") as zf:
+        datapackage_path = output_dir / DATAPACKAGE_FILENAME
+        if observation_level:
+            datapackage = json.loads(datapackage_path.read_text(encoding="utf-8"))
+            datapackage.setdefault("gbifIngestion", {})["observationLevel"] = observation_level
+            zf.writestr(arcname(DATAPACKAGE_FILENAME), json.dumps(datapackage, indent=2))
+        else:
+            zf.write(datapackage_path, arcname(DATAPACKAGE_FILENAME))
+        deployments_path = output_dir / DEPLOYMENTS_CSV_FILENAME
+        if deployments_path.is_file():
+            zf.write(deployments_path, arcname(DEPLOYMENTS_CSV_FILENAME))
+        zf.writestr(arcname(MEDIA_CSV_FILENAME), media_csv_buffer.getvalue())
+        observations_path = output_dir / OBSERVATIONS_CSV_FILENAME
+        if observations_path.is_file():
+            zf.write(observations_path, arcname(OBSERVATIONS_CSV_FILENAME))
+        if embed_images and images_dir.is_dir():
+            for image_path in sorted(images_dir.rglob("*")):
+                if image_path.is_file():
+                    relative = image_path.relative_to(images_dir).as_posix()
+                    zf.write(image_path, arcname(f"{images_dirname}/{relative}"))
+
+    note = " (images embedded, GBIF-ready)" if embed_images else ""
+    console.print(f"  {zip_filename}: created with filePath relative to {images_dirname}/{note}.")
+    return zip_path
+
+
+def write_remote_zip(output_dir: Path, *, zip_filename: str = REMOTE_ZIP_FILENAME) -> Path:
+    """Packs the four core Camtrap DP files (datapackage.json/deployments.csv/
+    media.csv/observations.csv), AS-IS, into a zip — meant to be registered
+    as GBIF's --archive-url (see modules.gbif). GBIF's CAMTRAP_DP crawler
+    downloads that URL and decompresses it, so it must be a real zip archive
+    — unlike write_local_zip's own zip, whose media.csv is deliberately
+    rewritten to local-relative images/ paths (meaningful only alongside a
+    sibling images/ folder downloaded/uploaded together, not once extracted
+    in isolation by an external crawler). "Remote" as opposed to "local":
+    media.csv here keeps whatever REMOTE URLs it already had, unmodified.
+
+    Called by HFHService.upload for every Camtrap DP publish,
+    mirror or link mode alike. In mirror mode it runs AFTER media.csv's own
+    filePath has already been rewritten to real, permanent Hugging Face Hub
+    URLs (see product.ProductAdapter.link_media_to_hfh) — those URLs travel
+    with the package completely unmodified, so GBIF can resolve every image
+    directly without needing them embedded in the zip too. In link mode,
+    filePath is left exactly as prepare_hfh_export produced it (whatever the
+    original source gave it), since no rewrite ever happens there — the zip
+    itself (the file GBIF's --archive-url points at) is equally permanent
+    either way, once uploaded to Hugging Face Hub; only whether each
+    individual filePath entry stays resolvable afterwards depends on mode/
+    source, a separate, lesser concern from the archive itself existing.
+
+    The four files are nested inside a single top-level folder (named after
+    the zip itself) rather than sitting at the zip's own root — GBIF's own
+    CAMTRAP_DP crawler unpacks the archive and requires exactly one root
+    directory in the result (org.gbif.utils.file.CompressionUtil errors with
+    "More than one root directory" otherwise, treating the whole dataset as
+    empty — no records, no error visible anywhere in this project — since
+    four loose files at the zip's root unpack into four separate "roots").
+
+    The zipped copy of datapackage.json also gets a `gbifIngestion.
+    observationLevel` field injected — GBIF's own Camtrap DP -> Darwin Core
+    conversion (the "camtrapdp"/"camtraptor" R packages) only keeps
+    observations whose own observationLevel matches this value, DEFAULTING TO
+    "event" when it's absent (see inbo/camtrapdp's write_dwc.R) — silently
+    producing zero occurrences for a package like Trapper's own, which is
+    always media-level, with no error visible anywhere either. This field is
+    a GBIF-specific vendor extension (not part of the Camtrap DP standard
+    itself), so it's only added to THIS zip, not to the on-disk
+    datapackage.json every other repo also copies as-is."""
+    zip_path = output_dir / zip_filename
+    root_dirname = zip_path.stem
+    observation_level = tables.observation_level(*read_csv(output_dir / OBSERVATIONS_CSV_FILENAME))
+    with ZipFile(zip_path, "w") as zf:
+        for filename in CORE_CAMTRAPDP_FILES:
+            source = output_dir / filename
+            if not source.is_file():
+                continue
+            if filename == DATAPACKAGE_FILENAME and observation_level:
+                datapackage = json.loads(source.read_text(encoding="utf-8"))
+                datapackage.setdefault("gbifIngestion", {})["observationLevel"] = observation_level
+                zf.writestr(f"{root_dirname}/{filename}", json.dumps(datapackage, indent=2))
+            else:
+                zf.write(source, f"{root_dirname}/{filename}")
+    console.print(f"  {zip_filename}: created for GBIF registration (media.csv already points to Hugging Face Hub).")
+    return zip_path
+
+
+def find_camtrap_dp_root(extract_dir: Path) -> Path:
+    """Locates the directory that actually holds datapackage.json right
+    after extracting a Camtrap DP zip archive — it may sit directly at
+    `extract_dir`'s own root, or nested one level inside a single top-level
+    folder (see write_remote_zip — recent archives are always built this
+    way, since GBIF's own CAMTRAP_DP crawler requires exactly one root
+    directory when it unpacks one). Used by gbif.validate_camtrap_dp_archive/
+    CamtrapSourceService.fetch_archive right after zf.extractall().
+
+    Raises:
+        RuntimeError: if datapackage.json isn't at either of those two
+        places.
+    """
+    if (extract_dir / DATAPACKAGE_FILENAME).is_file():
+        return extract_dir
+    subdirs = [p for p in extract_dir.iterdir() if p.is_dir()]
+    if len(subdirs) == 1 and (subdirs[0] / DATAPACKAGE_FILENAME).is_file():
+        return subdirs[0]
+    raise InvalidProduct(
+        f"Could not find {DATAPACKAGE_FILENAME} directly in the archive, nor inside a single "
+        "top-level folder within it."
+    )
+
+
+def cleanup_self_contained_sources(
+    output_dir: Path, adapter: product.ProductAdapter, product_meta: dict, zip_filename: str,
+) -> None:
+    """Once `zip_filename` bundles the whole product (its own files plus the
+    images/ folder — see write_local_zip's embed_images=True), the loose
+    copies serve no purpose in --self-contained mode — worse, they may still
+    carry stale one-time-use token URLs. Removes everything except the
+    well-known generated wrapper files (product.GENERATED_FILENAMES) and the
+    zip itself, so `output_dir` ends up with only what's meant to be
+    uploaded (used by both zenodo.py and b2share.py's own --self-contained
+    mode)."""
+    for entry in output_dir.iterdir():
+        if entry.name in product.GENERATED_FILENAMES or entry.name in product.BOOKKEEPING_FILENAMES or entry.name == zip_filename:
+            continue
+        if entry.is_dir():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
+
+    console.print(f"  Removed the loose {product_meta['product_type']} files (already bundled inside {zip_filename}).")
+
+=== ./wildintel_publisher/modules/products/infrastructure/package_media.py ===
+"""PackageMedia on the files of a package."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Callable
+
+from wildintel_publisher.modules.products.domain.ports import PackageMedia
+from wildintel_publisher.modules.products.infrastructure import common
+
+
+class FilePackageMedia(PackageMedia):
+    def has_media_table(self, package_dir: Path) -> bool:
+        """media.csv, at the root of the package."""
+        return (package_dir / "media.csv").is_file()
+
+    def download_public(
+        self, package_dir: Path, *, source_dir: Path, retry_attempts: int, retry_wait_seconds: float, workers: int,
+    ) -> list[tuple[str, str]]:
+        # only_public: media.csv is not filtered to filePublic=true yet (each repository's build does that later), and a
+        # non-public image must never reach a public bucket.
+        return common.download_public_images(
+            package_dir, input_dir=source_dir, retry_attempts=retry_attempts, retry_wait_seconds=retry_wait_seconds,
+            only_public=True, workers=workers,
+        )["failures"]
+
+    def downloaded(self, package_dir: Path) -> list[Path]:
+        return sorted(p for p in (package_dir / common.IMAGES_DIRNAME).rglob("*") if p.is_file())
+
+    def content_hash(self, path: Path) -> str:
+        return common.sha1_file(path)
+
+    def point_to(self, package_dir: Path, content_hashes: dict[str, str], url_for_hash: Callable[[str], str]) -> int:
+        return common.rewrite_media_filepaths_to_s3(package_dir, content_hashes, url_for_hash)
+
+=== ./wildintel_publisher/modules/products/infrastructure/export_files.py ===
+"""CamtrapArchive and ExportCitation on files."""
+from __future__ import annotations
+
+import tempfile
+import zipfile
+from pathlib import Path
+
+from wildintel_publisher.modules.products.domain.ports import CamtrapArchive, ExportCitation
+from wildintel_publisher.modules.products.infrastructure import common
+from wildintel_publisher.shared.archives import extract_all
+
+CITATION_FILENAME = "CITATION.cff"
+README_FILENAME = "README.md"
+
+
+class ZipCamtrapArchive(CamtrapArchive):
+    def validate(self, zip_path: Path) -> list[str]:
+        with tempfile.TemporaryDirectory(prefix="camtrap-archive-") as tmp:
+            with zipfile.ZipFile(zip_path) as zf:
+                extract_all(zf, Path(tmp))
+            root = common.find_camtrap_dp_root(Path(tmp))
+            # patch_missing_profile=False: the package is hosted elsewhere, so patching this throwaway copy would report
+            # as valid a file that, where it is, is not.
+            common.validate_camtrap_dp(root, patch_missing_profile=False)
+            media_csv = root / common.MEDIA_CSV_FILENAME
+            if not media_csv.is_file():
+                return []
+            fieldnames, rows = common.read_csv(media_csv)
+            if common.FILE_PATH_COLUMN not in fieldnames:
+                return []
+            return [row.get(common.FILE_PATH_COLUMN) or "" for row in rows]
+
+
+class FileExportCitation(ExportCitation):
+    def exists(self, export_dir: Path) -> bool:
+        return (export_dir / CITATION_FILENAME).is_file()
+
+    def cite_doi(self, export_dir: Path, *, doi: str, url: str, description: str, checksums_path: Path | None = None) -> None:
+        citation, readme = export_dir / CITATION_FILENAME, export_dir / README_FILENAME
+        # Only the files that changed are hashed again: the rest of the export may not be on disk any more, and hashing
+        # it all would leave the checksums silently incomplete.
+        changed: dict[str, Path] = {}
+        if common.patch_citation_with_identifier(citation, value=doi, kind="doi", url=url, description=description):
+            changed[CITATION_FILENAME] = citation
+        if common.patch_readme_citation_url(readme, url):
+            changed[README_FILENAME] = readme
+        if changed:
+            common.update_checksums_entries(checksums_path or (export_dir / common.CHECKSUM_FILENAME), changed)
+
+    def published_files(self, export_dir: Path, *, checksums_path: Path | None = None) -> list[tuple[str, Path]]:
+        candidates = [
+            (CITATION_FILENAME, export_dir / CITATION_FILENAME),
+            (README_FILENAME, export_dir / README_FILENAME),
+            (common.CHECKSUM_FILENAME, checksums_path or (export_dir / common.CHECKSUM_FILENAME)),
+        ]
+        return [(name, path) for name, path in candidates if path.is_file()]
+
+=== ./wildintel_publisher/modules/products/infrastructure/package_files.py ===
+"""PackageFiles on files."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from wildintel_publisher.modules.products.domain.ports import PackageFiles
+from wildintel_publisher.modules.products.infrastructure import common
+
+
+class FilePackageFiles(PackageFiles):
+    def copy_core(self, source_dir: Path, target_dir: Path) -> None:
+        common.copy_core_camtrapdp_files(source_dir, target_dir)
+
+    def decompress(self, package_dir: Path) -> None:
+        common.decompress_gzipped_tables(package_dir)
+
+    def fix_license(self, package_dir: Path, *, license_id: str, license_name: str | None, license_url: str | None) -> None:
+        common.fix_datapackage_license(package_dir, license_id=license_id, license_name=license_name, license_url=license_url)
+
+    def validate(self, package_dir: Path) -> None:
+        common.validate_camtrap_dp(package_dir)
+
+    def root(self, directory: Path) -> Path:
+        return common.find_camtrap_dp_root(directory)
+
+=== ./wildintel_publisher/modules/products/infrastructure/export_build.py ===
+"""ProductExport on files, with the adapter of each type."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from wildintel_publisher.modules.products.domain.ports import ProductExport
+from wildintel_publisher.modules.products.infrastructure import common, product, yolo_adapter
+from wildintel_publisher.shared.folders import REPO_ROOT
+
+COMMON_TEMPLATES_DIR = REPO_ROOT / "templates" / "common"
+LICENSE_TEMPLATE_FILE = COMMON_TEMPLATES_DIR / "LICENSE.j2"
+CITATION_TEMPLATE_FILE = COMMON_TEMPLATES_DIR / "CITATION.cff.j2"
+
+
+class FileProductExport(ProductExport):
+    def metadata(self, directory: Path) -> dict:
+        return product.read_metadata_json(directory)
+
+    def always_mirrors(self, product_type: str) -> bool:
+        return product.get_adapter(product_type).always_mirror
+
+    def ensure_output_dir(self, output_dir: Path, *, overwrite: bool) -> None:
+        common.ensure_output_dir(output_dir, overwrite=overwrite)
+
+    def copy_product(
+        self, input_dir: Path, export_dir: Path, *, product_type: str, mirror: bool, image_timeout: int,
+        media_dir: Path | None = None, media_cache_dir: Path | None = None, media_in_place: bool = False,
+    ) -> None:
+        product.get_adapter(product_type).prepare(
+            input_dir, export_dir, mirror=mirror, image_timeout=image_timeout,
+            media_dir=media_dir, media_cache_dir=media_cache_dir,
+            **({"media_in_place": True} if media_in_place else {}),
+        )
+        product.copy_metadata_json(input_dir, export_dir)
+
+    def shard_for_hub(self, export_dir: Path) -> tuple[list[str], int]:
+        sharded = list(yolo_adapter.shard_large_splits(export_dir))
+        # images/<split>/metadata.jsonl lets the Hub's viewer draw the boxes; after sharding, so that it names the
+        # folders the images ended up in.
+        yolo_adapter.write_hf_metadata_jsonl(export_dir)
+        return sharded, yolo_adapter.HFH_MAX_FILES_PER_DIRECTORY
+
+    def write_readme(self, export_dir: Path, product_type: str, context: dict) -> Path:
+        path = export_dir / "README.md"
+        text = common.render_text_template(
+            COMMON_TEMPLATES_DIR / f"README-{product_type}-body.md.j2",
+            **context, **product.get_adapter(product_type).readme_context(export_dir),
+        )
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def write_license(self, export_dir: Path, product_type: str, license: dict) -> None:
+        common.write_license(
+            LICENSE_TEMPLATE_FILE, export_dir, license_id=license["id"], license_name=license["name"],
+            license_url=license["url"], product_type=product_type,
+        )
+
+    def write_citation(
+        self, export_dir: Path, *, title: str, message: str, authors: list, contact: list, version: str, date_released: str,
+        license_id: str, repository_code: str, publisher: dict | None, copyright_holders: list[str],
+    ) -> None:
+        common.write_citation(
+            CITATION_TEMPLATE_FILE, export_dir, title=title, message=message, authors=authors, contact=contact,
+            version=version, date_released=date_released, license_id=license_id, repository_code=repository_code,
+            publisher=publisher, copyright_holders=copyright_holders,
+        )
+
+    def bundle_local_zip(self, input_dir: Path, export_dir: Path, product_type: str, name: str, *, embed_images: bool) -> None:
+        product.get_adapter(product_type).bundle_local_zip(input_dir, export_dir, export_dir / name, embed_images=embed_images)
+
+    def write_remote_zip(self, export_dir: Path) -> None:
+        common.write_remote_zip(export_dir)
+
+    def write_checksums(self, export_dir: Path) -> None:
+        common.write_checksums(export_dir)
+
+    def link_media_to_hub(self, export_dir: Path, product_type: str, repo_id: str) -> int:
+        return product.get_adapter(product_type).link_media_to_hfh(export_dir, repo_id)
+
+    def write_homepage(self, export_dir: Path, url: str) -> None:
+        product.write_homepage(export_dir, url)
+
+    def copy_core(self, export_dir: Path, target_dir: Path, product_type: str) -> None:
+        target_dir.mkdir(parents=True, exist_ok=True)
+        product.get_adapter(product_type).extract_core_files(export_dir, target_dir)
+        product.copy_metadata_json(export_dir, target_dir)
+
+    def sha256(self, path: Path) -> str:
+        return common.sha256_file(path)
+
+    def fit_images(self, export_dir: Path, *, target_bytes: int, min_edge: int) -> None:
+        common.fit_images_to_size(export_dir / common.IMAGES_DIRNAME, target_bytes=target_bytes, min_edge=min_edge)
+
+    def planned_zip_size(self, export_dir: Path) -> int:
+        return yolo_adapter.plan_zip_parts(export_dir)[0].size
+
+    def check_repository_limits(
+        self, export_dir: Path, *, repository: str, max_record_bytes: int | None, max_files: int | None,
+        max_file_bytes: int | None, planned: list[tuple[str, int]] | None = None,
+    ) -> None:
+        common.check_repository_limits(
+            export_dir, repository=repository, max_record_bytes=max_record_bytes, max_files=max_files,
+            max_file_bytes=max_file_bytes, planned=planned,
+        )
+
+    def drop_zipped_sources(self, export_dir: Path, product_type: str, metadata: dict, zip_name: str) -> None:
+        common.cleanup_self_contained_sources(export_dir, product.get_adapter(product_type), metadata, zip_name)
+
+    def add_identifier(
+        self, citation_path: Path, *, value: str, kind: str, url: str | None, description: str, allow_as_primary: bool = True,
+    ) -> bool:
+        return common.patch_citation_with_identifier(
+            citation_path, value=value, kind=kind, url=url, description=description, allow_as_primary=allow_as_primary,
+        )
+
+    def set_readme_citation_url(self, readme_path: Path, url: str) -> bool:
+        return common.patch_readme_citation_url(readme_path, url)
+
+    def update_checksums(self, checksums_path: Path, changed: dict[str, Path]) -> bool:
+        return common.update_checksums_entries(checksums_path, changed)
+
+    def citation_versions(self, urls: dict[str, str]) -> dict[str, str]:
+        return common.citation_versions(urls)
+
+=== ./wildintel_publisher/modules/products/infrastructure/record_files.py ===
+"""RecordFiles on disk."""
+from __future__ import annotations
+
+import json
+import shutil
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Iterator, Optional
+
+import yaml
+
+from wildintel_publisher.modules.products.domain.ports import RecordFiles
+
+
+class DiskRecordFiles(RecordFiles):
+    def is_directory(self, path: Path) -> bool:
+        return path.is_dir()
+
+    def is_file(self, path: Path) -> bool:
+        return path.is_file()
+
+    def read_record(self, output_dir: Path, name: str) -> Optional[dict]:
+        path = output_dir / name
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+    def write_record(self, output_dir: Path, name: str, record: dict) -> None:
+        (output_dir / name).write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    def files(self, directory: Path) -> list[Path]:
+        return sorted(p for p in directory.iterdir() if p.is_file())
+
+    def size(self, path: Path) -> int:
+        return path.stat().st_size
+
+    def replace_text(self, path: Path, old: str, new: str) -> None:
+        if path.is_file():
+            path.write_text(path.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+
+    def set_notes(self, citation_path: Path, notes: str) -> None:
+        data = yaml.safe_load(citation_path.read_text(encoding="utf-8")) or {}
+        data["notes"] = notes
+        citation_path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
+
+    def copy_present(self, names: list[str], source_dir: Path, target_dir: Path) -> None:
+        for name in names:
+            if (source_dir / name).is_file():
+                shutil.copy2(source_dir / name, target_dir / name)
+
+    @contextmanager
+    def scratch_folder(self, prefix: str) -> Iterator[Path]:
+        folder = Path(tempfile.mkdtemp(prefix=prefix))
+        try:
+            yield folder
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+
+=== ./wildintel_publisher/modules/products/infrastructure/product.py ===
+"""Generic "what am I publishing" abstraction so hfh/zenodo/b2share don't
+need to know the shape of the underlying product (a Camtrap DP package, a
+YOLO dataset, ...). Each product type gets its own ProductAdapter (see
+camtrapdp_adapter.py, yolo_adapter.py) that knows how to validate/extract
+metadata/copy its own files; the repo services only ever deal with the
+generic metadata.json envelope this module reads/writes.
+
+Pipeline shape:
+  1. Once the raw product is obtained (Trapper download, a local directory
+     picked by the user...), generate_metadata_json() is called ONCE: it
+     validates the product and best-effort extracts its generic metadata
+     (title, description, version, license, authors, homepage), writing
+     metadata.json alongside the raw product files.
+  2. If missing_required_fields() on the result is non-empty, the product
+     itself didn't provide everything we need — the UI collects the rest
+     from the user and calls update_metadata_json() to fill the gaps before
+     moving on.
+  3. From then on, every publish step's input_dir carries both the raw
+     product AND metadata.json. Each repo's prepare_*_export reads
+     metadata.json (via read_metadata_json) to learn the product_type (and
+     look up the right adapter) and the already-extracted fields — it never
+     re-derives them from the underlying format.
+  4. Once a repo finishes publishing, it calls append_publish_history() on
+     the metadata.json it carried into its own output_dir, recording what it
+     did — that's the flow's accumulating history, travelling forward to
+     whichever repo publishes next.
+"""
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+from typing import Any, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+
+from wildintel_publisher.modules.products.domain.envelope import (  # noqa: F401
+    BOOKKEEPING_FILENAMES,
+    CAMTRAPDP,
+    GENERATED_FILENAMES,
+    METADATA_FILENAME,
+    REQUIRED_METADATA_FIELDS,
+    SOFTWARE,
+    SOURCE_POINTER_FILENAME,
+    YOLO,
+    missing_required_fields,
+)
+from wildintel_publisher.modules.products.domain.ports import ProductAdapter
+from wildintel_publisher.shared.errors import InvalidProduct, InvalidRequest, NotPrepared
+
+
+class ProductLicense(BaseModel):
+    """Shape of metadata.json's "license" — matches
+    services.common.resolve_license's return value."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str | None = None
+    name: str | None = None
+    url: str | None = None
+
+
+class ProductAuthor(BaseModel):
+    """Shape of one entry in metadata.json's "authors" — matches
+    services.common.resolve_authors's return value."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = None
+    affiliation: str | None = None
+
+
+class ProductPublisher(BaseModel):
+    """Shape of metadata.json's "publisher" — matches
+    services.common.resolve_publisher's return value (a CFF "entity":
+    CITATION.cff's own preferred-citation.publisher, see
+    services.common.write_citation)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    website: str | None = None
+    email: str | None = None
+
+
+class ProductPeriod(BaseModel):
+    """Shape of metadata.json's "collection_period" — the first and last day
+    the data was collected (Camtrap DP's `temporal`, YOLO's data.yaml
+    `collection_period`). Both are ISO dates (YYYY-MM-DD) and `end` can't be
+    before `start`. Zenodo gets it as a "Collected" date."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    start: date
+    end: date
+
+    @model_validator(mode="after")
+    def _end_not_before_start(self) -> "ProductPeriod":
+        if self.end < self.start:
+            raise ValueError(f"end ({self.end}) is before start ({self.start})")
+        return self
+
+
+def resolve_collection_period(value: Any) -> Optional[dict]:
+    """A {"start": ..., "end": ...} mapping of ISO dates -> the same with
+    both as "YYYY-MM-DD" strings (metadata.json's JSON-friendly form), or
+    None if `value` is missing or doesn't validate as a ProductPeriod —
+    best-effort, same as every adapter's extract_metadata (a bad optional
+    key is skipped, never raised)."""
+    try:
+        return ProductPeriod.model_validate(value).model_dump(mode="json")
+    except ValidationError:
+        return None
+
+
+class ProductMetadata(BaseModel):
+    """Schema of metadata.json — the generic envelope every ProductAdapter's
+    extract_metadata() feeds into and every repo's prepare_*_export reads
+    back. Only describes the document's shape (field types/names); whether
+    a given field must actually be present for a specific product type is
+    each adapter's own business rule (see extract_metadata's RuntimeErrors
+    for missing title/description/license/authors), not enforced here."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    product_type: str
+    title: str | None = None
+    description: str | None = None
+    version: str | None = None
+    license: ProductLicense | None = None
+    authors: list[ProductAuthor] = Field(default_factory=list)
+    # Contributors with role "contact" (Camtrap DP only — see
+    # common.resolve_contact) — CITATION.cff's own top-level "contact"
+    # field is exactly for these, so they're kept separate from "authors"
+    # rather than credited as authors too.
+    contact: list[ProductAuthor] = Field(default_factory=list)
+    # Contributor with role "publisher" (Camtrap DP only — see
+    # common.resolve_publisher) — CITATION.cff has no top-level "publisher"
+    # field (only inside a "reference" object), so write_citation renders
+    # this inside a preferred-citation block instead.
+    publisher: ProductPublisher | None = None
+    # Names of contributors with role "rightsHolder" (Camtrap DP only —
+    # see common.resolve_copyright_holders) — same reasoning as publisher
+    # above, rendered as preferred-citation.copyright's free-text string.
+    copyright_holders: list[str] = Field(default_factory=list)
+    # First/last day the data was collected (Camtrap DP only: datapackage.json's
+    # `temporal`; YOLO: data.yaml's `collection_period`) — optional. Zenodo
+    # shows it under "Dates" as "Collected".
+    collection_period: ProductPeriod | None = None
+    homepage: str | None = None
+    publish_history: list[dict[str, Any]] = Field(default_factory=list)
+
+
+_ADAPTERS: dict[str, ProductAdapter] = {}
+
+
+def register_adapter(adapter: ProductAdapter) -> None:
+    _ADAPTERS[adapter.product_type] = adapter
+
+
+def registered_product_types() -> list[str]:
+    return sorted(_ADAPTERS)
+
+
+def get_adapter(product_type: str) -> ProductAdapter:
+    try:
+        return _ADAPTERS[product_type]
+    except KeyError:
+        raise InvalidRequest(
+            f"Unknown product type {product_type!r} — no ProductAdapter registered for it "
+            f"(known types: {', '.join(sorted(_ADAPTERS)) or 'none'})."
+        ) from None
+
+
+def metadata_path(directory: Path) -> Path:
+    return directory / METADATA_FILENAME
+
+
+def write_metadata_json(directory: Path, data: dict) -> None:
+    """Validates `data` against ProductMetadata before writing — raises
+    RuntimeError if it doesn't match metadata.json's schema (wrong field
+    types, unknown fields...). The dict itself, not the validated model, is
+    what gets serialized, so callers keep getting back exactly what they
+    put in (no fields silently added/reordered)."""
+    try:
+        ProductMetadata.model_validate(data)
+    except ValidationError as exc:
+        raise InvalidProduct(f"metadata.json content is invalid: {exc}") from exc
+    metadata_path(directory).write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def read_metadata_json(directory: Path) -> dict:
+    path = metadata_path(directory)
+    if not path.is_file():
+        raise NotPrepared(
+            f"{path} not found — this input was not generated by generate_metadata_json "
+            "(or an earlier publish step didn't carry it forward)."
+        )
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as exc:
+        raise InvalidProduct(f"{path} is not valid JSON: {exc}") from exc
+    try:
+        ProductMetadata.model_validate(data)
+    except ValidationError as exc:
+        raise InvalidProduct(f"{path} does not match the expected metadata.json schema: {exc}") from exc
+    return data
+
+
+def _preserve_foreign_metadata_json(directory: Path) -> None:
+    """If `directory` already has its own metadata.json that ISN'T one this
+    tool wrote — i.e. it doesn't validate as ProductMetadata — renames it
+    aside (SOURCE_metadata.json) before generate_metadata_json overwrites it
+    below, so an unrelated file that just happens to share the name isn't
+    silently destroyed. Most likely with a git-cloned software application
+    (see software_adapter.py), whose raw source is arbitrary and could
+    reasonably contain its own metadata.json for entirely unrelated reasons
+    — Trapper downloads/curated YOLO directories essentially never do.
+
+    A metadata.json that DOES validate is treated as ours (e.g. re-running
+    generate_metadata_json on an already-processed directory — see this
+    function's own idempotent contract) and is left alone, to be overwritten
+    in place as before."""
+    path = metadata_path(directory)
+    if not path.is_file():
+        return
+    try:
+        ProductMetadata.model_validate(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, json.JSONDecodeError, ValidationError):
+        pass
+    else:
+        return  # already ours — fine to overwrite in place
+
+    destination = directory / f"SOURCE_{METADATA_FILENAME}"
+    suffix = 1
+    while destination.exists():
+        destination = directory / f"SOURCE_{suffix}_{METADATA_FILENAME}"
+        suffix += 1
+    path.rename(destination)
+
+
+def generate_metadata_json(
+    product_type: str, input_dir: Path, *,
+    anonymize_coordinates: bool = False, coordinate_decimals: int = 2,
+    randomize_media_ids: bool = False, media_id_domain: str = "localhost",
+) -> dict:
+    """The "before the flow starts" step: validates the raw product, extracts
+    whatever generic metadata it can from it, and writes metadata.json into
+    input_dir — from here on, every publish step in the pipeline reads/
+    carries this file forward instead of re-deriving anything from the
+    underlying format.
+
+    If `anonymize_coordinates` is True, also mutates input_dir in place
+    (see ProductAdapter.anonymize_coordinates) before extracting metadata —
+    a product-level preprocessing step, applied exactly once here, so every
+    repo that later prepares its own export from this same input_dir (or
+    from another repo's already-prepared output, chained forward) inherits
+    the same already-anonymized coordinates automatically, with no
+    per-repository flag of its own.
+
+    If `randomize_media_ids` is True, also replaces every mediaID that
+    isn't already a UUID with one derived from `media_id_domain` (see
+    ProductAdapter.randomize_media_ids) — same "applied once, here" shape as
+    anonymize_coordinates, and just as safe to call again later (a mediaID
+    that's already a UUID is left alone).
+
+    extract_metadata is best-effort: a field it couldn't determine from the
+    product comes back as None/[] rather than raising, so the caller should
+    check missing_required_fields() on the result and, if anything's
+    missing, collect it from the user (see update_metadata_json) before
+    moving on to the actual publish steps.
+
+    Also calls ProductAdapter.checkout_release with whatever version
+    extract_metadata determined — for a software application, switches its
+    git checkout to the matching tag (if one exists) before anything gets
+    packaged, so what's published actually matches the version being
+    cited. metadata.json's own fields are still the ones extract_metadata
+    read *before* this switch — if a repository's tagged release's
+    CITATION.cff genuinely differs from its default branch's, the exported
+    metadata won't perfectly match the checked-out code (accepted
+    trade-off, avoids a second extract pass).
+
+    Raises:
+        RuntimeError: if the product itself doesn't validate (see
+        ProductAdapter.validate) — this is unrelated to individual metadata
+        fields being missing.
+    """
+    adapter = get_adapter(product_type)
+    adapter.validate(input_dir)
+    _preserve_foreign_metadata_json(input_dir)
+    if anonymize_coordinates:
+        adapter.anonymize_coordinates(input_dir, decimals=coordinate_decimals)
+    if randomize_media_ids:
+        adapter.randomize_media_ids(input_dir, domain=media_id_domain)
+    metadata = adapter.extract_metadata(input_dir)
+    checked_out_tag = adapter.checkout_release(input_dir, version=metadata.get("version"))
+    data = {"product_type": product_type, **metadata, "publish_history": []}
+    write_metadata_json(input_dir, data)
+    # checked_out_tag is reporting-only — never part of metadata.json's own
+    # schema (ProductMetadata forbids unknown fields), just returned here so
+    # callers (the web wizard, in particular) can warn when it's falsy and a
+    # version WAS given, instead of silently publishing code that doesn't
+    # match what's cited (see ProductAdapter.checkout_release).
+    return {**data, "checked_out_tag": checked_out_tag}
+
+
+def update_metadata_json(directory: Path, updates: dict) -> dict:
+    """Merges user-supplied values into an existing metadata.json — used
+    once generate_metadata_json couldn't determine every required field on
+    its own (see missing_required_fields) and the UI collected the rest
+    from the user. Re-validates and re-writes the file, and returns the
+    merged result."""
+    data = read_metadata_json(directory)
+    data.update(updates)
+    write_metadata_json(directory, data)
+    return data
+
+
+def copy_metadata_json(input_dir: Path, output_dir: Path) -> None:
+    """Carries metadata.json (with its accumulated publish_history) forward
+    from one step's input to its own output, so a later append_publish_history
+    call (or the next step in the pipeline) has it."""
+    write_metadata_json(output_dir, read_metadata_json(input_dir))
+
+
+def write_homepage(directory: Path, url: str) -> None:
+    """Sets/overwrites metadata.json's "homepage" — called by a repo's
+    upload step in mirror mode, once the repo is known to exist, so a later
+    publish step in the pipeline can detect it (e.g. to prefill the HFH
+    repository fields on the Zenodo/B2SHARE forms) instead of asking the
+    user to retype it. Not called in link mode: the media stays wherever it
+    already was, so this repo isn't really the media's home."""
+    data = read_metadata_json(directory)
+    data["homepage"] = url
+    write_metadata_json(directory, data)
+
+
+def append_publish_history(output_dir: Path, entry: dict) -> None:
+    """Records what a publish step did (repo, mode, where it published, what
+    output_mode was reported) into metadata.json's history — called after a
+    successful upload, on the metadata.json copy_metadata_json already
+    carried into this same output_dir."""
+    data = read_metadata_json(output_dir)
+    data.setdefault("publish_history", []).append(entry)
+    write_metadata_json(output_dir, data)
+
+
+def zip_directory(source_dir: Path, zip_path: Path, *, exclude_names: set[str] = frozenset()) -> None:
+    """Generic zip bundler: packs every file under source_dir (relative
+    paths preserved) except zip_path itself and anything in exclude_names —
+    used by product types (like YOLO) with no product-specific packing
+    quirks. Camtrap DP keeps using common.write_local_zip instead, since it
+    also needs to rewrite media.csv's filePath to a relative path first."""
+    from zipfile import ZipFile
+
+    with ZipFile(zip_path, "w") as zf:
+        for file_path in sorted(source_dir.rglob("*")):
+            relative = file_path.relative_to(source_dir)
+            # Generated files only exist at the top level — a same-named file
+            # deeper down (statistics/README.md) is the dataset's own.
+            if not file_path.is_file() or file_path == zip_path or (len(relative.parts) == 1 and file_path.name in exclude_names):
+                continue
+            zf.write(file_path, relative.as_posix())
+
+=== ./wildintel_publisher/modules/products/infrastructure/product_store.py ===
+"""ProductStore on disk, through the adapter of each product type."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from wildintel_publisher.modules.products.domain.ports import ProductStore
+from wildintel_publisher.modules.products.infrastructure import common, product
+
+
+class DiskProductStore(ProductStore):
+    """ProductStore on disk."""
+
+    def product_types(self) -> list[str]:
+        """Those with a registered adapter."""
+        return product.registered_product_types()
+
+    def generate_metadata(self, product_type: str, input_dir: Path, **options: Any) -> dict:
+        """Writes metadata.json through the adapter of the type."""
+        return product.generate_metadata_json(product_type, input_dir, **options)
+
+    def read_metadata(self, input_dir: Path) -> dict:
+        """Reads and validates metadata.json."""
+        return product.read_metadata_json(input_dir)
+
+    def has_metadata(self, input_dir: Path) -> bool:
+        """Whether there is a metadata.json."""
+        return product.metadata_path(input_dir).is_file()
+
+    def update_metadata(self, input_dir: Path, updates: dict) -> dict:
+        """Rewrites metadata.json with the changes."""
+        return product.update_metadata_json(input_dir, updates)
+
+    def read_datapackage(self, input_dir: Path) -> dict:
+        """Reads datapackage.json; empty if there is none that can be read."""
+        return common.read_datapackage_metadata(input_dir)
+
+    def update_datapackage(self, input_dir: Path, updates: dict) -> None:
+        """Rewrites datapackage.json with the changes."""
+        common.update_datapackage_fields(input_dir, updates)
+
+    def datapackage_path(self, input_dir: Path) -> Path:
+        """Raises FileNotFoundError if there is no datapackage.json."""
+        path = input_dir / common.DATAPACKAGE_FILENAME
+        if not path.is_file():
+            raise FileNotFoundError(f"{path} not found.")
+        return path
+
+=== ./wildintel_publisher/modules/products/infrastructure/desktop.py ===
+"""Desktop through the system's own commands."""
+from __future__ import annotations
+
+import platform
+import subprocess
+from pathlib import Path
+
+from wildintel_publisher.modules.products.domain.ports import Desktop
+
+OPENERS = {"Darwin": "open", "Windows": "explorer"}
+
+
+class SystemDesktop(Desktop):
+    """Desktop through the command each system opens a folder with."""
+
+    def open_folder(self, path: Path) -> None:
+        """Opens it without waiting for the file manager.
+
+        Raises:
+            FileNotFoundError: it is not a directory.
+        """
+        if not path.is_dir():
+            raise FileNotFoundError(f"{path} is not a directory.")
+        subprocess.Popen([OPENERS.get(platform.system(), "xdg-open"), str(path)], start_new_session=True)
+
+=== ./wildintel_publisher/modules/products/infrastructure/yolo_datasets.py ===
+"""YoloDatasets on disk (see yolo_adapter)."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from wildintel_publisher.modules.products.domain.ports import YoloDatasets
+from wildintel_publisher.modules.products.infrastructure import yolo_adapter
+
+
+class DiskYoloDatasets(YoloDatasets):
+    """YoloDatasets on disk, through yolo_adapter."""
+
+    def create_working_copy(self, source: Path, target: Path) -> Path:
+        """Copies what may be edited and leaves the source untouched."""
+        return yolo_adapter.create_working_copy(source, target)
+
+    def check(self, dataset: Path) -> list[str]:
+        """Validates the dataset and gives its warnings."""
+        return yolo_adapter.check_dataset(dataset)
+
+    def class_names(self, dataset: Path) -> Any:
+        """The classes data.yaml names."""
+        return yolo_adapter.parse_data_yaml(dataset).names
+
+    def split_image_counts(self, dataset: Path) -> dict:
+        """How many images each split has."""
+        return yolo_adapter.split_image_counts(dataset)
+
+    def read_fields(self, dataset: Path) -> dict:
+        """The editable keys of data.yaml."""
+        return yolo_adapter.read_editable_fields(dataset)
+
+    def update_fields(self, dataset: Path, fields: Any) -> None:
+        """Writes those keys."""
+        yolo_adapter.update_editable_fields(dataset, fields)
+
+    def structure_checks(self, dataset: Path) -> list[dict]:
+        """Each structural requirement and whether it holds."""
+        return yolo_adapter.structure_checks(dataset)
+
+    def deep_checks(self, dataset: Path, checks: list[str]) -> list[dict]:
+        """The checks asked for, over every image."""
+        return yolo_adapter.run_deep_checks(dataset, checks)
+
+    def root(self, dataset: Path) -> Path:
+        """Where the images and labels really are."""
+        return yolo_adapter.dataset_root(dataset)
+
+=== ./wildintel_publisher/modules/products/infrastructure/api_schemas.py ===
+"""The Pydantic schemas the API takes and answers with for products."""
+from typing import Any, Optional
+
+from pydantic import BaseModel
+
+from wildintel_publisher.modules.products.infrastructure.product import ProductAuthor, ProductLicense
+from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloEditableMetadata
+
+
+class OpenFolderRequest(BaseModel):
+    path: str
+
+
+class YoloStructureCheckRequest(BaseModel):
+    # The working copy a resolve-local-source call returned (see YoloService).
+    input_dir: str
+
+
+class YoloDeepChecksRequest(YoloStructureCheckRequest):
+    # Ids of yolo_adapter.DEEP_CHECKS to run over every image.
+    checks: list[str]
+
+
+class LocalSourceResolveRequest(BaseModel):
+    # Raw path the user typed/picked for a local Camtrap DP source — never
+    # used directly as input_dir afterwards (see CamtrapSourceService.
+    # resolve_local_camtrapdp_source): only its core files get copied into a
+    # working directory the app owns, so later steps (generate-metadata's
+    # anonymize/randomize, which mutate their input in place) never touch
+    # this original path.
+    path: str
+    # The session an earlier call for THIS SAME form already minted (see
+    # CamtrapSourceService.resolve_local_source) — reused so
+    # every re-resolve while the user is still typing/editing the path (see
+    # the frontend's own debounced live-preview) lands in the same
+    # session_dir instead of minting a fresh one per keystroke. None on the
+    # very first call for a given LocalDirectoryForm instance.
+    session_task_id: Optional[str] = None
+
+
+class GenerateMetadataRequest(BaseModel):
+    # Which ProductAdapter to validate/extract metadata
+    # with — "camtrapdp" or "yolo" today (see get_adapter).
+    input_dir: str
+    product_type: str
+    # Camtrap DP only — rounds deployments.csv's latitude/longitude to
+    # coordinate_decimals places, in input_dir itself, before metadata is
+    # extracted. A privacy option for sensitive camera-trap locations,
+    # applied once here (a product-level preprocessing step) so every repo
+    # that later prepares its own export from this same input_dir inherits
+    # the same already-anonymized coordinates automatically. See
+    # wildintel_publisher.modules.products.infrastructure.common.anonymize_deployment_coordinates.
+    anonymize_coordinates: bool = False
+    coordinate_decimals: int = 2
+    # Camtrap DP only — replaces every mediaID in media.csv (and matching
+    # observations.csv references) that isn't already a UUID with one
+    # derived from media_id_domain, in input_dir itself, before metadata is
+    # extracted. Same "applied once here" shape as anonymize_coordinates,
+    # and just as safe to call again later (a mediaID that's already a UUID
+    # is left alone). See wildintel_publisher.modules.products.infrastructure.common.randomize_media_ids.
+    randomize_media_ids: bool = False
+    # Namespace for the UUIDs randomize_media_ids derives — typically the
+    # domain of the Trapper server or public URL this product came from
+    # (the wizard auto-fills this from the chosen source), so two different
+    # sources' own numbering never collides. "localhost" by default for a
+    # local-directory source, where there's no server domain to use.
+    media_id_domain: str = "localhost"
+    # The session a prior Trapper/git/archive fetch — or a Local Directory
+    # resolve — started (see modules.sessions). None only for a
+    # request that predates this feature. When given, flips that session's
+    # own phase to "preprocessing"/"preprocessed" (see
+    # ProductMetadataService.generate's router).
+    session_task_id: Optional[str] = None
+
+
+class UpdateMetadataRequest(BaseModel):
+    # Fills in whatever generate-metadata's best-effort extraction couldn't
+    # determine from the product itself (see
+    # missing_required_fields) — only the fields the
+    # caller actually provides get merged into the existing metadata.json.
+    input_dir: str
+    title: Optional[str] = None
+    description: Optional[str] = None
+    version: Optional[str] = None
+    license: Optional[ProductLicense] = None
+    authors: Optional[list[ProductAuthor]] = None
+    homepage: Optional[str] = None
+
+
+class UpdateDatapackageRequest(BaseModel):
+    # Camtrap DP only — patches datapackage.json ITSELF (not metadata.json,
+    # see UpdateMetadataRequest above) with whatever fields the caller
+    # provides, only those. Meant to run BEFORE generate-metadata (see
+    # /generate-metadata below): CamtrapDPAdapter.extract_metadata re-reads
+    # these same fields from datapackage.json every time it runs, so
+    # patching first is enough for metadata.json (and everything generated
+    # from it — README.md, CITATION.cff, Zenodo/B2SHARE/HFH records) to pick
+    # up the new values with no separate sync step. See
+    # wildintel_publisher.modules.products.infrastructure.common.update_datapackage_fields.
+    input_dir: str
+    # Data Package's own machine-readable slug identifier — distinct from
+    # "title" (the human-readable one) and not part of metadata.json's own
+    # schema, since nothing in the publish pipeline reads it from there.
+    name: Optional[str] = None
+    title: Optional[str] = None
+    description: Optional[str] = None
+    homepage: Optional[str] = None
+    version: Optional[str] = None
+    # The full contributors array, sent back as-is except for whatever the
+    # wizard's "change role only" editor actually changed — each entry is
+    # datapackage.json's own contributor object (title/email/organization/
+    # role/...) untouched, so nothing beyond role is ever lost on round-trip.
+    # Not validated against Camtrap DP's 5-value role enum here — the
+    # frontend's <select> already constrains it to a valid value.
+    contributors: Optional[list[dict[str, Any]]] = None
+
+
+class UpdateDataYamlRequest(YoloEditableMetadata):
+    # YOLO only — the working copy's own data.yaml (see
+    # YoloService.resolve_local_source), never the user's
+    # original. Every YoloEditableMetadata field is sent, always: an empty
+    # one removes that key from data.yaml.
+    input_dir: str
+
+    def fields(self) -> YoloEditableMetadata:
+        return YoloEditableMetadata.model_validate(self.model_dump(exclude={"input_dir"}))
+
+
+class OpenDirectoryRequest(BaseModel):
+    path: str
+
+
+class PickDirectoryRequest(BaseModel):
+    initial_path: Optional[str] = None
+    title: Optional[str] = None
+
+=== ./wildintel_publisher/modules/products/__init__.py ===
+"""The products: what each type (Camtrap DP, YOLO, software) is, and how it is prepared."""
+
+=== ./wildintel_publisher/modules/products/domain/__init__.py ===
+"""Plain Python: the rules of the products."""
+
+=== ./wildintel_publisher/modules/products/domain/contributors.py ===
+"""What a Camtrap DP's datapackage.json says of its license and its people."""
+from __future__ import annotations
+
+from typing import Optional
+
+from wildintel_publisher.shared.errors import InvalidProduct
+
+# Placeholder Trapper's own get_package_metadata() writes into a license
+# scope ("data"/"media") when the classification project has no real license
+# configured for it — see resolve_license/fix_datapackage_license.
+PRIVATE_LICENSE_PLACEHOLDER = "private"
+
+
+def resolve_license(licenses: list) -> dict:
+    """Busca la primera licencia real en datapackage.json (ignorando los
+    placeholders PRIVATE_LICENSE_PLACEHOLDER que Trapper añade cuando no hay
+    una real para ese scope — ver get_package_metadata() en el servidor).
+    Sin fallback: si no hay ninguna, es que nadie llegó a parchearla todavía
+    (ver fix_datapackage_license, que sí lo hace, en cada una de las tres
+    fuentes de un Camtrap DP — Trapper, Local Directory, Public URL) — hay
+    que arreglar el camtrapdp, no sustituirla aquí.
+
+    Returns:
+        {"id": ..., "name": ..., "url": ...} — id es el código corto (ej.
+        CC-BY-4.0), name el título completo, url el path/URL de la licencia.
+
+    Raises:
+        RuntimeError: si no hay ninguna licencia real.
+    """
+    for licence in licenses:
+        if not isinstance(licence, dict):
+            continue
+        name = licence.get("name")
+        if name and name != PRIVATE_LICENSE_PLACEHOLDER:
+            return {"id": name, "name": licence.get("title") or name, "url": licence.get("path") or ""}
+
+    raise InvalidProduct(
+        f'datapackage.json has no real license (everything is "{PRIVATE_LICENSE_PLACEHOLDER}" '
+        "placeholders, or the list is empty) — fill in title/description/license/authors by hand "
+        "below, or set one explicitly at the source and regenerate the package."
+    )
+
+
+_CITATION_AUTHOR_ROLES = {"principalInvestigator", "contributor"}
+
+
+def resolve_authors(contributors: list) -> list:
+    """Convierte los contributors de datapackage.json (title/organization,
+    nombre completo sin separar en nombre/apellidos — ver get_contributors()
+    en el servidor) en autores "entity" de CITATION.cff. Sin fallback: si no
+    hay contributors, es que el proyecto de clasificación en Trapper no
+    tiene administradores configurados — hay que arreglarlo ahí, no
+    sustituirlo aquí por un autor genérico.
+
+    Solo se incluyen los contributors cuyo role sea "principalInvestigator"
+    o "contributor" (o no tenga role, el valor por defecto de Camtrap DP
+    para "contributor") — "contact" tiene su propio campo en CITATION.cff
+    (ver resolve_contact) y "publisher"/"rightsHolder" no tienen ningún
+    campo equivalente ahí, así que no tiene sentido citarlos como autores.
+
+    Raises:
+        RuntimeError: si no queda ningún contributor con nombre después de
+        ese filtro.
+    """
+    authors = []
+    for contributor in contributors:
+        if not isinstance(contributor, dict):
+            continue
+        role = contributor.get("role") or "contributor"
+        if role not in _CITATION_AUTHOR_ROLES:
+            continue
+        name = contributor.get("title")
+        if not name:
+            continue
+        authors.append({"name": name, "affiliation": contributor.get("organization") or ""})
+
+    if authors:
+        return authors
+
+    raise InvalidProduct(
+        "datapackage.json has no 'contributor' with a name and a role of 'principalInvestigator' "
+        "or 'contributor' — configure the administrators of the classification project in Trapper "
+        "(get_contributors() derives them from there), or adjust contributor roles in the wizard."
+    )
+
+
+def resolve_contact(contributors: list) -> list:
+    """Convierte los contributors de datapackage.json cuyo role sea
+    exactamente "contact" en entradas "entity" para el campo `contact` de
+    CITATION.cff — a diferencia de resolve_authors, estos NO se incluyen
+    también como autores (el propio CITATION.cff ya tiene un campo
+    específico para esto). Lista vacía (nunca error) si no hay ninguno —
+    `contact` es opcional en CITATION.cff, a diferencia de `authors`."""
+    contacts = []
+    for contributor in contributors:
+        if not isinstance(contributor, dict) or contributor.get("role") != "contact":
+            continue
+        name = contributor.get("title")
+        if not name:
+            continue
+        contacts.append({"name": name, "affiliation": contributor.get("organization") or ""})
+    return contacts
+
+
+def resolve_publisher(contributors: list) -> Optional[dict]:
+    """Convierte el (primer) contributor de datapackage.json cuyo role sea
+    "publisher" en una entidad CFF (name/website/email) — CITATION.cff no
+    tiene ningún campo "publisher" a nivel raíz (verificado contra el
+    schema oficial: solo existe dentro de un objeto "reference", el mismo
+    que usa preferred-citation/references), así que write_citation lo
+    coloca dentro de un bloque preferred-citation en vez de excluirlo sin
+    más (como antes). Si hubiera más de un contributor con role
+    "publisher" (no debería, con el editor del wizard — ver
+    CAMTRAPDP_PUBLISHER en WizardPage.tsx, la única fila fija con ese rol),
+    se usa el primero. None si no hay ninguno."""
+    for contributor in contributors:
+        if not isinstance(contributor, dict) or contributor.get("role") != "publisher":
+            continue
+        name = contributor.get("title")
+        if not name:
+            continue
+        publisher: dict = {"name": name}
+        if contributor.get("path"):
+            publisher["website"] = contributor["path"]
+        if contributor.get("email"):
+            publisher["email"] = contributor["email"]
+        return publisher
+    return None
+
+
+def resolve_copyright_holders(contributors: list) -> list[str]:
+    """Nombres de los contributors de datapackage.json cuyo role sea
+    "rightsHolder" — CFF's "copyright" (igual que "publisher", solo existe
+    dentro de un "reference") es un string libre, no una lista de
+    entidades, así que write_citation combina estos nombres con el año de
+    date_released ("© <año> <nombre(s)>") una vez conocido, en vez de
+    hacerlo aquí. Lista vacía si no hay ninguno."""
+    return [
+        contributor["title"] for contributor in contributors
+        if isinstance(contributor, dict) and contributor.get("role") == "rightsHolder" and contributor.get("title")
+    ]
+
+=== ./wildintel_publisher/modules/products/domain/citation.py ===
+"""How a dataset is cited, and the size bucket Hugging Face Hub gives it."""
+from __future__ import annotations
+
+import re
+
+
+def format_copyright(copyright_holders: list[str] | None, year: str | int) -> str | None:
+    """"© <año> <nombre(s)>" — el texto libre de CFF's preferred-citation.copyright
+    y del campo "copyright" de Zenodo (mismo texto en los dos sitios). None si
+    no hay ningún titular."""
+    return f"© {year} {', '.join(copyright_holders)}" if copyright_holders else None
+
+
+def format_apa_author(author: dict) -> str:
+    """Una entrada de autor de CITATION.cff en formato APA.
+
+    Autores "person" (given_names/family_names) se formatean como
+    "Apellidos, I. I."; autores "entity" (solo name, de los contributors de
+    Trapper — nombre completo sin separar en nombre/apellidos) se dejan tal
+    cual, como hace APA con autores de grupo/organización."""
+    if author.get("given_names"):
+        initials = " ".join(f"{part[0]}." for part in author["given_names"].split() if part)
+        return f"{author.get('family_names', '')}, {initials}".strip(", ")
+    return author.get("name", "")
+
+
+def format_apa_citation(
+    *, authors: list, title: str, version: str, date_released: str, publisher: str, url: str,
+    copyright_holders: list[str] | None = None,
+) -> str:
+    """Cita en formato APA (7ª ed.) para un dataset, generada a partir de los
+    mismos datos que CITATION.cff — mismo criterio que la tarjeta "Cite this
+    repository" de GitHub. `publisher` es quien lo cita como editor (el
+    contributor con role "publisher" — ver resolve_publisher —, no el
+    nombre del repositorio de destino: cada caller resuelve ese fallback
+    por su cuenta, ver hfh.py/zenodo.py/b2share.py's own write_readme).
+    copyright_holders (los contributors con role "rightsHolder" — ver
+    resolve_copyright_holders) se añade como un "© <año> <nombre(s)>" al
+    final, después de la URL — patch_readme_citation_url localiza la URL
+    por su propio patrón (http(s)://...), no por ser el último token de la
+    línea, precisamente para que esto no la rompa."""
+    author_strs = [format_apa_author(a) for a in authors]
+    if len(author_strs) == 1:
+        authors_part = author_strs[0]
+    elif len(author_strs) == 2:
+        authors_part = f"{author_strs[0]} & {author_strs[1]}"
+    else:
+        authors_part = ", ".join(author_strs[:-1]) + f", & {author_strs[-1]}"
+
+    year = date_released.split("-")[0] if date_released else "n.d."
+
+    citation = f"{authors_part} ({year}). *{title}* (Version {version}) [Data set]. {publisher}. {url}"
+    if copyright_holders:
+        citation += f" © {year} {', '.join(copyright_holders)}"
+    return citation
+
+
