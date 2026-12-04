@@ -13,7 +13,6 @@ from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.modules.products.infrastructure import yolo_adapter
 from wildintel_publisher.entrypoints import wiring
 
-from wildintel_publisher.modules.sessions.infrastructure import session_store
 
 
 def resolve_local_source(path: str, *, task_id: str | None = None) -> dict[str, Any]:
@@ -22,19 +21,19 @@ def resolve_local_source(path: str, *, task_id: str | None = None) -> dict[str, 
     {status, workingDir, sourceDir, taskId, error} shape as
     camtrapdp_source_service.resolve_local_source — "taskId" always set, so
     a failed attempt can be retried against the same session."""
-    task_id = task_id or session_store.new_task_id()
-    output_dir = session_store.session_dir(task_id) / "source"
+    task_id = task_id or wiring.build_sessions().new_task_id()
+    output_dir = wiring.build_sessions().session_dir(task_id) / "source"
     fetch = {"source_type": "local", "params": {"path": path}, "output_dir": str(output_dir), "input_dir": None}
     try:
         working_dir = yolo_adapter.create_working_copy(Path(path), output_dir)
         yolo_adapter.check_dataset(working_dir)
         fetch["input_dir"] = str(working_dir)
-        session_store.write_fetch_phase(
+        wiring.build_sessions().write_fetch_phase(
             task_id, product_type=product.YOLO, source_type="local", fetch=fetch, status="done", error=None,
         )
         return {"status": "valid", "workingDir": str(working_dir), "sourceDir": path, "taskId": task_id, "error": None}
     except RuntimeError as exc:
-        session_store.write_fetch_phase(
+        wiring.build_sessions().write_fetch_phase(
             task_id, product_type=product.YOLO, source_type="local", fetch=fetch, status="error", error=str(exc),
         )
         return {"status": "invalid", "workingDir": None, "sourceDir": path, "taskId": task_id, "error": str(exc)}

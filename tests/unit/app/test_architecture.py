@@ -18,7 +18,7 @@ PACKAGE = "wildintel_publisher"
 SRC = Path(__file__).resolve().parents[3] / "src" / PACKAGE
 FRAMEWORKS = ("boto3", "dishka", "dynaconf", "fastapi", "frictionless", "httpx", "huggingface_hub", "jinja2", "PIL", "pydantic",
               "rich", "starlette", "tenacity", "typer", "yaml")
-PENDING = {"b2share", "gbif", "hfh", "products", "publishing", "s3", "sessions", "settings", "sources", "zenodo"}
+PENDING = {"b2share", "gbif", "hfh", "products", "publishing", "s3", "settings", "sources", "zenodo"}
 
 
 def _module_of(path: Path) -> str:

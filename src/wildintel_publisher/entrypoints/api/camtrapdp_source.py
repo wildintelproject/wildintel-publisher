@@ -23,7 +23,7 @@ async def fetch_archive(req: CamtrapDPArchiveFetchRequest) -> dict:
 @router.post("/resolve-local-source")
 def resolve_local_source(req: LocalSourceResolveRequest) -> dict:
     """Copies req.path's core Camtrap DP files into an app-owned working
-    directory (inside a session — see services.session_store) and validates
+    directory (inside a session — see modules.sessions) and validates
     it. Synchronous — unlike fetch-archive/Trapper's download, this never
     touches the network, so it returns immediately instead of a task_id to
     poll; the response's own "taskId" is what the caller should thread

@@ -6,6 +6,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from dishka.integrations.fastapi import FromDishka, inject_sync
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
@@ -16,14 +17,15 @@ from wildintel_publisher.entrypoints.api.requests import (
     UpdateMetadataRequest,
 )
 from wildintel_publisher.modules.products.infrastructure import camtrapdp_service
-from wildintel_publisher.modules.sessions.infrastructure import session_store
+from wildintel_publisher.modules.sessions.domain.ports import SessionsService
 
 router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"])
 logger = logging.getLogger(__name__)
 
 
 @router.post("/generate-metadata")
-def generate_metadata(req: GenerateMetadataRequest) -> dict:
+@inject_sync
+def generate_metadata(req: GenerateMetadataRequest, sessions_service: FromDishka[SessionsService]) -> dict:
     """The "before the flow starts" step: validates the product and writes
     metadata.json into req.input_dir (see
     services.product.generate_metadata_json) — required once, right after a
@@ -46,10 +48,10 @@ def generate_metadata(req: GenerateMetadataRequest) -> dict:
         )
     except RuntimeError as exc:
         if req.session_task_id:
-            session_store.write_preprocessing_phase(req.session_task_id, status="error", error=str(exc), choices=choices)
+            sessions_service.write_preprocessing_phase(req.session_task_id, status="error", error=str(exc), choices=choices)
         raise HTTPException(400, str(exc)) from exc
     if req.session_task_id:
-        session_store.write_preprocessing_phase(req.session_task_id, status="done", error=None, choices=choices)
+        sessions_service.write_preprocessing_phase(req.session_task_id, status="done", error=None, choices=choices)
     return result
 
 

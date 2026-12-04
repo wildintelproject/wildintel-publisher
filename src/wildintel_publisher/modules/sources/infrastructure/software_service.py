@@ -9,9 +9,9 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
+from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.modules.sources.infrastructure.git_source import clone_repository
 
-from wildintel_publisher.modules.sessions.infrastructure import session_store
 
 # Simple in-memory task store {task_id: {status, path, error}} — one process,
 # no persistence across restarts, same trade-off trapper_service.py's own
@@ -29,22 +29,22 @@ async def _run_clone(task_id: str, *, url: str, output_dir: Path, clear_cache: b
         path = await asyncio.to_thread(clone_repository, url, output_dir, clear_cache=clear_cache)
         _clone_tasks[task_id] = {"status": "done", "path": str(path), "error": None}
         fetch["input_dir"] = str(path)
-        session_store.write_fetch_phase(task_id, product_type="software", source_type="git", fetch=fetch, status="done", error=None)
+        wiring.build_sessions().write_fetch_phase(task_id, product_type="software", source_type="git", fetch=fetch, status="done", error=None)
     except Exception as exc:
         _clone_tasks[task_id] = {"status": "error", "path": None, "error": str(exc)}
-        session_store.write_fetch_phase(task_id, product_type="software", source_type="git", fetch=fetch, status="error", error=str(exc))
+        wiring.build_sessions().write_fetch_phase(task_id, product_type="software", source_type="git", fetch=fetch, status="error", error=str(exc))
 
 
 def start_clone_task(url: str, *, clear_cache: bool = False) -> str:
-    """Mints a brand new session (see session_store's own docstring) and
+    """Mints a brand new session (see modules.sessions' own docs) and
     launches the clone in it — its task_id then flows through
     preprocessing and, if the user gets that far, into
     services.publish_orchestrator's own start_publish_all_task(task_id=...).
     Poll get_clone_task_status(task_id) for progress."""
-    task_id = session_store.new_task_id()
+    task_id = wiring.build_sessions().new_task_id()
     _clone_tasks[task_id] = {"status": "running", "path": None, "error": None}
-    output_dir = session_store.session_dir(task_id) / "source"
-    session_store.write_fetch_phase(
+    output_dir = wiring.build_sessions().session_dir(task_id) / "source"
+    wiring.build_sessions().write_fetch_phase(
         task_id, product_type="software", source_type="git",
         fetch={"source_type": "git", "params": {"url": url, "clear_cache": clear_cache}, "output_dir": str(output_dir), "input_dir": None},
         status="running", error=None,
@@ -56,9 +56,9 @@ def start_clone_task(url: str, *, clear_cache: bool = False) -> str:
 
 def resume_clone_task(task_id: str) -> str:
     """Resumes a git clone an earlier interruption left on disk — same url
-    as the original request (see session_store.write_fetch_phase). No
+    as the original request (see wiring.build_sessions().write_fetch_phase). No
     credentials involved — a git clone URL needs none here."""
-    manifest = session_store.read_manifest(task_id)
+    manifest = wiring.build_sessions().read_manifest(task_id)
     if manifest is None or manifest.get("fetch", {}).get("source_type") != "git":
         raise RuntimeError(f"No interrupted git clone session found for task {task_id!r}.")
     params = manifest["fetch"]["params"]

@@ -121,7 +121,7 @@ class GenerateMetadataRequest(BaseModel):
     # local-directory source, where there's no server domain to use.
     media_id_domain: str = "localhost"
     # The session a prior Trapper/git/archive fetch — or a Local Directory
-    # resolve — started (see services.session_store). None only for a
+    # resolve — started (see modules.sessions). None only for a
     # request that predates this feature. When given, flips that session's
     # own phase to "preprocessing"/"preprocessed" (see
     # services.camtrapdp_service.generate_metadata's router).
@@ -467,7 +467,7 @@ class PublishAllRequest(BaseModel):
     dry_run: bool = False
     # The session a prior Trapper/git/archive fetch or Local Directory
     # resolve (and, usually, preprocessing) already started (see
-    # services.session_store) — when given, start_publish_all_task reuses
+    # modules.sessions) — when given, start_publish_all_task reuses
     # that exact session_dir instead of minting a new one, so the fetched
     # source, the preprocessing choices, and this publish's own build dirs
     # all end up under the same folder. None only for a request that

@@ -48,10 +48,10 @@ def test_generate_metadata_writes_the_file(tmp_path):
 
 
 def test_generate_metadata_flips_the_session_to_preprocessed_when_given(tmp_path):
-    from wildintel_publisher.modules.sessions.infrastructure import session_store
+    from wildintel_publisher.entrypoints import wiring
 
-    task_id = session_store.new_task_id()
-    session_store.write_fetch_phase(
+    task_id = wiring.build_sessions().new_task_id()
+    wiring.build_sessions().write_fetch_phase(
         task_id, product_type="camtrapdp", source_type="archive",
         fetch={"source_type": "archive", "params": {"url": "https://example.org/x.zip", "clear_cache": False}, "output_dir": str(tmp_path), "input_dir": str(tmp_path)},
         status="done", error=None,
@@ -70,7 +70,7 @@ def test_generate_metadata_flips_the_session_to_preprocessed_when_given(tmp_path
         })
 
     assert response.status_code == 200
-    manifest = session_store.read_manifest(task_id)
+    manifest = wiring.build_sessions().read_manifest(task_id)
     assert manifest["phase"] == "preprocessed"
     assert manifest["preprocessing"] == {
         "status": "done", "anonymize_coordinates": False, "coordinate_decimals": 2,
@@ -81,10 +81,10 @@ def test_generate_metadata_flips_the_session_to_preprocessed_when_given(tmp_path
 
 
 def test_generate_metadata_flips_the_session_to_error_on_failure(tmp_path):
-    from wildintel_publisher.modules.sessions.infrastructure import session_store
+    from wildintel_publisher.entrypoints import wiring
 
-    task_id = session_store.new_task_id()
-    session_store.write_fetch_phase(
+    task_id = wiring.build_sessions().new_task_id()
+    wiring.build_sessions().write_fetch_phase(
         task_id, product_type="camtrapdp", source_type="archive",
         fetch={"source_type": "archive", "params": {"url": "https://example.org/x.zip", "clear_cache": False}, "output_dir": str(tmp_path), "input_dir": str(tmp_path)},
         status="done", error=None,
@@ -96,7 +96,7 @@ def test_generate_metadata_flips_the_session_to_error_on_failure(tmp_path):
     })
 
     assert response.status_code == 400
-    manifest = session_store.read_manifest(task_id)
+    manifest = wiring.build_sessions().read_manifest(task_id)
     assert manifest["phase"] == "preprocessing"
     assert manifest["status"] == "error"
     assert manifest["error"]

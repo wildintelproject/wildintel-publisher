@@ -2389,15 +2389,15 @@ def test_resume_after_a_failed_lock_neither_reuploads_nor_refinalizes(tmp_path):
 
 def test_publish_all_reuses_a_prior_fetch_sessions_task_id(tmp_path):
     """A session_task_id from an earlier fetch/preprocess phase (see
-    services.session_store) makes start_publish_all_task reuse that exact
+    modules.sessions) makes start_publish_all_task reuse that exact
     session_dir instead of minting a new one — the fetched source and
     preprocessing choices end up living alongside this publish's own build
     dirs, and a fully successful run deletes the whole thing together
     (confirmed with the user: including the fetched source itself)."""
-    from wildintel_publisher.modules.sessions.infrastructure import session_store
+    from wildintel_publisher.entrypoints import wiring
 
-    task_id = session_store.new_task_id()
-    session_store.write_fetch_phase(
+    task_id = wiring.build_sessions().new_task_id()
+    wiring.build_sessions().write_fetch_phase(
         task_id, product_type="camtrapdp", source_type="archive",
         fetch={
             "source_type": "archive", "params": {"url": "https://example.org/x.zip", "clear_cache": False},
@@ -2405,7 +2405,7 @@ def test_publish_all_reuses_a_prior_fetch_sessions_task_id(tmp_path):
         },
         status="done", error=None,
     )
-    session_store.write_preprocessing_phase(
+    wiring.build_sessions().write_preprocessing_phase(
         task_id, status="done", error=None,
         choices={"anonymize_coordinates": False, "coordinate_decimals": 2, "randomize_media_ids": False, "media_id_domain": "localhost"},
     )
@@ -2436,10 +2436,10 @@ def test_publish_all_reuses_a_prior_fetch_sessions_task_id(tmp_path):
 
 
 def test_publish_all_keeps_the_fetch_and_preprocessing_sections_when_publishing_fails(tmp_path):
-    from wildintel_publisher.modules.sessions.infrastructure import session_store
+    from wildintel_publisher.entrypoints import wiring
 
-    task_id = session_store.new_task_id()
-    session_store.write_fetch_phase(
+    task_id = wiring.build_sessions().new_task_id()
+    wiring.build_sessions().write_fetch_phase(
         task_id, product_type="camtrapdp", source_type="trapper",
         fetch={
             "source_type": "trapper",
@@ -2461,17 +2461,17 @@ def test_publish_all_keeps_the_fetch_and_preprocessing_sections_when_publishing_
             body = _poll(client, start.json()["task_id"])
 
     assert body["status"] == "error"
-    manifest = session_store.read_manifest(task_id)
+    manifest = wiring.build_sessions().read_manifest(task_id)
     assert manifest["phase"] == "publishing"
     assert manifest["source_type"] == "trapper"
     assert manifest["fetch"]["params"]["project_id"] == 1  # the fetch phase's own section survives
 
 
 def test_publish_all_rejects_starting_a_session_that_is_already_publishing():
-    from wildintel_publisher.modules.sessions.infrastructure import session_store
+    from wildintel_publisher.entrypoints import wiring
 
-    task_id = session_store.new_task_id()
-    session_store.write_manifest(task_id, {"task_id": task_id, "phase": "publishing", "status": "running"})
+    task_id = wiring.build_sessions().new_task_id()
+    wiring.build_sessions().write_manifest(task_id, {"task_id": task_id, "phase": "publishing", "status": "running"})
 
     response = _client().post("/api/publish/start", json={
         "input_dir": "/tmp/camtrapdp", "session_task_id": task_id,

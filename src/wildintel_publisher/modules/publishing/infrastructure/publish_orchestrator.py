@@ -103,9 +103,9 @@ populate() itself are never mocked — only the network boundary is.
 
 Resumable sessions: every task's build directories (and the extra "chain"
 directories fed from one repo into the next) live under a persistent
-session_store.session_dir(task_id) directory instead of a throwaway
+wiring.build_sessions().session_dir(task_id) directory instead of a throwaway
 tempdir (possibly the SAME session an earlier fetch/preprocess phase
-already created — see session_store's own docstring — when `task_id` is
+already created — see modules.sessions' own docs — when `task_id` is
 passed into start_publish_all_task), and a session.json manifest is
 written there after every state change (see _write_session_manifest) —
 deliberately EXCLUDING credentials (token/password: see _scrub_secrets),
@@ -140,12 +140,12 @@ from wildintel_publisher.modules.hfh.infrastructure import hfh as hfh_cli
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo as zenodo_cli
 from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.modules.sessions.domain.manifest import scrub_secrets
 
 from wildintel_publisher.modules.b2share.infrastructure import b2share_service
 from wildintel_publisher.modules.products.infrastructure import camtrapdp_service
 from wildintel_publisher.modules.gbif.infrastructure import gbif_service
 from wildintel_publisher.modules.hfh.infrastructure import hfh_service
-from wildintel_publisher.modules.sessions.infrastructure import session_store
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo_service
 
 logger = logging.getLogger(__name__)
@@ -283,11 +283,11 @@ _SECRET_CFG_KEYS = {"token", "password"}
 
 
 def _scrub_secrets(cfg: dict) -> dict:
-    return session_store.scrub_secrets(cfg, _SECRET_CFG_KEYS)
+    return scrub_secrets(cfg, _SECRET_CFG_KEYS)
 
 
 def _session_dir(task_id: str) -> Path:
-    return session_store.session_dir(task_id)
+    return wiring.build_sessions().session_dir(task_id)
 
 
 def _write_session_manifest(
@@ -303,12 +303,12 @@ def _write_session_manifest(
     Merges into whatever's already on disk (see session_store's own
     docstring) rather than overwriting it wholesale — a session that
     reached this point via a prior fetch/preprocess phase (see
-    session_store.write_fetch_phase/write_preprocessing_phase) keeps its
+    wiring.build_sessions().write_fetch_phase/write_preprocessing_phase) keeps its
     own "fetch"/"preprocessing"/"product_type"/"source_type" sections
     alongside these publish-phase fields, whose own shape is unchanged from
     before this module started sharing session_store with those phases."""
     task = _publish_tasks[task_id]
-    existing = session_store.read_manifest(task_id) or {}
+    existing = wiring.build_sessions().read_manifest(task_id) or {}
     manifest = {
         **existing,
         "task_id": task_id,
@@ -325,7 +325,7 @@ def _write_session_manifest(
         "build_dirs": {repo: str(d) for repo, d in build_dirs.items()},
         "input_dirs": {repo: str(d) for repo, d in input_dirs.items()},
     }
-    session_store.write_manifest(task_id, manifest)
+    wiring.build_sessions().write_manifest(task_id, manifest)
 
 
 def list_unfinished_sessions() -> list[dict[str, Any]]:
@@ -335,14 +335,14 @@ def list_unfinished_sessions() -> list[dict[str, Any]]:
     hasn't restarted since) or was interrupted (backend restarted, or the
     process died) — the web app offers both to resume on startup. Spans
     every phase (fetching/preprocessing/publishing), not just this module's
-    own publish phase — see session_store.list_sessions."""
-    return session_store.list_sessions()
+    own publish phase — see wiring.build_sessions().list_sessions."""
+    return wiring.build_sessions().list_sessions()
 
 
 def discard_session(task_id: str) -> None:
     """Permanently deletes an interrupted session's build directories and
     manifest — for when the user chooses not to resume it."""
-    session_store.discard_session(task_id)
+    wiring.build_sessions().discard_session(task_id)
 
 
 async def _register_gbif(cfg: dict, *, input_dir: Path, repo_status: dict, dry_run: bool) -> None:
@@ -1058,7 +1058,7 @@ async def _run(
     # on disk already knows when the whole session really began — prefer
     # that over "now" so created_at reflects the session's actual start,
     # not just whenever publishing happened to begin.
-    created_at = task.get("created_at") or (session_store.read_manifest(task_id) or {}).get("created_at") \
+    created_at = task.get("created_at") or (wiring.build_sessions().read_manifest(task_id) or {}).get("created_at") \
         or datetime.now(timezone.utc).isoformat()
     task["created_at"] = created_at
 
@@ -1075,7 +1075,7 @@ async def _run(
     input_dirs: dict[str, Path] = {}
 
     if resume:
-        manifest = session_store.read_manifest(task_id) or {}
+        manifest = wiring.build_sessions().read_manifest(task_id) or {}
         for repo, path_str in manifest.get("build_dirs", {}).items():
             path = Path(path_str)
             if path.is_dir():
@@ -1451,7 +1451,7 @@ def start_publish_all_task(
     media_dir: Path | None = None, task_id: str | None = None,
 ) -> str:
     """`task_id`, when given, reuses a session an earlier fetch/preprocess
-    phase already created (see session_store's own docstring) instead of
+    phase already created (see modules.sessions' own docs) instead of
     minting a fresh one with uuid4() — everything about that run (its
     fetched source, its preprocessing choices) then lives under the same
     session_dir as this publish. Absent (the default), or naming a task_id
@@ -1477,7 +1477,7 @@ def resume_publish_all_task(task_id: str, repos: list[dict]) -> str:
     (see list_unfinished_sessions) — `repos` must name the very same repos,
     in the same order, as the original run, but with fresh credentials
     (session.json never stores token/password — see _scrub_secrets)."""
-    manifest = session_store.read_manifest(task_id)
+    manifest = wiring.build_sessions().read_manifest(task_id)
     if manifest is None or "repos" not in manifest:
         # Either no session at all, or one that never reached the publish
         # phase yet (still fetching/preprocessing — see session_store's own

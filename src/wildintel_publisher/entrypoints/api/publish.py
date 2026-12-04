@@ -10,12 +10,12 @@ from fastapi import APIRouter, HTTPException
 
 from wildintel_publisher.modules.products.infrastructure import product
 
+from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.api.requests import PublishAllRequest, RepoPublishConfig, ResumePublishRequest
 from wildintel_publisher.modules.b2share.infrastructure import b2share_service
 from wildintel_publisher.modules.gbif.infrastructure import gbif_service
 from wildintel_publisher.modules.hfh.infrastructure import hfh_service
 from wildintel_publisher.modules.publishing.infrastructure import previous_version_service, publish_orchestrator
-from wildintel_publisher.modules.sessions.infrastructure import session_store
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo_service
 from wildintel_publisher.modules.publishing.infrastructure.previous_version_service import PreviousVersion, PreviousVersionRequest
 
@@ -131,7 +131,7 @@ async def start(req: PublishAllRequest) -> dict:
         raise HTTPException(400, "Hugging Face Hub must be listed before GBIF when both are selected.")
 
     if req.session_task_id:
-        existing = session_store.read_manifest(req.session_task_id)
+        existing = wiring.build_sessions().read_manifest(req.session_task_id)
         if existing and existing.get("phase") == "publishing" and existing.get("status") == "running":
             raise HTTPException(409, "This session is already publishing — resume it instead of starting a new one.")
 
@@ -170,7 +170,7 @@ async def resume(task_id: str, req: ResumePublishRequest) -> dict:
         _resolve_repo_config(cfg, version=req.version, timeout=req.timeout, dry_run=False)
         for cfg in req.repos
     ]
-    manifest_input_dir = (session_store.read_manifest(task_id) or {}).get("input_dir")
+    manifest_input_dir = (wiring.build_sessions().read_manifest(task_id) or {}).get("input_dir")
     if manifest_input_dir:
         _drop_the_last_output(resolved_repos, Path(manifest_input_dir))
     try:

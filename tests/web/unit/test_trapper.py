@@ -226,7 +226,7 @@ def test_download_falls_back_to_saved_credentials_when_fields_blank():
 
 def test_download_persists_a_secret_free_session_that_flips_to_fetched(tmp_path):
     from wildintel_publisher.web.main import app
-    from wildintel_publisher.modules.sessions.infrastructure import session_store
+    from wildintel_publisher.entrypoints import wiring
 
     fake_path = tmp_path / "project-1-d1-events1"
     fake_path.mkdir()
@@ -237,7 +237,7 @@ def test_download_persists_a_secret_free_session_that_flips_to_fetched(tmp_path)
             task_id = start.json()["task_id"]
             _poll_download(client, task_id)
 
-    manifest = session_store.read_manifest(task_id)
+    manifest = wiring.build_sessions().read_manifest(task_id)
     assert manifest["phase"] == "fetched"
     assert manifest["source_type"] == "trapper"
     assert manifest["product_type"] == "camtrapdp"
@@ -246,14 +246,14 @@ def test_download_persists_a_secret_free_session_that_flips_to_fetched(tmp_path)
         "clear_cache": False, "include_events": True,
     }
     assert manifest["fetch"]["input_dir"] == str(fake_path)
-    manifest_text = (session_store.session_dir(task_id) / "session.json").read_text(encoding="utf-8")
+    manifest_text = (wiring.build_sessions().session_dir(task_id) / "session.json").read_text(encoding="utf-8")
     assert "\"username\"" not in manifest_text
     assert "\"password\"" not in manifest_text
 
 
 def test_download_error_leaves_the_session_on_disk_with_the_fetching_phase():
     from wildintel_publisher.web.main import app
-    from wildintel_publisher.modules.sessions.infrastructure import session_store
+    from wildintel_publisher.entrypoints import wiring
 
     with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.fetch_camtrapdp_package", side_effect=RuntimeError("boom")):
         with TestClient(app) as client:
@@ -261,7 +261,7 @@ def test_download_error_leaves_the_session_on_disk_with_the_fetching_phase():
             task_id = start.json()["task_id"]
             _poll_download(client, task_id)
 
-    manifest = session_store.read_manifest(task_id)
+    manifest = wiring.build_sessions().read_manifest(task_id)
     assert manifest["phase"] == "fetching"
     assert manifest["status"] == "error"
     assert manifest["error"] == "boom"
@@ -269,7 +269,7 @@ def test_download_error_leaves_the_session_on_disk_with_the_fetching_phase():
 
 def test_resume_download_replays_the_original_project_and_deployment(tmp_path):
     from wildintel_publisher.web.main import app
-    from wildintel_publisher.modules.sessions.infrastructure import session_store
+    from wildintel_publisher.entrypoints import wiring
 
     with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.fetch_camtrapdp_package", side_effect=RuntimeError("boom")):
         with TestClient(app) as client:
@@ -293,7 +293,7 @@ def test_resume_download_replays_the_original_project_and_deployment(tmp_path):
     assert call_kwargs["deployment_id"] == "d1"
     assert call_kwargs["trapper_user"] == "u"
 
-    manifest = session_store.read_manifest(task_id)
+    manifest = wiring.build_sessions().read_manifest(task_id)
     assert manifest["phase"] == "fetched"
 
 

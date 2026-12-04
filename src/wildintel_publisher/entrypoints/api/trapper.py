@@ -133,7 +133,7 @@ async def resume_download(task_id: str, req: TrapperCredentials) -> dict:
     """Resumes an interrupted Trapper fetch — same project/deployment as
     the original request (persisted in the session; url isn't secret, so
     it's reused from there too), with freshly-supplied username/password
-    (never persisted — see services.session_store)."""
+    (never persisted — see modules.sessions)."""
     _url, username, password = _resolve(req)
     try:
         resumed_task_id = trapper_service.resume_download_task(task_id, username=username, password=password)

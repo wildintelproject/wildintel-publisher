@@ -63,7 +63,7 @@ src/wildintel_publisher/
 │   ├── sources/             ← where products come from: TRAPPER, archives, git
 │   ├── hfh/ zenodo/ b2share/ gbif/ s3/  ← one module per external service
 │   ├── publishing/          ← multi-repository sequencing, DOIs, previous versions
-│   ├── sessions/            ← the wizard's sessions
+│   ├── sessions/            ← the wizard's sessions (domain/ · application/ · infrastructure/)
 │   └── settings/            ← settings.toml (Dynaconf + Pydantic)
 ├── shared/                  ← logging, the system's folder dialog
 ├── entrypoints/
@@ -97,7 +97,7 @@ A module uses another only through its domain. `entrypoints/wiring/` is the one 
 the contracts to the entry points (Dishka: `FromDishka[ReportsService]` in a router).
 
 !!! warning "Being migrated"
-    Only `reports` is separated into its layers so far. The other modules are in their folders with all their code under
+    Only `reports` and `sessions` are separated into their layers so far. The other modules are in their folders with all their code under
     `infrastructure/`, still calling each other directly. `tests/unit/app/test_architecture.py` lists them in `PENDING`;
     a module leaves the list when it gets its domain, and from then on the rules between layers hold it.
 

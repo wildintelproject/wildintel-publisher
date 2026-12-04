@@ -72,7 +72,7 @@ def test_clone_reports_error_status_on_failure():
 
 def test_clone_persists_a_session_that_flips_to_fetched():
     from wildintel_publisher.web.main import app
-    from wildintel_publisher.modules.sessions.infrastructure import session_store
+    from wildintel_publisher.entrypoints import wiring
 
     fake_path = Path("/tmp/fake-software-clone")
     with patch("wildintel_publisher.modules.sources.infrastructure.software_service.clone_repository", return_value=fake_path):
@@ -81,7 +81,7 @@ def test_clone_persists_a_session_that_flips_to_fetched():
             task_id = start.json()["task_id"]
             _poll_clone(client, task_id)
 
-    manifest = session_store.read_manifest(task_id)
+    manifest = wiring.build_sessions().read_manifest(task_id)
     assert manifest["phase"] == "fetched"
     assert manifest["source_type"] == "git"
     assert manifest["product_type"] == "software"
@@ -91,7 +91,7 @@ def test_clone_persists_a_session_that_flips_to_fetched():
 
 def test_resume_clone_replays_the_original_url():
     from wildintel_publisher.web.main import app
-    from wildintel_publisher.modules.sessions.infrastructure import session_store
+    from wildintel_publisher.entrypoints import wiring
 
     with patch("wildintel_publisher.modules.sources.infrastructure.software_service.clone_repository", side_effect=RuntimeError("boom")):
         with TestClient(app) as client:
@@ -108,7 +108,7 @@ def test_resume_clone_replays_the_original_url():
 
     assert body["status"] == "done"
     assert mock_clone.call_args.args[0] == "https://github.com/user/repo.git"
-    assert session_store.read_manifest(task_id)["phase"] == "fetched"
+    assert wiring.build_sessions().read_manifest(task_id)["phase"] == "fetched"
 
 
 def test_resume_clone_rejects_an_unknown_task_id():
