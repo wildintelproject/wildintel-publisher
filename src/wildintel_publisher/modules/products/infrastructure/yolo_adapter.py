@@ -65,6 +65,7 @@ from pydantic import (
     ValidationInfo, field_validator, model_validator,
 )
 
+from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.domain.tables import image_bucket
 from wildintel_publisher.modules.products.infrastructure import common, product
 from wildintel_publisher.shared.errors import InvalidProduct, InvalidRequest
@@ -1028,7 +1029,7 @@ def _copy_source_pointer(source_dir: Path, target_dir: Path) -> None:
         shutil.copy2(pointer, target_dir / SOURCE_POINTER_FILENAME)
 
 
-class YoloAdapter:
+class YoloAdapter(ProductAdapter):
     product_type = product.YOLO
     always_mirror = True  # see product.ProductAdapter.always_mirror
 

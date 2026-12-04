@@ -30,7 +30,7 @@ from __future__ import annotations
 import json
 from datetime import date
 from pathlib import Path
-from typing import Any, Optional, Protocol
+from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -45,149 +45,8 @@ from wildintel_publisher.modules.products.domain.envelope import (  # noqa: F401
     YOLO,
     missing_required_fields,
 )
+from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.shared.errors import InvalidProduct, InvalidRequest, NotPrepared
-
-
-class ProductAdapter(Protocol):
-    """One implementation per product type. All paths are real directories
-    on disk; all methods are synchronous (called from a background thread by
-    the web backend, same as the rest of the publish pipeline)."""
-
-    product_type: str
-    # True when Mirror and Link can't mean anything different for this
-    # product (YOLO: its images are plain local files, with no external
-    # host a Link-mode export could point at instead) — every repo's
-    # prepare/upload then always behaves as Mirror, whatever was asked for.
-    always_mirror: bool
-
-    def validate(self, input_dir: Path) -> None:
-        """Raises RuntimeError if input_dir doesn't look like a valid
-        product of this type."""
-        ...
-
-    def extract_metadata(self, input_dir: Path) -> dict:
-        """Returns {"title", "description", "version", "license" (id/name/url
-        dict), "authors" (list of {name, affiliation}), "homepage"} — called
-        once, right after the product is obtained, to seed metadata.json.
-
-        Raises:
-            RuntimeError: if a required field (title/description/license/
-            authors) can't be determined from the product.
-        """
-        ...
-
-    def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:
-        """Best-effort: if this product type's raw source is a git checkout
-        and `version` matches an available tag, switches input_dir to that
-        exact tag before anything gets packaged — so what gets published
-        actually matches the version metadata.json ends up citing, instead
-        of whatever the default branch's HEAD happened to be at clone time.
-        Called once (see generate_metadata_json), right after
-        extract_metadata (which is what determined `version` in the first
-        place). No-op for product types with nothing analogous — only
-        SoftwareAdapter's raw source is a git checkout in this pipeline's
-        sense.
-
-        Returns:
-            The tag actually checked out, or None — either because this
-            product type has nothing analogous, `version` was empty, or (for
-            SoftwareAdapter specifically) no git tag matched it, so the
-            default branch's latest commit was left in place instead.
-            generate_metadata_json surfaces this (as "checked_out_tag", never
-            persisted to metadata.json itself) so the web wizard can warn
-            when it's falsy and a version WAS given — the CLI already prints
-            its own warning for that case directly."""
-        ...
-
-    def prepare(
-        self, input_dir: Path, output_dir: Path, *, mirror: bool, image_timeout: int,
-        media_dir: Optional[Path] = None, media_cache_dir: Optional[Path] = None,
-    ) -> None:
-        """Copies/generates this product type's own files into output_dir
-        (already created) — the product-specific equivalent of what used to
-        be prepare_hfh_export's file-copy/media-filter/image-mirror section.
-
-        media_dir, when given, is where any large media referenced by
-        relative path should actually be read from during the mirror step —
-        distinct from input_dir when input_dir is itself just a working copy
-        of the small core files (see CamtrapDPAdapter, the only adapter that
-        currently uses it; others accept and ignore it).
-
-        media_cache_dir, when given, is a directory shared across every repo
-        of ONE multi-repo publish (see PublishingService) where
-        each media file is checked/downloaded/copied only once per session,
-        then hardlinked from there into every repo's own output_dir — see
-        common.download_public_images's own docstring for why that never
-        duplicates disk space, and why it's still safe against each repo's
-        own later in-place resizing. Only CamtrapDPAdapter currently uses
-        it; others accept and ignore it, same as media_dir."""
-        ...
-
-    def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
-        """Mutates `input_dir` in place, rounding whatever GPS coordinates
-        this product type has to `decimals` places — a privacy option for
-        sensitive locations, applied once (see generate_metadata_json) as a
-        product-level preprocessing step, before any repo-specific prepare
-        even runs. Only means anything to CamtrapDPAdapter (rounds
-        deployments.csv's latitude/longitude — see
-        common.anonymize_deployment_coordinates); other product types accept
-        and ignore it, having no coordinates of their own."""
-        ...
-
-    def randomize_media_ids(self, input_dir: Path, *, domain: str = "localhost") -> None:
-        """Mutates `input_dir` in place, replacing any mediaID that isn't
-        already a valid UUID with one deterministically derived from
-        `domain` (see common.randomize_media_ids) — a uniqueness/privacy
-        option so published mediaIDs don't leak whatever numbering
-        convention the original export used, and stay collision-free
-        against another source's own numbering (distinguished by `domain`)
-        if this data is later merged with another project's/repository's.
-        Applied once (see generate_metadata_json) as a product-level
-        preprocessing step, before any repo-specific prepare even runs.
-        Only means anything to CamtrapDPAdapter; other product types accept
-        and ignore it, having no mediaID of their own."""
-        ...
-
-    def extract_core_files(self, output_dir: Path, target_dir: Path) -> None:
-        """Copies just this product type's own files out of an
-        already-prepared output_dir (which also has repo-specific extras —
-        README.md, LICENSE, CITATION.cff, checksums, images/, zip...) into
-        target_dir — used by output_mode='prepared' (see
-        HFHService/ZenodoService/B2ShareService's copy of the prepared output
-        in the web backend) so the next repo in the publish order gets back
-        a clean copy of the product, with this step's modifications applied
-        (e.g. private media filtered out), and none of this repo's extras."""
-        ...
-
-    def link_media_to_hfh(self, output_dir: Path, hfh_repo_id: str) -> int:
-        """Rewrites whatever this product type has as "where the media
-        lives" to the predictable URL pattern of an HFH repo (its own,
-        freshly published one — hfh.py's mirror-mode upload — or an
-        external, already-published one — zenodo.py/b2share.py's link mode).
-        No-op (returns 0) for product types with no such remote reference to
-        rewrite (e.g. media that isn't referenced by URL at all)."""
-        ...
-
-    def bundle_local_zip(self, input_dir: Path, output_dir: Path, zip_path: Path, *, embed_images: bool) -> None:
-        """Writes a single self-contained zip of this product's own files —
-        for repos like Zenodo that don't host folder structures. `input_dir`
-        is the original, untouched product (before this repo's own prepare()
-        ran) — only SoftwareAdapter reads from it directly, zipping the raw
-        clone's own files under their real names instead of output_dir's
-        already-processed (SOURCE_-renamed) copies, since a whole-repo
-        mirror has nothing meaningful prepare() needs to transform first
-        (unlike Camtrap DP's private-media filtering/image download, which
-        must run before anything gets zipped). Every other adapter zips
-        output_dir exactly as before, ignoring input_dir entirely."""
-        ...
-
-    def readme_context(self, output_dir: Path) -> dict:
-        """Extra template variables specific to this product type's own
-        file structure/content — merged into the repo-generic README
-        context (title, description, version, license_id, apa_citation,
-        repo_id...) before rendering. {} for product types whose README
-        template needs nothing beyond the generic context."""
-        ...
 
 
 class ProductLicense(BaseModel):

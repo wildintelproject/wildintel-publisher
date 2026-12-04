@@ -11,6 +11,7 @@ import zipfile
 from pathlib import Path
 from typing import Callable, Optional
 
+from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import common, product
 
 # Appended as the closing paragraph of every Camtrap DP's description (see
@@ -33,7 +34,7 @@ def _append_description_footer(description: Optional[str]) -> str:
     return f"{description}\n\n{CAMTRAPDP_DESCRIPTION_FOOTER}"
 
 
-class CamtrapDPAdapter:
+class CamtrapDPAdapter(ProductAdapter):
     product_type = product.CAMTRAPDP
     always_mirror = False
 

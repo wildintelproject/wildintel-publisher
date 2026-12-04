@@ -17,6 +17,7 @@ from typing import Callable, Optional
 import yaml
 from rich.console import Console
 
+from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.shared.errors import InvalidProduct
 
@@ -80,7 +81,7 @@ def _parse_citation_cff(path: Path) -> dict:
     }
 
 
-class SoftwareAdapter:
+class SoftwareAdapter(ProductAdapter):
     product_type = product.SOFTWARE
     always_mirror = False
 
