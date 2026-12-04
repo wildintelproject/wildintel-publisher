@@ -90,6 +90,7 @@ class HfhSteps(RepositorySteps):
         self._hfh, self._session = hfh, session
 
     async def upload(self, cfg: dict, upload: Upload) -> None:
+        """Prepares and uploads to Hugging Face Hub; see RepositorySteps.upload."""
         upload.status["stage"] = "preparing"
         await asyncio.to_thread(
             self._hfh.prepare, input_dir=upload.input_dir, output_dir=upload.build_dir, metadata=upload.settings.HFH,
@@ -110,9 +111,11 @@ class HfhSteps(RepositorySteps):
         )
 
     async def reupload(self, cfg: dict, *, build_dir: Path) -> None:
+        """Uploads the patched files again to Hugging Face Hub."""
         await self._push(cfg, build_dir)
 
     async def release(self, cfg: dict, *, session_dir: Path, build_dir: Path, status: dict, dry_run: bool) -> None:
+        """Publishes what was uploaded to Hugging Face Hub."""
         if dry_run:
             return
         version = await asyncio.to_thread(self._session.read_hfh_version, build_dir, session_dir)
@@ -122,10 +125,12 @@ class HfhSteps(RepositorySteps):
         )
 
     async def copy_output(self, *, build_dir: Path, output_dir: Path) -> None:
+        """Copies the product's own files, as published to Hugging Face Hub."""
         await asyncio.to_thread(self._hfh.copy_prepared_output, output_dir=build_dir, target_dir=output_dir)
 
     async def download(self, cfg: dict, *, session_dir: Path, build_dir: Path, target_dir: Path) -> None:
         # The files are already on the default branch, tagged or not: the repository's id is enough.
+        """Gets back from Hugging Face Hub what was uploaded."""
         await asyncio.to_thread(self._hfh.download_repo, repo_id=cfg["repo_id"], token=cfg["token"], target_dir=target_dir)
 
 
@@ -165,6 +170,7 @@ class RecordSteps(RepositorySteps):
         """What of a released record the state of the repository shows."""
 
     async def upload(self, cfg: dict, upload: Upload) -> None:
+        """Prepares and uploads to the record's repository; see RepositorySteps.upload."""
         hfh_repo_id = cfg.get("hfh_repo_id")
         if hfh_repo_id is None and not cfg["mirror_images"]:
             hfh_repo_id = await asyncio.to_thread(self._hfh_repo_id_of_input, upload.input_dir)
@@ -188,9 +194,11 @@ class RecordSteps(RepositorySteps):
             await self._push(cfg, upload.build_dir, hfh_repo_id=hfh_repo_id, first=True)
 
     async def reupload(self, cfg: dict, *, build_dir: Path) -> None:
+        """Uploads the patched files again to the record's repository."""
         await self._push(cfg, build_dir, hfh_repo_id=cfg.get("hfh_repo_id"), first=False)
 
     async def release(self, cfg: dict, *, session_dir: Path, build_dir: Path, status: dict, dry_run: bool) -> None:
+        """Publishes what was uploaded to the record's repository."""
         lock_dir = await asyncio.to_thread(self._session.lock_dir, cfg, session_dir=session_dir, build_dir=build_dir)
         record_path = lock_dir / self.rules.RECORD_FILENAME
         if dry_run:
@@ -206,6 +214,7 @@ class RecordSteps(RepositorySteps):
             self._files.copy(record_path, Path(cfg["output_dir"]) / record_path.name)
 
     async def copy_output(self, *, build_dir: Path, output_dir: Path) -> None:
+        """Copies the product's own files, as published to the record's repository."""
         await asyncio.to_thread(self._service.copy_prepared_output, output_dir=build_dir, target_dir=output_dir)
 
 
@@ -233,6 +242,7 @@ class ZenodoSteps(RecordSteps):
         return {"doi": record.get("doi")}
 
     async def download(self, cfg: dict, *, session_dir: Path, build_dir: Path, target_dir: Path) -> None:
+        """Gets back from Zenodo what was uploaded."""
         record = self._session.read_record(session_dir, self.name, build_dir)
         await asyncio.to_thread(
             self._service.download_files, environment=cfg["environment"], deposition_id=record["deposition_id"],
@@ -265,6 +275,7 @@ class B2ShareSteps(RecordSteps):
 
     async def download(self, cfg: dict, *, session_dir: Path, build_dir: Path, target_dir: Path) -> None:
         # The draft's own address: the one of published records does not serve a draft.
+        """Gets back from B2SHARE what was uploaded."""
         record = self._session.read_record(session_dir, self.name, build_dir)
         await asyncio.to_thread(
             self._service.download_draft_files, environment=cfg["environment"], record_id=record["record_id"],
@@ -285,6 +296,7 @@ class GbifSteps(RepositorySteps):
         self._gbif, self._export = gbif, export
 
     async def upload(self, cfg: dict, upload: Upload) -> None:
+        """Registers the dataset: GBIF's turn in the upload phase."""
         await self.register(cfg, input_dir=upload.input_dir, status=upload.status, dry_run=upload.dry_run)
 
     async def register(self, cfg: dict, *, input_dir: Path, status: dict, dry_run: bool) -> None:

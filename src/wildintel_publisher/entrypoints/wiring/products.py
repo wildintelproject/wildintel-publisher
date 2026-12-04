@@ -29,18 +29,24 @@ product.register_adapter(SoftwareAdapter(checkout_tag=_checkout_matching_tag))
 
 
 def build_product_metadata() -> ProductMetadataService:
+    """The metadata use cases over the products on disk."""
     return MetadataUseCases(DiskProductStore(), SystemDesktop())
 
 
 def build_yolo() -> YoloService:
+    """The YOLO use cases, with the sessions and the reports."""
     return YoloUseCases(DiskYoloDatasets(), build_sessions(), build_reports())
 
 
 class ProductsProvider(Provider):
+    """Gives the contracts of products to the routers."""
+
     @provide(scope=Scope.APP)
     def metadata(self) -> ProductMetadataService:
+        """One for the whole app."""
         return build_product_metadata()
 
     @provide(scope=Scope.APP)
     def yolo(self) -> YoloService:
+        """One for the whole app."""
         return build_yolo()

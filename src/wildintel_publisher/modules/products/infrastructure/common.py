@@ -9,9 +9,7 @@ import gzip
 import hashlib
 import io
 import json
-import re
 import shutil
-import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -28,7 +26,21 @@ from rich.progress import track
 
 from wildintel_publisher.shared.folders import REPO_ROOT
 from wildintel_publisher.modules.products.infrastructure import product
-from wildintel_publisher.modules.products.domain import limits
+from wildintel_publisher.modules.products.domain import checksums, datapackage, limits, tables
+from wildintel_publisher.modules.products.domain import citation as citation_rules
+from wildintel_publisher.modules.products.domain.datapackage import CAMTRAP_DP_PROFILE_URL
+from wildintel_publisher.modules.products.domain.tables import (  # noqa: F401
+    FILE_NAME_COLUMN,
+    FILE_PATH_COLUMN,
+    FILE_PUBLIC_COLUMN,
+    IMAGE_SHARD_HEX_CHARS,
+    IMAGES_DIRNAME,
+    LATITUDE_COLUMN,
+    LONGITUDE_COLUMN,
+    MEDIA_ID_COLUMN,
+    TRUTHY_VALUES,
+)
+from wildintel_publisher.modules.products.domain.tables import image_bucket as _image_bucket
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_COORDINATE_DECIMALS
 from wildintel_publisher.modules.products.domain.citation import (  # noqa: F401
     format_apa_author,
@@ -55,39 +67,13 @@ DATAPACKAGE_FILENAME = "datapackage.json"
 DEPLOYMENTS_CSV_FILENAME = "deployments.csv"
 MEDIA_CSV_FILENAME = "media.csv"
 OBSERVATIONS_CSV_FILENAME = "observations.csv"
-FILE_PUBLIC_COLUMN = "filePublic"
-MEDIA_ID_COLUMN = "mediaID"
-FILE_PATH_COLUMN = "filePath"
-FILE_NAME_COLUMN = "fileName"
-LATITUDE_COLUMN = "latitude"
-LONGITUDE_COLUMN = "longitude"
-TRUTHY_VALUES = {"true", "1", "yes"}
-
-LICENSE_SCOPES = ("data", "media")
-
 # ~1.1 km at the equator — coarse enough to obscure the exact deployment
 # point, still regionally useful. See anonymize_deployment_coordinates.
 
-IMAGES_DIRNAME = "images"
 LOCAL_ZIP_FILENAME = "camtrapdp-local.zip"
 REMOTE_ZIP_FILENAME = "camtrapdp-remote.zip"
 DEFAULT_IMAGE_TIMEOUT = 60
 DEFAULT_DOWNLOAD_WORKERS = 4   # same as TrapperSettings.download_workers' own default
-
-# Hugging Face Hub rejects a git push with more than 10,000 files in any one
-# directory (its own repo-level limit, not ours) — sharding images/ into 256
-# subfolders (2 hex chars) keeps up to ~2.56M images under that cap without
-# ever needing to grow the scheme. The bucket is a pure hash of the file
-# name, so it's computable from media.csv alone (no directory listing
-# needed) and stable across runs — see _image_bucket.
-IMAGE_SHARD_HEX_CHARS = 2
-
-
-def _image_bucket(file_name: str) -> str:
-    """Deterministic 2-hex-char shard for `file_name`, used to spread
-    images/ across subfolders — see IMAGE_SHARD_HEX_CHARS."""
-    return hashlib.sha1(file_name.encode("utf-8")).hexdigest()[:IMAGE_SHARD_HEX_CHARS]
-
 
 def retrying(
     attempts: int, wait_seconds: float, retry_on: type[BaseException] | tuple[type[BaseException], ...] = Exception,
@@ -129,13 +115,6 @@ def retrying(
 # camtrapdp.zip original de Trapper, ya obsoleto tras filtrar media privada)
 # — evita arrastrar ficheros ajenos o desactualizados al copiar.
 CORE_CAMTRAPDP_FILES = [DATAPACKAGE_FILENAME, DEPLOYMENTS_CSV_FILENAME, MEDIA_CSV_FILENAME, OBSERVATIONS_CSV_FILENAME]
-
-# Versión anclada del esquema oficial de Camtrap DP contra la que valida
-# frictionless — 1.0.1+ es la primera compatible con frictionless-py 5.17+
-# (antes tenía un $ref roto que impedía validar). Ver
-# https://github.com/tdwg/camtrap-dp/releases
-CAMTRAP_DP_PROFILE_VERSION = "1.0.2"
-CAMTRAP_DP_PROFILE_URL = f"https://raw.githubusercontent.com/tdwg/camtrap-dp/{CAMTRAP_DP_PROFILE_VERSION}/camtrap-dp-profile.json"
 
 CHECKSUM_FILENAME = "checksums-sha256.txt"
 
@@ -225,30 +204,11 @@ def _clear_datapackage_resource_compression(output_dir: Path, decompressed_names
     datapackage_path = output_dir / DATAPACKAGE_FILENAME
     if not datapackage_path.is_file():
         return
-
     try:
         data = json.loads(datapackage_path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError):
         return
-
-    resources = data.get("resources")
-    if not isinstance(resources, list):
-        return
-
-    changed = False
-    for resource in resources:
-        if not isinstance(resource, dict):
-            continue
-        path = resource.get("path")
-        if path in decompressed_names:
-            if resource.pop("compression", None) is not None:
-                changed = True
-        elif isinstance(path, str) and path.endswith(".gz") and path[:-3] in decompressed_names:
-            resource["path"] = path[:-3]
-            resource.pop("compression", None)
-            changed = True
-
-    if changed:
+    if datapackage.clear_compression(data, decompressed_names):
         datapackage_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
         console.print("  datapackage.json: removed the compression marker from the already-decompressed resources.")
 
@@ -367,15 +327,7 @@ def update_checksums_entries(checksums_path: Path, updated_files: dict[str, Path
         differ from what was already there).
     """
     original_text = checksums_path.read_text(encoding="utf-8")
-    new_hashes = {rel: sha256_file(path) for rel, path in updated_files.items()}
-    new_lines = []
-    for line in original_text.splitlines():
-        digest, sep, rel = line.partition("  ")
-        if sep and rel in new_hashes:
-            new_lines.append(f"{new_hashes[rel]}  {rel}")
-        else:
-            new_lines.append(line)
-    new_text = "\n".join(new_lines) + "\n"
+    new_text = checksums.with_new_digests(original_text, {rel: sha256_file(path) for rel, path in updated_files.items()})
     if new_text == original_text:
         return False
     checksums_path.write_text(new_text, encoding="utf-8")
@@ -474,12 +426,7 @@ def read_datapackage_metadata(output_dir: Path) -> dict:
         data = json.loads(datapackage_path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError):
         return {}
-    result = {key: data[key] for key in ("name", "title", "description", "version") if data.get(key)}
-    result["licenses"] = data.get("licenses") or []
-    result["contributors"] = data.get("contributors") or []
-    result["homepage"] = data.get("homepage")
-    result["temporal"] = data.get("temporal")
-    return result
+    return datapackage.main_fields(data)
 
 
 def update_datapackage_fields(output_dir: Path, updates: dict) -> None:
@@ -496,8 +443,7 @@ def update_datapackage_fields(output_dir: Path, updates: dict) -> None:
     and everything generated from it (README.md, CITATION.cff, Zenodo/
     B2SHARE/HFH records), to pick up the new values with no extra syncing."""
     datapackage_path = output_dir / DATAPACKAGE_FILENAME
-    data = json.loads(datapackage_path.read_text(encoding="utf-8"))
-    data.update({key: value for key, value in updates.items() if value is not None})
+    data = datapackage.merged(json.loads(datapackage_path.read_text(encoding="utf-8")), updates)
     datapackage_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
@@ -524,11 +470,7 @@ def citation_versions(urls: dict[str, str], *, timeout: int = 20) -> dict[str, s
             data = yaml.safe_load(response.text) if response.status_code == 200 else None
         except Exception:
             return key, None
-        version = data.get("version") if isinstance(data, dict) else None
-        # An old export's never-filled template placeholder isn't a version.
-        if version is None or str(version).startswith("REPLACE_WITH"):
-            return key, None
-        return key, str(version)
+        return key, citation_rules.published_version(data)
 
     if not urls:
         return {}
@@ -559,34 +501,17 @@ def fix_datapackage_license(
     datapackage_path = output_dir / DATAPACKAGE_FILENAME
     if not datapackage_path.is_file():
         return
-
     try:
         data = json.loads(datapackage_path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError):
         return
-
-    licenses = data.get("licenses")
-    if not isinstance(licenses, list):
-        licenses = []
-
-    real_scopes = {
-        licence.get("scope") for licence in licenses
-        if isinstance(licence, dict) and licence.get("name") and licence.get("name") != PRIVATE_LICENSE_PLACEHOLDER
-    }
-    missing_scopes = [scope for scope in LICENSE_SCOPES if scope not in real_scopes]
-    if not missing_scopes:
+    scopes = datapackage.add_missing_licenses(
+        data, license_id=license_id, license_name=license_name, license_url=license_url,
+    )
+    if not scopes:
         return
-
-    licenses = [
-        licence for licence in licenses
-        if not (isinstance(licence, dict) and licence.get("name") == PRIVATE_LICENSE_PLACEHOLDER and licence.get("scope") in missing_scopes)
-    ]
-    for scope in missing_scopes:
-        licenses.append({"name": license_id, "path": license_url, "title": license_name, "scope": scope})
-
-    data["licenses"] = licenses
     datapackage_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    console.print(f"  datapackage.json: license '{license_id}' added for scope(s) {', '.join(missing_scopes)}.")
+    console.print(f"  datapackage.json: license '{license_id}' added for scope(s) {', '.join(scopes)}.")
 
 
 def keep_only_public_media(output_dir: Path) -> set:
@@ -610,12 +535,11 @@ def keep_only_public_media(output_dir: Path) -> set:
             "distinguish public from non-public media."
         )
 
-    public_rows = [row for row in rows if row.get(FILE_PUBLIC_COLUMN, "").strip().lower() in TRUTHY_VALUES]
-    removed = len(rows) - len(public_rows)
-
+    public_rows = tables.public_media(rows)
     write_csv(media_csv, fieldnames, public_rows)
-    console.print(f"  {MEDIA_CSV_FILENAME}: {removed} non-public media row(s) removed, {len(public_rows)} remain.")
-
+    console.print(
+        f"  {MEDIA_CSV_FILENAME}: {len(rows) - len(public_rows)} non-public media row(s) removed, {len(public_rows)} remain."
+    )
     if MEDIA_ID_COLUMN in fieldnames:
         return {row[MEDIA_ID_COLUMN] for row in public_rows}
     return set()
@@ -629,15 +553,10 @@ def drop_observations_of_removed_media(output_dir: Path, public_media_ids: set) 
     observations_csv = output_dir / OBSERVATIONS_CSV_FILENAME
     if not observations_csv.is_file() or not public_media_ids:
         return
-
     fieldnames, rows = read_csv(observations_csv)
     if MEDIA_ID_COLUMN not in fieldnames:
         return
-
-    kept_rows = [
-        row for row in rows
-        if not row.get(MEDIA_ID_COLUMN) or row[MEDIA_ID_COLUMN] in public_media_ids
-    ]
+    kept_rows = tables.observations_of(rows, public_media_ids)
     removed = len(rows) - len(kept_rows)
     if removed:
         write_csv(observations_csv, fieldnames, kept_rows)
@@ -662,22 +581,10 @@ def anonymize_deployment_coordinates(output_dir: Path, *, decimals: int = DEFAUL
     deployments_csv = output_dir / DEPLOYMENTS_CSV_FILENAME
     if not deployments_csv.is_file():
         return 0
-
     fieldnames, rows = read_csv(deployments_csv)
     if LATITUDE_COLUMN not in fieldnames or LONGITUDE_COLUMN not in fieldnames:
         return 0
-
-    rounded = 0
-    for row in rows:
-        try:
-            latitude = float(row[LATITUDE_COLUMN])
-            longitude = float(row[LONGITUDE_COLUMN])
-        except (KeyError, TypeError, ValueError):
-            continue
-        row[LATITUDE_COLUMN] = str(round(latitude, decimals))
-        row[LONGITUDE_COLUMN] = str(round(longitude, decimals))
-        rounded += 1
-
+    rounded = tables.round_coordinates(rows, decimals)
     if rounded:
         write_csv(deployments_csv, fieldnames, rows)
         console.print(f"  {DEPLOYMENTS_CSV_FILENAME}: {rounded} deployment(s) coordinates rounded to {decimals} decimal(s).")
@@ -718,46 +625,25 @@ def randomize_media_ids(output_dir: Path, *, domain: str = "localhost") -> int:
     media_csv = output_dir / MEDIA_CSV_FILENAME
     if not media_csv.is_file():
         return 0
-
     fieldnames, rows = read_csv(media_csv)
     if MEDIA_ID_COLUMN not in fieldnames:
         return 0
-
-    id_map = {}
-    for row in rows:
-        old_id = row.get(MEDIA_ID_COLUMN)
-        if not old_id:
-            continue
-        try:
-            uuid.UUID(old_id)
-            continue  # already a valid UUID — leave it as-is
-        except ValueError:
-            pass
-        new_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{domain}:{old_id}"))
-        id_map[old_id] = new_id
-        row[MEDIA_ID_COLUMN] = new_id
-
-    if not id_map:
+    replaced = tables.replace_media_ids(rows, domain)
+    if not replaced:
         return 0
-
     write_csv(media_csv, fieldnames, rows)
-    console.print(f"  {MEDIA_CSV_FILENAME}: {len(id_map)} mediaID(s) replaced with UUIDs derived from {domain!r}.")
+    console.print(f"  {MEDIA_CSV_FILENAME}: {len(replaced)} mediaID(s) replaced with UUIDs derived from {domain!r}.")
 
     observations_csv = output_dir / OBSERVATIONS_CSV_FILENAME
     if observations_csv.is_file():
         obs_fieldnames, obs_rows = read_csv(observations_csv)
         if MEDIA_ID_COLUMN in obs_fieldnames:
-            updated = 0
-            for row in obs_rows:
-                old_id = row.get(MEDIA_ID_COLUMN)
-                if old_id in id_map:
-                    row[MEDIA_ID_COLUMN] = id_map[old_id]
-                    updated += 1
+            updated = tables.apply_media_ids(obs_rows, replaced)
             if updated:
                 write_csv(observations_csv, obs_fieldnames, obs_rows)
                 console.print(f"  {OBSERVATIONS_CSV_FILENAME}: {updated} mediaID reference(s) updated to match.")
 
-    return len(id_map)
+    return len(replaced)
 
 
 def write_license(
@@ -823,18 +709,6 @@ def write_citation(
     here special-cases that: they simply show up wherever each of their
     own role's entry routes them (authors AND publisher, in that example)."""
     path = output_dir / "CITATION.cff"
-    preferred_citation = None
-    if publisher or copyright_holders:
-        year = date_released.split("-")[0] if date_released else ""
-        preferred_citation = {
-            "type": "dataset",
-            "title": title,
-            "authors": authors,
-            "version": version,
-            "date_released": date_released,
-            "publisher": publisher,
-            "copyright": format_copyright(copyright_holders, year),
-        }
     text = render_text_template(
         template_file,
         cff_version="1.2.0",
@@ -843,7 +717,10 @@ def write_citation(
         citation_type="dataset",
         authors=authors,
         contact=contact,
-        preferred_citation=preferred_citation,
+        preferred_citation=citation_rules.preferred_citation(
+            title=title, authors=authors, version=version, date_released=date_released, publisher=publisher,
+            copyright_holders=copyright_holders,
+        ),
         version=version,
         date_released=date_released,
         license_id=license_id,
@@ -891,20 +768,10 @@ def patch_citation_with_identifier(
     if not citation_path.is_file():
         return False
     original_text = citation_path.read_text(encoding="utf-8")
-    citation = yaml.safe_load(original_text) or {}
-
-    already_primary = kind == "doi" and citation.get("doi") == value
-    if kind == "doi" and allow_as_primary and (already_primary or not citation.get("doi")):
-        citation["doi"] = value
-        citation["url"] = url or citation.get("url")
-    else:
-        identifiers = [
-            item for item in (citation.get("identifiers") or [])
-            if not (isinstance(item, dict) and item.get("description") == description)
-        ]
-        identifiers.append({"type": "doi" if kind == "doi" else "other", "value": url or value, "description": description})
-        citation["identifiers"] = identifiers
-
+    citation = citation_rules.with_identifier(
+        yaml.safe_load(original_text) or {}, value=value, kind=kind, url=url, description=description,
+        allow_as_primary=allow_as_primary,
+    )
     new_text = yaml.safe_dump(citation, sort_keys=False, allow_unicode=True)
     if new_text == original_text:
         return False
@@ -942,21 +809,21 @@ def patch_readme_citation_url(readme_path: Path, url: str) -> bool:
     if not readme_path.is_file():
         return False
     text = readme_path.read_text(encoding="utf-8")
-    heading_idx = text.find("## Citation")
-    if heading_idx == -1:
+    new_text = citation_rules.with_readme_citation_url(text, url)
+    if new_text == text:
         return False
-    match = re.search(r"^> (?:.*\S)?$", text[heading_idx:], flags=re.MULTILINE)
-    if not match:
-        return False
-    line = match.group(0)
-    new_line = re.sub(r"https?://\S+", url, line)
-    if new_line == line:
-        return False
-    start = heading_idx + match.start()
-    end = heading_idx + match.end()
-    new_text = text[:start] + new_line + text[end:]
     readme_path.write_text(new_text, encoding="utf-8")
     return True
+
+
+def _warn_kept_paths(missing: list[str], was_not: str) -> None:
+    """Says which media kept their filePath because their file was not got where it was to point."""
+    if missing:
+        console.print(
+            f"  [yellow]{len(missing)} row(s) of media.csv keep their original filePath "
+            f"(the file was not {was_not}): {', '.join(missing[:5])}"
+            + (", ..." if len(missing) > 5 else "") + "[/yellow]"
+        )
 
 
 def rewrite_media_filepaths_to_hfh(output_dir: Path, repo_id: str, *, images_dirname: str = IMAGES_DIRNAME) -> int:
@@ -981,30 +848,15 @@ def rewrite_media_filepaths_to_hfh(output_dir: Path, repo_id: str, *, images_dir
 
     images_dir = output_dir / images_dirname
     check_local = images_dir.is_dir()
-    rewritten = 0
-    missing = []
-    for row in rows:
-        file_name = row.get(FILE_NAME_COLUMN)
-        if not file_name:
-            continue
-        bucket = _image_bucket(file_name)
-        if check_local and not (images_dir / bucket / file_name).is_file():
-            missing.append(file_name)
-            continue
-        row[FILE_PATH_COLUMN] = (
-            f"https://huggingface.co/datasets/{repo_id}/resolve/main/{images_dirname}/{bucket}/{file_name}"
-        )
-        rewritten += 1
 
+    def address_of(file_name: str) -> str | None:
+        if check_local and not (images_dir / tables.image_bucket(file_name) / file_name).is_file():
+            return None
+        return tables.hfh_media_url(repo_id, file_name, images_dirname=images_dirname)
+
+    rewritten, missing = tables.point_media_to(rows, address_of)
     write_csv(media_csv, fieldnames, rows)
-
-    if missing:
-        console.print(
-            f"  [yellow]{len(missing)} row(s) of media.csv keep their original filePath "
-            f"(the file was not downloaded to {images_dirname}/): {', '.join(missing[:5])}"
-            + (", ..." if len(missing) > 5 else "") + "[/yellow]"
-        )
-
+    _warn_kept_paths(missing, f"downloaded to {images_dirname}/")
     return rewritten
 
 
@@ -1036,28 +888,13 @@ def rewrite_media_filepaths_to_s3(
     if FILE_PATH_COLUMN not in fieldnames or FILE_NAME_COLUMN not in fieldnames:
         return 0
 
-    rewritten = 0
-    missing = []
-    for row in rows:
-        file_name = row.get(FILE_NAME_COLUMN)
-        if not file_name:
-            continue
+    def address_of(file_name: str) -> str | None:
         content_hash = content_hashes.get(file_name)
-        if content_hash is None:
-            missing.append(file_name)
-            continue
-        row[FILE_PATH_COLUMN] = url_for_file(content_hash)
-        rewritten += 1
+        return None if content_hash is None else url_for_file(content_hash)
 
+    rewritten, missing = tables.point_media_to(rows, address_of)
     write_csv(media_csv, fieldnames, rows)
-
-    if missing:
-        console.print(
-            f"  [yellow]{len(missing)} row(s) of media.csv keep their original filePath "
-            f"(the file was not uploaded to the bucket): {', '.join(missing[:5])}"
-            + (", ..." if len(missing) > 5 else "") + "[/yellow]"
-        )
-
+    _warn_kept_paths(missing, "uploaded to the bucket")
     return rewritten
 
 
@@ -1376,7 +1213,7 @@ def write_local_zip(
 
     zip_path = output_dir / zip_filename
     root_dirname = zip_path.stem if embed_images else None
-    observation_level = _detect_observation_level(output_dir) if embed_images else None
+    observation_level = tables.observation_level(*read_csv(output_dir / OBSERVATIONS_CSV_FILENAME)) if embed_images else None
 
     def arcname(name: str) -> str:
         return f"{root_dirname}/{name}" if root_dirname else name
@@ -1405,21 +1242,6 @@ def write_local_zip(
     note = " (images embedded, GBIF-ready)" if embed_images else ""
     console.print(f"  {zip_filename}: created with filePath relative to {images_dirname}/{note}.")
     return zip_path
-
-
-def _detect_observation_level(output_dir: Path) -> Optional[str]:
-    """Reads observations.csv's own observationLevel column — "event" (one
-    row per detection event/sequence) or "media" (one row per individual
-    image/video, no event-level grouping) are the two values the Camtrap DP
-    standard itself defines. Returns None if the column is missing, empty,
-    or (unexpectedly) mixes both values within the same package — in any of
-    those cases, write_remote_zip leaves gbifIngestion unset rather than
-    guess wrong."""
-    fieldnames, rows = read_csv(output_dir / OBSERVATIONS_CSV_FILENAME)
-    if "observationLevel" not in fieldnames:
-        return None
-    levels = {row.get("observationLevel") for row in rows if row.get("observationLevel")}
-    return levels.pop() if len(levels) == 1 else None
 
 
 def write_remote_zip(output_dir: Path, *, zip_filename: str = REMOTE_ZIP_FILENAME) -> Path:
@@ -1466,7 +1288,7 @@ def write_remote_zip(output_dir: Path, *, zip_filename: str = REMOTE_ZIP_FILENAM
     datapackage.json every other repo also copies as-is."""
     zip_path = output_dir / zip_filename
     root_dirname = zip_path.stem
-    observation_level = _detect_observation_level(output_dir)
+    observation_level = tables.observation_level(*read_csv(output_dir / OBSERVATIONS_CSV_FILENAME))
     with ZipFile(zip_path, "w") as zf:
         for filename in CORE_CAMTRAPDP_FILES:
             source = output_dir / filename

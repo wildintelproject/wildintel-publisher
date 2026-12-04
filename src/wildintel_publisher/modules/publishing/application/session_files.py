@@ -14,23 +14,29 @@ CITED_FILENAMES = ("CITATION.cff", "README.md")
 
 
 class SessionFiles:
+    """The files of a run's session: the caches of what is patched, the metadata and the records."""
+
     def __init__(self, files: PublicationFiles, export: ProductExport) -> None:
         self._files, self._export = files, export
 
     # ── small caches of what the crossing of DOIs patches ──
 
     def checksums_cache(self, session_dir: Path, repo: str) -> Path:
+        """Where a repository's checksums are cached."""
         return session_dir / "checksums-cache" / f"{repo}.txt"
 
     def populate_cache(self, session_dir: Path, repo: str) -> Path:
+        """Where a repository's citation and README are cached."""
         return session_dir / "populate-cache" / repo
 
     def cache_checksums(self, session_dir: Path, repo: str, build_dir: Path) -> None:
+        """Keeps its checksums, if the build folder has them."""
         source = build_dir / CHECKSUM_FILENAME
         if self._files.is_file(source):
             self._files.copy(source, self.checksums_cache(session_dir, repo))
 
     def cache_citation_and_readme(self, session_dir: Path, repo: str, build_dir: Path) -> None:
+        """Keeps its citation and README, those it has."""
         for filename in CITED_FILENAMES:
             if self._files.is_file(build_dir / filename):
                 self._files.copy(build_dir / filename, self.populate_cache(session_dir, repo) / filename)

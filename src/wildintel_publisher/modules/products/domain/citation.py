@@ -1,6 +1,8 @@
 """How a dataset is cited, and the size bucket Hugging Face Hub gives it."""
 from __future__ import annotations
 
+import re
+
 
 def format_copyright(copyright_holders: list[str] | None, year: str | int) -> str | None:
     """"© <año> <nombre(s)>" — el texto libre de CFF's preferred-citation.copyright
@@ -79,3 +81,86 @@ def hf_size_category(example_count: int) -> str:
         if example_count < upper_bound:
             return label
     return "n>1T"
+
+
+def with_identifier(
+    citation: dict, *, value: str, kind: str, url: str | None, description: str, allow_as_primary: bool = True,
+) -> dict:
+    """A citation (the content of a CITATION.cff) with one more DOI or PID.
+
+    A DOI becomes the main one ("doi" and "url") if that is allowed and there is none, or it already is it — so that
+    confirming on release the DOI reserved on upload does not list it twice. Anything else goes to "identifiers", in the
+    place of the one with the same description, so that those of several origins live together.
+
+    Args:
+        citation: The citation, changed in place.
+        value: The identifier.
+        kind: "doi", or another.
+        url: Its address.
+        description: What it is, which tells it apart from the others.
+        allow_as_primary: Whether it may be the main one.
+
+    Returns:
+        The same citation.
+    """
+    already_primary = kind == "doi" and citation.get("doi") == value
+    if kind == "doi" and allow_as_primary and (already_primary or not citation.get("doi")):
+        citation["doi"] = value
+        citation["url"] = url or citation.get("url")
+        return citation
+    identifiers = [
+        item for item in (citation.get("identifiers") or [])
+        if not (isinstance(item, dict) and item.get("description") == description)
+    ]
+    identifiers.append({"type": "doi" if kind == "doi" else "other", "value": url or value, "description": description})
+    citation["identifiers"] = identifiers
+    return citation
+
+
+def with_readme_citation_url(text: str, url: str) -> str:
+    """A README with `url` as the address of the quoted line of its "## Citation".
+
+    The address is found by its "http(s)://", not as the last word: a copyright notice may follow it. It replaces whatever
+    address is there, so it can be done again with another DOI.
+
+    Args:
+        text: The README.
+        url: The new address.
+
+    Returns:
+        The new README; the same one if it has no such line.
+    """
+    heading = text.find("## Citation")
+    if heading == -1:
+        return text
+    match = re.search(r"^> (?:.*\S)?$", text[heading:], flags=re.MULTILINE)
+    if not match:
+        return text
+    line = re.sub(r"https?://\S+", url, match.group(0))
+    return text[:heading + match.start()] + line + text[heading + match.end():]
+
+
+def preferred_citation(
+    *, title: str, authors: list, version: str, date_released: str, publisher: dict | None,
+    copyright_holders: list[str] | None,
+) -> dict | None:
+    """The "preferred-citation" of a CITATION.cff, which is the only place of the format for a publisher or a copyright.
+
+    Returns:
+        It, or None when there is neither: repeating the rest would add nothing.
+    """
+    if not (publisher or copyright_holders):
+        return None
+    year = date_released.split("-")[0] if date_released else ""
+    return {
+        "type": "dataset", "title": title, "authors": authors, "version": version, "date_released": date_released,
+        "publisher": publisher, "copyright": format_copyright(copyright_holders, year),
+    }
+
+
+def published_version(citation: object) -> str | None:
+    """The version a published CITATION.cff says, or None. The placeholder of an old template is not one."""
+    version = citation.get("version") if isinstance(citation, dict) else None
+    if version is None or str(version).startswith("REPLACE_WITH"):
+        return None
+    return str(version)

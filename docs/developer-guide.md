@@ -99,6 +99,10 @@ the contracts to the entry points (Dishka: `FromDishka[ReportsService]` in a rou
 
 Every module is separated this way. `tests/unit/app/test_architecture.py` holds the rules between layers.
 
+**Errors.** What the app refuses or cannot do is raised as one of the classes of `shared/errors.py`, with a message for
+the person. A router raises an `HTTPException` *from* it, and `entrypoints/api/problems.py` answers it as a problem
+detail (see [API errors](errors.md)); a new class needs its kind there and its entry in that page.
+
 ---
 
 ## Running the web app locally

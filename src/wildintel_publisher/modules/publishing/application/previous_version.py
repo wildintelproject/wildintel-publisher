@@ -31,6 +31,8 @@ def _related(metadata: dict) -> list[str]:
 
 
 class PreviousVersionLookup:
+    """Finds what was published of an earlier version, following the links between repositories."""
+
     def __init__(self, repositories: PublishedRepositories, config: PublishingConfig) -> None:
         self._repositories, self._config = repositories, config
 
@@ -102,6 +104,7 @@ class PreviousVersionLookup:
         raise error
 
     def lookup(self, repo: Repo, identifier: str) -> PreviousVersion:
+        """Follows the links from one identifier (see PublishingService.find_previous_version)."""
         settings = self._config.settings()
         default_env: dict[Repo, Optional[Environment]] = {
             "hfh": None, "zenodo": settings.ZENODO.environment, "b2share": settings.B2SHARE.environment,

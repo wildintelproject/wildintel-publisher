@@ -82,9 +82,11 @@ class PublishingUseCases(PublishingService):
     # ── the rest of the contract ──
 
     def status(self, task_id: str) -> dict[str, Any] | None:
+        """The state of a run, or None if this process knows none with that id."""
         return self._tasks.get(task_id)
 
     def cancel(self, task_id: str) -> bool:
+        """Asks a run to stop; False if it is not going."""
         task = self._tasks.get(task_id)
         if task is None or task["status"] != "running":
             return False
@@ -94,25 +96,31 @@ class PublishingUseCases(PublishingService):
     def unfinished_sessions(self) -> list[dict[str, Any]]:
         # Every phase's, not only publishing: a run that finishes removes its session, so what is left is going or was
         # interrupted.
+        """The sessions that have not finished."""
         return self._sessions.list_sessions()
 
     def discard_session(self, task_id: str) -> None:
+        """Removes a session for good."""
         self._sessions.discard_session(task_id)
 
     def collect_identifiers(self, outputs: dict[str, Path]) -> list[RepoIdentifier]:
+        """The DOIs reserved in each folder."""
         return self._doi.collect_identifiers(outputs)
 
     def populate(
         self, outputs: dict[str, Path], *, primary_doi_source: Optional[str] = None,
         checksums_paths: Optional[dict[str, Path]] = None,
     ) -> dict[str, bool]:
+        """Crosses the DOIs between folders (see DoiCrossing.populate)."""
         return self._doi.populate(outputs, primary_doi_source=primary_doi_source, checksums_paths=checksums_paths)
 
     def find_previous_version(self, repo: Repo, identifier: str) -> PreviousVersion:
+        """What was published of an earlier version."""
         return self._previous.lookup(repo, identifier)
 
     def keep_report(self, task: dict, *, input_dir: Path, dry_run: bool) -> None:
         # Best-effort: a report never breaks the publication it is about.
+        """Saves the report of a run; a failure only goes to the log."""
         try:
             try:
                 metadata = self._export.metadata(input_dir)
@@ -143,6 +151,7 @@ class PublishingUseCases(PublishingService):
         self, *, input_dir: Path, repos: list[dict], primary_doi_source: str | None, dry_run: bool = False,
         media_dir: Path | None = None, task_id: str | None = None,
     ) -> str:
+        """Starts a run in the background and gives its id."""
         task_id = task_id or str(uuid.uuid4())
         primary_doi_source = primary_doi_source or self._default_primary_doi_source(input_dir, repos)
         self._tasks[task_id] = {
@@ -155,6 +164,12 @@ class PublishingUseCases(PublishingService):
         return task_id
 
     def resume(self, task_id: str, repos: list[dict]) -> str:
+        """Goes on with an interrupted run.
+
+        Raises:
+            NotPrepared: there is no such run.
+            InvalidRequest: the repositories are not the same ones, in the same order.
+        """
         manifest = self._sessions.read_manifest(task_id)
         if manifest is None or "repos" not in manifest:
             # No session, or one that never got to publishing.
