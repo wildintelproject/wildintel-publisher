@@ -223,6 +223,8 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- Web: a session id that is not one (such as `..`) is now refused, so discarding a session can't remove a
+  folder outside the sessions folder.
 - CLI: `zenodo release` used the token of the environment currently set in the settings instead of the
   one the record was uploaded to, so releasing a production record while `ZENODO.environment` was still
   `sandbox` failed with a 403. It now reads the environment from `zenodo_record.json`.

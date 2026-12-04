@@ -40,9 +40,17 @@ this?" screen (see services.publish_orchestrator's own docstring for the
 publish-phase resume mechanics this module underlies)."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
 FINISHED_PHASE = "done"
+
+# No dots nor separators: an id names a folder inside the sessions folder, and discarding a session removes it whole.
+_ID = re.compile(r"[0-9A-Za-z][0-9A-Za-z_-]{0,127}")
+
+
+def is_session_id(task_id: str) -> bool:
+    return bool(_ID.fullmatch(task_id))
 
 
 def scrub_secrets(cfg: dict, secret_keys: set[str]) -> dict:

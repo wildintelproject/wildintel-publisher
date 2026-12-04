@@ -6,6 +6,10 @@ from pathlib import Path
 from typing import Any
 
 
+class InvalidSessionId(ValueError):
+    """Not the id of a session: it could name a folder outside the sessions folder."""
+
+
 class SessionsService(ABC):
     """All that the module of the sessions offers. See domain.manifest for what a session is."""
 
@@ -15,7 +19,11 @@ class SessionsService(ABC):
 
     @abstractmethod
     def session_dir(self, task_id: str) -> Path:
-        """The folder of a session, whether it exists or not."""
+        """The folder of a session, whether it exists or not.
+
+        Raises:
+            InvalidSessionId: it is not the id of a session.
+        """
 
     @abstractmethod
     def read_manifest(self, task_id: str) -> dict[str, Any] | None:
@@ -23,7 +31,11 @@ class SessionsService(ABC):
 
     @abstractmethod
     def write_manifest(self, task_id: str, manifest: dict[str, Any]) -> None:
-        """Writes the manifest whole. It must hold no secrets."""
+        """Writes the manifest whole. It must hold no secrets.
+
+        Raises:
+            InvalidSessionId: it is not the id of a session.
+        """
 
     @abstractmethod
     def write_fetch_phase(

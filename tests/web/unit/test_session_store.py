@@ -2,7 +2,10 @@
 directory primitives shared by the fetch-task services (trapper_service.py/
 software_service.py/camtrapdp_source_service.py), the generate-metadata
 router, and services.publish_orchestrator."""
+import pytest
+
 from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.modules.sessions.domain.ports import InvalidSessionId
 from wildintel_publisher.modules.sessions.domain.manifest import scrub_secrets
 
 
@@ -182,3 +185,21 @@ def test_discard_session_removes_the_whole_directory():
 
 def test_discard_session_on_a_nonexistent_session_does_not_raise():
     wiring.build_sessions().discard_session("never-existed")
+
+
+@pytest.mark.parametrize("task_id", ["..", ".", "", "../x", "a/b", "/etc", "a\\b"])
+def test_an_id_that_could_leave_the_sessions_folder_is_refused(task_id):
+    sessions = wiring.build_sessions()
+    keep = sessions.new_task_id()
+    sessions.write_manifest(keep, {"task_id": keep})
+    outside = sessions.session_dir(keep).parent.parent / "outside.txt"
+    outside.write_text("keep me", encoding="utf-8")
+
+    sessions.discard_session(task_id)
+
+    assert outside.exists() and sessions.session_dir(keep).exists()
+    assert sessions.read_manifest(task_id) is None
+    with pytest.raises(InvalidSessionId):
+        sessions.session_dir(task_id)
+    with pytest.raises(InvalidSessionId):
+        sessions.write_manifest(task_id, {})
