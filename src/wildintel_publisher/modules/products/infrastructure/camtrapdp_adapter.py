@@ -24,15 +24,6 @@ from wildintel_publisher.modules.products.infrastructure import common, product
 CAMTRAPDP_DESCRIPTION_FOOTER = "Camtrap DP camera-trap dataset, published via the WildINTEL project. https://wildintel.eu/"
 
 
-# How many images are downloaded at once is a setting, which wiring gives here: adapters are registered on import.
-_download_workers: Callable[[], int] = lambda: 4
-
-
-def use_download_workers(workers: Callable[[], int]) -> None:
-    global _download_workers
-    _download_workers = workers
-
-
 def _append_description_footer(description: Optional[str]) -> str:
     description = (description or "").strip()
     if description.endswith(CAMTRAPDP_DESCRIPTION_FOOTER):
@@ -45,6 +36,10 @@ def _append_description_footer(description: Optional[str]) -> str:
 class CamtrapDPAdapter:
     product_type = product.CAMTRAPDP
     always_mirror = False
+
+    def __init__(self, download_workers: Callable[[], int]) -> None:
+        # A setting, asked each time: it can change while the app runs.
+        self._download_workers = download_workers
 
     def validate(self, input_dir: Path) -> None:
         common.validate_camtrap_dp(input_dir)
@@ -112,7 +107,7 @@ class CamtrapDPAdapter:
         if mirror:
             common.download_public_images(
                 output_dir, input_dir=media_dir or input_dir, timeout=image_timeout, cache_dir=media_cache_dir,
-                workers=_download_workers(),
+                workers=self._download_workers(),
             )
 
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
@@ -175,6 +170,3 @@ class CamtrapDPAdapter:
             "tags": ["wildlife", "camera-trap", "camtrap-dp"],
             "size_category": common.hf_size_category(len(media_rows)),
         }
-
-
-product.register_adapter(CamtrapDPAdapter())

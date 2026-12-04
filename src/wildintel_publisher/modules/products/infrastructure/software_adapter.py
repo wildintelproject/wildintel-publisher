@@ -25,15 +25,6 @@ GIT_DIRNAME = ".git"
 CITATION_CFF_FILENAME = "CITATION.cff"
 
 
-# Checking out the tag of a version is git, which `sources` knows: wiring gives it here.
-_checkout_matching_tag: Callable[[Path, str], Optional[str]] = lambda repository, version: None
-
-
-def use_tag_checkout(checkout: Callable[[Path, str], Optional[str]]) -> None:
-    global _checkout_matching_tag
-    _checkout_matching_tag = checkout
-
-
 def _git_remote_url(input_dir: Path) -> str | None:
     try:
         result = subprocess.run(
@@ -92,6 +83,10 @@ class SoftwareAdapter:
     product_type = product.SOFTWARE
     always_mirror = False
 
+    def __init__(self, checkout_tag: Callable[[Path, str], Optional[str]]) -> None:
+        # Moves a clone to the tag of a version, if there is one: git, which `sources` knows.
+        self._checkout_tag = checkout_tag
+
     def validate(self, input_dir: Path) -> None:
         if not (input_dir / GIT_DIRNAME).is_dir():
             raise RuntimeError(
@@ -121,7 +116,7 @@ class SoftwareAdapter:
     def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:
         if not version:
             return None
-        tag = _checkout_matching_tag(input_dir, version)
+        tag = self._checkout_tag(input_dir, version)
         if tag:
             console.print(f"[green]✓[/green] Checked out tag {tag!r} (CITATION.cff version {version!r}).")
         else:
@@ -236,6 +231,3 @@ class SoftwareAdapter:
 
     def readme_context(self, output_dir: Path) -> dict:
         return {}
-
-
-product.register_adapter(SoftwareAdapter())

@@ -20,5 +20,5 @@ Other modules build their exports through `ProductExport` and `RecordFiles`, and
   (`camtrapdp_adapter.py`, `yolo_adapter.py`, `software_adapter.py`), `common.py` (the work on files) and the adapters of
   the ports.
 
-`wiring/products.py` gives the adapters what they need from outside: the download workers of the settings and git's
-checkout of a version.
+`wiring/products.py` registers the adapters that need something from outside, giving it to them: the download workers
+of the settings (Camtrap DP) and git's checkout of a version (software).
