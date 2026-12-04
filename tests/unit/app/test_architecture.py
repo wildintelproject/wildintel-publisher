@@ -5,8 +5,8 @@
 - A module uses another only through its domain, and never imports the entry points.
 - No module asks for the entry points or the web app: what it needs comes in.
 
-The modules of PENDING are in their folders but not yet separated into domain, application and adapters: the rules
-between layers and modules do not hold them yet. The list only shrinks.
+The modules of PENDING are not wholly separated yet: their infrastructure still holds code of every kind, so the rules do
+not hold it. What they already have of domain and application is held like any other. The list only shrinks.
 """
 import ast
 import re
@@ -48,13 +48,13 @@ def _imports(path: Path) -> set[str]:
 
 
 def _files(pattern: str) -> list[Path]:
-    """The files that match, but for those of the modules still pending."""
+    """The files that match, but for the infrastructure of the modules still pending."""
     return sorted(p for p in SRC.glob(pattern) if not _is_pending(p))
 
 
 def _is_pending(path: Path) -> bool:
     parts = path.relative_to(SRC).parts
-    return parts[0] == "modules" and len(parts) > 2 and parts[1] in PENDING
+    return parts[0] == "modules" and len(parts) > 3 and parts[1] in PENDING and parts[2] == "infrastructure"
 
 
 def _module_name(name: str) -> str | None:
@@ -117,7 +117,7 @@ def test_the_entry_points_take_of_a_module_its_contract_and_its_api_schemas_only
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
 
 
-@pytest.mark.parametrize("module", sorted(p for p in SRC.glob("modules/*") if (p / "domain").is_dir()), ids=lambda p: p.name)
+@pytest.mark.parametrize("module", sorted(p for p in SRC.glob("modules/*") if p.is_dir() and p.name not in {"__pycache__", *PENDING}), ids=lambda p: p.name)
 def test_each_module_says_in_its_readme_every_operation_of_its_contract(module: Path):
     readme = (module / "README.md").read_text(encoding="utf-8")
     ports = ast.parse((module / "domain" / "ports.py").read_text(encoding="utf-8"))
@@ -130,9 +130,12 @@ def test_the_package_has_the_folders_of_the_architecture_and_no_other():
     assert {p.name for p in SRC.iterdir() if p.is_dir() and p.name != "__pycache__"} == {"entrypoints", "modules", "shared", "web"}
 
 
-def test_a_pending_module_is_one_that_has_no_domain_yet():
-    """A module that gets its domain leaves PENDING, so that the rules start holding it."""
-    assert PENDING == {p.name for p in SRC.glob("modules/*") if p.is_dir() and p.name != "__pycache__" and not (p / "domain").is_dir()}
+def test_a_separated_module_has_its_three_layers():
+    """A module leaves PENDING only with its domain, its use cases and its adapters."""
+    modules = {p for p in SRC.glob("modules/*") if p.is_dir() and p.name != "__pycache__"}
+    assert PENDING <= {p.name for p in modules}
+    layers = ("domain", "application", "infrastructure")
+    assert not [p.name for p in modules if p.name not in PENDING and not all((p / layer).is_dir() for layer in layers)]
 
 
 @pytest.mark.parametrize("path", _files("shared/**/*.py"), ids=_name)

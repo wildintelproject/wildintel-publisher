@@ -14,7 +14,6 @@ from wildintel_publisher.modules.products.infrastructure import yolo_adapter
 from wildintel_publisher.entrypoints import wiring
 
 
-
 def resolve_local_source(path: str, *, task_id: str | None = None) -> dict[str, Any]:
     """Creates (or, for the same task_id, refreshes) the session's working
     copy of `path` and validates it. Returns the same

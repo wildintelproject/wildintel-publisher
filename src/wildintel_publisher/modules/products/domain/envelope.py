@@ -1,0 +1,39 @@
+"""What every product shares: its types, the names of its files and the metadata it cannot do without."""
+from __future__ import annotations
+
+METADATA_FILENAME = "metadata.json"
+
+CAMTRAPDP = "camtrapdp"
+YOLO = "yolo"
+SOFTWARE = "software"
+
+# Filenames every repo's prepare_*_export writes on top of a product's own
+# files — a generic zip bundler (see zip_directory) excludes these so it
+# only ever packs the product's actual data, regardless of product type.
+GENERATED_FILENAMES = {
+    "README.md", "LICENSE", "CITATION.cff", "checksums-sha256.txt", METADATA_FILENAME,
+}
+
+# A YOLO export built "in place" (see YoloAdapter.prepare) leaves this file in its build directory:
+# it names the dataset directory the images and labels keep being read from.
+SOURCE_POINTER_FILENAME = "yolo-source.json"
+
+# Pipeline bookkeeping a build directory carries along but that is never part of a record: not
+# uploaded, not listed in checksums-sha256.txt, not counted against a repository's limits.
+BOOKKEEPING_FILENAMES = {METADATA_FILENAME, SOURCE_POINTER_FILENAME}
+
+# Fields the extractor tries to fill from the product itself but that we
+# genuinely need regardless — if any is still empty after extract_metadata,
+# the UI should ask the user to fill it in before proceeding (see
+# missing_required_fields). "homepage" is deliberately excluded: it's the
+# one field allowed to stay null indefinitely (only set once a repo
+# publishes in mirror mode — see write_homepage), never something to block on.
+REQUIRED_METADATA_FIELDS = ("title", "description", "version", "license", "authors")
+
+
+def missing_required_fields(data: dict) -> list[str]:
+    """Which of REQUIRED_METADATA_FIELDS are still empty in `data` — the
+    extractor couldn't determine them from the product itself, so the UI
+    should ask the user to fill them in before proceeding to the actual
+    publish steps."""
+    return [field for field in REQUIRED_METADATA_FIELDS if not data.get(field)]

@@ -28,6 +28,22 @@ from rich.progress import track
 
 from wildintel_publisher.entrypoints.config import REPO_ROOT
 from wildintel_publisher.modules.products.infrastructure import product
+from wildintel_publisher.modules.products.domain import limits
+from wildintel_publisher.modules.products.domain.citation import (  # noqa: F401
+    format_apa_author,
+    format_apa_citation,
+    format_copyright,
+    hf_size_category,
+)
+from wildintel_publisher.modules.products.domain.contributors import (  # noqa: F401
+    PRIVATE_LICENSE_PLACEHOLDER,
+    resolve_authors,
+    resolve_contact,
+    resolve_copyright_holders,
+    resolve_license,
+    resolve_publisher,
+)
+from wildintel_publisher.modules.products.domain.limits import GB, gb_to_bytes  # noqa: F401
 
 console = Console()
 
@@ -45,10 +61,6 @@ LATITUDE_COLUMN = "latitude"
 LONGITUDE_COLUMN = "longitude"
 TRUTHY_VALUES = {"true", "1", "yes"}
 
-# Placeholder Trapper's own get_package_metadata() writes into a license
-# scope ("data"/"media") when the classification project has no real license
-# configured for it — see resolve_license/fix_datapackage_license.
-PRIVATE_LICENSE_PLACEHOLDER = "private"
 LICENSE_SCOPES = ("data", "media")
 
 # ~1.1 km at the equator — coarse enough to obscure the exact deployment
@@ -106,6 +118,7 @@ def retrying(
         retry=tenacity.retry_if_exception_type(retry_on),
         reraise=True,
     )
+
 
 # Los 4 ficheros que de verdad componen un camtrapdp (datapackage.json + sus
 # 3 tablas) — usado por servicios que copian de un input_dir que puede traer
@@ -312,13 +325,6 @@ def write_checksums(output_dir: Path) -> Path:
     return path
 
 
-GB = 1000 ** 3  # a repository's "50 GB" — the decimal one, which is also the stricter reading
-
-
-def gb_to_bytes(gb: Optional[float]) -> Optional[int]:
-    return round(gb * GB) if gb else None
-
-
 def check_repository_limits(
     output_dir: Path, *, repository: str, max_record_bytes: Optional[int], max_files: Optional[int],
     max_file_bytes: Optional[int], planned: Optional[list[tuple[str, int]]] = None,
@@ -333,22 +339,9 @@ def check_repository_limits(
         (p.name, p.stat().st_size) for p in output_dir.rglob("*")
         if p.is_file() and p.name not in product.BOOKKEEPING_FILENAMES
     ] + list(planned or [])
-    if max_files is not None and len(files) > max_files:
-        raise RuntimeError(
-            f"The {repository} record would hold {len(files)} files, over its limit of {max_files} per record."
-        )
-    if max_file_bytes is not None:
-        name, size = max(files, key=lambda f: f[1], default=("", 0))
-        if size > max_file_bytes:
-            raise RuntimeError(
-                f"{name} is {size / GB:.2f} GB, over {repository}'s limit of {max_file_bytes / GB:.2f} GB per file."
-            )
-    total = sum(size for _, size in files)
-    if max_record_bytes is not None and total > max_record_bytes:
-        raise RuntimeError(
-            f"The {repository} record is {total / GB:.2f} GB, over its limit of {max_record_bytes / GB:.2f} GB per "
-            "record — it cannot be published there however it is zipped; ask for a larger quota or use another repository."
-        )
+    limits.check_limits(
+        files, repository=repository, max_record_bytes=max_record_bytes, max_files=max_files, max_file_bytes=max_file_bytes,
+    )
 
 
 def update_checksums_entries(checksums_path: Path, updated_files: dict[str, Path]) -> bool:
@@ -542,36 +535,6 @@ def citation_versions(urls: dict[str, str], *, timeout: int = 20) -> dict[str, s
         return {key: version for key, version in pool.map(fetch, urls.items()) if version}
 
 
-def resolve_license(licenses: list) -> dict:
-    """Busca la primera licencia real en datapackage.json (ignorando los
-    placeholders PRIVATE_LICENSE_PLACEHOLDER que Trapper añade cuando no hay
-    una real para ese scope — ver get_package_metadata() en el servidor).
-    Sin fallback: si no hay ninguna, es que nadie llegó a parchearla todavía
-    (ver fix_datapackage_license, que sí lo hace, en cada una de las tres
-    fuentes de un Camtrap DP — Trapper, Local Directory, Public URL) — hay
-    que arreglar el camtrapdp, no sustituirla aquí.
-
-    Returns:
-        {"id": ..., "name": ..., "url": ...} — id es el código corto (ej.
-        CC-BY-4.0), name el título completo, url el path/URL de la licencia.
-
-    Raises:
-        RuntimeError: si no hay ninguna licencia real.
-    """
-    for licence in licenses:
-        if not isinstance(licence, dict):
-            continue
-        name = licence.get("name")
-        if name and name != PRIVATE_LICENSE_PLACEHOLDER:
-            return {"id": name, "name": licence.get("title") or name, "url": licence.get("path") or ""}
-
-    raise RuntimeError(
-        f'datapackage.json has no real license (everything is "{PRIVATE_LICENSE_PLACEHOLDER}" '
-        "placeholders, or the list is empty) — fill in title/description/license/authors by hand "
-        "below, or set one explicitly at the source and regenerate the package."
-    )
-
-
 def fix_datapackage_license(
     output_dir: Path, *, license_id: str, license_name: Optional[str] = None, license_url: Optional[str] = None,
 ) -> None:
@@ -623,113 +586,6 @@ def fix_datapackage_license(
     data["licenses"] = licenses
     datapackage_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
     console.print(f"  datapackage.json: license '{license_id}' added for scope(s) {', '.join(missing_scopes)}.")
-
-
-_CITATION_AUTHOR_ROLES = {"principalInvestigator", "contributor"}
-
-
-def resolve_authors(contributors: list) -> list:
-    """Convierte los contributors de datapackage.json (title/organization,
-    nombre completo sin separar en nombre/apellidos — ver get_contributors()
-    en el servidor) en autores "entity" de CITATION.cff. Sin fallback: si no
-    hay contributors, es que el proyecto de clasificación en Trapper no
-    tiene administradores configurados — hay que arreglarlo ahí, no
-    sustituirlo aquí por un autor genérico.
-
-    Solo se incluyen los contributors cuyo role sea "principalInvestigator"
-    o "contributor" (o no tenga role, el valor por defecto de Camtrap DP
-    para "contributor") — "contact" tiene su propio campo en CITATION.cff
-    (ver resolve_contact) y "publisher"/"rightsHolder" no tienen ningún
-    campo equivalente ahí, así que no tiene sentido citarlos como autores.
-
-    Raises:
-        RuntimeError: si no queda ningún contributor con nombre después de
-        ese filtro.
-    """
-    authors = []
-    for contributor in contributors:
-        if not isinstance(contributor, dict):
-            continue
-        role = contributor.get("role") or "contributor"
-        if role not in _CITATION_AUTHOR_ROLES:
-            continue
-        name = contributor.get("title")
-        if not name:
-            continue
-        authors.append({"name": name, "affiliation": contributor.get("organization") or ""})
-
-    if authors:
-        return authors
-
-    raise RuntimeError(
-        "datapackage.json has no 'contributor' with a name and a role of 'principalInvestigator' "
-        "or 'contributor' — configure the administrators of the classification project in Trapper "
-        "(get_contributors() derives them from there), or adjust contributor roles in the wizard."
-    )
-
-
-def resolve_contact(contributors: list) -> list:
-    """Convierte los contributors de datapackage.json cuyo role sea
-    exactamente "contact" en entradas "entity" para el campo `contact` de
-    CITATION.cff — a diferencia de resolve_authors, estos NO se incluyen
-    también como autores (el propio CITATION.cff ya tiene un campo
-    específico para esto). Lista vacía (nunca error) si no hay ninguno —
-    `contact` es opcional en CITATION.cff, a diferencia de `authors`."""
-    contacts = []
-    for contributor in contributors:
-        if not isinstance(contributor, dict) or contributor.get("role") != "contact":
-            continue
-        name = contributor.get("title")
-        if not name:
-            continue
-        contacts.append({"name": name, "affiliation": contributor.get("organization") or ""})
-    return contacts
-
-
-def resolve_publisher(contributors: list) -> Optional[dict]:
-    """Convierte el (primer) contributor de datapackage.json cuyo role sea
-    "publisher" en una entidad CFF (name/website/email) — CITATION.cff no
-    tiene ningún campo "publisher" a nivel raíz (verificado contra el
-    schema oficial: solo existe dentro de un objeto "reference", el mismo
-    que usa preferred-citation/references), así que write_citation lo
-    coloca dentro de un bloque preferred-citation en vez de excluirlo sin
-    más (como antes). Si hubiera más de un contributor con role
-    "publisher" (no debería, con el editor del wizard — ver
-    CAMTRAPDP_PUBLISHER en WizardPage.tsx, la única fila fija con ese rol),
-    se usa el primero. None si no hay ninguno."""
-    for contributor in contributors:
-        if not isinstance(contributor, dict) or contributor.get("role") != "publisher":
-            continue
-        name = contributor.get("title")
-        if not name:
-            continue
-        publisher: dict = {"name": name}
-        if contributor.get("path"):
-            publisher["website"] = contributor["path"]
-        if contributor.get("email"):
-            publisher["email"] = contributor["email"]
-        return publisher
-    return None
-
-
-def resolve_copyright_holders(contributors: list) -> list[str]:
-    """Nombres de los contributors de datapackage.json cuyo role sea
-    "rightsHolder" — CFF's "copyright" (igual que "publisher", solo existe
-    dentro de un "reference") es un string libre, no una lista de
-    entidades, así que write_citation combina estos nombres con el año de
-    date_released ("© <año> <nombre(s)>") una vez conocido, en vez de
-    hacerlo aquí. Lista vacía si no hay ninguno."""
-    return [
-        contributor["title"] for contributor in contributors
-        if isinstance(contributor, dict) and contributor.get("role") == "rightsHolder" and contributor.get("title")
-    ]
-
-
-def format_copyright(copyright_holders: list[str] | None, year: str | int) -> str | None:
-    """"© <año> <nombre(s)>" — el texto libre de CFF's preferred-citation.copyright
-    y del campo "copyright" de Zenodo (mismo texto en los dos sitios). None si
-    no hay ningún titular."""
-    return f"© {year} {', '.join(copyright_holders)}" if copyright_holders else None
 
 
 def keep_only_public_media(output_dir: Path) -> set:
@@ -903,50 +759,6 @@ def randomize_media_ids(output_dir: Path, *, domain: str = "localhost") -> int:
     return len(id_map)
 
 
-def format_apa_author(author: dict) -> str:
-    """Una entrada de autor de CITATION.cff en formato APA.
-
-    Autores "person" (given_names/family_names) se formatean como
-    "Apellidos, I. I."; autores "entity" (solo name, de los contributors de
-    Trapper — nombre completo sin separar en nombre/apellidos) se dejan tal
-    cual, como hace APA con autores de grupo/organización."""
-    if author.get("given_names"):
-        initials = " ".join(f"{part[0]}." for part in author["given_names"].split() if part)
-        return f"{author.get('family_names', '')}, {initials}".strip(", ")
-    return author.get("name", "")
-
-
-def format_apa_citation(
-    *, authors: list, title: str, version: str, date_released: str, publisher: str, url: str,
-    copyright_holders: list[str] | None = None,
-) -> str:
-    """Cita en formato APA (7ª ed.) para un dataset, generada a partir de los
-    mismos datos que CITATION.cff — mismo criterio que la tarjeta "Cite this
-    repository" de GitHub. `publisher` es quien lo cita como editor (el
-    contributor con role "publisher" — ver resolve_publisher —, no el
-    nombre del repositorio de destino: cada caller resuelve ese fallback
-    por su cuenta, ver hfh.py/zenodo.py/b2share.py's own write_readme).
-    copyright_holders (los contributors con role "rightsHolder" — ver
-    resolve_copyright_holders) se añade como un "© <año> <nombre(s)>" al
-    final, después de la URL — patch_readme_citation_url localiza la URL
-    por su propio patrón (http(s)://...), no por ser el último token de la
-    línea, precisamente para que esto no la rompa."""
-    author_strs = [format_apa_author(a) for a in authors]
-    if len(author_strs) == 1:
-        authors_part = author_strs[0]
-    elif len(author_strs) == 2:
-        authors_part = f"{author_strs[0]} & {author_strs[1]}"
-    else:
-        authors_part = ", ".join(author_strs[:-1]) + f", & {author_strs[-1]}"
-
-    year = date_released.split("-")[0] if date_released else "n.d."
-
-    citation = f"{authors_part} ({year}). *{title}* (Version {version}) [Data set]. {publisher}. {url}"
-    if copyright_holders:
-        citation += f" © {year} {', '.join(copyright_holders)}"
-    return citation
-
-
 def write_license(
     template_file: Path, output_dir: Path, *, license_id: str, license_name: str, license_url: str,
     product_type: str,
@@ -967,34 +779,6 @@ def write_license(
     )
     path.write_text(text, encoding="utf-8")
     return path
-
-
-# Hugging Face Hub's own `size_categories` Dataset Card bucket labels (see
-# https://huggingface.co/docs/hub/en/datasets-cards#size-categories), keyed
-# by the upper bound (exclusive) of the example count each one covers.
-_HF_SIZE_CATEGORIES = [
-    (1_000, "n<1K"),
-    (10_000, "1K<n<10K"),
-    (100_000, "10K<n<100K"),
-    (1_000_000, "100K<n<1M"),
-    (10_000_000, "1M<n<10M"),
-    (100_000_000, "10M<n<100M"),
-    (1_000_000_000, "100M<n<1B"),
-    (10_000_000_000, "1B<n<10B"),
-    (100_000_000_000, "10B<n<100B"),
-    (1_000_000_000_000, "100B<n<1T"),
-]
-
-
-def hf_size_category(example_count: int) -> str:
-    """The `size_categories` bucket label for a dataset with this many
-    examples (images for YOLO, media items for Camtrap DP) — computed from
-    what's actually on disk at prepare time, so it can't drift out of sync
-    with the dataset the way a hand-maintained tag would."""
-    for upper_bound, label in _HF_SIZE_CATEGORIES:
-        if example_count < upper_bound:
-            return label
-    return "n>1T"
 
 
 def write_citation(
