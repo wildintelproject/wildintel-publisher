@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 from typing import Any
 
 from dishka import Provider, Scope, provide
@@ -25,6 +26,15 @@ _running: set[asyncio.Task] = set()
 
 
 class SettingsPublishingConfig(PublishingConfig):
+    """PublishingConfig over the settings and the app's folders."""
+
+    def output_dir(self, repo: str) -> Path:
+        """The repository's folder inside the app's documents folder."""
+        return {
+            "hfh": config.get_hfh_output_dir, "zenodo": config.get_zenodo_output_dir,
+            "b2share": config.get_b2share_output_dir, "gbif": config.get_gbif_output_dir,
+        }[repo]()
+
     def settings(self) -> Any:
         return config.load_settings()
 

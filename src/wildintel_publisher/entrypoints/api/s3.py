@@ -8,22 +8,20 @@ from pathlib import Path
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.api.requests import S3TestConnectionRequest, S3UploadRequest
 from wildintel_publisher.modules.s3.domain.ports import S3Service
 
-router = APIRouter(prefix="/api/s3", tags=["s3"])
-sync_router = APIRouter(route_class=DishkaSyncRoute)
+router = APIRouter(prefix="/api/s3", tags=["s3"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
 
 
-@sync_router.get("/config")
+@router.get("/config")
 def get_config(s3: FromDishka[S3Service]) -> dict:
     """The saved remotes from settings.toml (no access/secret key values)."""
     return {"remotes": s3.list_remotes()}
 
 
-@sync_router.post("/test-connection")
+@router.post("/test-connection")
 def test_connection(req: S3TestConnectionRequest, s3: FromDishka[S3Service]) -> dict:
     """Verify a S3 bucket/credentials combination. Nothing is saved — the settings page saves the remote itself."""
     try:
@@ -40,11 +38,10 @@ def test_connection(req: S3TestConnectionRequest, s3: FromDishka[S3Service]) -> 
 
 
 @router.post("/upload")
-async def start_upload(req: S3UploadRequest) -> dict:
+async def start_upload(req: S3UploadRequest, s3: FromDishka[S3Service]) -> dict:
     """Starts downloading every public image of the package in input_dir and uploading it to the saved remote remote_id,
     rewriting media.csv's filePath to the public URLs. Returns a task_id; poll GET /api/s3/upload/{task_id}. A missing
     bucket/credentials shows up there as an error status, not here."""
-    s3 = wiring.build_s3()
     input_dir = Path(req.input_dir)
     if not (input_dir / "media.csv").is_file():
         raise HTTPException(400, f"{input_dir} has no media.csv — nothing to upload.")
@@ -57,7 +54,7 @@ async def start_upload(req: S3UploadRequest) -> dict:
     return {"task_id": task_id}
 
 
-@sync_router.get("/upload/{task_id}")
+@router.get("/upload/{task_id}")
 def upload_status(task_id: str, s3: FromDishka[S3Service]) -> dict:
     """Poll a S3 upload task — {"status": "running"|"done"|"error", "stage", "error", "downloaded_images", "uploaded",
     "total", "rewritten"}."""
@@ -66,5 +63,3 @@ def upload_status(task_id: str, s3: FromDishka[S3Service]) -> dict:
         raise HTTPException(404, f"Task {task_id!r} not found.")
     return result
 
-
-router.include_router(sync_router)

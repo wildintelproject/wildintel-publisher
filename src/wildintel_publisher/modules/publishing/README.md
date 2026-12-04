@@ -7,7 +7,7 @@ an already published dataset.
 
 | Contract | Operations |
 |---|---|
-| `PublishingService` | `start`, `resume`, `cancel`, `status`, `unfinished_sessions`, `discard_session`, `keep_report`, `collect_identifiers`, `populate`, `find_previous_version` |
+| `PublishingService` | `prepare_repos`, `start`, `resume`, `cancel`, `status`, `unfinished_sessions`, `discard_session`, `keep_report`, `collect_identifiers`, `populate`, `find_previous_version` |
 
 ```python
 publishing = wiring.build_publishing()

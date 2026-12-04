@@ -24,6 +24,7 @@ from wildintel_publisher.modules.gbif.domain.ports import GBIFService
 from wildintel_publisher.modules.hfh.domain.ports import HFHService
 from wildintel_publisher.modules.products.domain.ports import ProductExport
 from wildintel_publisher.modules.publishing.application.closing import Closing
+from wildintel_publisher.modules.publishing.application.configuration import RepositoryConfiguration
 from wildintel_publisher.modules.publishing.application.copies import Copies
 from wildintel_publisher.modules.publishing.application.crossing import Crossing
 from wildintel_publisher.modules.publishing.application.doi import DoiCrossing
@@ -33,7 +34,7 @@ from wildintel_publisher.modules.publishing.application.repositories import B2Sh
 from wildintel_publisher.modules.publishing.application.session_files import SessionFiles
 from wildintel_publisher.modules.publishing.application.uploading import Uploading
 from wildintel_publisher.modules.publishing.domain.doi import RepoIdentifier
-from wildintel_publisher.modules.publishing.domain.plan import SECRET_CFG_KEYS, default_primary_doi_source, initial_repo_status
+from wildintel_publisher.modules.publishing.domain.plan import SECRET_CFG_KEYS, default_primary_doi_source, initial_repo_status, require_order
 from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles, PublishingConfig, PublishingService
 from wildintel_publisher.modules.publishing.domain.previous import PreviousVersion, Repo
 from wildintel_publisher.modules.reports.domain.ports import ReportsService
@@ -64,6 +65,9 @@ class PublishingUseCases(PublishingService):
         self._config, self._previous = config, previous
         self._tasks, self._running = tasks, running
         self.session = SessionFiles(files, export)
+        self._configuration = RepositoryConfiguration(
+            hfh=hfh, zenodo=zenodo, b2share=b2share, gbif=gbif, export=export, config=config,
+        )
         self._doi = DoiCrossing(files, export)
         gbif_steps = GbifSteps(gbif, export)
         steps = {
@@ -80,6 +84,18 @@ class PublishingUseCases(PublishingService):
         self.closing = Closing(files=files, session=self.session, steps=steps, gbif=gbif_steps)
 
     # ── the rest of the contract ──
+
+    def prepare_repos(
+        self, repos: list[dict], *, version: str | None, timeout: int | None, dry_run: bool, input_dir: Path | None,
+    ) -> list[dict]:
+        """Checks the order, completes each repository and leaves a YOLO's last one without output folder."""
+        require_order([cfg["repo"] for cfg in repos])
+        completed = [
+            self._configuration.complete(cfg, version=version, timeout=timeout, dry_run=dry_run) for cfg in repos
+        ]
+        if input_dir is not None:
+            self._configuration.drop_the_last_output(completed, input_dir)
+        return completed
 
     def status(self, task_id: str) -> dict[str, Any] | None:
         """The state of a run, or None if this process knows none with that id."""

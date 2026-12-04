@@ -10,7 +10,7 @@ from wildintel_publisher.modules.b2share.domain import record as b2share
 from wildintel_publisher.modules.hfh.domain import repository as hfh
 from wildintel_publisher.modules.products.domain.envelope import CAMTRAPDP, SOFTWARE
 from wildintel_publisher.modules.zenodo.domain import deposit as zenodo
-from wildintel_publisher.shared.errors import NotAccepted
+from wildintel_publisher.shared.errors import InvalidRequest, NotAccepted
 
 DEFAULT_TIMEOUT = 60
 
@@ -31,6 +31,16 @@ UPLOADED_STAGES = {"uploaded", "finalizing"} | FINALIZED_STAGES
 
 # Never written to the session: resuming asks for them again.
 SECRET_CFG_KEYS = {"token", "password"}
+
+
+def require_order(repos: list[str]) -> None:
+    """GBIF reads what Hugging Face writes in the product on its turn, so Hugging Face goes first.
+
+    Raises:
+        InvalidRequest: GBIF is listed before Hugging Face.
+    """
+    if "hfh" in repos and "gbif" in repos and repos.index("hfh") > repos.index("gbif"):
+        raise InvalidRequest("Hugging Face Hub must be listed before GBIF when both are selected.")
 
 
 def require_repo_allowed(product_type: str, repo: str) -> None:

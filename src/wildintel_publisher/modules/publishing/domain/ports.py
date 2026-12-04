@@ -11,6 +11,17 @@ from wildintel_publisher.modules.publishing.domain.previous import Citation, Pre
 
 class PublishingService(ABC):
     @abstractmethod
+    def prepare_repos(
+        self, repos: list[dict], *, version: str | None, timeout: int | None, dry_run: bool, input_dir: Path | None,
+    ) -> list[dict]:
+        """The configurations to start or resume a run with, from what the user chose.
+
+        Raises:
+            InvalidRequest: the repositories are in an order that cannot work.
+            ValueError: a repository lacks a field or its credentials.
+        """
+
+    @abstractmethod
     def start(
         self, *, input_dir: Path, repos: list[dict], primary_doi_source: str | None, dry_run: bool = False,
         media_dir: Path | None = None, task_id: str | None = None,
@@ -110,6 +121,10 @@ class PublishedRepositories(ABC):
 
 
 class PublishingConfig(ABC):
+    @abstractmethod
+    def output_dir(self, repo: str) -> Path:
+        """Where a repository leaves its files when the user chose no folder."""
+
     @abstractmethod
     def settings(self) -> Any:
         """The settings, read once for a run: the HFH, ZENODO and B2SHARE sections are given to each repository."""

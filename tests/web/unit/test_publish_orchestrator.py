@@ -1028,19 +1028,19 @@ def test_finalize_one_without_an_output_dir_copies_and_hands_on_nothing(tmp_path
 
 
 def test_the_last_repo_of_a_yolo_publish_gets_no_output_dir(tmp_path):
-    from wildintel_publisher.entrypoints.api.publish import _drop_the_last_output
 
     repos = [{"repo": "zenodo", "output_dir": "/a"}, {"repo": "b2share", "output_dir": "/b"}]
-    _drop_the_last_output(repos, _write_yolo_input(tmp_path / "yolo"))
+    from wildintel_publisher.entrypoints import wiring
+    wiring.build_publishing()._configuration.drop_the_last_output(repos, _write_yolo_input(tmp_path / "yolo"))
 
     assert [r["output_dir"] for r in repos] == ["/a", None]
 
 
 def test_any_other_product_keeps_the_output_dir_of_every_repo(tmp_path):
-    from wildintel_publisher.entrypoints.api.publish import _drop_the_last_output
 
     repos = [{"repo": "zenodo", "output_dir": "/a"}, {"repo": "b2share", "output_dir": "/b"}]
-    _drop_the_last_output(repos, _write_yolo_input(tmp_path / "cam", product_type="camtrapdp"))
+    from wildintel_publisher.entrypoints import wiring
+    wiring.build_publishing()._configuration.drop_the_last_output(repos, _write_yolo_input(tmp_path / "cam", product_type="camtrapdp"))
 
     assert [r["output_dir"] for r in repos] == ["/a", "/b"]
 

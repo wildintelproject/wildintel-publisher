@@ -207,6 +207,9 @@ class FakeReports:
 
 
 class FakeConfig:
+    def output_dir(self, repo):
+        return Path("/out") / repo
+
     def settings(self):
         class Settings:
             HFH = ZENODO = B2SHARE = None

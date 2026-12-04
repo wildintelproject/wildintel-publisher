@@ -10,7 +10,8 @@ from pathlib import Path
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.entrypoints import config, wiring
+from wildintel_publisher.modules.hfh.domain.ports import HFHService
+from wildintel_publisher.entrypoints import config
 from wildintel_publisher.entrypoints.api.requests import (
     B2ShareRecordsRequest,
     B2SharePublishRequest,
@@ -21,18 +22,17 @@ from wildintel_publisher.modules.b2share.domain.ports import B2ShareService
 from wildintel_publisher.modules.b2share.domain.record import DEFAULT_VERSION
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
 
-router = APIRouter(prefix="/api/b2share", tags=["b2share"])
-sync_router = APIRouter(route_class=DishkaSyncRoute)
+router = APIRouter(prefix="/api/b2share", tags=["b2share"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
 
 
-@sync_router.get("/config")
+@router.get("/config")
 def get_config(b2share: FromDishka[B2ShareService]) -> dict:
     """Current B2SHARE defaults from settings.toml (no token value)."""
     return b2share.connection_defaults()
 
 
-@sync_router.post("/test-token")
+@router.post("/test-token")
 def test_token(req: B2ShareTestTokenRequest, b2share: FromDishka[B2ShareService]) -> dict:
     """Verify a B2SHARE token, and save it (with environment, if given) to
     settings.toml once verified — so it doesn't need to be retyped."""
@@ -56,10 +56,9 @@ def test_token(req: B2ShareTestTokenRequest, b2share: FromDishka[B2ShareService]
 
 
 @router.post("/publish")
-async def publish(req: B2SharePublishRequest) -> dict:
+async def publish(req: B2SharePublishRequest, b2share: FromDishka[B2ShareService]) -> dict:
     """Start prepare -> upload -> release as a background task.
     Returns a task_id; poll GET /api/b2share/publish/{task_id} for status."""
-    b2share = wiring.build_b2share()
     try:
         token = b2share.resolve_token(req.token, req.environment)
     except ValueError as exc:
@@ -92,7 +91,7 @@ async def publish(req: B2SharePublishRequest) -> dict:
     return {"task_id": task_id}
 
 
-@sync_router.get("/publish/{task_id}")
+@router.get("/publish/{task_id}")
 def publish_status(task_id: str, b2share: FromDishka[B2ShareService]) -> dict:
     """Poll the status of a B2SHARE publish task."""
     status = b2share.publish_status(task_id)
@@ -101,7 +100,7 @@ def publish_status(task_id: str, b2share: FromDishka[B2ShareService]) -> dict:
     return status
 
 
-@sync_router.post("/records")
+@router.post("/records")
 def records(req: B2ShareRecordsRequest, b2share: FromDishka[B2ShareService]) -> list[dict]:
     """Published records belonging to the caller's own token, on
     req.environment (sandbox/production) — B2SharePublishForm's own
@@ -118,13 +117,13 @@ def records(req: B2ShareRecordsRequest, b2share: FromDishka[B2ShareService]) -> 
         raise HTTPException(400, str(exc)) from exc
 
 
-@sync_router.post("/sync-pid")
-def sync_pid(req: B2ShareSyncPidRequest, b2share: FromDishka[B2ShareService]) -> dict:
+@router.post("/sync-pid")
+def sync_pid(req: B2ShareSyncPidRequest, b2share: FromDishka[B2ShareService], hfh: FromDishka[HFHService]) -> dict:
     """Reflects the already-available B2SHARE PID/DOI in the HFH export's
     CITATION.cff, and re-uploads it (plus checksums-sha256.txt) to the
     given HuggingFace Hub repo."""
     try:
-        hfh_token = wiring.build_hfh().resolve_token(req.hfh_token)
+        hfh_token = hfh.resolve_token(req.hfh_token)
         token = b2share.resolve_token(req.token, req.environment)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
@@ -138,5 +137,3 @@ def sync_pid(req: B2ShareSyncPidRequest, b2share: FromDishka[B2ShareService]) ->
     except RuntimeError as exc:
         raise HTTPException(400, str(exc)) from exc
 
-
-router.include_router(sync_router)

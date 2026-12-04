@@ -7,23 +7,21 @@ from __future__ import annotations
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.api.requests import CamtrapDPArchiveFetchRequest, LocalSourceResolveRequest
 from wildintel_publisher.modules.sources.domain.ports import CamtrapSourceService
 
-router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"])
-sync_router = APIRouter(route_class=DishkaSyncRoute)
+router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"], route_class=DishkaSyncRoute)
 
 
 @router.post("/fetch-archive")
-async def fetch_archive(req: CamtrapDPArchiveFetchRequest) -> dict:
+async def fetch_archive(req: CamtrapDPArchiveFetchRequest, sources: FromDishka[CamtrapSourceService]) -> dict:
     """Start fetching req.url as a background task. Returns a task_id; poll
     GET /api/camtrapdp/fetch-archive/{task_id} for status."""
-    task_id = wiring.build_camtrap_source().start_fetch(req.url, clear_cache=req.clear_cache)
+    task_id = sources.start_fetch(req.url, clear_cache=req.clear_cache)
     return {"task_id": task_id}
 
 
-@sync_router.post("/resolve-local-source")
+@router.post("/resolve-local-source")
 def resolve_local_source(req: LocalSourceResolveRequest, sources: FromDishka[CamtrapSourceService]) -> dict:
     """Copies req.path's core Camtrap DP files into an app-owned working
     directory (inside a session — see modules.sessions) and validates
@@ -35,7 +33,7 @@ def resolve_local_source(req: LocalSourceResolveRequest, sources: FromDishka[Cam
     return sources.resolve_local_source(req.path, task_id=req.session_task_id)
 
 
-@sync_router.get("/fetch-archive/{task_id}")
+@router.get("/fetch-archive/{task_id}")
 def fetch_archive_status(task_id: str, sources: FromDishka[CamtrapSourceService]) -> dict:
     """Poll the status of a Camtrap DP archive fetch task."""
     status = sources.fetch_status(task_id)
@@ -45,14 +43,12 @@ def fetch_archive_status(task_id: str, sources: FromDishka[CamtrapSourceService]
 
 
 @router.post("/fetch-archive/{task_id}/resume")
-async def resume_fetch_archive(task_id: str) -> dict:
+async def resume_fetch_archive(task_id: str, sources: FromDishka[CamtrapSourceService]) -> dict:
     """Resumes an interrupted public-URL fetch — same url as the original
     request (persisted in the session); no credentials to re-enter."""
     try:
-        resumed_task_id = wiring.build_camtrap_source().resume_fetch(task_id)
+        resumed_task_id = sources.resume_fetch(task_id)
     except RuntimeError as exc:
         raise HTTPException(400, str(exc)) from exc
     return {"task_id": resumed_task_id}
 
-
-router.include_router(sync_router)

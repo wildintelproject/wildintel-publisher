@@ -301,3 +301,9 @@ def test_the_modules_do_not_reach_each_other_in_a_ring():
 
     rings = sorted({tuple(sorted((a, b))) for a, to in graph.items() for b in to if a in reaches(b)})
     assert not rings, f"modules that reach each other: {rings}"
+
+
+@pytest.mark.parametrize("path", _files("entrypoints/api/*.py"), ids=_name)
+def test_a_route_is_given_what_it_uses_and_builds_nothing(path: Path):
+    """A router asks for a contract as FromDishka[...]; only the container (entrypoints/wiring) puts one together."""
+    assert "wiring.build_" not in path.read_text(encoding="utf-8")
