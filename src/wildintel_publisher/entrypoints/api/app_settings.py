@@ -12,8 +12,8 @@ from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
+from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.shared import logging_setup
-from wildintel_publisher.modules.products.infrastructure import camtrapdp_service
 from wildintel_publisher.entrypoints.config import Settings, default_reports_dir, default_sessions_dir
 from wildintel_publisher.modules.settings.domain.ports import SettingsService
 
@@ -140,7 +140,7 @@ def open_config_folder(config_id: str, service: Service) -> dict:
     """Opens the directory holding that settings file in the OS's file manager."""
     path = _existing_config_file(config_id, service)
     try:
-        camtrapdp_service.open_folder(path.parent)
+        wiring.build_product_metadata().open_folder(path.parent)
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
     except Exception as exc:

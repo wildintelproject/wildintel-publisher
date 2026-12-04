@@ -12,18 +12,26 @@ import shutil
 import subprocess
 import zipfile
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 import yaml
 from rich.console import Console
 
-from wildintel_publisher.modules.sources.infrastructure import git_source
 from wildintel_publisher.modules.products.infrastructure import product
 
 console = Console()
 
 GIT_DIRNAME = ".git"
 CITATION_CFF_FILENAME = "CITATION.cff"
+
+
+# Checking out the tag of a version is git, which `sources` knows: wiring gives it here.
+_checkout_matching_tag: Callable[[Path, str], Optional[str]] = lambda repository, version: None
+
+
+def use_tag_checkout(checkout: Callable[[Path, str], Optional[str]]) -> None:
+    global _checkout_matching_tag
+    _checkout_matching_tag = checkout
 
 
 def _git_remote_url(input_dir: Path) -> str | None:
@@ -113,7 +121,7 @@ class SoftwareAdapter:
     def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:
         if not version:
             return None
-        tag = git_source.checkout_matching_tag(input_dir, version)
+        tag = _checkout_matching_tag(input_dir, version)
         if tag:
             console.print(f"[green]✓[/green] Checked out tag {tag!r} (CITATION.cff version {version!r}).")
         else:

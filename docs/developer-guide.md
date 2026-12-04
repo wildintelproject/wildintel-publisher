@@ -97,11 +97,7 @@ The package is organised as a **hexagonal architecture** (ports and adapters), t
 A module uses another only through its domain. `entrypoints/wiring/` is the one place that chooses each adapter and gives
 the contracts to the entry points (Dishka: `FromDishka[ReportsService]` in a router).
 
-!!! warning "Being migrated"
-    Only `b2share`, `gbif`, `hfh`, `publishing`, `reports`, `s3`, `sessions`, `settings`, `sources` and `zenodo` are separated into their layers so far (`products` has begun: its pure rules
-    are in its `domain/`). The other modules are in their folders with all their code under
-    `infrastructure/`, still calling each other directly. `tests/unit/app/test_architecture.py` lists them in `PENDING`;
-    a module leaves the list when it gets its domain, and from then on the rules between layers hold it.
+Every module is separated this way. `tests/unit/app/test_architecture.py` holds the rules between layers.
 
 ---
 

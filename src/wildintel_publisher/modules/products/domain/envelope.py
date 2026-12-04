@@ -5,6 +5,8 @@ METADATA_FILENAME = "metadata.json"
 CHECKSUM_FILENAME = "checksums-sha256.txt"
 # Seconds to fetch one image.
 DEFAULT_IMAGE_TIMEOUT = 60
+# Decimals kept of the coordinates when they are anonymized.
+DEFAULT_COORDINATE_DECIMALS = 2
 
 CAMTRAPDP = "camtrapdp"
 YOLO = "yolo"

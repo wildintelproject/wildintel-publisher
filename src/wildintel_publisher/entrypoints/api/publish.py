@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.modules.products.infrastructure import product
+from wildintel_publisher.modules.products.domain.envelope import YOLO
 
 from wildintel_publisher.entrypoints import config, wiring
 from wildintel_publisher.entrypoints.api.requests import (
@@ -104,10 +104,10 @@ def _drop_the_last_output(resolved_repos: list[dict], input_dir: Path) -> None:
     last one hands nothing on, so it gets no output folder. (Its record — DOI, URL — is in the
     publication's report.) Any other product keeps one output folder per repo."""
     try:
-        product_type = product.read_metadata_json(input_dir)["product_type"]
+        product_type = wiring.build_product_metadata().read(input_dir)["product_type"]
     except RuntimeError:
         return
-    if product_type == product.YOLO and resolved_repos:
+    if product_type == YOLO and resolved_repos:
         resolved_repos[-1]["output_dir"] = None
 
 
@@ -123,7 +123,7 @@ async def start(req: PublishAllRequest) -> dict:
     # Hugging Face Hub's repo_id, and PublishingService reads
     # GBIF's metadata.json from its own turn in the chain, which only picks
     # up Hugging Face Hub's mirror-mode updates (e.g. "homepage" — see
-    # product.write_homepage) if Hugging Face Hub already had its turn.
+    # FileProductExport.write_homepage) if Hugging Face Hub already had its turn.
     # Enforced again here so a request that bypasses the wizard UI (a direct
     # API call) can't silently end up with a stale/wrong GBIF registration.
     repo_names = [cfg.repo for cfg in req.repos]

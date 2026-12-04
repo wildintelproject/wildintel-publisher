@@ -24,7 +24,7 @@ from wildintel_publisher.entrypoints.config import (
     get_zenodo_output_dir,
     settings,
 )
-from wildintel_publisher.modules.products.infrastructure import common
+from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
 from wildintel_publisher.modules.zenodo.domain.deposit import DEFAULT_MIN_IMAGE_EDGE, DEFAULT_VERSION
 
 console = Console()
@@ -88,7 +88,7 @@ def prepare(
         help="Dataset version — written into README.md and CITATION.cff.",
     ),
     timeout: int = typer.Option(
-        common.DEFAULT_IMAGE_TIMEOUT, "--timeout",
+        DEFAULT_IMAGE_TIMEOUT, "--timeout",
         help="Network timeout (seconds) to download each public image. Only applies with --self-contained.",
     ),
     overwrite: bool = typer.Option(

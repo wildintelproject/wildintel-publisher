@@ -10,6 +10,7 @@ from dishka import Provider, Scope, provide
 from dynaconf import loaders
 from rich.console import Console
 
+from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
 from wildintel_publisher.entrypoints import config
 from wildintel_publisher.modules.hfh.application.use_cases import HFHUseCases
 from wildintel_publisher.modules.hfh.domain.ports import HFHConfig, HFHService
@@ -53,9 +54,6 @@ class SettingsHFHConfig(HFHConfig):
 
 @cache
 def build_hfh() -> HFHService:
-    # Here and not above: the adapters of products still read entrypoints.config, which is what imports this wiring.
-    from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
-
     return HFHUseCases(
         SettingsHFHConfig(), HuggingFaceHub(), DiskExportFiles(), FileProductExport(), _publish_tasks, console.print,
     )

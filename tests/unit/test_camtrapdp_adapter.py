@@ -196,7 +196,7 @@ def test_prepare_mirrors_from_media_dir_when_given(tmp_path):
 
     settings = Settings(TRAPPER=TrapperSettings(download_workers=7))
     with patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.validate_camtrap_dp"), \
-         patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.load_settings", return_value=settings), \
+         patch("wildintel_publisher.entrypoints.config.load_settings", return_value=settings), \
          patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images") as mock_download:
         CamtrapDPAdapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60, media_dir=media_dir)
 

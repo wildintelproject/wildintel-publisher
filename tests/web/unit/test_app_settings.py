@@ -189,7 +189,7 @@ def test_a_missing_active_config_falls_back_to_the_default_one(config_dir):
 
 
 def test_a_config_can_be_downloaded_and_its_folder_opened(config_dir, monkeypatch):
-    from wildintel_publisher.modules.products.infrastructure import camtrapdp_service
+    from wildintel_publisher.modules.products.infrastructure.desktop import SystemDesktop
 
     client = _client()
     client.post("/api/settings/configs", json={"name": "B"})
@@ -200,7 +200,7 @@ def test_a_config_can_be_downloaded_and_its_folder_opened(config_dir, monkeypatc
     assert response.text == (config_dir / "configs" / "b.toml").read_text(encoding="utf-8")
 
     opened = []
-    monkeypatch.setattr(camtrapdp_service, "open_folder", opened.append)
+    monkeypatch.setattr(SystemDesktop, "open_folder", lambda self, path: opened.append(path))
     assert client.post("/api/settings/configs/default/open-folder").json() == {"ok": True}
     assert client.post("/api/settings/configs/b/open-folder").json() == {"ok": True}
     assert opened == [config_dir, config_dir / "configs"]

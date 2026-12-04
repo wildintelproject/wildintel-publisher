@@ -27,7 +27,6 @@ from wildintel_publisher.entrypoints.config import (
 )
 from wildintel_publisher.modules.hfh.domain.repository import DEFAULT_VERSION
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
-from wildintel_publisher.modules.products.infrastructure import product
 
 console = Console()
 app     = typer.Typer(help="Commands related to HuggingFace Hub.")
@@ -189,7 +188,7 @@ def release(
     if not dry_run and not verify_only:
         resolved_output_dir = Path(output_dir) if output_dir else get_hfh_output_dir()
         try:
-            product_meta = product.read_metadata_json(resolved_output_dir)
+            product_meta = wiring.build_product_metadata().read(resolved_output_dir)
             version = product_meta.get("version") or DEFAULT_VERSION
             wiring.build_hfh().tag_release(repo_id=repo_id, token=token, version=version)
         except Exception as exc:
@@ -381,7 +380,7 @@ def pipeline(
 
     console.print("\n[bold cyan]── Step 3/3: release ──[/bold cyan]")
     try:
-        product_meta = product.read_metadata_json(resolved_output_dir)
+        product_meta = wiring.build_product_metadata().read(resolved_output_dir)
         release_version = product_meta.get("version") or DEFAULT_VERSION
         wiring.build_hfh().tag_release(repo_id=repo_id, token=token, version=release_version)
         wiring.build_hfh().release(repo_id=repo_id, token=token, dry_run=False, verify_only=False)

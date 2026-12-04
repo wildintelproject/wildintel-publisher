@@ -1,7 +1,7 @@
 """Comandos CLI del grupo 'product' — genera metadata.json a partir de
 cualquier producto ya obtenido (una descarga de Trapper, un directorio local
 con un dataset YOLO...), antes de arrancar el flujo de publicación (ver
-services.product.generate_metadata_json). 'hfh prepare'/'zenodo prepare'/
+ProductMetadataService.generate). 'hfh prepare'/'zenodo prepare'/
 'b2share prepare' requieren que este paso se haya ejecutado ya sobre
 --input-dir."""
 import logging
@@ -10,8 +10,8 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
-from wildintel_publisher.modules.products.infrastructure import common
-from wildintel_publisher.modules.products.infrastructure import product as product_service
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.modules.products.domain.envelope import DEFAULT_COORDINATE_DECIMALS, missing_required_fields
 
 console = Console()
 app     = typer.Typer(help="Commands to prepare metadata.json for any supported product type.")
@@ -22,7 +22,7 @@ def generate_metadata(
     input_dir: str = typer.Option(..., "--input-dir", help="Directory with the already-obtained product."),
     product_type: str = typer.Option(
         ..., "--product-type",
-        help=f"One of: {', '.join(product_service.registered_product_types())}.",
+        help=f"One of: {', '.join(wiring.build_product_metadata().product_types())}.",
     ),
     anonymize_coordinates: bool = typer.Option(
         False, "--anonymize-coordinates/--no-anonymize-coordinates",
@@ -35,7 +35,7 @@ def generate_metadata(
         ),
     ),
     coordinate_decimals: int = typer.Option(
-        common.DEFAULT_COORDINATE_DECIMALS, "--coordinate-decimals",
+        DEFAULT_COORDINATE_DECIMALS, "--coordinate-decimals",
         help="Decimal places to round to when --anonymize-coordinates is set (2 ≈ 1.1 km).",
     ),
     randomize_media_ids: bool = typer.Option(
@@ -64,7 +64,7 @@ def generate_metadata(
     required once, before 'hfh prepare'/'zenodo prepare'/'b2share prepare'
     can use --input-dir."""
     try:
-        metadata = product_service.generate_metadata_json(
+        metadata = wiring.build_product_metadata().generate(
             product_type, Path(input_dir),
             anonymize_coordinates=anonymize_coordinates, coordinate_decimals=coordinate_decimals,
             randomize_media_ids=randomize_media_ids, media_id_domain=media_id_domain,
@@ -79,7 +79,7 @@ def generate_metadata(
     authors = ", ".join(a.get("name") or "?" for a in metadata.get("authors") or [])
     console.print(f"   authors: {authors}")
 
-    missing = product_service.missing_required_fields(metadata)
+    missing = missing_required_fields(metadata)
     if missing:
         console.print(
             f"[yellow]⚠  Missing required field(s): {', '.join(missing)} — "

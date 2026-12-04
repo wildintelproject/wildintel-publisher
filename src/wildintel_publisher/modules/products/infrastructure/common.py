@@ -26,9 +26,10 @@ from PIL import Image
 from rich.console import Console
 from rich.progress import track
 
-from wildintel_publisher.entrypoints.config import REPO_ROOT
+from wildintel_publisher.shared.folders import REPO_ROOT
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.modules.products.domain import limits
+from wildintel_publisher.modules.products.domain.envelope import DEFAULT_COORDINATE_DECIMALS
 from wildintel_publisher.modules.products.domain.citation import (  # noqa: F401
     format_apa_author,
     format_apa_citation,
@@ -65,7 +66,6 @@ LICENSE_SCOPES = ("data", "media")
 
 # ~1.1 km at the equator — coarse enough to obscure the exact deployment
 # point, still regionally useful. See anonymize_deployment_coordinates.
-DEFAULT_COORDINATE_DECIMALS = 2
 
 IMAGES_DIRNAME = "images"
 LOCAL_ZIP_FILENAME = "camtrapdp-local.zip"

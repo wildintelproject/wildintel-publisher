@@ -7,6 +7,7 @@ from typing import Any
 
 from dishka import Provider, Scope, provide
 
+from wildintel_publisher.modules.products.infrastructure.package_media import FilePackageMedia
 from wildintel_publisher.entrypoints import config
 from wildintel_publisher.modules.s3.application.use_cases import S3UseCases
 from wildintel_publisher.modules.s3.domain.objects import Remote
@@ -35,9 +36,6 @@ class SettingsS3Config(S3Config):
 
 @cache
 def build_s3() -> S3Service:
-    # Here and not above: the adapters of products still read entrypoints.config, which is what imports this wiring.
-    from wildintel_publisher.modules.products.infrastructure.package_media import FilePackageMedia
-
     return S3UseCases(SettingsS3Config(), BotoStore(), FilePackageMedia(), _upload_tasks)
 
 

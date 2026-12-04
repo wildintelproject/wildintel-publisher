@@ -20,5 +20,7 @@ from wildintel_publisher.entrypoints.wiring.b2share import B2ShareProvider, buil
 
 from wildintel_publisher.entrypoints.wiring.publishing import PublishingProvider, build_publishing
 
-__all__ = ["PublishingProvider", "build_publishing", "B2ShareProvider", "build_b2share", "ZenodoProvider", "build_zenodo", "HFHProvider", "build_hfh", "SourcesProvider", "build_camtrap_source", "build_software_source", "build_trapper", "GBIFProvider", "build_gbif", "ReportsProvider", "S3Provider", "SessionsProvider", "SettingsProvider", "build_reports", "build_s3", "build_sessions",
+from wildintel_publisher.entrypoints.wiring.products import ProductsProvider, build_product_metadata, build_yolo
+
+__all__ = ["ProductsProvider", "build_product_metadata", "build_yolo", "PublishingProvider", "build_publishing", "B2ShareProvider", "build_b2share", "ZenodoProvider", "build_zenodo", "HFHProvider", "build_hfh", "SourcesProvider", "build_camtrap_source", "build_software_source", "build_trapper", "GBIFProvider", "build_gbif", "ReportsProvider", "S3Provider", "SessionsProvider", "SettingsProvider", "build_reports", "build_s3", "build_sessions",
            "build_settings", "make_app_container"]

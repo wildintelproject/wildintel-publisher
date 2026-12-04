@@ -6,7 +6,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from dishka.integrations.fastapi import FromDishka, inject_sync
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
@@ -16,19 +16,18 @@ from wildintel_publisher.entrypoints.api.requests import (
     UpdateDatapackageRequest,
     UpdateMetadataRequest,
 )
-from wildintel_publisher.modules.products.infrastructure import camtrapdp_service
+from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
 
-router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"])
+router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
 
 
 @router.post("/generate-metadata")
-@inject_sync
-def generate_metadata(req: GenerateMetadataRequest, sessions_service: FromDishka[SessionsService]) -> dict:
+def generate_metadata(req: GenerateMetadataRequest, sessions_service: FromDishka[SessionsService], products: FromDishka[ProductMetadataService]) -> dict:
     """The "before the flow starts" step: validates the product and writes
     metadata.json into req.input_dir (see
-    services.product.generate_metadata_json) — required once, right after a
+    ProductMetadataService.generate) — required once, right after a
     product is obtained (download finishes, or a local directory is picked),
     before any publish step or /summary call can use it.
 
@@ -41,7 +40,7 @@ def generate_metadata(req: GenerateMetadataRequest, sessions_service: FromDishka
         "randomize_media_ids": req.randomize_media_ids, "media_id_domain": req.media_id_domain,
     }
     try:
-        result = camtrapdp_service.generate_metadata(
+        result = products.generate(
             req.product_type, Path(req.input_dir),
             anonymize_coordinates=req.anonymize_coordinates, coordinate_decimals=req.coordinate_decimals,
             randomize_media_ids=req.randomize_media_ids, media_id_domain=req.media_id_domain,
@@ -56,31 +55,31 @@ def generate_metadata(req: GenerateMetadataRequest, sessions_service: FromDishka
 
 
 @router.post("/complete-metadata")
-def complete_metadata(req: UpdateMetadataRequest) -> dict:
+def complete_metadata(req: UpdateMetadataRequest, products: FromDishka[ProductMetadataService]) -> dict:
     """Fills in whatever generate-metadata's best-effort extraction
     couldn't determine from the product itself (see
-    services.product.missing_required_fields) — the wizard calls this once
+    missing_required_fields) — the wizard calls this once
     the user has supplied the missing fields, merging only what's actually
     provided into the existing metadata.json."""
     updates = req.model_dump(exclude={"input_dir"}, exclude_none=True)
     try:
-        return camtrapdp_service.update_metadata(Path(req.input_dir), updates)
+        return products.update(Path(req.input_dir), updates)
     except RuntimeError as exc:
         raise HTTPException(400, str(exc)) from exc
 
 
 @router.get("/datapackage-fields")
-def datapackage_fields(path: str) -> dict:
+def datapackage_fields(path: str, products: FromDishka[ProductMetadataService]) -> dict:
     """name/title/description/version/homepage/contributors straight from
     <path>/datapackage.json itself — unlike /summary above, works even
     before generate-metadata has ever run (no metadata.json needed), so the
     wizard's metadata-editing step can pre-fill its form right after the
     source is downloaded/resolved."""
-    return camtrapdp_service.read_datapackage_fields(Path(path))
+    return products.read_datapackage_fields(Path(path))
 
 
 @router.post("/update-datapackage")
-def update_datapackage(req: UpdateDatapackageRequest) -> dict:
+def update_datapackage(req: UpdateDatapackageRequest, products: FromDishka[ProductMetadataService]) -> dict:
     """Patches <req.input_dir>/datapackage.json itself (not metadata.json —
     see /complete-metadata above) with whatever fields are provided. Meant
     to be called BEFORE /generate-metadata (see
@@ -88,36 +87,37 @@ def update_datapackage(req: UpdateDatapackageRequest) -> dict:
     ordering is enough to sync metadata.json for free)."""
     updates = req.model_dump(exclude={"input_dir"}, exclude_none=True)
     try:
-        camtrapdp_service.update_datapackage(Path(req.input_dir), updates)
+        products.update_datapackage(Path(req.input_dir), updates)
     except (FileNotFoundError, OSError) as exc:
         raise HTTPException(400, str(exc)) from exc
     return {"ok": True}
 
 
 @router.get("/summary")
-def summary(path: str) -> dict:
+def summary(path: str, products: FromDishka[ProductMetadataService]) -> dict:
     """Title/description/version/license/authors/homepage/product_type from
     <path>/metadata.json (see generate_metadata)."""
     try:
-        return camtrapdp_service.read_summary(Path(path))
+        return products.summary(Path(path))
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
 
 
 @router.get("/download")
-def download(path: str) -> FileResponse:
+def download(path: str, products: FromDishka[ProductMetadataService]) -> FileResponse:
     """Serves <path>/datapackage.json for download."""
-    file_path = camtrapdp_service.datapackage_path(Path(path))
-    if not file_path.is_file():
-        raise HTTPException(404, f"{file_path} not found.")
+    try:
+        file_path = products.datapackage_path(Path(path))
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
     return FileResponse(file_path, filename="datapackage.json", media_type="application/json")
 
 
 @router.post("/open-folder")
-def open_folder(req: OpenFolderRequest) -> dict:
+def open_folder(req: OpenFolderRequest, products: FromDishka[ProductMetadataService]) -> dict:
     """Opens <path> in the OS's native file manager."""
     try:
-        camtrapdp_service.open_folder(Path(req.path))
+        products.open_folder(Path(req.path))
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
     except Exception as exc:

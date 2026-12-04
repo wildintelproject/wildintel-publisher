@@ -9,9 +9,8 @@ from __future__ import annotations
 import shutil
 import zipfile
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
-from wildintel_publisher.entrypoints.config import load_settings
 from wildintel_publisher.modules.products.infrastructure import common, product
 
 # Appended as the closing paragraph of every Camtrap DP's description (see
@@ -23,6 +22,15 @@ from wildintel_publisher.modules.products.infrastructure import common, product
 # it (README.md, and the description actually sent to GBIF's Registry API —
 # see GBIFService.register — Zenodo, B2SHARE).
 CAMTRAPDP_DESCRIPTION_FOOTER = "Camtrap DP camera-trap dataset, published via the WildINTEL project. https://wildintel.eu/"
+
+
+# How many images are downloaded at once is a setting, which wiring gives here: adapters are registered on import.
+_download_workers: Callable[[], int] = lambda: 4
+
+
+def use_download_workers(workers: Callable[[], int]) -> None:
+    global _download_workers
+    _download_workers = workers
 
 
 def _append_description_footer(description: Optional[str]) -> str:
@@ -104,7 +112,7 @@ class CamtrapDPAdapter:
         if mirror:
             common.download_public_images(
                 output_dir, input_dir=media_dir or input_dir, timeout=image_timeout, cache_dir=media_cache_dir,
-                workers=load_settings().TRAPPER.download_workers,  # the active config, which can change while the app runs
+                workers=_download_workers(),
             )
 
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:

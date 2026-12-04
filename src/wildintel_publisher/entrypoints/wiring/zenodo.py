@@ -10,6 +10,8 @@ from dishka import Provider, Scope, provide
 from dynaconf import loaders
 from rich.console import Console
 
+from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
+from wildintel_publisher.modules.products.infrastructure.record_files import DiskRecordFiles
 from wildintel_publisher.entrypoints import config
 from wildintel_publisher.entrypoints.wiring.hfh import build_hfh
 from wildintel_publisher.modules.zenodo.application.use_cases import ZenodoUseCases
@@ -54,10 +56,6 @@ class SettingsZenodoConfig(ZenodoConfig):
 
 @cache
 def build_zenodo() -> ZenodoService:
-    # Here and not above: the adapters of products still read entrypoints.config, which is what imports this wiring.
-    from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
-    from wildintel_publisher.modules.products.infrastructure.record_files import DiskRecordFiles
-
     return ZenodoUseCases(
         SettingsZenodoConfig(), HttpZenodoApi(), DiskRecordFiles(), FileProductExport(), build_hfh(), _publish_tasks,
         console.print,

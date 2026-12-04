@@ -479,7 +479,7 @@ def test_open_folder_returns_404_when_directory_missing(tmp_path):
 
 
 def test_open_folder_opens_the_directory(tmp_path):
-    with patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_service.subprocess.Popen") as mock_popen:
+    with patch("wildintel_publisher.modules.products.infrastructure.desktop.subprocess.Popen") as mock_popen:
         response = _client().post("/api/camtrapdp/open-folder", json={"path": str(tmp_path)})
 
     assert response.status_code == 200

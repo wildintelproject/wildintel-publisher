@@ -6,6 +6,7 @@ from typing import Any
 
 from dishka import Provider, Scope, provide
 
+from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
 from wildintel_publisher.entrypoints import config
 from wildintel_publisher.entrypoints.wiring.b2share import build_b2share
 from wildintel_publisher.entrypoints.wiring.gbif import build_gbif
@@ -29,9 +30,6 @@ class SettingsPublishingConfig(PublishingConfig):
 
 
 def build_publishing() -> PublishingService:
-    # Here and not above: the adapters of products still read entrypoints.config, which is what imports this wiring.
-    from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
-
     settings = SettingsPublishingConfig()
     return PublishingUseCases(
         hfh=build_hfh(), zenodo=build_zenodo(), b2share=build_b2share(), gbif=build_gbif(), sessions=build_sessions(),

@@ -8,6 +8,7 @@ from dishka import Provider, Scope, provide
 from dynaconf import loaders
 from rich.console import Console
 
+from wildintel_publisher.modules.products.infrastructure.package_files import FilePackageFiles
 from wildintel_publisher.entrypoints import config
 from wildintel_publisher.entrypoints.wiring.sessions import build_sessions
 from wildintel_publisher.modules.sources.application.camtrapdp import CamtrapSourceUseCases
@@ -61,8 +62,6 @@ class SettingsTrapperConfig(TrapperConfig):
 
 
 def _package_files():
-    # Here and not above: the adapters of products still read entrypoints.config, which is what imports this wiring.
-    from wildintel_publisher.modules.products.infrastructure.package_files import FilePackageFiles
 
     return FilePackageFiles()
 

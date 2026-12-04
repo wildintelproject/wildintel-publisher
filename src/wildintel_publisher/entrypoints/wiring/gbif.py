@@ -8,6 +8,7 @@ from dishka import Provider, Scope, provide
 from dynaconf import loaders
 from rich.console import Console
 
+from wildintel_publisher.modules.products.infrastructure.export_files import FileExportCitation, ZipCamtrapArchive
 from wildintel_publisher.entrypoints import config
 from wildintel_publisher.modules.gbif.application.use_cases import GBIFUseCases
 from wildintel_publisher.modules.gbif.domain.ports import GBIFConfig, GBIFService
@@ -60,9 +61,6 @@ class SettingsGBIFConfig(GBIFConfig):
 
 
 def build_gbif() -> GBIFService:
-    # Here and not above: the adapters of products still read entrypoints.config, which is what imports this wiring.
-    from wildintel_publisher.modules.products.infrastructure.export_files import FileExportCitation, ZipCamtrapArchive
-
     return GBIFUseCases(
         SettingsGBIFConfig(), HttpGBIFRegistry(), JsonRecords(), DownloadedArchive(ZipCamtrapArchive()),
         FileExportCitation(), HuggingFaceFiles(), console.print,

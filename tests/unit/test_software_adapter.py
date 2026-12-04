@@ -151,7 +151,7 @@ def test_checkout_release_delegates_to_git_source(tmp_path, monkeypatch):
     root = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF)
     calls = []
     monkeypatch.setattr(
-        "wildintel_publisher.modules.products.infrastructure.software_adapter.git_source.checkout_matching_tag",
+        "wildintel_publisher.modules.sources.infrastructure.git_source.checkout_matching_tag",
         lambda repo_dir, version, **kwargs: calls.append((repo_dir, version)) or "v1.0.0",
     )
 
@@ -164,7 +164,7 @@ def test_checkout_release_delegates_to_git_source(tmp_path, monkeypatch):
 def test_checkout_release_does_not_raise_when_no_tag_matches(tmp_path, monkeypatch):
     root = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF)
     monkeypatch.setattr(
-        "wildintel_publisher.modules.products.infrastructure.software_adapter.git_source.checkout_matching_tag",
+        "wildintel_publisher.modules.sources.infrastructure.git_source.checkout_matching_tag",
         lambda repo_dir, version, **kwargs: None,
     )
 

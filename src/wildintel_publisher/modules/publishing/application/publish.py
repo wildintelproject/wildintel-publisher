@@ -333,7 +333,7 @@ class PublishingUseCases(PublishingService):
 
     def _detect_hfh_repo_id(self, input_dir: Path) -> str | None:
         """Same detection each PublishForm used to do live from the frontend
-        (see camtrapdp_service.detect_hfh_repo_id) — now done server-side,
+        (see hfh_repo_id_of) — now done server-side,
         right before a link-mode Zenodo/B2SHARE repo's own prepare/upload, from
         whichever directory is actually its input at that point in the chain."""
         try:

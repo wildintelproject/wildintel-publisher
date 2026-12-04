@@ -4,7 +4,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from contextlib import AbstractContextManager
 from pathlib import Path
-from typing import Callable, Protocol
+from typing import Any, Callable, Protocol
 
 
 class PackageMedia(ABC):
@@ -226,3 +226,141 @@ class RecordFiles(ABC):
     @abstractmethod
     def scratch_folder(self, prefix: str) -> AbstractContextManager[Path]:
         """A folder that is removed afterwards."""
+
+
+class ProductMetadataService(ABC):
+    """The metadata.json of a product, whatever its type, and the datapackage.json of a Camtrap DP."""
+
+    @abstractmethod
+    def product_types(self) -> list[str]: ...
+
+    @abstractmethod
+    def generate(
+        self, product_type: str, input_dir: Path, *, anonymize_coordinates: bool = False, coordinate_decimals: int = 2,
+        randomize_media_ids: bool = False, media_id_domain: str = "localhost",
+    ) -> dict:
+        """Validates the raw product and writes metadata.json with what can be read from it, once, before publishing.
+        The options (Camtrap DP only) change the product itself, so every later export has them: coordinates rounded to
+        `coordinate_decimals`, and media ids that are not UUIDs replaced by ones derived from `media_id_domain`.
+
+        Raises:
+            RuntimeError: the product does not validate.
+        """
+
+    @abstractmethod
+    def read(self, input_dir: Path) -> dict:
+        """Raises RuntimeError if there is no valid metadata.json."""
+
+    @abstractmethod
+    def update(self, input_dir: Path, updates: dict) -> dict:
+        """Merges what the user supplies into metadata.json."""
+
+    @abstractmethod
+    def summary(self, input_dir: Path) -> dict:
+        """The main fields, with "hfh_repo_id" if the homepage is a Hugging Face dataset. Raises FileNotFoundError."""
+
+    @abstractmethod
+    def read_datapackage_fields(self, input_dir: Path) -> dict:
+        """From datapackage.json itself, before there is a metadata.json."""
+
+    @abstractmethod
+    def update_datapackage(self, input_dir: Path, updates: dict) -> None:
+        """Patches datapackage.json; before `generate`, which reads it from there."""
+
+    @abstractmethod
+    def datapackage_path(self, input_dir: Path) -> Path:
+        """Raises FileNotFoundError if there is none."""
+
+    @abstractmethod
+    def open_folder(self, path: Path) -> None:
+        """In the system's file manager (the app runs on the user's machine). Raises FileNotFoundError."""
+
+
+class YoloService(ABC):
+    """A local YOLO dataset: it is never modified, only a session's working copy of its data.yaml."""
+
+    @abstractmethod
+    def resolve_local_source(self, path: str, *, task_id: str | None = None) -> dict[str, Any]:
+        """Makes or refreshes the working copy: {"status", "workingDir", "sourceDir", "taskId", "error"}."""
+
+    @abstractmethod
+    def read_data_yaml_fields(self, input_dir: Path) -> dict[str, Any]:
+        """The editable keys, the classes, images per split and warnings. Raises RuntimeError."""
+
+    @abstractmethod
+    def update_data_yaml(self, input_dir: Path, fields: Any) -> None:
+        """Writes the edited keys in the working copy's data.yaml, before the metadata is generated."""
+
+    @abstractmethod
+    def structure_checks(self, input_dir: Path) -> dict[str, Any]:
+        """{"checks", "ok"}: each structural requirement of a YOLO dataset."""
+
+    @abstractmethod
+    def run_deep_checks(self, input_dir: Path, checks: list[str]) -> dict[str, Any]:
+        """Over every image, keeping a report: {"results", "report_id"}. Raises RuntimeError."""
+
+
+class ProductStore(ABC):
+    """Products on disk."""
+
+    @abstractmethod
+    def product_types(self) -> list[str]: ...
+
+    @abstractmethod
+    def generate_metadata(self, product_type: str, input_dir: Path, **options: Any) -> dict: ...
+
+    @abstractmethod
+    def read_metadata(self, input_dir: Path) -> dict: ...
+
+    @abstractmethod
+    def has_metadata(self, input_dir: Path) -> bool: ...
+
+    @abstractmethod
+    def update_metadata(self, input_dir: Path, updates: dict) -> dict: ...
+
+    @abstractmethod
+    def read_datapackage(self, input_dir: Path) -> dict: ...
+
+    @abstractmethod
+    def update_datapackage(self, input_dir: Path, updates: dict) -> None: ...
+
+    @abstractmethod
+    def datapackage_path(self, input_dir: Path) -> Path: ...
+
+
+class Desktop(ABC):
+    @abstractmethod
+    def open_folder(self, path: Path) -> None: ...
+
+
+class YoloDatasets(ABC):
+    """YOLO datasets on disk. Methods raise RuntimeError on one that cannot be read."""
+
+    @abstractmethod
+    def create_working_copy(self, source: Path, target: Path) -> Path: ...
+
+    @abstractmethod
+    def check(self, dataset: Path) -> list[str]:
+        """The warnings of a valid dataset."""
+
+    @abstractmethod
+    def class_names(self, dataset: Path) -> Any: ...
+
+    @abstractmethod
+    def split_image_counts(self, dataset: Path) -> dict: ...
+
+    @abstractmethod
+    def read_fields(self, dataset: Path) -> dict: ...
+
+    @abstractmethod
+    def update_fields(self, dataset: Path, fields: Any) -> None: ...
+
+    @abstractmethod
+    def structure_checks(self, dataset: Path) -> list[dict]: ...
+
+    @abstractmethod
+    def deep_checks(self, dataset: Path, checks: list[str]) -> list[dict]: ...
+
+    @abstractmethod
+    def root(self, dataset: Path) -> Path:
+        """Where the images and labels of a working copy really are."""

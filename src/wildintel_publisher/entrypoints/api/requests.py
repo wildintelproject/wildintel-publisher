@@ -2,8 +2,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from wildintel_publisher.modules.products.infrastructure.product import ProductAuthor, ProductLicense
-from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloEditableMetadata
+from wildintel_publisher.modules.products.infrastructure.api_schemas import ProductAuthor, ProductLicense, YoloEditableMetadata
 
 # What ends up in a publish task's final output_dir, used by the frontend to
 # chain the next repo's inputDir (see HFHService.start_publish_task
@@ -67,7 +66,7 @@ class CamtrapDPArchiveFetchRequest(BaseModel):
 
 
 class YoloStructureCheckRequest(BaseModel):
-    # The working copy a resolve-local-source call returned (see services.yolo_service).
+    # The working copy a resolve-local-source call returned (see YoloService).
     input_dir: str
 
 
@@ -94,8 +93,8 @@ class LocalSourceResolveRequest(BaseModel):
 
 
 class GenerateMetadataRequest(BaseModel):
-    # Which services.product.ProductAdapter to validate/extract metadata
-    # with — "camtrapdp" or "yolo" today (see services.product.get_adapter).
+    # Which ProductAdapter to validate/extract metadata
+    # with — "camtrapdp" or "yolo" today (see get_adapter).
     input_dir: str
     product_type: str
     # Camtrap DP only — rounds deployments.csv's latitude/longitude to
@@ -124,14 +123,14 @@ class GenerateMetadataRequest(BaseModel):
     # resolve — started (see modules.sessions). None only for a
     # request that predates this feature. When given, flips that session's
     # own phase to "preprocessing"/"preprocessed" (see
-    # services.camtrapdp_service.generate_metadata's router).
+    # ProductMetadataService.generate's router).
     session_task_id: Optional[str] = None
 
 
 class UpdateMetadataRequest(BaseModel):
     # Fills in whatever generate-metadata's best-effort extraction couldn't
     # determine from the product itself (see
-    # services.product.missing_required_fields) — only the fields the
+    # missing_required_fields) — only the fields the
     # caller actually provides get merged into the existing metadata.json.
     input_dir: str
     title: Optional[str] = None
@@ -172,7 +171,7 @@ class UpdateDatapackageRequest(BaseModel):
 
 class UpdateDataYamlRequest(YoloEditableMetadata):
     # YOLO only — the working copy's own data.yaml (see
-    # services.yolo_service.resolve_local_source), never the user's
+    # YoloService.resolve_local_source), never the user's
     # original. Every YoloEditableMetadata field is sent, always: an empty
     # one removes that key from data.yaml.
     input_dir: str

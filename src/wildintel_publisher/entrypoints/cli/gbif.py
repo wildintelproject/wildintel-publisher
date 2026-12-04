@@ -27,7 +27,7 @@ from wildintel_publisher.entrypoints.config import (
     get_trapper_output_dir,
     settings,
 )
-from wildintel_publisher.modules.products.infrastructure import product
+from wildintel_publisher.modules.products.domain.envelope import CAMTRAPDP
 
 console = Console()
 app     = typer.Typer(help="Commands related to GBIF (register a Camtrap DP already hosted elsewhere).")
@@ -164,12 +164,12 @@ def register(
     )
 
     try:
-        metadata = product.read_metadata_json(resolved_input_dir)
+        metadata = wiring.build_product_metadata().read(resolved_input_dir)
     except Exception as exc:
         logging.error("Could not read metadata.json: %s", exc)
         raise typer.Exit(1) from exc
 
-    if metadata["product_type"] != product.CAMTRAPDP:
+    if metadata["product_type"] != CAMTRAPDP:
         console.print(
             f"[red]✘  GBIF only accepts Camtrap DP (biodiversity occurrence data) — "
             f"{resolved_input_dir} is a {metadata['product_type']!r} product.[/red]"
