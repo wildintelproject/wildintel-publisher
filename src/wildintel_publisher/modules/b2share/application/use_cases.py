@@ -42,6 +42,7 @@ from wildintel_publisher.modules.products.domain.envelope import (
 )
 from wildintel_publisher.modules.products.domain.limits import gb_to_bytes
 from wildintel_publisher.modules.products.domain.ports import ProductExport, RecordFiles
+from wildintel_publisher.shared.errors import AlreadyPublished, BadCredentials, LimitExceeded, MissingCredentials, NotPrepared, RepositoryError
 
 
 class B2ShareUseCases(B2ShareService):
@@ -76,7 +77,7 @@ class B2ShareUseCases(B2ShareService):
     def resolve_token(self, token: str | None, environment: str | None = None) -> str:
         resolved = token or self._token_of(environment)
         if not resolved:
-            raise ValueError("Missing B2SHARE token — provide one, or save it in the configuration first.")
+            raise MissingCredentials("Missing B2SHARE token — provide one, or save it in the configuration first.")
         return resolved
 
     def save_config(self, environment: str | None, community_id: str | None, token: str | None) -> None:
@@ -85,9 +86,9 @@ class B2ShareUseCases(B2ShareService):
     def test_token(self, token: str, environment: str) -> dict:
         status = self._api.token_status(environment, token)
         if status in (401, 403):
-            raise ValueError(f"Incorrect or expired B2SHARE token (HTTP {status}).")
+            raise BadCredentials(f"Incorrect or expired B2SHARE token (HTTP {status}).")
         if status != 200:
-            raise RuntimeError(f"B2SHARE returned an unexpected error (HTTP {status}).")
+            raise RepositoryError(f"B2SHARE returned an unexpected error (HTTP {status}).")
         return {"ok": True}
 
     def search_records(self, environment: str, token: str, query: str | None = None) -> list[dict]:
@@ -117,7 +118,7 @@ class B2ShareUseCases(B2ShareService):
     ) -> Path:
         """The three ways for the media, the shrinking of images and the errors are those of ZenodoService.prepare."""
         if not self._files.is_directory(input_dir):
-            raise RuntimeError(
+            raise NotPrepared(
                 f"{input_dir} does not exist — generate the package first with 'trapper download' "
                 "(or pass --input-dir pointing to where you downloaded it)."
             )
@@ -182,7 +183,7 @@ class B2ShareUseCases(B2ShareService):
             if product_type == CAMTRAPDP:
                 size = self._files.size(output_dir / name)
                 if size > limit:
-                    raise RuntimeError(
+                    raise LimitExceeded(
                         f"{name} is {size / 1024**3:.2f} GiB, over B2SHARE's own "
                         f"{limit / 1024**3:.2f} GiB per-file upload limit"
                         + (" even after resizing images" if fit_archive_size else "")
@@ -226,7 +227,7 @@ class B2ShareUseCases(B2ShareService):
     def _record(self, output_dir: Path) -> dict:
         record = self._files.read_record(output_dir, RECORD_FILENAME)
         if record is None:
-            raise RuntimeError(
+            raise NotPrepared(
                 f"{output_dir / RECORD_FILENAME} not found — run 'b2share upload' before 'b2share release'/'b2share sync-pid'."
             )
         return record
@@ -261,7 +262,7 @@ class B2ShareUseCases(B2ShareService):
             self._say(f"Reusing the existing B2SHARE draft: {record_id}")
             remote = api.get(environment, token, record_id, draft=True)
             if record.get("published"):
-                raise RuntimeError(
+                raise AlreadyPublished(
                     f"Record {record_id} is already published — it cannot be modified. "
                     "For a new version, delete b2share_record.json and run 'b2share upload' again "
                     "(this will create a new draft, unrelated to the already-published one)."
@@ -386,7 +387,7 @@ class B2ShareUseCases(B2ShareService):
             return None
         citation = hfh_output_dir / CITATION_FILENAME
         if not self._files.is_file(citation):
-            raise RuntimeError(f"{citation} not found — run 'hfh prepare' first.")
+            raise NotPrepared(f"{citation} not found — run 'hfh prepare' first.")
         self.cite_pid(citation, pid=pid, pid_kind=kind, record_url=record.get("record_url"))
         pid_url = build_pid_url(pid, kind) or record.get("record_url")
         if pid_url:

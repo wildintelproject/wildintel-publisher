@@ -12,6 +12,7 @@ from typing import Iterator
 import httpx
 
 from wildintel_publisher.modules.sources.domain.ports import SourceFiles
+from wildintel_publisher.shared.errors import InvalidProduct, SourceError
 
 
 class DiskSourceFiles(SourceFiles):
@@ -42,14 +43,14 @@ class DiskSourceFiles(SourceFiles):
             try:
                 with httpx.stream("GET", url, follow_redirects=True, timeout=timeout) as response:
                     if response.status_code != 200:
-                        raise RuntimeError(f"Could not download {url}: HTTP {response.status_code}.")
+                        raise SourceError(f"Could not download {url}: HTTP {response.status_code}.")
                     with zip_path.open("wb") as f:
                         for chunk in response.iter_bytes():
                             f.write(chunk)
             except httpx.HTTPError as exc:
-                raise RuntimeError(f"Could not download {url}: {exc}") from exc
+                raise SourceError(f"Could not download {url}: {exc}") from exc
             if not zipfile.is_zipfile(zip_path):
-                raise RuntimeError(
+                raise InvalidProduct(
                     f"{url} is not a valid zip archive — it must be a zip containing the whole Camtrap "
                     "DP package (e.g. camtrapdp-remote.zip), not a bare datapackage.json."
                 )

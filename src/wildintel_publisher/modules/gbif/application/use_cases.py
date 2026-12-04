@@ -25,6 +25,7 @@ from wildintel_publisher.modules.gbif.domain.registry import (
     is_url,
 )
 from wildintel_publisher.modules.products.domain.ports import ExportCitation
+from wildintel_publisher.shared.errors import BadCredentials, InvalidRequest, MissingCredentials, NotConfigured, NotPrepared, RepositoryError
 
 
 class GBIFUseCases(GBIFService):
@@ -58,7 +59,7 @@ class GBIFUseCases(GBIFService):
         saved_username, saved_password = self._credentials_of(environment)
         username, password = username or saved_username, password or saved_password
         if not username or not password:
-            raise ValueError(
+            raise MissingCredentials(
                 "Missing GBIF Registry API credentials — provide a username/password, or save them "
                 "in the configuration first."
             )
@@ -73,9 +74,9 @@ class GBIFUseCases(GBIFService):
     def test_credentials(self, username: str, password: str, environment: str) -> dict:
         status = self._registry.login_status(environment if environment in REGISTRY_BASE_URLS else "sandbox", username, password)
         if status in (401, 403):
-            raise ValueError(f"Incorrect GBIF username/password (HTTP {status}).")
+            raise BadCredentials(f"Incorrect GBIF username/password (HTTP {status}).")
         if status != 200:
-            raise RuntimeError(f"GBIF returned an unexpected error (HTTP {status}).")
+            raise RepositoryError(f"GBIF returned an unexpected error (HTTP {status}).")
         return {"ok": True}
 
     def list_installations(self) -> list[dict]:
@@ -87,7 +88,7 @@ class GBIFUseCases(GBIFService):
 
     def validate_archive(self, url: str) -> dict:
         if not is_url(url):
-            raise RuntimeError(f"Archive URL must be a public http(s) URL, got: {url}")
+            raise InvalidRequest(f"Archive URL must be a public http(s) URL, got: {url}")
         check_media_paths_are_urls(self._archives.media_paths(url))
         return {"ok": True}
 
@@ -111,17 +112,17 @@ class GBIFUseCases(GBIFService):
             RuntimeError: bad URL or environment, missing keys or credentials, or a failed Registry call.
         """
         if not is_url(archive_url):
-            raise RuntimeError(f"--archive-url must be a public http(s) URL, got: {archive_url}")
+            raise InvalidRequest(f"--archive-url must be a public http(s) URL, got: {archive_url}")
         check_environment(environment)
         if not publishing_organization_key or not installation_key:
-            raise RuntimeError(
+            raise NotConfigured(
                 "The GBIF publishing organization key and installation key of this environment must both be set — "
                 "they can't be guessed. Register an organization/installation on gbif.org (or its "
                 "sandbox at gbif-test.org) and set them with 'wildintel-publisher gbif config set "
                 "<environment>_publishing_organization_key=...' / '<environment>_installation_key=...'."
             )
         if not username or not password:
-            raise RuntimeError(
+            raise NotConfigured(
                 "No GBIF Registry API credentials found. Set the GBIF_USERNAME/GBIF_PASSWORD "
                 "environment variables, or store them with 'wildintel-publisher gbif config set "
                 "<environment>_username' / '<environment>_password'."
@@ -179,13 +180,13 @@ class GBIFUseCases(GBIFService):
         """
         doi = (self._records.read(gbif_output_dir) or {}).get("doi")
         if not doi:
-            raise RuntimeError(
+            raise NotPrepared(
                 f"The GBIF dataset in {gbif_output_dir} has no DOI — most organizations don't get one "
                 "automatically (only those with their own DataCite arrangement configured with GBIF). "
                 "There's nothing to sync."
             )
         if not self._citation.exists(hfh_output_dir):
-            raise RuntimeError(f"{hfh_output_dir / 'CITATION.cff'} not found — run 'hfh prepare' first.")
+            raise NotPrepared(f"{hfh_output_dir / 'CITATION.cff'} not found — run 'hfh prepare' first.")
         # The doi.org address, as for Zenodo's and B2SHARE's.
         self._citation.cite_doi(
             hfh_output_dir, doi=doi, url=f"https://doi.org/{doi}", description="GBIF DOI", checksums_path=checksums_path,

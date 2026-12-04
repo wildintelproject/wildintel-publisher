@@ -45,6 +45,7 @@ from wildintel_publisher.modules.products.domain.contributors import (  # noqa: 
     resolve_publisher,
 )
 from wildintel_publisher.modules.products.domain.limits import GB, gb_to_bytes  # noqa: F401
+from wildintel_publisher.shared.errors import InvalidProduct, InvalidRequest
 
 console = Console()
 
@@ -150,7 +151,7 @@ def ensure_output_dir(output_dir: Path, *, overwrite: bool) -> None:
         `overwrite` es False.
     """
     if output_dir.exists() and any(output_dir.iterdir()) and not overwrite:
-        raise RuntimeError(
+        raise InvalidRequest(
             f"{output_dir} already exists and is not empty — pass --overwrite to reuse it "
             "anyway (existing files will be overwritten), or choose a different --output-dir."
         )
@@ -414,16 +415,16 @@ def validate_camtrap_dp(output_dir: Path, *, patch_missing_profile: bool = True)
     """
     datapackage_path = output_dir / DATAPACKAGE_FILENAME
     if not datapackage_path.is_file():
-        raise RuntimeError(f"{datapackage_path} not found — cannot validate the camtrapdp.")
+        raise InvalidProduct(f"{datapackage_path} not found — cannot validate the camtrapdp.")
 
     try:
         data = json.loads(datapackage_path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError) as exc:
-        raise RuntimeError(f"{datapackage_path} is not valid JSON: {exc}") from exc
+        raise InvalidProduct(f"{datapackage_path} is not valid JSON: {exc}") from exc
 
     if not data.get("profile"):
         if not patch_missing_profile:
-            raise RuntimeError(
+            raise InvalidProduct(
                 f"{datapackage_path} does not declare a \"profile\" — required for GBIF's own "
                 f"CAMTRAP_DP crawler (and frictionless) to recognise this as a Camtrap DP package, "
                 f"not just a generic Data Package. This archive is hosted externally, so it can't be "
@@ -458,7 +459,7 @@ def validate_camtrap_dp(output_dir: Path, *, patch_missing_profile: bool = True)
     # console the user has no access to, with the actual validation errors
     # visible only in the server's own logs.
     details = "\n".join(f"  - {line}" for line in error_lines) or "  (no details reported by frictionless)"
-    raise RuntimeError(
+    raise InvalidProduct(
         f"The camtrapdp in {output_dir} does not pass Camtrap DP validation (frictionless):\n{details}"
     )
 
@@ -600,11 +601,11 @@ def keep_only_public_media(output_dir: Path) -> set:
     """
     media_csv = output_dir / MEDIA_CSV_FILENAME
     if not media_csv.is_file():
-        raise RuntimeError(f"{media_csv} not found inside the copied Camtrap DP package.")
+        raise InvalidProduct(f"{media_csv} not found inside the copied Camtrap DP package.")
 
     fieldnames, rows = read_csv(media_csv)
     if FILE_PUBLIC_COLUMN not in fieldnames:
-        raise RuntimeError(
+        raise InvalidProduct(
             f"{media_csv} does not have the '{FILE_PUBLIC_COLUMN}' column — cannot "
             "distinguish public from non-public media."
         )
@@ -1499,7 +1500,7 @@ def find_camtrap_dp_root(extract_dir: Path) -> Path:
     subdirs = [p for p in extract_dir.iterdir() if p.is_dir()]
     if len(subdirs) == 1 and (subdirs[0] / DATAPACKAGE_FILENAME).is_file():
         return subdirs[0]
-    raise RuntimeError(
+    raise InvalidProduct(
         f"Could not find {DATAPACKAGE_FILENAME} directly in the archive, nor inside a single "
         "top-level folder within it."
     )

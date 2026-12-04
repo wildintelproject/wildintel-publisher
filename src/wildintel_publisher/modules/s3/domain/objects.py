@@ -4,6 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
+from wildintel_publisher.shared.errors import MissingCredentials
+
 
 @dataclass(frozen=True)
 class Remote:
@@ -42,7 +44,7 @@ def resolve_credentials(
     access = access_key or (remote.access_key if remote else None) or environment[0]
     secret = secret_key or (remote.secret_key if remote else None) or environment[1]
     if not access or not secret:
-        raise ValueError("Missing S3 access key/secret key — provide them, or save them in the remote's settings first.")
+        raise MissingCredentials("Missing S3 access key/secret key — provide them, or save them in the remote's settings first.")
     return access, secret
 
 

@@ -12,6 +12,7 @@ from botocore.exceptions import ClientError, EndpointConnectionError, NoCredenti
 
 from wildintel_publisher.modules.s3.domain.objects import Connection
 from wildintel_publisher.modules.s3.domain.ports import ObjectStore, Retries
+from wildintel_publisher.shared.errors import BadCredentials, InvalidValue, RepositoryError
 
 logger = logging.getLogger(__name__)
 
@@ -41,12 +42,12 @@ class BotoStore(ObjectStore):
         except ClientError as exc:
             status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
             if status in (401, 403):
-                raise ValueError(f"Access denied to bucket {bucket!r} — check the access key/secret key.") from exc
+                raise BadCredentials(f"Access denied to bucket {bucket!r} — check the access key/secret key.") from exc
             if status == 404:
-                raise ValueError(f"Bucket {bucket!r} does not exist (or isn't reachable at this endpoint/region).") from exc
-            raise RuntimeError(f"S3 returned an unexpected error: {exc}") from exc
+                raise InvalidValue(f"Bucket {bucket!r} does not exist (or isn't reachable at this endpoint/region).") from exc
+            raise RepositoryError(f"S3 returned an unexpected error: {exc}") from exc
         except (EndpointConnectionError, NoCredentialsError) as exc:
-            raise RuntimeError(f"Could not reach the S3 endpoint: {exc}") from exc
+            raise RepositoryError(f"Could not reach the S3 endpoint: {exc}") from exc
 
     def uploader(self, connection: Connection, retries: Retries) -> Callable[[Path, str], None]:
         client = _client(connection)

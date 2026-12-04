@@ -9,6 +9,7 @@ from typing import Optional
 
 from wildintel_publisher.modules.sources.domain.naming import DEFAULT_TIMEOUT
 from wildintel_publisher.modules.sources.domain.ports import GitRepositories
+from wildintel_publisher.shared.errors import SourceError
 
 
 
@@ -27,12 +28,12 @@ class GitCli(GitRepositories):
                 check=True, capture_output=True, text=True, timeout=timeout, env=_environment(),
             )
         except FileNotFoundError as exc:
-            raise RuntimeError("git is not installed or not available on PATH.") from exc
+            raise SourceError("git is not installed or not available on PATH.") from exc
         except subprocess.TimeoutExpired as exc:
-            raise RuntimeError(f"Cloning {url!r} timed out after {timeout}s.") from exc
+            raise SourceError(f"Cloning {url!r} timed out after {timeout}s.") from exc
         except subprocess.CalledProcessError as exc:
             shutil.rmtree(destination, ignore_errors=True)
-            raise RuntimeError(f"git clone failed for {url!r}: {(exc.stderr or '').strip() or exc}") from exc
+            raise SourceError(f"git clone failed for {url!r}: {(exc.stderr or '').strip() or exc}") from exc
 
 
 def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAULT_TIMEOUT) -> Optional[str]:

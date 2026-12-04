@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from wildintel_publisher.entrypoints import wiring
-from wildintel_publisher.entrypoints.api import reports
+from wildintel_publisher.entrypoints.api import problems, reports
 from wildintel_publisher.web.settings import configure_logging, settings
 from wildintel_publisher.entrypoints.api import (
     app_settings,
@@ -49,6 +49,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+problems.install(app)  # every error is a problem detail (RFC 9457)
 
 for _router in [
     health.router,

@@ -6,6 +6,8 @@ import re
 from collections.abc import Iterable
 from typing import Any
 
+from wildintel_publisher.shared.errors import InvalidValue
+
 DEFAULT_CONFIG_ID = "default"
 DEFAULT_CONFIG_NAME = "Default config"
 
@@ -80,7 +82,7 @@ def new_config_id(name: str, existing: Iterable[str]) -> str:
     """
     base = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
     if not base:
-        raise ValueError("A config needs a name with at least one letter or digit.")
+        raise InvalidValue("A config needs a name with at least one letter or digit.")
     taken = set(existing)
     config_id, suffix = base, 2
     while config_id in taken:

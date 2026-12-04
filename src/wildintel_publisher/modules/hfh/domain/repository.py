@@ -1,6 +1,8 @@
 """What a dataset repository on Hugging Face Hub holds of an export."""
 from __future__ import annotations
 
+from wildintel_publisher.shared.errors import InvalidRequest
+
 DEFAULT_VERSION = "1.0"
 # HFH never makes a DOI of its own (Zenodo and B2SHARE do): it can only be given another's, cross-referenced.
 PROVIDES_DOI = False
@@ -25,7 +27,7 @@ def dataset_url(repo_id: str) -> str:
 
 def check_repo_id(repo_id: str) -> None:
     if "/" not in repo_id:
-        raise RuntimeError(f"Invalid repo_id: '{repo_id}' — must have the format user_or_organization/dataset.")
+        raise InvalidRequest(f"Invalid repo_id: '{repo_id}' — must have the format user_or_organization/dataset.")
 
 
 def with_new_hashes(checksum_lines: list[str], hashes: dict[str, str]) -> list[str]:

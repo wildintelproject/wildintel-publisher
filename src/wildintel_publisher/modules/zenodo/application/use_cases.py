@@ -46,6 +46,7 @@ from wildintel_publisher.modules.zenodo.domain.ports import (
     ZenodoConfig,
     ZenodoService,
 )
+from wildintel_publisher.shared.errors import AlreadyPublished, BadCredentials, LimitExceeded, MissingCredentials, NotPrepared, RepositoryError
 
 
 class ZenodoUseCases(ZenodoService):
@@ -80,7 +81,7 @@ class ZenodoUseCases(ZenodoService):
     def resolve_token(self, token: str | None, environment: str | None = None) -> str:
         resolved = token or self._token_of(environment)
         if not resolved:
-            raise ValueError("Missing Zenodo token — provide one, or save it in the configuration first.")
+            raise MissingCredentials("Missing Zenodo token — provide one, or save it in the configuration first.")
         return resolved
 
     def save_config(self, environment: str | None, communities: str | None, token: str | None) -> None:
@@ -89,9 +90,9 @@ class ZenodoUseCases(ZenodoService):
     def test_token(self, token: str, environment: str) -> dict:
         status = self._api.token_status(environment, token)
         if status in (401, 403):
-            raise ValueError(f"Incorrect or expired Zenodo token (HTTP {status}).")
+            raise BadCredentials(f"Incorrect or expired Zenodo token (HTTP {status}).")
         if status != 200:
-            raise RuntimeError(f"Zenodo returned an unexpected error (HTTP {status}).")
+            raise RepositoryError(f"Zenodo returned an unexpected error (HTTP {status}).")
         return {"ok": True}
 
     def search_depositions(self, environment: str, token: str, query: str | None = None) -> list[dict]:
@@ -128,7 +129,7 @@ class ZenodoUseCases(ZenodoService):
             does not pass its validation, or a record over Zenodo's limits.
         """
         if not self._files.is_directory(input_dir):
-            raise RuntimeError(
+            raise NotPrepared(
                 f"{input_dir} does not exist — generate the package first with 'trapper download' "
                 "(or pass --input-dir pointing to where you downloaded it)."
             )
@@ -193,7 +194,7 @@ class ZenodoUseCases(ZenodoService):
             if product_type == CAMTRAPDP:
                 size = self._files.size(output_dir / name)
                 if size > limit:
-                    raise RuntimeError(
+                    raise LimitExceeded(
                         f"{name} is {size / 1024**3:.2f} GiB, over Zenodo's own "
                         f"{limit / 1024**3:.2f} GiB per-file upload limit"
                         + (" even after resizing images" if fit_archive_size else "")
@@ -234,7 +235,7 @@ class ZenodoUseCases(ZenodoService):
     def _record(self, output_dir: Path) -> dict:
         record = self._files.read_record(output_dir, RECORD_FILENAME)
         if record is None:
-            raise RuntimeError(
+            raise NotPrepared(
                 f"{output_dir / RECORD_FILENAME} not found — run 'zenodo upload' before 'zenodo release'/'zenodo sync-doi'."
             )
         return record
@@ -269,7 +270,7 @@ class ZenodoUseCases(ZenodoService):
             self._say(f"Reusing the existing Zenodo deposition: {deposition_id}")
             deposition = api.get(environment, token, deposition_id)
             if is_already_published(deposition):
-                raise RuntimeError(
+                raise AlreadyPublished(
                     f"Deposition {deposition_id} is already published — it cannot be modified. "
                     "For a new version, delete zenodo_record.json and run 'zenodo upload' again "
                     "(this will create a new deposition, unrelated to the already-published one)."
@@ -289,7 +290,7 @@ class ZenodoUseCases(ZenodoService):
         deposition = api.update_metadata(environment, token, deposition_id, zenodo_metadata)
         bucket_url = deposition.get("links", {}).get("bucket")
         if not bucket_url:
-            raise RuntimeError("Zenodo's response does not include links.bucket — files cannot be uploaded.")
+            raise RepositoryError("Zenodo's response does not include links.bucket — files cannot be uploaded.")
 
         doi = extract_reserved_doi(deposition)
         record_url = deposition.get("links", {}).get("html") or f"{base_url(environment)}/deposit/{deposition_id}"
@@ -345,7 +346,7 @@ class ZenodoUseCases(ZenodoService):
 
         doi = extract_reserved_doi(deposition)
         if not doi:
-            raise RuntimeError(f"Zenodo did not return a DOI for deposition {deposition_id}.")
+            raise RepositoryError(f"Zenodo did not return a DOI for deposition {deposition_id}.")
         links = deposition.get("links", {})
         record.update({
             "doi": doi, "record_url": links.get("record_html") or links.get("html") or record["record_url"],
@@ -376,12 +377,12 @@ class ZenodoUseCases(ZenodoService):
         record = self._record(zenodo_output_dir)
         doi = record.get("doi")
         if not doi or not record.get("published"):
-            raise RuntimeError(
+            raise NotPrepared(
                 f"The Zenodo deposition in {zenodo_output_dir} is not published yet — run 'zenodo release' first."
             )
         citation = hfh_output_dir / CITATION_FILENAME
         if not self._files.is_file(citation):
-            raise RuntimeError(f"{citation} not found — run 'hfh prepare' first.")
+            raise NotPrepared(f"{citation} not found — run 'hfh prepare' first.")
         self.cite_doi(citation, doi=doi, record_url=record["record_url"], environment=record["environment"])
         # A sandbox DOI is never the main one: the README keeps citing its own repository.
         if record["environment"] != "sandbox":

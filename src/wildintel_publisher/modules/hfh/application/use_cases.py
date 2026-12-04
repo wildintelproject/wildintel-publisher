@@ -26,6 +26,7 @@ from wildintel_publisher.modules.products.domain.citation import format_apa_cita
 from wildintel_publisher.modules.products.domain.envelope import CAMTRAPDP, DEFAULT_IMAGE_TIMEOUT, METADATA_FILENAME, YOLO
 from wildintel_publisher.modules.products.domain.ports import CitationTexts, ProductExport
 from wildintel_publisher.modules.publishing.domain.versions import highest_version
+from wildintel_publisher.shared.errors import AlreadyPublished, MissingCredentials, NotPrepared, RepositoryError
 
 _T = TypeVar("_T")
 
@@ -54,7 +55,7 @@ class HFHUseCases(HFHService):
     def resolve_token(self, token: str | None) -> str:
         resolved = token or self._config.environment_token() or self._config.saved_token()
         if not resolved:
-            raise ValueError("Missing HuggingFace Hub token — provide one, or save it in the configuration first.")
+            raise MissingCredentials("Missing HuggingFace Hub token — provide one, or save it in the configuration first.")
         return resolved
 
     def save_config(self, repo_id: str | None, token: str | None) -> None:
@@ -100,7 +101,7 @@ class HFHUseCases(HFHService):
             that does not pass its validation.
         """
         if not self._files.is_directory(input_dir):
-            raise RuntimeError(
+            raise NotPrepared(
                 f"{input_dir} does not exist — generate the package first with 'trapper download' "
                 "(or pass --input-dir pointing to where you downloaded it)."
             )
@@ -183,7 +184,7 @@ class HFHUseCases(HFHService):
         try:
             self._hub.whoami(token)
         except Exception as exc:
-            raise RuntimeError(f"Invalid or unauthorized HuggingFace Hub token: {exc}") from exc
+            raise RepositoryError(f"Invalid or unauthorized HuggingFace Hub token: {exc}") from exc
 
         export = self._export
         meta = export.metadata(output_dir)
@@ -196,10 +197,10 @@ class HFHUseCases(HFHService):
             try:
                 self._hub.create_repo(repo_id, token, private=private)
             except Exception as exc:
-                raise RuntimeError(f"Could not create repository {repo_id}: {exc}") from exc
+                raise RepositoryError(f"Could not create repository {repo_id}: {exc}") from exc
         elif self.tag_exists(repo_id, version, token):
             # Before spending bandwidth; the check that cannot be raced is the one when tagging.
-            raise RuntimeError(
+            raise AlreadyPublished(
                 f"Version '{version}' has already been published to {repo_id} (a tag with that name "
                 "already exists) — bump metadata.json's version before publishing again."
             )
@@ -222,7 +223,7 @@ class HFHUseCases(HFHService):
                 ignore=[METADATA_FILENAME, RECORD_FILENAME],
             )
         except Exception as exc:
-            raise RuntimeError(f"Could not upload the export to {repo_id}: {exc}") from exc
+            raise RepositoryError(f"Could not upload the export to {repo_id}: {exc}") from exc
 
         self._files.write_record(
             output_dir, RECORD_FILENAME, {"repo_id": repo_id, "version": version, "repo_url": url, "tagged": False},
@@ -250,7 +251,7 @@ class HFHUseCases(HFHService):
         url = dataset_url(repo_id)
         accessible = self._hub.is_reachable(url) and self._hub.is_reachable(f"{url}/tree/main")
         if verify_only and not accessible:
-            raise RuntimeError(f"{repo_id} is not publicly accessible yet ({url}).")
+            raise RepositoryError(f"{repo_id} is not publicly accessible yet ({url}).")
         if accessible:
             self._say(f"[green]✔  {repo_id} is publicly accessible without a token: {url}[/green]")
         else:
@@ -281,7 +282,7 @@ class HFHUseCases(HFHService):
             for name in SYNC_FILENAMES:
                 self._hub.download_file(repo_id, token, name, folder)
             if not self._files.is_file(folder / CITATION_FILENAME):
-                raise RuntimeError(f"{repo_id} has no CITATION.cff — publish the dataset there first.")
+                raise NotPrepared(f"{repo_id} has no CITATION.cff — publish the dataset there first.")
             sums = folder / CHECKSUM_FILENAME
             repo_sums = self._files.lines(sums)
 

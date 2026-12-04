@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+from wildintel_publisher.shared.errors import InvalidProduct
+
 # Placeholder Trapper's own get_package_metadata() writes into a license
 # scope ("data"/"media") when the classification project has no real license
 # configured for it — see resolve_license/fix_datapackage_license.
@@ -32,7 +34,7 @@ def resolve_license(licenses: list) -> dict:
         if name and name != PRIVATE_LICENSE_PLACEHOLDER:
             return {"id": name, "name": licence.get("title") or name, "url": licence.get("path") or ""}
 
-    raise RuntimeError(
+    raise InvalidProduct(
         f'datapackage.json has no real license (everything is "{PRIVATE_LICENSE_PLACEHOLDER}" '
         "placeholders, or the list is empty) — fill in title/description/license/authors by hand "
         "below, or set one explicitly at the source and regenerate the package."
@@ -75,7 +77,7 @@ def resolve_authors(contributors: list) -> list:
     if authors:
         return authors
 
-    raise RuntimeError(
+    raise InvalidProduct(
         "datapackage.json has no 'contributor' with a name and a role of 'principalInvestigator' "
         "or 'contributor' — configure the administrators of the classification project in Trapper "
         "(get_contributors() derives them from there), or adjust contributor roles in the wizard."

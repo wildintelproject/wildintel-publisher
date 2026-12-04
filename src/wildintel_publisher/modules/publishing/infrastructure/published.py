@@ -9,6 +9,7 @@ from huggingface_hub import HfApi, hf_hub_download
 
 from wildintel_publisher.modules.publishing.domain.ports import PublishedRepositories
 from wildintel_publisher.modules.publishing.domain.previous import CITATION_FILENAME, Citation
+from wildintel_publisher.shared.errors import RepositoryError
 
 TIMEOUT = 30
 
@@ -46,7 +47,7 @@ class HttpPublishedRepositories(PublishedRepositories):
     def json(self, url: str) -> dict:
         response = self._get(url)
         if response.status_code == 404:
-            raise RuntimeError(f"{url} not found.")
+            raise RepositoryError(f"{url} not found.")
         response.raise_for_status()
         return response.json()
 

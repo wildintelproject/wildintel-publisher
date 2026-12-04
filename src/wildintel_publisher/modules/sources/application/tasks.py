@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
+from wildintel_publisher.shared.errors import NotPrepared
 
 
 class BackgroundFetches:
@@ -25,7 +26,7 @@ class BackgroundFetches:
         """The fetch an interruption left, with its params and output_dir."""
         manifest = self._sessions.read_manifest(task_id)
         if manifest is None or manifest.get("fetch", {}).get("source_type") != self._source_type:
-            raise RuntimeError(f"No interrupted {what} session found for task {task_id!r}.")
+            raise NotPrepared(f"No interrupted {what} session found for task {task_id!r}.")
         return manifest["fetch"]
 
     def record(self, task_id: str, fetch: dict, status: str, error: str | None = None) -> None:

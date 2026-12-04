@@ -8,6 +8,7 @@ import tenacity
 from trapper_client import TrapperClient, err
 
 from wildintel_publisher.modules.sources.domain.ports import TrapperGateway
+from wildintel_publisher.shared.errors import SourceError
 
 # A batch size, not a limit: where() pages as it goes.
 LIST_PAGE_SIZE = 200
@@ -51,17 +52,17 @@ class SdkTrapperGateway(TrapperGateway):
         try:
             return client.classification_projects.find(pk=project_id)
         except httpx.ConnectError as exc:
-            raise RuntimeError(f"Could not connect to {url}: {exc}") from exc
+            raise SourceError(f"Could not connect to {url}: {exc}") from exc
         except httpx.TimeoutException as exc:
-            raise RuntimeError(f"Timed out connecting to {url}: {exc}") from exc
+            raise SourceError(f"Timed out connecting to {url}: {exc}") from exc
         except err.UnauthorizedError as exc:
-            raise RuntimeError("Incorrect Trapper username or password.") from exc
+            raise SourceError("Incorrect Trapper username or password.") from exc
         except err.ForbiddenError as exc:
-            raise RuntimeError(f"The user does not have permission to access classification project {project_id}.") from exc
+            raise SourceError(f"The user does not have permission to access classification project {project_id}.") from exc
         except err.NotFoundError as exc:
-            raise RuntimeError(f"Classification project {project_id} does not exist on {url}.") from exc
+            raise SourceError(f"Classification project {project_id} does not exist on {url}.") from exc
         except err.APIError as exc:
-            raise RuntimeError(f"Trapper API error: {exc}") from exc
+            raise SourceError(f"Trapper API error: {exc}") from exc
 
     def package(
         self, url: str, username: str, password: str, *, project_id: int, deployment_id: str, clear_cache: bool,
@@ -83,17 +84,17 @@ class SdkTrapperGateway(TrapperGateway):
                         all_deployments=False, filter_deployments=deployment_id, **options,
                     )
         except httpx.TimeoutException as exc:
-            raise RuntimeError(
+            raise SourceError(
                 f"Timed out ({timeout}s) generating the Camtrap DP package for project "
                 f"{project_id}. If the project is large, try a higher --timeout."
             ) from exc
         except httpx.ConnectError as exc:
-            raise RuntimeError(f"Could not connect to {url}: {exc}") from exc
+            raise SourceError(f"Could not connect to {url}: {exc}") from exc
 
         if response.data is None or not response.data.package:
             message = response.data.message if response.data else "No response from the server."
             errors = response.data.errors if response.data else None
-            raise RuntimeError(f"Could not generate the Camtrap DP package: {message}" + (f"\n{errors}" if errors else ""))
+            raise SourceError(f"Could not generate the Camtrap DP package: {message}" + (f"\n{errors}" if errors else ""))
 
         say(response.data.message)
         say(f"Downloading from {response.data.package} ...")
@@ -102,7 +103,7 @@ class SdkTrapperGateway(TrapperGateway):
                 with attempt:
                     file_response = client.make_request(endpoint=response.data.package, method="GET")
         except httpx.TimeoutException as exc:
-            raise RuntimeError(
+            raise SourceError(
                 f"Timed out ({timeout}s) downloading the Camtrap DP package. Try a higher --timeout."
             ) from exc
         return file_response.content

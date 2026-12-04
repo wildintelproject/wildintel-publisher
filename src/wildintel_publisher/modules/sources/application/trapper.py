@@ -9,6 +9,7 @@ from wildintel_publisher.modules.products.domain.ports import PackageFiles
 from wildintel_publisher.modules.sources.application.tasks import BackgroundFetches
 from wildintel_publisher.modules.sources.domain.naming import DEFAULT_TIMEOUT, DEFAULT_VERSION, TRAPPER_ZIP_FILENAME, trapper_slug
 from wildintel_publisher.modules.sources.domain.ports import SourceFiles, TrapperConfig, TrapperGateway, TrapperService
+from wildintel_publisher.shared.errors import MissingCredentials
 
 
 class TrapperUseCases(TrapperService):
@@ -28,7 +29,7 @@ class TrapperUseCases(TrapperService):
         resolved = (url or saved_url, username or saved_username, password or saved_password)
         missing = [name for name, value in zip(("url", "username", "password"), resolved) if not value]
         if missing:
-            raise ValueError(f"Missing Trapper {'/'.join(missing)} — provide it, or save it in the configuration first.")
+            raise MissingCredentials(f"Missing Trapper {'/'.join(missing)} — provide it, or save it in the configuration first.")
         return resolved
 
     def save_credentials(self, url: str, username: str, password: str) -> None:

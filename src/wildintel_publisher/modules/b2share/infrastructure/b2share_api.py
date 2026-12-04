@@ -9,6 +9,7 @@ import httpx
 
 from wildintel_publisher.modules.b2share.domain.ports import B2ShareApi
 from wildintel_publisher.modules.b2share.domain.record import SEARCH_MAX_PAGES, SEARCH_PAGE_SIZE, api_base_url
+from wildintel_publisher.shared.errors import RepositoryError
 
 
 def _headers(token: str) -> dict:
@@ -22,7 +23,7 @@ def _check_response(response: httpx.Response, expected: tuple, context: str) -> 
         body = response.json()
     except Exception:
         body = response.text
-    raise RuntimeError(f"{context} failed. HTTP status={response.status_code}. Response={body}")
+    raise RepositoryError(f"{context} failed. HTTP status={response.status_code}. Response={body}")
 
 
 class HttpB2ShareApi(B2ShareApi):

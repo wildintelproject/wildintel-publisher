@@ -30,6 +30,7 @@ from wildintel_publisher.modules.publishing.domain.plan import (
 from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
 from wildintel_publisher.modules.zenodo.domain import deposit as zenodo_deposit
 from wildintel_publisher.modules.zenodo.domain.ports import ZenodoService
+from wildintel_publisher.shared.errors import NotAccepted
 
 
 @dataclass(frozen=True)
@@ -301,7 +302,7 @@ class GbifSteps(RepositorySteps):
             return
         meta = await asyncio.to_thread(self._export.metadata, input_dir)
         if meta.get("product_type") != CAMTRAPDP:
-            raise RuntimeError(
+            raise NotAccepted(
                 f"GBIF only accepts Camtrap DP (biodiversity occurrence data) — {input_dir} is a "
                 f"{meta.get('product_type')!r} product."
             )

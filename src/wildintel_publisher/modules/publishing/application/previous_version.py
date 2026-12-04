@@ -23,6 +23,7 @@ from wildintel_publisher.modules.publishing.domain.previous import (
 )
 from wildintel_publisher.modules.publishing.domain.versions import highest_version
 from wildintel_publisher.modules.zenodo.domain import deposit as zenodo
+from wildintel_publisher.shared.errors import RepositoryError
 
 
 def _related(metadata: dict) -> list[str]:
@@ -73,7 +74,7 @@ class PreviousVersionLookup:
         if is_doi(identifier):
             matches = self._repositories.json(f"{api}/dataset/doi/{identifier}").get("results") or []
             if not matches:
-                raise RuntimeError(f"no GBIF dataset with DOI {identifier}.")
+                raise RepositoryError(f"no GBIF dataset with DOI {identifier}.")
             identifier = matches[0]["key"]
         dataset = self._repositories.json(f"{api}/dataset/{identifier}")
         endpoints = self._repositories.json_list(f"{api}/dataset/{identifier}/endpoint")
@@ -123,7 +124,7 @@ class PreviousVersionLookup:
                 visit = self._visit_first(repo, identifier, candidates, result)
             except Exception as exc:
                 if repo == start:
-                    raise RuntimeError(f"Could not read {identifier!r}: {exc}") from exc
+                    raise RepositoryError(f"Could not read {identifier!r}: {exc}") from exc
                 result.warnings.append(f"Found a link to {repo} ({identifier}), but couldn't read it: {exc}")
                 continue
             titles[repo] = visit.title

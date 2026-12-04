@@ -8,6 +8,7 @@ from wildintel_publisher.modules.products.domain.envelope import CHECKSUM_FILENA
 from wildintel_publisher.modules.products.domain.ports import ProductExport
 from wildintel_publisher.modules.publishing.domain.plan import CAPTURED_RECORD_FILENAMES, RECORD_FILENAME_BY_REPO
 from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
+from wildintel_publisher.shared.errors import NotPrepared
 
 CITED_FILENAMES = ("CITATION.cff", "README.md")
 
@@ -85,7 +86,7 @@ class SessionFiles:
             record = self._files.read_json(meta_path).get("repos", {}).get(repo)
             if record:
                 return record
-        raise RuntimeError(f"No record found for {repo!r} — neither in {record_path} nor in the session's own metadata.json.")
+        raise NotPrepared(f"No record found for {repo!r} — neither in {record_path} nor in the session's own metadata.json.")
 
     def read_hfh_version(self, build_dir: Path, session_dir: Path | None = None) -> str:
         """The version to tag: from hfh_record.json, else the metadata.json of the build, else what the session kept."""

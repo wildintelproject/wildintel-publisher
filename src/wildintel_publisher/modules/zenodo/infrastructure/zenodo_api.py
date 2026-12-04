@@ -8,6 +8,7 @@ import httpx
 
 from wildintel_publisher.modules.zenodo.domain.deposit import SEARCH_MAX_PAGES, SEARCH_PAGE_SIZE, api_base_url
 from wildintel_publisher.modules.zenodo.domain.ports import ZenodoApi
+from wildintel_publisher.shared.errors import RepositoryError
 
 
 def _headers(token: str) -> dict:
@@ -21,7 +22,7 @@ def _check_response(response: httpx.Response, expected: tuple, context: str) -> 
         body = response.json()
     except Exception:
         body = response.text
-    raise RuntimeError(f"{context} failed. HTTP status={response.status_code}. Response={body}")
+    raise RepositoryError(f"{context} failed. HTTP status={response.status_code}. Response={body}")
 
 
 def _iter_file(fh, chunk_size: int = 8 * 1024 * 1024):
@@ -116,7 +117,7 @@ class HttpZenodoApi(ZenodoApi):
         _check_response(response, (201,), f"Create a new version of Zenodo deposition {deposition_id}")
         latest_draft = response.json().get("links", {}).get("latest_draft")
         if not latest_draft:
-            raise RuntimeError(f"Zenodo's newversion response for deposition {deposition_id} has no links.latest_draft.")
+            raise RepositoryError(f"Zenodo's newversion response for deposition {deposition_id} has no links.latest_draft.")
         draft = httpx.get(latest_draft, headers=_headers(token), timeout=60)
         _check_response(draft, (200,), f"Fetch the new version of Zenodo deposition {deposition_id}")
         return draft.json()

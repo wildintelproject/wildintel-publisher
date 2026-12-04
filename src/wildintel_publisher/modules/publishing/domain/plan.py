@@ -10,6 +10,7 @@ from wildintel_publisher.modules.b2share.domain import record as b2share
 from wildintel_publisher.modules.hfh.domain import repository as hfh
 from wildintel_publisher.modules.products.domain.envelope import CAMTRAPDP, SOFTWARE
 from wildintel_publisher.modules.zenodo.domain import deposit as zenodo
+from wildintel_publisher.shared.errors import NotAccepted
 
 DEFAULT_TIMEOUT = 60
 
@@ -35,7 +36,7 @@ SECRET_CFG_KEYS = {"token", "password"}
 def require_repo_allowed(product_type: str, repo: str) -> None:
     allowed = ALLOWED_REPOS_BY_PRODUCT_TYPE.get(product_type)
     if allowed is not None and repo not in allowed:
-        raise RuntimeError(
+        raise NotAccepted(
             f"{repo!r} does not accept {product_type!r} products — allowed repositories for "
             f"{product_type!r} are: {', '.join(sorted(allowed))}."
         )

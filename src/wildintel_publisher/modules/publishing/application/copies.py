@@ -10,6 +10,7 @@ from wildintel_publisher.modules.publishing.application.repositories import Repo
 from wildintel_publisher.modules.publishing.application.session_files import CITED_FILENAMES, SessionFiles
 from wildintel_publisher.modules.publishing.domain.plan import RECORD_FILENAME_BY_REPO
 from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
+from wildintel_publisher.shared.errors import NotPrepared
 
 
 class Copies:
@@ -84,7 +85,7 @@ class Copies:
             return in_build_dir
         downloaded = await self.file(cfg, session_dir=session_dir, build_dir=build_dir, filename=CHECKSUM_FILENAME)
         if downloaded is None:
-            raise RuntimeError(
+            raise NotPrepared(
                 f"No checksums-sha256.txt found for {cfg['repo']!r} — neither cached, in its build_dir, "
                 "nor in a fresh download from the real remote."
             )

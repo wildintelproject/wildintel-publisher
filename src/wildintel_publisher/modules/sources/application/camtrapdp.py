@@ -10,6 +10,7 @@ from wildintel_publisher.modules.sessions.domain.ports import SessionsService
 from wildintel_publisher.modules.sources.application.tasks import BackgroundFetches
 from wildintel_publisher.modules.sources.domain.naming import DEFAULT_TIMEOUT, archive_slug, is_url
 from wildintel_publisher.modules.sources.domain.ports import CamtrapSourceService, LicenseSetting, SourceFiles
+from wildintel_publisher.shared.errors import InvalidRequest
 
 
 class CamtrapSourceUseCases(CamtrapSourceService):
@@ -35,7 +36,7 @@ class CamtrapSourceUseCases(CamtrapSourceService):
             RuntimeError: not http(s), not downloadable, not a zip, or not a valid Camtrap DP.
         """
         if not is_url(url):
-            raise RuntimeError(f"Source URL must be a public http(s) URL, got: {url}")
+            raise InvalidRequest(f"Source URL must be a public http(s) URL, got: {url}")
         destination = output_dir / archive_slug(url)
         if clear_cache:
             self._files.remove(destination)
@@ -62,7 +63,7 @@ class CamtrapSourceUseCases(CamtrapSourceService):
             RuntimeError: `source_dir` is not a folder, or the copy does not pass validation.
         """
         if not self._files.is_directory(source_dir):
-            raise RuntimeError(f"{source_dir} does not exist or is not a directory.")
+            raise InvalidRequest(f"{source_dir} does not exist or is not a directory.")
         destination = output_dir / self._files.identity(source_dir) if use_hash_subdir else output_dir
         self._files.remove(destination)
         self._package.copy_core(source_dir, destination)

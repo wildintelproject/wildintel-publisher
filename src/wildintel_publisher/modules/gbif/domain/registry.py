@@ -8,6 +8,8 @@ from __future__ import annotations
 from typing import Optional
 from urllib.parse import urlparse
 
+from wildintel_publisher.shared.errors import InvalidProduct, InvalidRequest
+
 ENDPOINT_TYPE = "CAMTRAP_DP"
 ENVIRONMENTS = ("sandbox", "production")
 REGISTRY_BASE_URLS = {"sandbox": "https://api.gbif-test.org", "production": "https://api.gbif.org"}
@@ -20,7 +22,7 @@ RECORD_FILENAME = "gbif_linked_dataset_record.json"
 
 def check_environment(environment: str) -> None:
     if environment not in REGISTRY_BASE_URLS:
-        raise RuntimeError(f"GBIF.environment must be 'sandbox' or 'production', got: {environment!r}")
+        raise InvalidRequest(f"GBIF.environment must be 'sandbox' or 'production', got: {environment!r}")
 
 
 def is_url(value: str) -> bool:
@@ -65,7 +67,7 @@ def check_media_paths_are_urls(file_paths: list[str]) -> None:
     if invalid:
         shown = ", ".join(repr(path) for path in invalid[:5])
         remaining = f" (+{len(invalid) - 5} more)" if len(invalid) > 5 else ""
-        raise RuntimeError(
+        raise InvalidProduct(
             f"media.csv has {len(invalid)} filePath value(s) that aren't a public http(s) URL: "
             f"{shown}{remaining}. GBIF never hosts the media itself, so every filePath must "
             "already be an absolute URL that resolves on its own — a relative path (e.g. "

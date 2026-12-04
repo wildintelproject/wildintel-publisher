@@ -15,6 +15,7 @@ from typing import Any
 from wildintel_publisher.modules.products.domain.ports import PackageMedia
 from wildintel_publisher.modules.s3.domain.objects import Connection, Remote, content_key, public_url, resolve_credentials
 from wildintel_publisher.modules.s3.domain.ports import ObjectStore, Progress, S3Config, S3Service
+from wildintel_publisher.shared.errors import InvalidValue
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +50,7 @@ class S3UseCases(S3Service):
         for remote in self._config.remotes():
             if remote.id == remote_id:
                 return remote
-        raise ValueError(f"There is no S3 remote {remote_id!r} — add it on the settings page first.")
+        raise InvalidValue(f"There is no S3 remote {remote_id!r} — add it on the settings page first.")
 
     def test_connection(
         self, *, remote_id: str | None = None, access_key: str | None = None, secret_key: str | None = None,
@@ -63,7 +64,7 @@ class S3UseCases(S3Service):
         access, secret = resolve_credentials(access_key, secret_key, remote, self._config.environment_credentials())
         bucket = bucket or (remote.bucket if remote else None)
         if not bucket:
-            raise ValueError("Missing S3 bucket name.")
+            raise InvalidValue("Missing S3 bucket name.")
         self._store.check_bucket(Connection(
             bucket=bucket, access_key=access, secret_key=secret,
             endpoint_url=endpoint_url if endpoint_url is not None else (remote.endpoint_url if remote else None),
@@ -102,7 +103,7 @@ class S3UseCases(S3Service):
                 progress(kwargs)
 
         if not bucket:
-            raise ValueError("Missing S3 bucket name.")
+            raise InvalidValue("Missing S3 bucket name.")
         access, secret = resolve_credentials(access_key, secret_key, None, self._config.environment_credentials())
         prefix = prefix or ""
         retries = self._config.retries()
@@ -120,7 +121,7 @@ class S3UseCases(S3Service):
         files = self._media.downloaded(input_dir)
         if not files:
             detail = f" First failure: {failures[0]['file']} — {failures[0]['key']}" if failures else " (no public row in media.csv)"
-            raise ValueError(f"No public image could be fetched, so there's nothing to upload.{detail}")
+            raise InvalidValue(f"No public image could be fetched, so there's nothing to upload.{detail}")
         _report(stage="hashing", total=len(files))
         content_hashes = {path.name: self._media.content_hash(path) for path in files}
 

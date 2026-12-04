@@ -40,6 +40,7 @@ from wildintel_publisher.modules.reports.domain.ports import ReportsService
 from wildintel_publisher.modules.sessions.domain.manifest import scrub_secrets
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
 from wildintel_publisher.modules.zenodo.domain.ports import ZenodoService
+from wildintel_publisher.shared.errors import InvalidRequest, NotPrepared
 
 logger = logging.getLogger(__name__)
 
@@ -157,10 +158,10 @@ class PublishingUseCases(PublishingService):
         manifest = self._sessions.read_manifest(task_id)
         if manifest is None or "repos" not in manifest:
             # No session, or one that never got to publishing.
-            raise RuntimeError(f"No interrupted publish session found for task {task_id!r}.")
+            raise NotPrepared(f"No interrupted publish session found for task {task_id!r}.")
         original = [r["repo"] for r in manifest["repos"]]
         if [cfg["repo"] for cfg in repos] != original:
-            raise RuntimeError(
+            raise InvalidRequest(
                 f"This session was for repos {original} — got {[cfg['repo'] for cfg in repos]}. Resume "
                 "with the exact same repos, in the same order, as the original run."
             )

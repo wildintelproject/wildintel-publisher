@@ -5,6 +5,7 @@ import httpx
 
 from wildintel_publisher.modules.gbif.domain.ports import GBIFRegistry
 from wildintel_publisher.modules.gbif.domain.registry import REGISTRY_BASE_URLS
+from wildintel_publisher.shared.errors import RepositoryError
 
 PAGE_SIZE = 100
 
@@ -16,7 +17,7 @@ def _check(response: httpx.Response, expected: tuple, context: str) -> None:
         body = response.json()
     except Exception:
         body = response.text
-    raise RuntimeError(f"{context} failed. HTTP status={response.status_code}. Response={body}")
+    raise RepositoryError(f"{context} failed. HTTP status={response.status_code}. Response={body}")
 
 
 class HttpGBIFRegistry(GBIFRegistry):

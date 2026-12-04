@@ -9,6 +9,7 @@ from huggingface_hub import HfApi, create_repo, hf_hub_download, snapshot_downlo
 from huggingface_hub.utils import EntryNotFoundError, HfHubHTTPError, RepositoryNotFoundError
 
 from wildintel_publisher.modules.hfh.domain.ports import Hub
+from wildintel_publisher.shared.errors import AlreadyPublished, RepositoryError
 
 
 class HuggingFaceHub(Hub):
@@ -68,11 +69,11 @@ class HuggingFaceHub(Hub):
         except HfHubHTTPError as exc:
             status = exc.response.status_code if exc.response is not None else None
             if status == 409:
-                raise RuntimeError(
+                raise AlreadyPublished(
                     f"Version '{tag}' was already published to {repo_id} (a tag with that name "
                     "already exists) — bump metadata.json's version before publishing again."
                 ) from exc
-            raise RuntimeError(f"Could not tag {repo_id} with version '{tag}': {exc}") from exc
+            raise RepositoryError(f"Could not tag {repo_id} with version '{tag}': {exc}") from exc
 
     def is_private(self, repo_id: str, token: str) -> bool:
         return HfApi(token=token).dataset_info(repo_id=repo_id, token=token).private

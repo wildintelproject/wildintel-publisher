@@ -1,0 +1,163 @@
+"""The errors of the web API as problem details (RFC 9457), as in wildintel-uploader: every error is answered as
+``application/problem+json``,
+
+    {"type": "https://…/errors/#not-prepared", "title": "A step is missing", "status": 400,
+     "detail": "zenodo_record.json not found — run 'zenodo upload' before 'zenodo release'.",
+     "instance": "/api/zenodo/release"}
+
+``detail`` is what the app shows the person, ``type`` the kind of error, the same for every error of its kind, which a
+page can tell one from another by; it names its entry in the documentation (``docs/errors.md``).
+
+The routers say the status: what a module refuses is raised as an ``HTTPException`` *from* the error of the module, and
+the handler takes the kind from that error (``KINDS``, by its class). An error with no kind of its own is
+``about:blank``, titled as its status. A request that does not match its schema, and what fails unforeseen, are problems
+too.
+"""
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from http import HTTPStatus
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import JSONResponse
+
+from wildintel_publisher.modules.reports.domain.ports import ReportError
+from wildintel_publisher.modules.sessions.domain.ports import InvalidSessionId
+from wildintel_publisher.shared import errors
+from wildintel_publisher.shared.native_dialog import NativeDialogUnavailable
+
+logger = logging.getLogger(__name__)
+
+MEDIA_TYPE = "application/problem+json"
+# Where each kind is told: its entry in the documentation (docs/errors.md).
+DOCS = "https://wildintelproject.github.io/wildintel-publisher/latest/errors/#"
+
+
+@dataclass(frozen=True)
+class Kind:
+    """A kind of error: what ``type`` and ``title`` an error of it says.
+
+    Attributes:
+        slug: Its name, in the address of its entry in the documentation.
+        title: What it is, the same for every error of the kind.
+    """
+
+    slug: str
+    title: str
+
+    @property
+    def type(self) -> str:
+        """The ``type`` of a problem of this kind: the address of its entry in the documentation."""
+        return DOCS + self.slug
+
+
+# By class: an error takes the kind of the nearest of its classes here.
+KINDS: dict[type[BaseException], Kind] = {
+    errors.InvalidProduct: Kind("invalid-product", "The product does not validate"),
+    errors.LimitExceeded: Kind("limit-exceeded", "The product is over a limit of the repository"),
+    errors.NotAccepted: Kind("not-accepted", "The repository does not take this product"),
+    errors.NotPrepared: Kind("not-prepared", "A step is missing"),
+    errors.AlreadyPublished: Kind("already-published", "It is already published"),
+    errors.InvalidRequest: Kind("invalid-value", "A value is not valid"),
+    errors.InvalidValue: Kind("invalid-value", "A value is not valid"),
+    errors.NotConfigured: Kind("not-configured", "The settings lack something"),
+    errors.MissingCredentials: Kind("missing-credentials", "The credentials are missing"),
+    errors.BadCredentials: Kind("bad-credentials", "The credentials were refused"),
+    errors.RepositoryError: Kind("repository-failed", "The repository failed"),
+    errors.SourceError: Kind("source-failed", "The source could not give the product"),
+    ReportError: Kind("report-refused", "The report can't be had"),
+    InvalidSessionId: Kind("unknown-session", "No such session"),
+    NativeDialogUnavailable: Kind("no-folder-picker", "There is no folder picker"),
+}
+
+# The kinds the entry points say themselves.
+INVALID_REQUEST = Kind("invalid-request", "The request is not valid")
+SERVER_ERROR = Kind("server-error", "The app failed")
+OWN_KINDS = (INVALID_REQUEST, SERVER_ERROR)
+
+
+def kind_of(exc: BaseException | None) -> Kind | None:
+    """The kind of an error.
+
+    Args:
+        exc: The error, or None.
+
+    Returns:
+        The kind of the nearest of its classes in ``KINDS``, or None when it has none.
+    """
+    if exc is None:
+        return None
+    return next((KINDS[cls] for cls in type(exc).__mro__ if cls in KINDS), None)
+
+
+def problem(status: int, *, kind: Kind | None = None, detail: str | None = None, instance: str | None = None,
+            **extra: Any) -> dict[str, Any]:
+    """A problem detail.
+
+    Args:
+        status: The HTTP status.
+        kind: Its kind; None for ``about:blank``, titled as its status.
+        detail: What happened, for the person.
+        instance: The address that was asked.
+        **extra: Members of its own, such as ``errors``.
+
+    Returns:
+        The problem, without the members it has nothing for.
+    """
+    content = {
+        "type": kind.type if kind else "about:blank", "title": kind.title if kind else HTTPStatus(status).phrase,
+        "status": status, "detail": detail, "instance": instance, **extra,
+    }
+    return {key: value for key, value in content.items() if value is not None}
+
+
+def _answer(content: dict[str, Any], headers: dict[str, str] | None = None) -> JSONResponse:
+    return JSONResponse(content, status_code=content["status"], media_type=MEDIA_TYPE, headers=headers)
+
+
+async def _http_exception(request: Request, exc: Exception) -> JSONResponse:
+    """An ``HTTPException`` as a problem: its status, its words and the kind of the error it was raised from."""
+    assert isinstance(exc, StarletteHTTPException)
+    detail = exc.detail if isinstance(exc.detail, str) or exc.detail is None else str(exc.detail)
+    content = problem(exc.status_code, kind=kind_of(exc.__cause__), detail=detail, instance=request.url.path)
+    return _answer(content, headers=getattr(exc, "headers", None))
+
+
+def _where(loc: tuple | list) -> str:
+    """Where in a request an error is, as a person reads it: ``("body", "repos", 0)`` is ``repos.0``."""
+    parts = [str(part) for part in loc]
+    if len(parts) > 1 and parts[0] in ("body", "query", "path", "header", "cookie"):
+        parts = parts[1:]
+    return ".".join(parts)
+
+
+async def _invalid_request(request: Request, exc: Exception) -> JSONResponse:
+    """A request that does not match the schema of its route: a 422 with each wrong field in ``errors``."""
+    assert isinstance(exc, RequestValidationError)
+    found = jsonable_encoder(exc.errors())
+    detail = "; ".join(f"{_where(e.get('loc', ()))}: {e.get('msg', '')}" for e in found) or None
+    return _answer(problem(422, kind=INVALID_REQUEST, detail=detail, instance=request.url.path, errors=found))
+
+
+async def _unforeseen(request: Request, exc: Exception) -> JSONResponse:
+    """What fails unforeseen: a 500. Its traceback goes to the log."""
+    logger.error("%s %s failed: %s", request.method, request.url.path, exc, exc_info=exc)
+    return _answer(problem(
+        500, kind=SERVER_ERROR, detail="Something went wrong. The log of the app says what.", instance=request.url.path,
+    ))
+
+
+def install(app: FastAPI) -> None:
+    """Answers every error of the app as a problem.
+
+    Args:
+        app: The app.
+    """
+    app.add_exception_handler(StarletteHTTPException, _http_exception)
+    app.add_exception_handler(RequestValidationError, _invalid_request)
+    app.add_exception_handler(Exception, _unforeseen)

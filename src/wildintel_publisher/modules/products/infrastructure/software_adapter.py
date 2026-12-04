@@ -18,6 +18,7 @@ import yaml
 from rich.console import Console
 
 from wildintel_publisher.modules.products.infrastructure import product
+from wildintel_publisher.shared.errors import InvalidProduct
 
 console = Console()
 
@@ -89,12 +90,12 @@ class SoftwareAdapter:
 
     def validate(self, input_dir: Path) -> None:
         if not (input_dir / GIT_DIRNAME).is_dir():
-            raise RuntimeError(
+            raise InvalidProduct(
                 f"{input_dir} has no {GIT_DIRNAME}/ — a software application product must come "
                 "from a git clone."
             )
         if not (input_dir / CITATION_CFF_FILENAME).is_file():
-            raise RuntimeError(
+            raise InvalidProduct(
                 f"{input_dir} has no {CITATION_CFF_FILENAME} — a software application product must "
                 "provide one at its repository root (see https://citation-file-format.github.io/), "
                 "used as the source of its title/description/version/license/authors."

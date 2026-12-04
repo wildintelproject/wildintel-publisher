@@ -9,6 +9,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Literal, Optional
 
+from wildintel_publisher.shared.errors import InvalidValue
+
 Repo = Literal["hfh", "zenodo", "b2share", "gbif"]
 Environment = Literal["sandbox", "production"]
 Link = tuple[Repo, str, Optional[Environment]]
@@ -113,7 +115,7 @@ def normalize(repo: Repo, identifier: str) -> tuple[str, Optional[Environment]]:
             return match.group(1), None
         if re.fullmatch(r"[\w.-]+/[\w.-]+", value):
             return value, None
-        raise ValueError(f"{identifier!r} is not a Hugging Face Hub dataset (expected owner/name or its URL).")
+        raise InvalidValue(f"{identifier!r} is not a Hugging Face Hub dataset (expected owner/name or its URL).")
     if repo == "zenodo":
         if match := _ZENODO_URL.search(value):
             return match.group(2), "sandbox" if match.group(1) else "production"
@@ -121,7 +123,7 @@ def normalize(repo: Repo, identifier: str) -> tuple[str, Optional[Environment]]:
             return match.group(1), None
         if value.isdigit():
             return value, None
-        raise ValueError(f"{identifier!r} is not a Zenodo record (expected its numeric id, URL or DOI).")
+        raise InvalidValue(f"{identifier!r} is not a Zenodo record (expected its numeric id, URL or DOI).")
     if repo == "gbif":
         if match := _GBIF_URL.search(value):
             return match.group(2).lower(), "sandbox" if "gbif-test" in match.group(1).lower() else "production"
@@ -129,14 +131,14 @@ def normalize(repo: Repo, identifier: str) -> tuple[str, Optional[Environment]]:
             return value.lower(), None
         if _DOI.match(value):
             return value, None
-        raise ValueError(f"{identifier!r} is not a GBIF dataset (expected its key, URL or DOI).")
+        raise InvalidValue(f"{identifier!r} is not a GBIF dataset (expected its key, URL or DOI).")
     if match := _B2SHARE_URL.search(value):
         return match.group(2), "sandbox" if match.group(1) else "production"
     if match := _B2SHARE_DOI.match(value):
         return match.group(1), None
     if re.fullmatch(r"[a-z0-9]{5}-[a-z0-9]{5}", value, re.IGNORECASE):
         return value.lower(), None
-    raise ValueError(f"{identifier!r} is not a B2SHARE record (expected its id, URL or DOI).")
+    raise InvalidValue(f"{identifier!r} is not a B2SHARE record (expected its id, URL or DOI).")
 
 
 def other_environment(environment: Optional[Environment]) -> Optional[Environment]:

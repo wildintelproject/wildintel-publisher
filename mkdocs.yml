@@ -135,6 +135,7 @@ nav:
           - AI Dataset: publishing-b2share-yolo.md
       - GBIF: publishing-gbif.md
   - Features: features.md
+  - API errors: errors.md
   - Developer Guide: developer-guide.md
   - User Guide:
       - CLI Guide: guide-cli.md

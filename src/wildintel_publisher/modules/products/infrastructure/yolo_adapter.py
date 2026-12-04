@@ -66,6 +66,7 @@ from pydantic import (
 )
 
 from wildintel_publisher.modules.products.infrastructure import common, product
+from wildintel_publisher.shared.errors import InvalidProduct, InvalidRequest
 
 DATA_YAML_FILENAME = "data.yaml"
 IMAGES_DIRNAME = "images"
@@ -215,13 +216,13 @@ def source_conflicts(directory: Path) -> list[str]:
 def _load_data_yaml(directory: Path) -> dict:
     path = _data_yaml_path(directory)
     if not path.is_file():
-        raise RuntimeError(f"{path} not found — a YOLO dataset needs a data.yaml at its root.")
+        raise InvalidProduct(f"{path} not found — a YOLO dataset needs a data.yaml at its root.")
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except yaml.YAMLError as exc:
-        raise RuntimeError(f"{path} is not valid YAML: {exc}") from exc
+        raise InvalidProduct(f"{path} is not valid YAML: {exc}") from exc
     if not isinstance(data, dict):
-        raise RuntimeError(f"{path} must contain a YAML mapping at the top level.")
+        raise InvalidProduct(f"{path} must contain a YAML mapping at the top level.")
     return data
 
 
@@ -365,7 +366,7 @@ def parse_data_yaml(directory: Path) -> YoloDataYaml:
     try:
         return YoloDataYaml.model_validate(data)
     except ValidationError as exc:
-        raise RuntimeError(
+        raise InvalidProduct(
             f"{_data_yaml_path(directory)} is not a valid YOLO config: {_format_validation_error(exc)}"
         ) from exc
 
@@ -376,7 +377,7 @@ def _resolve_license(value) -> dict:
     try:
         license_info = YoloLicense.model_validate(value)
     except ValidationError as exc:
-        raise RuntimeError(
+        raise InvalidProduct(
             "data.yaml has no real 'license' (string id, or a {id, name, url} mapping) — "
             f"add one before publishing. ({_format_validation_error(exc)})"
         ) from exc
@@ -396,7 +397,7 @@ def _resolve_authors(value) -> list:
         authors.append({"name": author.name, "affiliation": author.affiliation or ""})
     if authors:
         return authors
-    raise RuntimeError("data.yaml has no 'authors' entry with a 'name' — add at least one before publishing.")
+    raise InvalidProduct("data.yaml has no 'authors' entry with a 'name' — add at least one before publishing.")
 
 
 NormalizedCoord = Annotated[float, Field(ge=0.0, le=1.0)]
@@ -484,7 +485,7 @@ def _validate_labels(
                     where = ".".join(str(part) for part in field)
                     problems.append(f"{rel}:{line_numbers[row_index]} ({where}): {_error_message(error)}")
     if problems:
-        raise RuntimeError(f"{len(problems)} invalid label line(s) under {labels_root}:{_summarize(problems)}")
+        raise InvalidProduct(f"{len(problems)} invalid label line(s) under {labels_root}:{_summarize(problems)}")
     warnings = []
     if unlabeled_images:
         warnings.append(
@@ -519,7 +520,7 @@ def dataset_root(directory: Path) -> Path:
     try:
         return YoloSourcePointer.model_validate_json(pointer_path.read_text(encoding="utf-8")).root
     except ValidationError as exc:
-        raise RuntimeError(f"{pointer_path} is invalid: {_format_validation_error(exc)}") from exc
+        raise InvalidProduct(f"{pointer_path} is invalid: {_format_validation_error(exc)}") from exc
 
 
 def create_working_copy(source_dir: Path, working_dir: Path) -> Path:
@@ -530,10 +531,10 @@ def create_working_copy(source_dir: Path, working_dir: Path) -> Path:
     own files. Always re-copies data.yaml, so a later call picks up edits
     made to the original in between."""
     if not source_dir.is_dir():
-        raise RuntimeError(f"{source_dir} does not exist or is not a directory.")
+        raise InvalidProduct(f"{source_dir} does not exist or is not a directory.")
     source_yaml = _data_yaml_path(source_dir)
     if not source_yaml.is_file():
-        raise RuntimeError(f"{source_yaml} not found — a YOLO dataset needs a data.yaml at its root.")
+        raise InvalidProduct(f"{source_yaml} not found — a YOLO dataset needs a data.yaml at its root.")
     working_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source_yaml, _data_yaml_path(working_dir))
     pointer = YoloSourcePointer(root=source_dir.resolve())
@@ -553,7 +554,7 @@ def check_dataset(directory: Path) -> list[str]:
 
     images_dir = root / IMAGES_DIRNAME
     if not images_dir.is_dir():
-        raise RuntimeError(f"{images_dir} not found — a YOLO dataset needs an images/ directory.")
+        raise InvalidProduct(f"{images_dir} not found — a YOLO dataset needs an images/ directory.")
 
     warnings = []
     images_by_split = {}
@@ -561,7 +562,7 @@ def check_dataset(directory: Path) -> list[str]:
         split_dir = images_dir / split
         images = _split_files(split_dir, suffixes=IMAGE_SUFFIXES)
         if split in REQUIRED_SPLITS and not images:
-            raise RuntimeError(
+            raise InvalidProduct(
                 f"{split_dir} is missing or has no images — a YOLO dataset needs at least one image "
                 f"({', '.join(sorted(IMAGE_SUFFIXES))}) in images/{split}/."
             )
@@ -726,7 +727,7 @@ def run_deep_checks(directory: Path, checks: list[str]) -> list[dict]:
     """
     unknown = [c for c in checks if c not in DEEP_CHECKS]
     if unknown:
-        raise RuntimeError(f"Unknown check(s): {', '.join(unknown)}.")
+        raise InvalidRequest(f"Unknown check(s): {', '.join(unknown)}.")
     config, _ = _parse_ignoring_nc(directory)
     root = dataset_root(directory)
     splits = [*REQUIRED_SPLITS, *OPTIONAL_SPLITS]
