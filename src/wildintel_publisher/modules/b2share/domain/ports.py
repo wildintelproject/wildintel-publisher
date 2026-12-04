@@ -67,6 +67,10 @@ class B2ShareService(ABC):
         """Submits the draft of `output_dir` for the community's review and writes its PID, if there is one already."""
 
     @abstractmethod
+    def record_environment(self, output_dir: Path) -> str:
+        """The environment the record was uploaded to: what its token is picked by."""
+
+    @abstractmethod
     def cite_pid(self, citation_path: Path, *, pid: str, pid_kind: Optional[str], record_url: Optional[str]) -> None:
         """Writes a B2SHARE DOI or PID in a CITATION.cff."""
 

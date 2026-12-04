@@ -222,7 +222,13 @@ def release(
     """Publishes (submits for publication) the B2SHARE draft. It may remain pending approval by
     a moderator of the EUDAT community — in that case, use 'b2share sync-pid' later."""
     resolved_output_dir = Path(output_dir) if output_dir else get_b2share_output_dir()
-    token = _require_token()
+    # The token of the environment the record was UPLOADED to, not the settings' current one.
+    try:
+        environment = wiring.build_b2share().record_environment(resolved_output_dir)
+    except Exception as exc:
+        logging.error("Could not publish the B2SHARE record: %s", exc)
+        raise typer.Exit(1) from exc
+    token = _require_token(environment)
 
     try:
         wiring.build_b2share().release(resolved_output_dir, token=token)

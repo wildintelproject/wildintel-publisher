@@ -231,6 +231,9 @@ class B2ShareUseCases(B2ShareService):
             )
         return record
 
+    def record_environment(self, output_dir: Path) -> str:
+        return self._record(output_dir)["environment"]
+
     def upload(
         self, output_dir: Path, *, token: str, environment: str, community_id: str, hfh_repo_id: Optional[str],
         existing_record_id: Optional[str] = None,

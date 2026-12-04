@@ -7,7 +7,7 @@ Hugging Face Hub dataset.
 
 | Contract | Operations |
 |---|---|
-| `B2ShareService` | `connection_defaults`, `resolve_token`, `save_config`, `test_token`, `search_records`, `download_draft_files`, `prepare`, `write_readme`, `upload`, `release`, `cite_pid`, `sync_pid`, `publish_pid_to_hfh`, `copy_prepared_output`, `start_publish`, `publish_status` |
+| `B2ShareService` | `connection_defaults`, `resolve_token`, `save_config`, `test_token`, `search_records`, `download_draft_files`, `prepare`, `write_readme`, `upload`, `release`, `record_environment`, `cite_pid`, `sync_pid`, `publish_pid_to_hfh`, `copy_prepared_output`, `start_publish`, `publish_status` |
 
 ```python
 b2share = wiring.build_b2share()

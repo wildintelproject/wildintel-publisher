@@ -632,3 +632,21 @@ def test_b2share_search_my_records_walks_every_page(monkeypatch):
 
     assert [r["id"] for r in results] == ["a", "b", "c", "d"]
     assert requested == [1, 2]  # stops once "total" is reached, with no extra empty page
+
+
+def test_b2share_release_uses_the_token_of_the_records_own_environment(tmp_path):
+    """A record uploaded to production must be released with the production token even while the settings'
+    B2SHARE.environment is still 'sandbox' — otherwise the sandbox token goes to b2share.eudat.eu."""
+    (tmp_path / "b2share_record.json").write_text(json.dumps({
+        "record_id": "abcde-12345", "environment": "production", "pid": None, "record_url": "u", "published": False,
+    }), encoding="utf-8")
+
+    with (
+        patch("wildintel_publisher.entrypoints.cli.b2share._require_token", return_value="prodtok") as mock_token,
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.release") as mock_release,
+    ):
+        result = runner.invoke(app, ["b2share", "release", "--output-dir", str(tmp_path)])
+
+    assert result.exit_code == 0, result.output
+    mock_token.assert_called_once_with("production")
+    mock_release.assert_called_once_with(tmp_path, token="prodtok")

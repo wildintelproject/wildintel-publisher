@@ -223,6 +223,8 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- CLI: `b2share release` uses the token of the environment the record was uploaded to, not the one the
+  settings say now: a production record released while `sandbox` was configured used the sandbox token.
 - Web: a session id that is not one (such as `..`) is now refused, so discarding a session can't remove a
   folder outside the sessions folder.
 - CLI: `zenodo release` used the token of the environment currently set in the settings instead of the
