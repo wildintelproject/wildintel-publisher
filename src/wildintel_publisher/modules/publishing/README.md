@@ -19,7 +19,9 @@ publishing.status(task_id)
 
 - `domain/` — `plan.py` (what each repository accepts, states, dry run), `doi.py`, `previous.py`, `versions.py` and
   `ports.py` (`PublishingService`, `PublicationFiles`, `PublishedRepositories`, `PublishingConfig`).
-- `application/` — `publish.py` (the run, described at its top), `doi.py`, `session_files.py`, `previous_version.py`.
+- `application/` — `publish.py` (the contract and the run, described at its top), one file per phase (`uploading.py`,
+  `crossing.py`, `closing.py`), `repositories.py` (what each repository does), `copies.py`, `job.py`, `doi.py`,
+  `session_files.py` and `previous_version.py`.
 - `infrastructure/` — `publication_files.py` and `published.py`.
 
 It uses the contracts of `hfh`, `zenodo`, `b2share`, `gbif`, `sessions`, `reports` and `products`.

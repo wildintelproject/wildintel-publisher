@@ -470,7 +470,7 @@ def test_get_checksums_for_populate_prefers_the_cache(tmp_path):
     # not whatever build_dir currently has.
     (build_dir / "checksums-sha256.txt").write_text("changed-after-caching  CITATION.cff\n", encoding="utf-8")
 
-    result = asyncio.run(wiring.build_publishing()._get_checksums_for_populate({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
+    result = asyncio.run(wiring.build_publishing().copies.checksums({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
 
     assert result.read_text(encoding="utf-8") == "cached  CITATION.cff\n"
 
@@ -484,7 +484,7 @@ def test_get_checksums_for_populate_falls_back_to_build_dir_when_uncached(tmp_pa
     build_dir.mkdir()
     (build_dir / "checksums-sha256.txt").write_text("from-build-dir  CITATION.cff\n", encoding="utf-8")
 
-    result = asyncio.run(wiring.build_publishing()._get_checksums_for_populate({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
+    result = asyncio.run(wiring.build_publishing().copies.checksums({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
 
     assert result == build_dir / "checksums-sha256.txt"
 
@@ -505,7 +505,7 @@ def test_get_checksums_for_populate_downloads_when_neither_cache_nor_build_dir_h
         (target_dir / "checksums-sha256.txt").write_text("downloaded  CITATION.cff\n", encoding="utf-8")
 
     with patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.download_repo", side_effect=fake_download) as mock_download:
-        result = asyncio.run(wiring.build_publishing()._get_checksums_for_populate(
+        result = asyncio.run(wiring.build_publishing().copies.checksums(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"}, session_dir=session_dir, build_dir=build_dir,
         ))
 
@@ -577,7 +577,7 @@ def test_resolve_populate_file_prefers_the_cache(tmp_path):
     # snapshot wins, not whatever build_dir currently has.
     _write_citation(build_dir, {"cff-version": "1.2.0", "doi": "changed-after-caching"})
 
-    result = asyncio.run(wiring.build_publishing()._resolve_populate_file(
+    result = asyncio.run(wiring.build_publishing().copies.file(
         {"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir, filename="CITATION.cff",
     ))
 
@@ -593,7 +593,7 @@ def test_resolve_populate_file_falls_back_to_build_dir_when_uncached(tmp_path):
     build_dir.mkdir()
     _write_citation(build_dir, {"cff-version": "1.2.0"})
 
-    result = asyncio.run(wiring.build_publishing()._resolve_populate_file(
+    result = asyncio.run(wiring.build_publishing().copies.file(
         {"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir, filename="CITATION.cff",
     ))
 
@@ -613,7 +613,7 @@ def test_resolve_populate_file_downloads_when_allowed_and_neither_cache_nor_buil
         _write_citation(target_dir, {"cff-version": "1.2.0", "doi": "downloaded"})
 
     with patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.download_repo", side_effect=fake_download) as mock_download:
-        result = asyncio.run(wiring.build_publishing()._resolve_populate_file(
+        result = asyncio.run(wiring.build_publishing().copies.file(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"},
             session_dir=session_dir, build_dir=build_dir, filename="CITATION.cff",
         ))
@@ -636,7 +636,7 @@ def test_resolve_populate_file_skips_the_download_when_not_allowed(tmp_path):
     build_dir.mkdir()
 
     with patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.download_repo") as mock_download:
-        result = asyncio.run(wiring.build_publishing()._resolve_populate_file(
+        result = asyncio.run(wiring.build_publishing().copies.file(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"},
             session_dir=session_dir, build_dir=build_dir, filename="README.md", allow_download=False,
         ))
@@ -654,7 +654,7 @@ def test_resolve_populate_file_returns_none_when_even_the_download_lacks_it(tmp_
     build_dir.mkdir()
 
     with patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.download_repo"):
-        result = asyncio.run(wiring.build_publishing()._resolve_populate_file(
+        result = asyncio.run(wiring.build_publishing().copies.file(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"},
             session_dir=session_dir, build_dir=build_dir, filename="README.md",
         ))
@@ -673,7 +673,7 @@ def test_resolve_populate_dir_materializes_citation_readme_and_own_record(tmp_pa
     (build_dir / "README.md").write_text("# Title", encoding="utf-8")
     (build_dir / "zenodo_record.json").write_text(json.dumps({"deposition_id": 42}), encoding="utf-8")
 
-    populate_dir = asyncio.run(wiring.build_publishing()._resolve_populate_dir(
+    populate_dir = asyncio.run(wiring.build_publishing().copies.folder(
         {"repo": "zenodo"}, session_dir=session_dir, build_dir=build_dir,
     ))
 
@@ -694,7 +694,7 @@ def test_resolve_populate_dir_omits_the_record_file_for_a_repo_without_one(tmp_p
     build_dir.mkdir()
     _write_citation(build_dir, {"cff-version": "1.2.0"})
 
-    populate_dir = asyncio.run(wiring.build_publishing()._resolve_populate_dir(
+    populate_dir = asyncio.run(wiring.build_publishing().copies.folder(
         {"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir,
     ))
 
@@ -715,11 +715,11 @@ def test_resolve_populate_dir_reuses_an_already_resolved_dir_instead_of_discardi
     build_dir.mkdir()
     _write_citation(build_dir, {"cff-version": "1.2.0"})
 
-    first = asyncio.run(wiring.build_publishing()._resolve_populate_dir({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
+    first = asyncio.run(wiring.build_publishing().copies.folder({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
     # Simulates an earlier patch already applied to the resolved dir.
     _write_citation(first, {"cff-version": "1.2.0", "doi": "10.21373/eet8jz"})
 
-    second = asyncio.run(wiring.build_publishing()._resolve_populate_dir({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
+    second = asyncio.run(wiring.build_publishing().copies.folder({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
 
     assert second == first
     assert yaml.safe_load((second / "CITATION.cff").read_text(encoding="utf-8"))["doi"] == "10.21373/eet8jz"
@@ -916,7 +916,7 @@ def test_extract_chain_input_prepared_reads_core_files_and_metadata_from_the_sam
     _write_product_files(build_dir)
     chain_dir = tmp_path / "chain"
 
-    result = asyncio.run(wiring.build_publishing()._extract_chain_input(build_dir, chain_dir))
+    result = asyncio.run(wiring.build_publishing().copies.chain_input(build_dir, chain_dir))
 
     assert result == chain_dir
     assert (chain_dir / "metadata.json").is_file()
@@ -931,7 +931,7 @@ def test_download_repo_copy_hfh_uses_repo_id_and_token(tmp_path):
     session_dir.mkdir()
     target_dir = tmp_path / "downloaded"
     with patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.download_repo") as mock_download:
-        asyncio.run(wiring.build_publishing()._download_repo_copy(
+        asyncio.run(wiring.build_publishing().copies.download(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"},
             session_dir=session_dir, build_dir=tmp_path / "unused-build", target_dir=target_dir,
         ))
@@ -949,7 +949,7 @@ def test_download_repo_copy_zenodo_reads_the_deposition_id_from_its_own_record_f
     target_dir = tmp_path / "downloaded"
 
     with patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.download_files") as mock_download:
-        asyncio.run(wiring.build_publishing()._download_repo_copy(
+        asyncio.run(wiring.build_publishing().copies.download(
             {"repo": "zenodo", "environment": "sandbox", "token": "zen_x"},
             session_dir=session_dir, build_dir=build_dir, target_dir=target_dir,
         ))
@@ -973,7 +973,7 @@ def test_download_repo_copy_zenodo_falls_back_to_the_session_metadata_record_whe
     target_dir = tmp_path / "downloaded"
 
     with patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.download_files") as mock_download:
-        asyncio.run(wiring.build_publishing()._download_repo_copy(
+        asyncio.run(wiring.build_publishing().copies.download(
             {"repo": "zenodo", "environment": "sandbox", "token": "zen_x"},
             session_dir=session_dir, build_dir=build_dir, target_dir=target_dir,
         ))
@@ -994,7 +994,7 @@ def test_download_repo_copy_b2share_uses_the_draft_aware_call_not_the_published_
     target_dir = tmp_path / "downloaded"
 
     with patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.download_draft_files") as mock_draft:
-        asyncio.run(wiring.build_publishing()._download_repo_copy(
+        asyncio.run(wiring.build_publishing().copies.download(
             {"repo": "b2share", "environment": "sandbox", "token": "b2_x"},
             session_dir=session_dir, build_dir=build_dir, target_dir=target_dir,
         ))
@@ -1018,7 +1018,7 @@ def test_finalize_one_without_an_output_dir_copies_and_hands_on_nothing(tmp_path
     from wildintel_publisher.entrypoints import wiring
 
     with patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.copy_prepared_output") as copy:
-        result = asyncio.run(wiring.build_publishing()._finalize_one(
+        result = asyncio.run(wiring.build_publishing().closing.finalize(
             {"repo": "zenodo", "output_dir": None, "output_mode": "prepared"},
             session_dir=tmp_path / "session", build_dir=tmp_path / "build", previous_output_dir="/prev", dry_run=False,
         ))

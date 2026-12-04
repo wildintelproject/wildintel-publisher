@@ -221,10 +221,11 @@ class World:
         self.files.write_json(INPUT / "metadata.json", {"product_type": product_type, "title": "Wolves", "description": "Camera traps"})
         self.gbif = FakeGbif(self.files, self.calls)
         self.sessions = FakeSessions(self.files)
+        self.zenodo = FakeZenodo("zenodo", self.files, self.calls)
         self.tasks: dict = {}
         self.running: set = set()
         self.publishing = PublishingUseCases(
-            hfh=FakeHfh("hfh", self.files, self.calls), zenodo=FakeZenodo("zenodo", self.files, self.calls),
+            hfh=FakeHfh("hfh", self.files, self.calls), zenodo=self.zenodo,
             b2share=FakeB2Share("b2share", self.files, self.calls), gbif=self.gbif, sessions=self.sessions,
             reports=self.reports, export=FakeExport(self.files), files=self.files, config=FakeConfig(),
             previous=PreviousVersionLookup(None, FakeConfig()), tasks=self.tasks, running=self.running,

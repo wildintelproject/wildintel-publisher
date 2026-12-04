@@ -151,13 +151,13 @@ def test_there_is_nothing_to_resume_without_a_session():
 
 def test_stopping_leaves_nothing_released_and_a_session_to_go_on_from():
     world = World()
-    upload = world.publishing._zenodo.upload
+    upload = world.zenodo.upload
 
     def upload_then_press_stop(build_dir, **options):
         upload(build_dir, **options)
         assert world.publishing.cancel(next(iter(world.tasks)))
 
-    world.publishing._zenodo.upload = upload_then_press_stop
+    world.zenodo.upload = upload_then_press_stop
     task_id = publish(world, repos(ZENODO, HFH))
 
     assert world.publishing.status(task_id)["status"] == "cancelled"
@@ -165,7 +165,7 @@ def test_stopping_leaves_nothing_released_and_a_session_to_go_on_from():
     assert world.sessions.read_manifest(task_id)["status"] == "cancelled"
     assert world.reports.saved == []
 
-    world.publishing._zenodo.upload = upload
+    world.zenodo.upload = upload
     resume(world, task_id, repos(ZENODO, HFH))
     assert world.publishing.status(task_id)["status"] == "done"
     assert world.log.count(("zenodo", "upload")) == 1
