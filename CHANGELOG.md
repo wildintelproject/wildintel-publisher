@@ -19,6 +19,10 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 ## Upcoming release
 
 ### Added
+- Web: the header shows the ring of the WildINTEL project beside the app's icon, and the footer links to
+  the project on GitHub, Bluesky, Facebook and its website, with the copyright linking to the website.
+  The welcome screen and the *About* card of the settings say "A tool of the WildINTEL project" — all
+  as in wildintel-uploader.
 - CLI/Web: Zenodo records now get the **copyright** (the same "© <year> <rights holders>" text as the
   `CITATION.cff`, from `copyright_holders`) and, when known, a **"Collected" date** with the data
   collection period under *Dates*. The period comes from Camtrap DP's `temporal` or, for a YOLO

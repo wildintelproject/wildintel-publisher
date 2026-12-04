@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import LanguageButton from './LanguageButton'
 import { useCurrentTrail } from './Trail'
+import { WildintelIcon } from './WildintelMark'
 
 export const DOCS_URL = 'https://wildintelproject.github.io/wildintel-publisher/'
 export const REPO_URL = 'https://github.com/wildintelproject/wildintel-publisher'
@@ -29,6 +30,7 @@ export default function Navbar({ version, onHome, onOpenSettings, settingsOpen }
   return (
     <nav className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 print:hidden">
       <div className="max-w-screen-2xl mx-auto px-4 py-2 flex items-center gap-3">
+        <WildintelIcon size={48} />
         <button type="button" aria-label={t('navbar.home')} title={t('navbar.home')} onClick={onHome}
                 className="flex h-12 w-12 shrink-0 overflow-hidden rounded-xl hover:opacity-80 transition-opacity">
           <img src="/logo.svg" alt="" width={48} height={48} className="h-full w-full" />

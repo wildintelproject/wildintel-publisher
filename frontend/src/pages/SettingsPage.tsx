@@ -4,6 +4,7 @@ import { api } from '../api'
 import { DOCS_URL, REPO_URL } from '../components/Navbar'
 import ReportsList from '../components/ReportsList'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
+import ToolOfWildintel from '../components/ToolOfWildintel'
 import type { AppSettings, AppSettingsUpdate, ConfigInfo, VersionCheck, GBIFInstallation, LogLevel, Organization, ProductAuthor, S3Remote } from '../types'
 
 // Same look as wildintel-zooniverse's settings page: filled, rounded boxes with the
@@ -969,13 +970,14 @@ function AboutBlock() {
     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6 py-6" aria-label="About the app" role="group">
       <div>
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-3xl">📦</span>
+          <img src="/logo.svg" alt="" aria-hidden="true" width={56} height={56} className="h-14 w-14 rounded-2xl" />
           <div>
             <h4 className="text-2xl font-semibold leading-tight">WildINTEL Publisher</h4>
             {shownVersion && <p className="text-sm text-zinc-500 dark:text-zinc-400 font-mono" aria-label="Version">{shownVersion}</p>}
           </div>
         </div>
         <div className="mt-5 space-y-2"><UpdateCheckButton /></div>
+        <ToolOfWildintel className="mt-5" />
       </div>
       <ul className="space-y-1">
         {links.map((l) => (
