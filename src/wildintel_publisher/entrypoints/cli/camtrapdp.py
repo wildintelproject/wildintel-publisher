@@ -4,7 +4,7 @@ local o de una URL pública. Ver config.CamtrapDPSettings."""
 import typer
 
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
-from wildintel_publisher.modules.settings.infrastructure.config import CamtrapDPSettings
+from wildintel_publisher.entrypoints.config import CamtrapDPSettings
 
 app = typer.Typer(help="Defaults for any Camtrap DP (title, description, license).")
 app.add_typer(build_section_config_app("CAMTRAPDP", CamtrapDPSettings), name="config")

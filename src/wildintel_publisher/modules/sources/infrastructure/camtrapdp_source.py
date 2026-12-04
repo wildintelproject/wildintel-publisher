@@ -25,7 +25,7 @@ from pathlib import Path
 
 import httpx
 
-from wildintel_publisher.modules.settings.infrastructure.config import load_settings
+from wildintel_publisher.entrypoints.config import load_settings
 from wildintel_publisher.modules.products.infrastructure import common
 
 DEFAULT_TIMEOUT = 300

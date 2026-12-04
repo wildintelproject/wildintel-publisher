@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from wildintel_publisher.modules.settings.infrastructure.config import load_settings
+from wildintel_publisher.entrypoints.config import load_settings
 
 router = APIRouter(prefix="/api/product", tags=["product"])
 

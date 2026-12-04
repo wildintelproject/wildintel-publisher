@@ -5,7 +5,7 @@ from rich.console import Console
 
 from wildintel_publisher.shared import logging_setup
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
-from wildintel_publisher.modules.settings.infrastructure.config import GeneralSettings
+from wildintel_publisher.entrypoints.config import GeneralSettings
 
 console = Console()
 app     = typer.Typer(help="General settings: the log level, the log file.")

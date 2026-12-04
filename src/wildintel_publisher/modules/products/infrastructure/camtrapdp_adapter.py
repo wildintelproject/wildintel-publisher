@@ -11,7 +11,7 @@ import zipfile
 from pathlib import Path
 from typing import Optional
 
-from wildintel_publisher.modules.settings.infrastructure.config import load_settings
+from wildintel_publisher.entrypoints.config import load_settings
 from wildintel_publisher.modules.products.infrastructure import common, product
 
 # Appended as the closing paragraph of every Camtrap DP's description (see

@@ -73,7 +73,7 @@ def _poll(client: TestClient, task_id: str, *, timeout: float = 3.0) -> dict:
 @pytest.fixture(autouse=True)
 def _reset_config():
     from dynaconf import loaders
-    from wildintel_publisher.modules.settings.infrastructure.config import DEFAULT_CONFIG_FILE, Settings
+    from wildintel_publisher.entrypoints.config import DEFAULT_CONFIG_FILE, Settings
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), Settings().model_dump(mode="json"), merge=False)
     yield
 
@@ -2142,7 +2142,7 @@ def test_publish_all_success_deletes_the_session_dir(tmp_path):
             body = _poll(client, task_id)
 
     assert body["status"] == "done"
-    from wildintel_publisher.modules.settings.infrastructure.config import get_sessions_dir
+    from wildintel_publisher.entrypoints.config import get_sessions_dir
     assert not (get_sessions_dir() / task_id).exists()
 
 
@@ -2181,7 +2181,7 @@ def test_publish_all_error_persists_a_secret_free_session_manifest(tmp_path):
 
     assert body["status"] == "error"
 
-    from wildintel_publisher.modules.settings.infrastructure.config import get_sessions_dir
+    from wildintel_publisher.entrypoints.config import get_sessions_dir
     session_dir = get_sessions_dir() / task_id
     assert session_dir.is_dir()  # kept on disk — never deleted for a failed task
     assert (session_dir / "hfh-build").is_dir()  # the already-finished repo's own build_dir survives too
@@ -2221,7 +2221,7 @@ def test_discard_session_removes_it_from_disk(tmp_path):
     def failing_prepare(*, input_dir, output_dir, **kwargs):
         raise RuntimeError("boom")
 
-    from wildintel_publisher.modules.settings.infrastructure.config import get_sessions_dir
+    from wildintel_publisher.entrypoints.config import get_sessions_dir
 
     with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=failing_prepare):
         with _client() as client:
@@ -2332,7 +2332,7 @@ def test_resume_publish_all_task_skips_the_already_done_repo_and_completes(tmp_p
     # zenodo re-runs from scratch: the failed attempt, then the resumed one.
     assert calls.count("prepare-zenodo") == 2
 
-    from wildintel_publisher.modules.settings.infrastructure.config import get_sessions_dir
+    from wildintel_publisher.entrypoints.config import get_sessions_dir
     assert not (get_sessions_dir() / task_id).exists()  # cleaned up on the eventual success
 
 
@@ -2431,7 +2431,7 @@ def test_publish_all_reuses_a_prior_fetch_sessions_task_id(tmp_path):
             body = _poll(client, returned_task_id)
 
     assert body["status"] == "done", body
-    from wildintel_publisher.modules.settings.infrastructure.config import get_sessions_dir
+    from wildintel_publisher.entrypoints.config import get_sessions_dir
     assert not (get_sessions_dir() / task_id).exists()  # the whole session, including the fetched source/, is gone
 
 

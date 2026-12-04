@@ -26,7 +26,7 @@ import typer
 from rich.console import Console
 
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
-from wildintel_publisher.modules.settings.infrastructure.config import (
+from wildintel_publisher.entrypoints.config import (
     B2ShareSettings,
     get_b2share_output_dir,
     get_hfh_output_dir,

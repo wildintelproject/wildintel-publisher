@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dishka import Provider, Scope, provide
 
-from wildintel_publisher.modules.settings.infrastructure import config   # until the settings are a module of their own
+from wildintel_publisher.entrypoints import config
 from wildintel_publisher.modules.reports.application.use_cases import ReportsUseCases
 from wildintel_publisher.modules.reports.domain.ports import ReportsService
 from wildintel_publisher.modules.reports.infrastructure.report_files import ReportFiles

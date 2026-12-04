@@ -32,7 +32,7 @@ from typing import Any
 
 import httpx
 from dynaconf import loaders
-from wildintel_publisher.modules.settings.infrastructure.config import active_config_file, get_zenodo_output_dir, load_settings
+from wildintel_publisher.entrypoints.config import active_config_file, get_zenodo_output_dir, load_settings
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.modules.hfh.infrastructure import hfh_service
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo as zenodo_service

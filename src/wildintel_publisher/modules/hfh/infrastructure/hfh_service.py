@@ -26,7 +26,7 @@ from typing import Any, Callable, Optional, TypeVar
 from dynaconf import loaders
 from huggingface_hub import HfApi, hf_hub_download, snapshot_download, upload_file, whoami
 from huggingface_hub.utils import EntryNotFoundError
-from wildintel_publisher.modules.settings.infrastructure.config import active_config_file, get_hfh_output_dir, load_settings
+from wildintel_publisher.entrypoints.config import active_config_file, get_hfh_output_dir, load_settings
 from wildintel_publisher.modules.products.infrastructure import common as camtrapdp_common
 from wildintel_publisher.modules.hfh.infrastructure import hfh as hfh_service
 from wildintel_publisher.modules.products.infrastructure import product

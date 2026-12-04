@@ -26,7 +26,7 @@ from PIL import Image
 from rich.console import Console
 from rich.progress import track
 
-from wildintel_publisher.modules.settings.infrastructure.config import REPO_ROOT
+from wildintel_publisher.entrypoints.config import REPO_ROOT
 from wildintel_publisher.modules.products.infrastructure import product
 
 console = Console()

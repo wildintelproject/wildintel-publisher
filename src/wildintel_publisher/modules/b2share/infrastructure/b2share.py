@@ -57,7 +57,7 @@ import httpx
 import yaml
 from rich.console import Console
 
-from wildintel_publisher.modules.settings.infrastructure.config import B2ShareSettings, REPO_ROOT
+from wildintel_publisher.entrypoints.config import B2ShareSettings, REPO_ROOT
 from wildintel_publisher.modules.products.infrastructure import common, product
 from wildintel_publisher.modules.products.infrastructure.yolo_adapter import plan_zip_parts
 

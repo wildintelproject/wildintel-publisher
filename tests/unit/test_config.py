@@ -1,9 +1,9 @@
-"""Unit tests for wildintel_publisher.modules.settings.infrastructure.config (Settings/TrapperSettings/etc)."""
+"""Unit tests for wildintel_publisher.entrypoints.config (Settings/TrapperSettings/etc)."""
 from pathlib import Path
 
 import pytest
 
-from wildintel_publisher.modules.settings.infrastructure.config import (
+from wildintel_publisher.entrypoints.config import (
     B2ShareSettings,
     CamtrapDPSettings,
     Organization,
@@ -306,7 +306,7 @@ def test_value_for_picks_the_environments_own_value():
 
 
 def test_product_authors_default_to_the_dataset_authors_and_round_trip(tmp_path: Path):
-    from wildintel_publisher.modules.settings.infrastructure.config import Author
+    from wildintel_publisher.entrypoints.config import Author
 
     from dynaconf import loaders
 
@@ -325,7 +325,7 @@ def test_product_authors_default_to_the_dataset_authors_and_round_trip(tmp_path:
 
 
 def test_the_sessions_go_to_the_documents_folder_unless_the_settings_say_otherwise():
-    from wildintel_publisher.modules.settings.infrastructure import config
+    from wildintel_publisher.entrypoints import config
 
     settings = config.Settings()
     assert config.get_sessions_dir(settings) == config.get_app_documents_dir() / "sessions"
@@ -336,7 +336,7 @@ def test_the_sessions_go_to_the_documents_folder_unless_the_settings_say_otherwi
 
 
 def test_zenodo_and_b2share_limits_default_to_each_repositorys_own():
-    from wildintel_publisher.modules.settings.infrastructure.config import B2ShareSettings, ZenodoSettings
+    from wildintel_publisher.entrypoints.config import B2ShareSettings, ZenodoSettings
 
     zenodo, b2share = ZenodoSettings(), B2ShareSettings()
 

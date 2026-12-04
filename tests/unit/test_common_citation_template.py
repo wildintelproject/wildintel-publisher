@@ -8,7 +8,7 @@ function signature so what CITATION.cff can eventually contain is visible
 without having to know about those patch functions."""
 import yaml
 
-from wildintel_publisher.modules.settings.infrastructure.config import REPO_ROOT
+from wildintel_publisher.entrypoints.config import REPO_ROOT
 from wildintel_publisher.modules.products.infrastructure import common
 
 CITATION_TEMPLATE_FILE = REPO_ROOT / "templates" / "common" / "CITATION.cff.j2"

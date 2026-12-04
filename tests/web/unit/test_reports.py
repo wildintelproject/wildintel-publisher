@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from wildintel_publisher.modules.settings.infrastructure import config
+from wildintel_publisher.entrypoints import config
 from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.modules.reports.domain import report as rules
 from wildintel_publisher.modules.reports.domain.ports import ReportError

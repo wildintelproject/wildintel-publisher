@@ -8,7 +8,7 @@ import csv
 
 import pytest
 
-from wildintel_publisher.modules.settings.infrastructure.config import B2ShareSettings, HFHSettings, ZenodoSettings
+from wildintel_publisher.entrypoints.config import B2ShareSettings, HFHSettings, ZenodoSettings
 from wildintel_publisher.modules.b2share.infrastructure import b2share
 from wildintel_publisher.modules.products.infrastructure import common, product
 from wildintel_publisher.modules.hfh.infrastructure import hfh

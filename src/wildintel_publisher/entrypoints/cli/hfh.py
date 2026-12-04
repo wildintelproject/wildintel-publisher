@@ -18,7 +18,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app, print_section
-from wildintel_publisher.modules.settings.infrastructure.config import (
+from wildintel_publisher.entrypoints.config import (
     HFHSettings,
     get_hfh_output_dir,
     get_trapper_output_dir,

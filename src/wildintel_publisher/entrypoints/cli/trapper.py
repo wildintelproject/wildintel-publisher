@@ -3,7 +3,7 @@
 Gestiona únicamente los parámetros de entrada; la lógica de conexión y
 descarga vive en wildintel_publisher.modules.sources.infrastructure.trapper. Los valores
 por defecto de conexión (URL/usuario/contraseña/proyecto) salen de
-settings.toml (sección TRAPPER, ver wildintel_publisher.modules.settings.infrastructure.config y
+settings.toml (sección TRAPPER, ver wildintel_publisher.entrypoints.config y
 'wildintel-publisher config set') — no hace falta volver a
 escribirlos en cada ejecución.
 """
@@ -15,7 +15,7 @@ import typer
 from rich.console import Console
 
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
-from wildintel_publisher.modules.settings.infrastructure.config import (
+from wildintel_publisher.entrypoints.config import (
     CamtrapDPSettings,
     TrapperSettings,
     get_trapper_output_dir,

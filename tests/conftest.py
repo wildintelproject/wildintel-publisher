@@ -1,7 +1,7 @@
 """Shared pytest fixtures.
 
 Redirects HOME / XDG_CONFIG_HOME / APPDATA to a throwaway temp directory
-*before* anything imports ``wildintel_publisher.modules.settings.infrastructure.config`` (which
+*before* anything imports ``wildintel_publisher.entrypoints.config`` (which
 auto-creates a settings file in the user's real app-config dir on first
 import). This keeps the test suite from touching the developer's actual
 ~/.config/wildintel-publisher or ~/Documents.

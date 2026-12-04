@@ -8,7 +8,7 @@ import csv
 
 import yaml
 
-from wildintel_publisher.modules.settings.infrastructure.config import HFHSettings
+from wildintel_publisher.entrypoints.config import HFHSettings
 from wildintel_publisher.modules.products.infrastructure import common, product
 from wildintel_publisher.modules.hfh.infrastructure import hfh
 

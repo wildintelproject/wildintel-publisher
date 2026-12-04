@@ -20,7 +20,7 @@ from pathlib import Path
 import httpx
 from dynaconf import loaders
 from huggingface_hub import upload_file
-from wildintel_publisher.modules.settings.infrastructure.config import active_config_file, get_gbif_output_dir, load_settings
+from wildintel_publisher.entrypoints.config import active_config_file, get_gbif_output_dir, load_settings
 from wildintel_publisher.modules.gbif.infrastructure import gbif as gbif_cli
 from wildintel_publisher.modules.gbif.infrastructure.gbif import validate_camtrap_dp_archive
 
@@ -169,7 +169,7 @@ def validate_archive(archive_url: str) -> dict:
 
 def list_installations() -> list[dict]:
     """wildintel_publisher.web.settings.toml's own GBIF.installations (see
-    wildintel_publisher.modules.settings.infrastructure.config.GBIFInstallation) — GBIFPublishForm's own
+    wildintel_publisher.entrypoints.config.GBIFInstallation) — GBIFPublishForm's own
     "Installation UUID" dropdown offers these, filtered to whichever have a
     key set for the currently selected environment. Hand-edit settings.toml's
     own [[GBIF.installations]] array-of-tables to add/remove one, no

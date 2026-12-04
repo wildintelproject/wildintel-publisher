@@ -18,7 +18,7 @@ from huggingface_hub import HfApi, create_repo, upload_folder, whoami
 from huggingface_hub.utils import HfHubHTTPError, RepositoryNotFoundError
 from rich.console import Console
 
-from wildintel_publisher.modules.settings.infrastructure.config import REPO_ROOT, HFHSettings
+from wildintel_publisher.entrypoints.config import REPO_ROOT, HFHSettings
 from wildintel_publisher.modules.products.infrastructure import common, product, yolo_adapter
 
 console = Console()

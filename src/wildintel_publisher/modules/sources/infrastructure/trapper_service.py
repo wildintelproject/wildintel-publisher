@@ -27,7 +27,7 @@ from typing import Any
 from dynaconf import loaders
 from trapper_client import TrapperClient
 from wildintel_publisher.entrypoints import wiring
-from wildintel_publisher.modules.settings.infrastructure.config import active_config_file, load_settings
+from wildintel_publisher.entrypoints.config import active_config_file, load_settings
 from wildintel_publisher.modules.sources.infrastructure.trapper import fetch_camtrapdp_package
 
 

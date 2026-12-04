@@ -1,6 +1,6 @@
 """Unit tests for the /api/b2share/* endpoints — b2share_service's B2SHARE/
 HuggingFace Hub calls are mocked out (no real network), but settings.toml
-reads/writes go through the real wildintel_publisher.modules.settings.infrastructure.config
+reads/writes go through the real wildintel_publisher.entrypoints.config
 machinery, isolated to a throwaway HOME by conftest.py."""
 import time
 import json
@@ -52,7 +52,7 @@ def _reset_b2share_config():
     tests here save a real B2SHARE token, and without this it'd leak into
     whichever test runs next."""
     from dynaconf import loaders
-    from wildintel_publisher.modules.settings.infrastructure.config import DEFAULT_CONFIG_FILE, Settings
+    from wildintel_publisher.entrypoints.config import DEFAULT_CONFIG_FILE, Settings
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), Settings().model_dump(mode="json"), merge=False)
     yield
 
@@ -278,7 +278,7 @@ def test_publish_falls_back_to_saved_token_and_community_when_blank(tmp_path):
         _client().post("/api/b2share/test-token", json={"token": "b2_saved"})
 
     from dynaconf import loaders
-    from wildintel_publisher.modules.settings.infrastructure.config import DEFAULT_CONFIG_FILE, load_settings
+    from wildintel_publisher.entrypoints.config import DEFAULT_CONFIG_FILE, load_settings
     settings = load_settings()
     settings.B2SHARE.sandbox_community_id = "uuid-saved"
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), settings.model_dump(mode="json"), merge=False)

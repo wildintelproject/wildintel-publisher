@@ -158,7 +158,7 @@ def test_resolve_local_source_patches_trappers_private_license_placeholder(camtr
     that."""
     from wildintel_publisher.modules.sources.infrastructure import camtrapdp_source
 
-    from wildintel_publisher.modules.settings.infrastructure.config import Settings
+    from wildintel_publisher.entrypoints.config import Settings
 
     configured = Settings()
     configured.CAMTRAPDP.license_id = "MIT"

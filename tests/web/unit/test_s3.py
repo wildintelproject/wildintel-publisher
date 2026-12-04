@@ -1,7 +1,7 @@
 """Unit tests for the /api/s3/* endpoints and services.s3_service.
 run_s3_image_upload — s3_service's boto3 calls are mocked out (no real
 network), but settings.toml reads/writes go through the real
-wildintel_publisher.modules.settings.infrastructure.config machinery, isolated to a throwaway HOME by
+wildintel_publisher.entrypoints.config machinery, isolated to a throwaway HOME by
 conftest.py."""
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -31,7 +31,7 @@ def _save_remotes(*remotes: dict) -> None:
     """Replaces settings.toml's S3 remotes with the given ones (each a dict of
     S3Remote fields)."""
     from dynaconf import loaders
-    from wildintel_publisher.modules.settings.infrastructure.config import DEFAULT_CONFIG_FILE, S3Remote, Settings
+    from wildintel_publisher.entrypoints.config import DEFAULT_CONFIG_FILE, S3Remote, Settings
     settings = Settings()
     settings.S3.remotes = [S3Remote(**remote) for remote in remotes]
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), settings.model_dump(mode="json"), merge=False)
@@ -48,7 +48,7 @@ def _reset_s3_config():
 
 def test_get_config_lists_the_default_wildintel_remote():
     from dynaconf import loaders
-    from wildintel_publisher.modules.settings.infrastructure.config import DEFAULT_CONFIG_FILE, Settings
+    from wildintel_publisher.entrypoints.config import DEFAULT_CONFIG_FILE, Settings
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), Settings().model_dump(mode="json"), merge=False)
     response = _client().get("/api/s3/config")
     assert response.status_code == 200
@@ -310,7 +310,7 @@ def test_run_s3_image_upload_retries_a_transient_upload_error(tmp_path):
     _write_fake_camtrapdp(input_dir)
 
     from dynaconf import loaders
-    from wildintel_publisher.modules.settings.infrastructure.config import DEFAULT_CONFIG_FILE, Settings
+    from wildintel_publisher.entrypoints.config import DEFAULT_CONFIG_FILE, Settings
     fast_retry_settings = Settings()
     fast_retry_settings.S3.retry_wait_seconds = 0.0
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), fast_retry_settings.model_dump(mode="json"), merge=False)

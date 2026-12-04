@@ -1,101 +1,59 @@
 """FastAPI router — the app's own settings.toml (see
-wildintel_publisher.modules.settings.infrastructure.config), edited on the settings page. A secret field
-(json_schema_extra={"secret": True} in config.py) never goes back to the
+modules.settings), edited on the settings page. A secret field
+(json_schema_extra={"secret": True} in its schema) never goes back to the
 frontend as a value: the response replaces it with a has_<field> boolean,
 and saving one left blank keeps what's already saved."""
 from __future__ import annotations
 
+from dataclasses import asdict
+
+from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
 from wildintel_publisher.shared import logging_setup
 from wildintel_publisher.modules.products.infrastructure import camtrapdp_service
-from wildintel_publisher.modules.settings.infrastructure.config import (
-    B2ShareSettings,
-    CamtrapDPSettings,
-    GBIFSettings,
-    HFHSettings,
-    ProductSettings,
-    S3Remote,
-    Settings,
-    TrapperSettings,
-    ZenodoSettings,
-    active_config_file,
-    default_reports_dir,
-    default_sessions_dir,
-    config_file_for,
-    create_config,
-    list_configs,
-    load_settings,
-    save_settings,
-    set_active_config,
-)
+from wildintel_publisher.entrypoints.config import Settings, default_reports_dir, default_sessions_dir
+from wildintel_publisher.modules.settings.domain.ports import SettingsService
 
-router = APIRouter(prefix="/api/settings", tags=["settings"])
+router = APIRouter(prefix="/api/settings", tags=["settings"], route_class=DishkaSyncRoute)
+Service = FromDishka[SettingsService]
 
 
 class NewConfigRequest(BaseModel):
     name: str
 
-_SECTION_MODELS: dict[str, type[BaseModel]] = {
-    "TRAPPER": TrapperSettings,
-    "CAMTRAPDP": CamtrapDPSettings,
-    "HFH": HFHSettings,
-    "ZENODO": ZenodoSettings,
-    "B2SHARE": B2ShareSettings,
-    "GBIF": GBIFSettings,
-    "PRODUCT": ProductSettings,
-}
-
-
-def _secret_fields(model: type[BaseModel]) -> list[str]:
-    return [name for name, info in model.model_fields.items() if (info.json_schema_extra or {}).get("secret")]
-
-
-def _public(settings: Settings) -> dict:
+def _public(settings: Settings, service: SettingsService) -> dict:
     data = settings.model_dump(mode="json")
-    for section, model in _SECTION_MODELS.items():
-        for field in _secret_fields(model):
-            data[section][f"has_{field}"] = bool(data[section].pop(field))
-    # S3 keeps its secrets per saved remote, not in the section itself.
-    for remote in data["S3"]["remotes"]:
-        for field in _secret_fields(S3Remote):
-            remote[f"has_{field}"] = bool(remote.pop(field))
+    for section, fields in service.secret_fields().items():
+        # S3 keeps its secrets per saved remote, not in the section itself.
+        records = data["S3"]["remotes"] if section == "S3.remotes" else [data[section]]
+        for record in records:
+            for field in fields:
+                record[f"has_{field}"] = bool(record.pop(field))
     # Read-only: where the log goes, and whether the environment overrides
     # the level set here.
     data["GENERAL"]["log_file"] = str(logging_setup.log_file())
     data["GENERAL"]["log_level_override"] = logging_setup.env_override()
-    data["GENERAL"]["config_file"] = str(active_config_file())
+    data["GENERAL"]["config_file"] = str(service.active_config_file())
     data["GENERAL"]["default_reports_dir"] = str(default_reports_dir())
     data["GENERAL"]["default_sessions_dir"] = str(default_sessions_dir())
     return data
 
 
 @router.get("")
-def get_settings() -> dict:
-    return _public(load_settings())
+def get_settings(service: Service) -> dict:
+    return _public(service.load(), service)
 
 
 @router.put("")
-def update_settings(new: Settings) -> dict:
+def update_settings(new: Settings, service: Service) -> dict:
     """Replaces every setting — except a secret field left blank, which
     keeps the saved one (an S3 remote's, by its id)."""
-    current = load_settings()
-    for section, model in _SECTION_MODELS.items():
-        new_section, current_section = getattr(new, section), getattr(current, section)
-        for field in _secret_fields(model):
-            if not getattr(new_section, field):
-                setattr(new_section, field, getattr(current_section, field))
-    current_remotes = {remote.id: remote for remote in current.S3.remotes}
-    for remote in new.S3.remotes:
-        saved = current_remotes.get(remote.id)
-        for field in _secret_fields(S3Remote):
-            if not getattr(remote, field) and saved is not None:
-                setattr(remote, field, getattr(saved, field))
-    save_settings(new)
+    service.replace(new)
     logging_setup.apply_level(logging_setup.effective_level())
-    return _public(new)
+    return _public(new, service)
 
 
 class ShowWelcomeRequest(BaseModel):
@@ -103,11 +61,11 @@ class ShowWelcomeRequest(BaseModel):
 
 
 @router.put("/show-welcome")
-def set_show_welcome(req: ShowWelcomeRequest) -> dict:
+def set_show_welcome(req: ShowWelcomeRequest, service: Service) -> dict:
     """Changes only whether the welcome page is shown when the app opens — what its tick does."""
-    settings = load_settings()
+    settings = service.load()
     settings.GENERAL.show_welcome = req.show
-    save_settings(settings)
+    service.save(settings)
     return {"show_welcome": req.show}
 
 
@@ -127,36 +85,40 @@ def delete_log() -> dict:
     return {"deleted": logging_setup.clear_log()}
 
 
+def _configs(service: SettingsService) -> list[dict]:
+    return [asdict(config) for config in service.list_configs()]
+
+
 @router.get("/configs")
-def get_configs() -> list[dict]:
+def get_configs(service: Service) -> list[dict]:
     """Every settings file the user can switch to, the one in use flagged."""
-    return [config.model_dump() for config in list_configs()]
+    return _configs(service)
 
 
 @router.post("/configs")
-def add_config(req: NewConfigRequest) -> list[dict]:
+def add_config(req: NewConfigRequest, service: Service) -> list[dict]:
     """Writes a new settings file with the default values (it doesn't become
     the active one) and returns the updated list."""
     try:
-        create_config(req.name)
+        service.create_config(req.name)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    return get_configs()
+    return _configs(service)
 
 
 @router.post("/configs/{config_id}/activate")
-def activate_config(config_id: str) -> list[dict]:
+def activate_config(config_id: str, service: Service) -> list[dict]:
     """Makes `config_id` the settings file the whole app reads and saves."""
     try:
-        set_active_config(config_id)
+        service.set_active_config(config_id)
     except KeyError:
         raise HTTPException(404, f"There's no config {config_id!r}.") from None
-    return get_configs()
+    return _configs(service)
 
 
-def _existing_config_file(config_id: str):
+def _existing_config_file(config_id: str, service: SettingsService):
     try:
-        path = config_file_for(config_id)
+        path = service.config_file_for(config_id)
     except KeyError:
         raise HTTPException(404, f"There's no config {config_id!r}.") from None
     if not path.is_file():
@@ -165,18 +127,18 @@ def _existing_config_file(config_id: str):
 
 
 @router.get("/configs/{config_id}/download")
-def download_config(config_id: str) -> FileResponse:
+def download_config(config_id: str, service: Service) -> FileResponse:
     """The settings file itself, as saved — secrets (tokens, passwords)
     included, since it's a backup of the file; it's the user's own file, on
     their own machine."""
-    path = _existing_config_file(config_id)
+    path = _existing_config_file(config_id, service)
     return FileResponse(path, media_type="application/toml", filename=path.name)
 
 
 @router.post("/configs/{config_id}/open-folder")
-def open_config_folder(config_id: str) -> dict:
+def open_config_folder(config_id: str, service: Service) -> dict:
     """Opens the directory holding that settings file in the OS's file manager."""
-    path = _existing_config_file(config_id)
+    path = _existing_config_file(config_id, service)
     try:
         camtrapdp_service.open_folder(path.parent)
     except FileNotFoundError as exc:

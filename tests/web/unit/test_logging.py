@@ -4,6 +4,8 @@ from pathlib import Path
 
 import platformdirs
 import pytest
+
+from wildintel_publisher.shared import folders
 from fastapi.testclient import TestClient
 
 
@@ -14,7 +16,7 @@ def _client() -> TestClient:
 
 @pytest.fixture(autouse=True)
 def clean(monkeypatch):
-    from wildintel_publisher.modules.settings.infrastructure import config
+    from wildintel_publisher.entrypoints import config
     from wildintel_publisher.shared import logging_setup
 
     monkeypatch.delenv("WILDINTEL_PUBLISHER_LOG_LEVEL", raising=False)
@@ -37,7 +39,7 @@ def _flush():
 
 
 def test_the_log_goes_to_a_file_in_the_log_folder_of_the_system():
-    from wildintel_publisher.modules.settings.infrastructure import config
+    from wildintel_publisher.entrypoints import config
     from wildintel_publisher.shared import logging_setup
 
     logging_setup.configure()
@@ -123,12 +125,12 @@ def test_an_unknown_level_falls_back_to_info():
 
 
 def test_log_files_left_next_to_the_settings_are_moved_to_the_log_folder(tmp_path, monkeypatch):
-    from wildintel_publisher.modules.settings.infrastructure import config
+    from wildintel_publisher.entrypoints import config
     from wildintel_publisher.shared import logging_setup
 
     old, new = tmp_path / "config" / "logs", tmp_path / "state" / "log"
-    monkeypatch.setattr(config, "legacy_logs_dir", lambda: old)
-    monkeypatch.setattr(config, "get_logs_dir", lambda: new)
+    monkeypatch.setattr(folders, "legacy_logs_dir", lambda: old)
+    monkeypatch.setattr(folders, "get_logs_dir", lambda: new)
     old.mkdir(parents=True)
     (old / "wildintel-publisher.log").write_text("an old line\n", encoding="utf-8")
     (old / "wildintel-publisher.log.1").write_text("an older one\n", encoding="utf-8")

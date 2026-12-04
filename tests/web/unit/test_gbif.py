@@ -1,6 +1,6 @@
 """Unit tests for the /api/gbif/* endpoints — gbif_service's GBIF Registry
 API calls are mocked out (no real network), but settings.toml reads/writes
-go through the real wildintel_publisher.modules.settings.infrastructure.config machinery, isolated to a
+go through the real wildintel_publisher.entrypoints.config machinery, isolated to a
 throwaway HOME by conftest.py.
 
 Unlike HFH/Zenodo/B2SHARE there's no /api/gbif/publish endpoint: GBIF never
@@ -24,7 +24,7 @@ def _reset_gbif_config():
     tests here save real GBIF credentials, and without this it'd leak into
     whichever test runs next."""
     from dynaconf import loaders
-    from wildintel_publisher.modules.settings.infrastructure.config import DEFAULT_CONFIG_FILE, Settings
+    from wildintel_publisher.entrypoints.config import DEFAULT_CONFIG_FILE, Settings
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), Settings().model_dump(mode="json"), merge=False)
     yield
 

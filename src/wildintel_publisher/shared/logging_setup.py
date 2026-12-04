@@ -1,5 +1,5 @@
 """The app's logging: to the console and to a rotating log file in
-the log folder of the system (config.get_logs_dir()), at the level the settings page sets
+the log folder of the system (folders.get_logs_dir()), at the level the settings page sets
 (GENERAL.log_level) — changed on the fly when it's saved (apply_level).
 
 WILDINTEL_PUBLISHER_LOG_LEVEL, when set, wins over the settings page:
@@ -13,10 +13,11 @@ from __future__ import annotations
 import logging
 import os
 import sys
+from collections.abc import Callable
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from wildintel_publisher.modules.settings.infrastructure import config
+from wildintel_publisher.shared import folders
 
 LEVELS = ("ERROR", "WARNING", "INFO", "DEBUG")
 LOG_FORMAT = "%(asctime)s  %(levelname)-8s  %(threadName)-18s  %(name)s  %(message)s"
@@ -37,13 +38,13 @@ _MARK = "_wildintel_publisher"
 
 
 def log_file() -> Path:
-    return config.get_logs_dir() / "wildintel-publisher.log"
+    return folders.get_logs_dir() / "wildintel-publisher.log"
 
 
 def migrate_legacy_logs() -> None:
     """Moves the log files kept where they used to be (next to settings.toml) to the log folder of the system — the ones that are
     not there already; the old folder goes when it is empty."""
-    old, new = config.legacy_logs_dir(), config.get_logs_dir()
+    old, new = folders.legacy_logs_dir(), folders.get_logs_dir()
     if not old.is_dir() or old.resolve() == new.resolve():
         return
     try:
@@ -62,12 +63,21 @@ def env_override() -> str | None:
     return env if env in LEVELS else None
 
 
+_settings_level: Callable[[], str] | None = None
+
+
+def level_from(source: Callable[[], str]) -> None:
+    """Where the settings page's level is read from — given by whoever has the settings (entrypoints.config)."""
+    global _settings_level
+    _settings_level = source
+
+
 def effective_level() -> str:
     """The environment's level if set, else the settings page's."""
     if (env := env_override()) is not None:
         return env
     try:
-        return config.load_settings().GENERAL.log_level
+        return _settings_level() if _settings_level else "INFO"
     except Exception:  # an unreadable settings.toml mustn't stop logging
         return "INFO"
 

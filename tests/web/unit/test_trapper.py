@@ -1,6 +1,6 @@
 """Unit tests for the /api/trapper/* endpoints — trapper_service's Trapper
 calls are mocked out (no real network / no live Trapper server needed), but
-settings.toml reads/writes go through the real wildintel_publisher.modules.settings.infrastructure.config
+settings.toml reads/writes go through the real wildintel_publisher.entrypoints.config
 machinery, isolated to a throwaway HOME by conftest.py."""
 import time
 from pathlib import Path
@@ -43,7 +43,7 @@ def _reset_trapper_config():
     tests here save real TRAPPER credentials via /test-connection, and
     without this they'd leak into whichever test runs next."""
     from dynaconf import loaders
-    from wildintel_publisher.modules.settings.infrastructure.config import DEFAULT_CONFIG_FILE, Settings
+    from wildintel_publisher.entrypoints.config import DEFAULT_CONFIG_FILE, Settings
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), Settings().model_dump(mode="json"), merge=False)
     yield
 

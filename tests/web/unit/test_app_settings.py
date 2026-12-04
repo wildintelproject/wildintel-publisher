@@ -1,6 +1,8 @@
 """Unit tests for GET/PUT /api/settings — settings.toml edited on the web
 app's settings page (see api.routers.app_settings)."""
 import pytest
+
+from wildintel_publisher.shared import folders
 from fastapi.testclient import TestClient
 
 
@@ -13,7 +15,7 @@ def _client() -> TestClient:
 def _fresh_settings():
     """Each test starts from the default settings.toml — they all save."""
     from dynaconf import loaders
-    from wildintel_publisher.modules.settings.infrastructure.config import DEFAULT_CONFIG_FILE, Settings
+    from wildintel_publisher.entrypoints.config import DEFAULT_CONFIG_FILE, Settings
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), Settings().model_dump(mode="json"), merge=False)
 
 
@@ -104,7 +106,7 @@ def test_s3_remotes_can_be_added_and_removed():
 
 
 def test_a_legacy_single_connection_s3_section_becomes_the_first_remote():
-    from wildintel_publisher.modules.settings.infrastructure.config import Settings
+    from wildintel_publisher.entrypoints.config import Settings
 
     settings = Settings.model_validate({"S3": {"bucket": "old", "access_key": "AK", "retry_attempts": 5}})
     [remote] = settings.S3.remotes
@@ -116,12 +118,12 @@ def test_a_legacy_single_connection_s3_section_becomes_the_first_remote():
 def config_dir(tmp_path, monkeypatch):
     """Points the config files (default, extra ones, active pointer) at a temp dir."""
     from dynaconf import loaders
-    from wildintel_publisher.modules.settings.infrastructure import config
-    from wildintel_publisher.modules.settings.infrastructure.config import Settings
+    from wildintel_publisher.entrypoints import config
+    from wildintel_publisher.entrypoints.config import Settings
 
-    monkeypatch.setattr(config, "DEFAULT_CONFIG_FILE", tmp_path / "settings.toml")
-    monkeypatch.setattr(config, "CONFIGS_DIR", tmp_path / "configs")
-    monkeypatch.setattr(config, "ACTIVE_CONFIG_POINTER", tmp_path / "active-config")
+    monkeypatch.setattr(folders, "DEFAULT_CONFIG_FILE", tmp_path / "settings.toml")
+    monkeypatch.setattr(folders, "CONFIGS_DIR", tmp_path / "configs")
+    monkeypatch.setattr(folders, "ACTIVE_CONFIG_POINTER", tmp_path / "active-config")
     loaders.toml_loader.write(str(tmp_path / "settings.toml"), Settings().model_dump(mode="json"), merge=False)
     return tmp_path
 

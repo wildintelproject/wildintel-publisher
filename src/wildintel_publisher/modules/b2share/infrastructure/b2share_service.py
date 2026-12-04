@@ -39,7 +39,7 @@ from typing import Any, Optional
 
 import httpx
 from dynaconf import loaders
-from wildintel_publisher.modules.settings.infrastructure.config import active_config_file, get_b2share_output_dir, load_settings
+from wildintel_publisher.entrypoints.config import active_config_file, get_b2share_output_dir, load_settings
 from wildintel_publisher.modules.b2share.infrastructure import b2share as b2share_service
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.modules.hfh.infrastructure import hfh_service

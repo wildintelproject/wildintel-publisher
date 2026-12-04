@@ -45,7 +45,7 @@ from typing import Any, Callable
 
 import boto3
 from botocore.exceptions import ClientError, EndpointConnectionError, NoCredentialsError
-from wildintel_publisher.modules.settings.infrastructure.config import S3Remote, load_settings
+from wildintel_publisher.entrypoints.config import S3Remote, load_settings
 from wildintel_publisher.modules.products.infrastructure import common
 
 logger = logging.getLogger(__name__)

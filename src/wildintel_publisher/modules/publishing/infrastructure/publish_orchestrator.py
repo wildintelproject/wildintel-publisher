@@ -131,7 +131,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from wildintel_publisher.modules.settings.infrastructure.config import load_settings
+from wildintel_publisher.entrypoints.config import load_settings
 from wildintel_publisher.modules.b2share.infrastructure import b2share as b2share_cli
 from wildintel_publisher.modules.products.infrastructure import common
 from wildintel_publisher.modules.publishing.infrastructure import doi_populate

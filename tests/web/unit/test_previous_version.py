@@ -91,7 +91,7 @@ def fake_hfh(tmp_path):
 
 @pytest.fixture(autouse=True)
 def _sandbox_by_default(monkeypatch):
-    from wildintel_publisher.modules.settings.infrastructure.config import Settings
+    from wildintel_publisher.entrypoints.config import Settings
 
     settings = Settings()
     settings.ZENODO.environment = "sandbox"

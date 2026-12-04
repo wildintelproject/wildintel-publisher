@@ -4,7 +4,7 @@ Usado por 'trapper config' (sección TRAPPER) y 'hfh config' (sección HFH) —
 build_section_config_app() construye un sub-Typer show/get/set/wizard para
 cualquier sección dada, en vez de duplicar la misma lógica en cada una.
 
-Importante: _save() siempre reescribe el Settings COMPLETO (todas las
+Importante: save_settings() siempre reescribe el Settings COMPLETO (todas las
 secciones), no solo la que se está editando — settings.toml se sobreescribe
 entero en cada guardado (loaders.toml_loader.write(..., merge=False)), así
 que guardar solo una sección borraría el resto.
@@ -12,13 +12,12 @@ que guardar solo una sección borraría el resto.
 from typing import Any, Type, get_origin
 
 import typer
-from dynaconf import loaders
 from pydantic import BaseModel, TypeAdapter, ValidationError
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from wildintel_publisher.modules.settings.infrastructure.config import active_config_file, Settings, load_settings
+from wildintel_publisher.entrypoints.config import active_config_file, Settings, load_settings, save_settings
 
 console = Console()
 
@@ -56,10 +55,6 @@ def _parse_value(annotation: Any, raw: str) -> Any:
         items = [v.strip() for v in raw.split(",") if v.strip()]
         return TypeAdapter(annotation).validate_python(items)
     return TypeAdapter(annotation).validate_python(raw)
-
-
-def _save(settings: Settings) -> None:
-    loaders.toml_loader.write(str(active_config_file()), settings.model_dump(mode="json"), merge=False)
 
 
 def build_section_config_app(section: str, model: Type[BaseModel]) -> typer.Typer:
@@ -151,7 +146,7 @@ def build_section_config_app(section: str, model: Type[BaseModel]) -> typer.Type
             console.print(f"[red]✘  Invalid value for {field}:[/red]\n{e}")
             raise typer.Exit(1)
 
-        _save(new_settings)
+        save_settings(new_settings)
         secret = _is_secret_field(model, field)
         new_value = getattr(getattr(new_settings, section), field)
         console.print(f"[green]✔  {section}.{field} = {_format_value(new_value, secret)}[/green]")
@@ -208,7 +203,7 @@ def build_section_config_app(section: str, model: Type[BaseModel]) -> typer.Type
             console.print("[yellow]⚠ Cancelled. Nothing was saved.[/yellow]")
             raise typer.Exit(0)
 
-        _save(new_settings)
+        save_settings(new_settings)
         console.print(f"[green]✔  Configuration saved to {active_config_file()}[/green]")
 
     return app

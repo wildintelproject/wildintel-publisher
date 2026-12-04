@@ -18,7 +18,7 @@ PACKAGE = "wildintel_publisher"
 SRC = Path(__file__).resolve().parents[3] / "src" / PACKAGE
 FRAMEWORKS = ("boto3", "dishka", "dynaconf", "fastapi", "frictionless", "httpx", "huggingface_hub", "jinja2", "PIL", "pydantic",
               "rich", "starlette", "tenacity", "typer", "yaml")
-PENDING = {"b2share", "gbif", "hfh", "products", "publishing", "s3", "settings", "sources", "zenodo"}
+PENDING = {"b2share", "gbif", "hfh", "products", "publishing", "s3", "sources", "zenodo"}
 
 
 def _module_of(path: Path) -> str:
@@ -110,7 +110,7 @@ def test_a_module_needs_nothing_of_the_entry_points_nor_of_the_web_app(path: Pat
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
 
 
-@pytest.mark.parametrize("path", [p for p in _files("entrypoints/**/*.py") if "wiring" not in p.parts], ids=_name)
+@pytest.mark.parametrize("path", [p for p in _files("entrypoints/**/*.py") if "wiring" not in p.parts and p != SRC / "entrypoints" / "config.py"], ids=_name)
 def test_the_entry_points_take_of_a_module_its_contract_and_its_api_schemas_only(path: Path):
     wrong = {i for i in _imports(path) if _module_name(i) not in {None, *PENDING} and ".infrastructure" in i
              and not i.endswith(".infrastructure.api_schemas")}
@@ -135,8 +135,7 @@ def test_a_pending_module_is_one_that_has_no_domain_yet():
     assert PENDING == {p.name for p in SRC.glob("modules/*") if p.is_dir() and p.name != "__pycache__" and not (p / "domain").is_dir()}
 
 
-# What of the shared kernel still reaches into a module: shared.logging_setup reads the settings, pending.
-@pytest.mark.parametrize("path", [p for p in _files("shared/**/*.py") if p.name != "logging_setup.py"], ids=_name)
+@pytest.mark.parametrize("path", _files("shared/**/*.py"), ids=_name)
 def test_the_shared_kernel_needs_no_module_and_no_entry_point(path: Path):
     wrong = {i for i in _imports(path) if i.startswith((f"{PACKAGE}.modules", f"{PACKAGE}.entrypoints", f"{PACKAGE}.web"))}
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"

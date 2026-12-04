@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 from unittest.mock import ANY, patch
 
-from wildintel_publisher.modules.settings.infrastructure.config import Settings, TrapperSettings
+from wildintel_publisher.entrypoints.config import Settings, TrapperSettings
 from wildintel_publisher.modules.products.infrastructure import common
 from wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter import CAMTRAPDP_DESCRIPTION_FOOTER, CamtrapDPAdapter
 

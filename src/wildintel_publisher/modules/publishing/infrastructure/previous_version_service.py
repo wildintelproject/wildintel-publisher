@@ -26,7 +26,7 @@ import yaml
 from huggingface_hub import HfApi, hf_hub_download
 from pydantic import BaseModel, Field
 
-from wildintel_publisher.modules.settings.infrastructure.config import load_settings
+from wildintel_publisher.entrypoints.config import load_settings
 from wildintel_publisher.modules.b2share.infrastructure import b2share as b2share_cli
 from wildintel_publisher.modules.gbif.infrastructure import gbif as gbif_cli
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo as zenodo_cli

@@ -1,124 +1,19 @@
-"""Configuración de la aplicación — cargada con Dynaconf y validada con Pydantic.
-
-El fichero de configuración vive en el directorio de app del usuario (no en
-el repo), porque las credenciales de Trapper son específicas de cada
-máquina/usuario:
-  - Linux:   ~/.config/wildintel-publisher/settings.toml
-  - macOS:   ~/Library/Application Support/wildintel-publisher/settings.toml
-  - Windows: %APPDATA%\\wildintel-publisher\\settings.toml
-Se genera automáticamente con los valores por defecto la primera vez que se usa.
-"""
-import re
-import sys
+"""The shape of settings.toml, validated with Pydantic: each section, its fields, their descriptions and which are secrets."""
 import uuid
 from pathlib import Path
 from typing import Any, Literal, Optional
 
-import platformdirs
-import typer
-from dynaconf import Dynaconf, loaders
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-APP_NAME = "wildintel-publisher"
+from wildintel_publisher.modules.settings.domain import rules
 
-# Cuando se ejecuta como un ejecutable PyInstaller (--onefile), __file__ vive
-# dentro del directorio temporal de extracción, no junto a templates/ como en
-# checkout normal — sys._MEIPASS es la raíz de ese bundle (ver
-# --add-data "templates:templates" en el workflow de release).
-if getattr(sys, "frozen", False):
-    REPO_ROOT = Path(sys._MEIPASS)  # type: ignore[attr-defined]
-else:
-    # src/wildintel_publisher/modules/settings/infrastructure/config.py → the repository's root (templates/).
-    REPO_ROOT = Path(__file__).resolve().parents[5]
-DEFAULT_SETTINGS_DIR = Path(typer.get_app_dir(APP_NAME))
-DEFAULT_CONFIG_FILE  = DEFAULT_SETTINGS_DIR / "settings.toml"
-# Más ficheros de configuración, además del de por defecto: uno por .toml en
-# CONFIGS_DIR; cuál se usa lo dice ACTIVE_CONFIG_POINTER (ver active_config_file).
-CONFIGS_DIR = DEFAULT_SETTINGS_DIR / "configs"
-ACTIVE_CONFIG_POINTER = DEFAULT_SETTINGS_DIR / "active-config"
-DEFAULT_CONFIG_ID = "default"
-
-
-def get_app_documents_dir() -> Path:
-    """<Documents>/wildintel-publisher — raíz de los paquetes Camtrap DP descargados."""
-    return Path(platformdirs.user_documents_dir()) / APP_NAME
-
-
-def get_trapper_output_dir() -> Path:
-    """Directorio por defecto donde 'trapper download' descarga y extrae el paquete Camtrap DP."""
-    return get_app_documents_dir() / "trapper"
-
-
-def get_hfh_output_dir() -> Path:
-    """Directorio por defecto donde 'hfh prepare' prepara el export para HuggingFace Hub."""
-    return get_app_documents_dir() / "hfh"
-
-
-def get_zenodo_output_dir() -> Path:
-    """Directorio por defecto donde 'zenodo prepare' prepara el registro para Zenodo."""
-    return get_app_documents_dir() / "zenodo"
-
-
-def get_b2share_output_dir() -> Path:
-    """Directorio por defecto donde 'b2share prepare' prepara el registro para B2SHARE."""
-    return get_app_documents_dir() / "b2share"
-
-
-def get_gbif_output_dir() -> Path:
-    """Directorio por defecto donde 'gbif register' lee/escribe gbif_linked_dataset_record.json."""
-    return get_app_documents_dir() / "gbif"
-
-
-def get_software_output_dir() -> Path:
-    """Directorio por defecto donde se clonan los repositorios git de productos software."""
-    return get_app_documents_dir() / "software"
-
-
-def get_camtrapdp_archive_output_dir() -> Path:
-    """Directorio por defecto donde se descargan/extraen los Camtrap DP obtenidos por URL pública."""
-    return get_app_documents_dir() / "camtrapdp-archive"
-
-
-def default_sessions_dir() -> Path:
-    """Dónde persisten las sesiones si GENERAL.sessions_dir no dice otra cosa:
-    <Documents>/wildintel-publisher/sessions."""
-    return get_app_documents_dir() / "sessions"
-
-
-def get_sessions_dir(settings: Optional["Settings"] = None) -> Path:
-    """Directorio donde persisten las sesiones de publicación en curso o
-    interrumpidas — ver services.publish_orchestrator (web app):
-    GENERAL.sessions_dir si está, si no default_sessions_dir()."""
-    settings = settings or load_settings()
-    custom = settings.GENERAL.sessions_dir
-    return Path(custom).expanduser() if custom else default_sessions_dir()
+LogLevel = Literal["ERROR", "WARNING", "INFO", "DEBUG"]
 
 
 def _slug_to_dataset_name(slug: str) -> str:
     """Deriva un nombre legible ('wildintel-camtrapdp' -> 'Wildintel Camtrapdp')
     a partir de un slug, igual que donadataset.config._slug_to_dataset_name."""
     return slug.replace("-", " ").replace("_", " ").title()
-
-
-LogLevel = Literal["ERROR", "WARNING", "INFO", "DEBUG"]
-
-
-def get_logs_dir() -> Path:
-    """Dónde va el log de la aplicación — la carpeta de logs del sistema, que es
-    estado: ~/.local/state/wildintel-publisher/log en Linux (ver logging_setup).
-    No es configurable."""
-    return Path(platformdirs.user_log_dir(APP_NAME))
-
-
-def legacy_logs_dir() -> Path:
-    """Dónde se guardaban los logs antes: junto a settings.toml."""
-    return DEFAULT_SETTINGS_DIR / "logs"
-
-
-def default_reports_dir() -> Path:
-    """Dónde se guardan los informes (reports) si GENERAL.reports_dir no dice otra cosa:
-    <Documents>/wildintel-publisher/reports."""
-    return get_app_documents_dir() / "reports"
 
 
 class GeneralSettings(BaseModel):
@@ -843,18 +738,6 @@ class ProductSettings(BaseModel):
     )
 
 
-# Campos que antes vivían en TRAPPER y ahora en CAMTRAPDP (ver CamtrapDPSettings).
-_MOVED_TO_CAMTRAPDP = (
-    "dataset_slug", "dataset_name", "description", "license_id", "license_name", "license_url",
-)
-
-
-# Campos que antes vivían directamente en S3 y ahora en cada S3Remote.
-_S3_REMOTE_FIELDS = (
-    "endpoint_url", "region", "bucket", "prefix", "public_base_url", "access_key", "secret_key", "verify_ssl",
-)
-
-
 class Settings(BaseModel):
     GENERAL: GeneralSettings = Field(default_factory=GeneralSettings)
     TRAPPER: TrapperSettings = Field(default_factory=TrapperSettings)
@@ -869,171 +752,5 @@ class Settings(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _migrate_legacy_layout(cls, data: Any) -> Any:
-        """A settings.toml written by an older version:
-        - organizations used to live under [[CAMTRAPDP.organizations]], before
-          they became shared by every product type — read from there
-          (keeping any hand-edits) unless PRODUCT already has its own;
-        - dataset_slug/dataset_name/description/license_* used to live under
-          [TRAPPER], before they got their own [CAMTRAPDP] section — moved
-          over unless CAMTRAPDP already sets them."""
-        if not isinstance(data, dict):
-            return data
-        data = dict(data)
-        camtrapdp = dict(data.get("CAMTRAPDP") or {})
-        if "organizations" in camtrapdp:
-            legacy_organizations = camtrapdp.pop("organizations")
-            if "PRODUCT" not in data:
-                data["PRODUCT"] = {"organizations": legacy_organizations}
-        trapper = data.get("TRAPPER")
-        if isinstance(trapper, dict) and any(field in trapper for field in _MOVED_TO_CAMTRAPDP):
-            trapper = dict(trapper)
-            for field in _MOVED_TO_CAMTRAPDP:
-                if field in trapper:
-                    camtrapdp.setdefault(field, trapper.pop(field))
-            data["TRAPPER"] = trapper
-        if camtrapdp or "CAMTRAPDP" in data:
-            data["CAMTRAPDP"] = camtrapdp
-        # These fields used to be one single value, whichever environment was selected — it becomes the one of
-        # that environment (GBIF.environment's own default, sandbox, included).
-        for section, legacy_fields in (
-            ("ZENODO", ("token", "communities")),
-            ("B2SHARE", ("token", "community_id")),
-            ("GBIF", ("username", "password", "publishing_organization_key", "installation_key")),
-        ):
-            block = data.get(section)
-            if isinstance(block, dict) and any(f in block for f in legacy_fields):
-                block = dict(block)
-                environment = block.get("environment") or "sandbox"
-                for f in legacy_fields:
-                    if f in block:
-                        block.setdefault(f"{environment}_{f}", block.pop(f))
-                data[section] = block
-        s3 = data.get("S3")
-        if isinstance(s3, dict) and "remotes" not in s3 and any(f in s3 for f in _S3_REMOTE_FIELDS):
-            # The S3 section used to hold one single connection — it becomes
-            # the first of the saved remotes.
-            s3 = dict(s3)
-            legacy = {f: s3.pop(f) for f in _S3_REMOTE_FIELDS if f in s3}
-            s3["remotes"] = [{"id": "default", "name": "Default", **legacy}]
-            data["S3"] = s3
-        return data
-
-
-class ConfigInfo(BaseModel):
-    """One settings file the user can switch to — see list_configs."""
-    id: str
-    name: str
-    path: str
-    active: bool
-
-
-def _config_path(config_id: str) -> Path:
-    return DEFAULT_CONFIG_FILE if config_id == DEFAULT_CONFIG_ID else CONFIGS_DIR / f"{config_id}.toml"
-
-
-def _config_ids() -> list[str]:
-    extra = sorted(p.stem for p in CONFIGS_DIR.glob("*.toml")) if CONFIGS_DIR.is_dir() else []
-    return [DEFAULT_CONFIG_ID, *(config_id for config_id in extra if config_id != DEFAULT_CONFIG_ID)]
-
-
-def active_config_id() -> str:
-    """The id of the config in use: the one ACTIVE_CONFIG_POINTER names, or
-    the default one if it's missing, empty or names a file that's gone."""
-    try:
-        config_id = ACTIVE_CONFIG_POINTER.read_text(encoding="utf-8").strip()
-    except OSError:
-        return DEFAULT_CONFIG_ID
-    return config_id if config_id in _config_ids() else DEFAULT_CONFIG_ID
-
-
-def active_config_file() -> Path:
-    """The settings file every load_settings()/save_settings() call without
-    an explicit file works on."""
-    return _config_path(active_config_id())
-
-
-def list_configs() -> list[ConfigInfo]:
-    active = active_config_id()
-    return [
-        ConfigInfo(
-            id=config_id, name="Default config" if config_id == DEFAULT_CONFIG_ID else config_id,
-            path=str(_config_path(config_id)), active=config_id == active,
-        )
-        for config_id in _config_ids()
-    ]
-
-
-def create_config(name: str) -> str:
-    """Writes a new config file with the default values — named after `name`
-    (made file-name safe, and unique among the existing ones) — and returns
-    its id. It doesn't become the active one.
-
-    Raises:
-        ValueError: if `name` has no letters or digits to name a file after.
-    """
-    base = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
-    if not base:
-        raise ValueError("A config needs a name with at least one letter or digit.")
-    existing = set(_config_ids())
-    config_id, suffix = base, 2
-    while config_id in existing:
-        config_id, suffix = f"{base}-{suffix}", suffix + 1
-    CONFIGS_DIR.mkdir(parents=True, exist_ok=True)
-    loaders.toml_loader.write(str(_config_path(config_id)), Settings().model_dump(mode="json"), merge=False)
-    return config_id
-
-
-def set_active_config(config_id: str) -> None:
-    """Raises:
-        KeyError: if there's no config with that id.
-    """
-    if config_id not in _config_ids():
-        raise KeyError(config_id)
-    ACTIVE_CONFIG_POINTER.parent.mkdir(parents=True, exist_ok=True)
-    ACTIVE_CONFIG_POINTER.write_text(config_id, encoding="utf-8")
-
-
-def config_file_for(config_id: str) -> Path:
-    """Raises:
-        KeyError: if there's no config with that id.
-    """
-    if config_id not in _config_ids():
-        raise KeyError(config_id)
-    return _config_path(config_id)
-
-
-def _ensure_config_file(config_file: Path) -> None:
-    """Crea config_file con los valores por defecto si todavía no existe."""
-    if config_file.exists():
-        return
-    config_file.parent.mkdir(parents=True, exist_ok=True)
-    defaults = Settings().model_dump(mode="json")
-    loaders.toml_loader.write(str(config_file), defaults, merge=False)
-
-
-def load_settings(config_file: Optional[Path] = None) -> Settings:
-    config_file = config_file or active_config_file()
-    _ensure_config_file(config_file)
-    dynaconf_settings = Dynaconf(settings_files=[str(config_file)], envvar_prefix="WILDINTEL_PUBLISHER")
-    return Settings.model_validate(dynaconf_settings.to_dict())
-
-
-def save_settings(new: Settings, config_file: Optional[Path] = None) -> None:
-    """Sobrescribe config_file entero con new — ver el router de
-    settings.toml (web app), que preserva los secretos que llegan en blanco
-    antes de llamar a esto."""
-    config_file = config_file or active_config_file()
-    config_file.parent.mkdir(parents=True, exist_ok=True)
-    loaders.toml_loader.write(str(config_file), new.model_dump(mode="json"), merge=False)
-
-
-def reports_dir(settings: Optional[Settings] = None) -> Path:
-    """Dónde se guardan los informes de las validaciones y publicaciones:
-    GENERAL.reports_dir si está, si no <Documents>/wildintel-publisher/reports
-    (ver modules.reports)."""
-    settings = settings or load_settings()
-    custom = settings.GENERAL.reports_dir
-    return Path(custom).expanduser() if custom else default_reports_dir()
-
-
-settings = load_settings()
+        """A settings.toml written by an older version (see domain.rules.migrate_legacy_layout)."""
+        return rules.migrate_legacy_layout(data)
