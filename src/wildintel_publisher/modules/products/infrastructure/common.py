@@ -92,7 +92,7 @@ def retrying(
     attempts: int, wait_seconds: float, retry_on: type[BaseException] | tuple[type[BaseException], ...] = Exception,
 ) -> tenacity.Retrying:
     """Shared tenacity.Retrying builder for every network call this project
-    retries — Trapper's own API (see services.trapper) and the S3 image
+    retries — Trapper's own API (see modules.sources) and the S3 image
     download/upload step (see modules.s3 in the web backend), each
     configured from its own TrapperSettings/S3Settings.retry_attempts/
     retry_wait_seconds. `attempts` <= 1 means "no retry, try once"; the wait
@@ -548,11 +548,11 @@ def fix_datapackage_license(
 
     Llamada desde las tres fuentes de un Camtrap DP con estos mismos valores
     por defecto (settings.CAMTRAPDP.license_id/license_name/license_url, ver
-    config.py) — Trapper (trapper.fetch_camtrapdp_package, con
+    config.py) — Trapper (TrapperService.fetch_package, con
     --license-id/--license-name/--license-url configurables por si el
     usuario quiere otra cosa), Local Directory
-    (camtrapdp_source.resolve_local_camtrapdp_source) y Public URL
-    (camtrapdp_source.fetch_camtrap_dp_archive) — un export de Trapper
+    (CamtrapSourceService.copy_local_source) y Public URL
+    (CamtrapSourceService.fetch_archive) — un export de Trapper
     (que es de donde viene este placeholder) puede llegar por cualquiera de
     las tres, no solo descargándolo directamente con 'trapper download'."""
     datapackage_path = output_dir / DATAPACKAGE_FILENAME
@@ -1488,7 +1488,7 @@ def find_camtrap_dp_root(extract_dir: Path) -> Path:
     folder (see write_remote_zip — recent archives are always built this
     way, since GBIF's own CAMTRAP_DP crawler requires exactly one root
     directory when it unpacks one). Used by gbif.validate_camtrap_dp_archive/
-    camtrapdp_source.fetch_camtrap_dp_archive right after zf.extractall().
+    CamtrapSourceService.fetch_archive right after zf.extractall().
 
     Raises:
         RuntimeError: if datapackage.json isn't at either of those two

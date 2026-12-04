@@ -3,14 +3,14 @@ wildintel_publisher.modules.hfh.infrastructure.hfh.
 
 No server-side session is kept: every call reads settings.toml fresh, and
 the actual token is never returned to the frontend (same principle as
-services.trapper_service — only whether one is already saved).
+TrapperService — only whether one is already saved).
 
 The publish pipeline itself (prepare -> upload -> release) reuses
 wildintel_publisher.modules.hfh.infrastructure.hfh directly (the same functions
 'hfh pipeline' calls in the CLI) — each step is synchronous and the whole
 thing can take a while (image downloads, file uploads), so it runs as a
 background asyncio task polled by task_id, same pattern as
-trapper_service.start_download_task.
+TrapperService.start_download.
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ DEFAULT_VERSION = hfh_service.DEFAULT_VERSION
 DEFAULT_TIMEOUT = hfh_service.DEFAULT_IMAGE_TIMEOUT
 
 # Simple in-memory task store {task_id: {status, stage, repo_url, output_dir,
-# error}} — same one-process, no-persistence trade-off as trapper_service's
+# error}} — same one-process, no-persistence trade-off as the sources' fetches
 # own _download_tasks. output_dir reflects output_mode (see start_publish_task)
 # and is what the frontend chains as the next repo's inputDir.
 _publish_tasks: dict[str, dict[str, Any]] = {}
@@ -121,7 +121,7 @@ def save_config(repo_id: str | None, token: str | None) -> None:
     itself is per-product (derived from metadata.json's title in the
     wizard) and shouldn't be remembered across different products. Rewrites
     the FULL Settings object (message/repository_code stay untouched), same
-    footgun guard as trapper_service.save_credentials."""
+    footgun guard as TrapperService.save_credentials."""
     settings = load_settings()
     if repo_id:
         settings.HFH.username = repo_id.split("/", 1)[0]

@@ -8,7 +8,8 @@ from wildintel_publisher.entrypoints.wiring.reports import ReportsProvider
 from wildintel_publisher.entrypoints.wiring.s3 import S3Provider
 from wildintel_publisher.entrypoints.wiring.sessions import SessionsProvider
 from wildintel_publisher.entrypoints.wiring.settings import SettingsProvider
+from wildintel_publisher.entrypoints.wiring.sources import SourcesProvider
 
 
 def make_app_container() -> Container:
-    return make_container(ReportsProvider(), SessionsProvider(), SettingsProvider(), S3Provider(), GBIFProvider())
+    return make_container(ReportsProvider(), SessionsProvider(), SettingsProvider(), S3Provider(), GBIFProvider(), SourcesProvider())

@@ -3,14 +3,14 @@ wildintel_publisher.modules.zenodo.infrastructure.zenodo.
 
 No server-side session is kept: every call reads settings.toml fresh, and
 the actual token is never returned to the frontend (same principle as
-services.trapper_service/services.hfh_service).
+TrapperService/services.hfh_service).
 
 The publish pipeline itself (prepare -> upload -> release) reuses
 wildintel_publisher.modules.zenodo.infrastructure.zenodo directly (the same functions
 'zenodo prepare'/'upload'/'release' call in the CLI) — each step is
 synchronous and the whole thing can take a while (image downloads in mirror
 mode, file uploads), so it runs as a background asyncio task polled by
-task_id, same pattern as trapper_service.start_download_task/hfh_service.
+task_id, same pattern as TrapperService.start_download/hfh_service.
 start_publish_task.
 
 Syncing the Zenodo DOI into an already-published HuggingFace Hub export is a
@@ -44,7 +44,7 @@ DEFAULT_TIMEOUT = 60  # matches common.DEFAULT_IMAGE_TIMEOUT, only relevant in m
 
 # Simple in-memory task store {task_id: {status, stage, doi, record_url,
 # output_dir, error}} — same one-process, no-persistence trade-off as
-# trapper_service's own _download_tasks / hfh_service's own _publish_tasks.
+# the sources' own downloads / hfh_service's own _publish_tasks.
 # output_dir reflects output_mode (see start_publish_task) and is what the
 # frontend chains as the next repo's inputDir.
 _publish_tasks: dict[str, dict[str, Any]] = {}
@@ -92,7 +92,7 @@ def save_config(environment: str | None, communities: str | None, token: str | N
     """Persists environment/communities/token into the shared settings.toml —
     called once a token has been verified (see the /test-token route).
     Rewrites the FULL Settings object, same footgun guard as
-    trapper_service.save_credentials/hfh_service.save_config."""
+    TrapperService.save_credentials/hfh_service.save_config."""
     settings = load_settings()
     if environment:
         settings.ZENODO.environment = environment

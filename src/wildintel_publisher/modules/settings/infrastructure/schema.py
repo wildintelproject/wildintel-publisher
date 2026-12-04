@@ -124,14 +124,14 @@ class CamtrapDPSettings(BaseModel):
     tiene su propio fallback: si el camtrapdp no los trae, falla en vez de
     sustituirlos en silencio (ver services/hfh.py). license_* parchea la
     licencia "private" de cualquier Camtrap DP (ver
-    camtrapdp_source._fix_license_from_trapper_settings)."""
+    CamtrapSourceUseCases._fix_license)."""
     # WildINTEL project policy: every dataset is published under CC-BY-NC-4.0
     # (Attribution-NonCommercial), never plain CC-BY — deliberately fixed,
     # not something to vary per project/dataset. Used to patch any scope
     # (data/media) Trapper has left as "private" in datapackage.json (known
     # bug in Trapper's web license selector) — see
-    # camtrapdp_source._fix_license_from_trapper_settings/
-    # trapper.fetch_camtrapdp_package, applied regardless of which of the
+    # CamtrapSourceUseCases._fix_license/
+    # TrapperService.fetch_package, applied regardless of which of the
     # three Camtrap DP sources (Trapper, Local Directory, Public URL) the
     # package came in through.
     license_id: Optional[str] = Field(

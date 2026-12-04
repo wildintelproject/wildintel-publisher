@@ -1,7 +1,7 @@
 """Comandos CLI del grupo 'trapper' — interacción con una instancia de Trapper.
 
 Gestiona únicamente los parámetros de entrada; la lógica de conexión y
-descarga vive en wildintel_publisher.modules.sources.infrastructure.trapper. Los valores
+descarga vive en TrapperService. Los valores
 por defecto de conexión (URL/usuario/contraseña/proyecto) salen de
 settings.toml (sección TRAPPER, ver wildintel_publisher.entrypoints.config y
 'wildintel-publisher config set') — no hace falta volver a
@@ -14,6 +14,7 @@ from typing import Optional
 import typer
 from rich.console import Console
 
+from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
 from wildintel_publisher.entrypoints.config import (
     CamtrapDPSettings,
@@ -21,7 +22,7 @@ from wildintel_publisher.entrypoints.config import (
     get_trapper_output_dir,
     settings,
 )
-from wildintel_publisher.modules.sources.infrastructure import trapper as trapper_service
+from wildintel_publisher.modules.sources.domain.naming import DEFAULT_TIMEOUT
 
 console = Console()
 app     = typer.Typer(help="Commands related to Trapper.")
@@ -109,7 +110,7 @@ def download(
         help="Forces Trapper to regenerate the package instead of reusing an already cached one.",
     ),
     timeout: int = typer.Option(
-        trapper_service.DEFAULT_TIMEOUT, "--timeout",
+        DEFAULT_TIMEOUT, "--timeout",
         help="Network timeout (seconds) to generate and download the package. Increase it for large projects.",
     ),
     title: Optional[str] = typer.Option(
@@ -146,7 +147,7 @@ def download(
     _require_connection_params(trapper_url, trapper_user, trapper_password, project_id)
     resolved_output_dir = Path(output_dir) if output_dir else get_trapper_output_dir()
     try:
-        trapper_service.fetch_camtrapdp_package(
+        wiring.build_trapper().fetch_package(
             trapper_url=trapper_url,
             trapper_user=trapper_user,
             trapper_password=trapper_password,
@@ -190,7 +191,7 @@ def test_connection(
     trapper_password = trapper_password or TRAPPER_DEFAULTS.user_password
     _require_connection_params(trapper_url, trapper_user, trapper_password, project_id)
     try:
-        project = trapper_service.test_connection(
+        project = wiring.build_trapper().check_project(
             trapper_url=trapper_url,
             trapper_user=trapper_user,
             trapper_password=trapper_password,

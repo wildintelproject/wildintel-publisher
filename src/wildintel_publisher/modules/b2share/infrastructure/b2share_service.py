@@ -3,7 +3,7 @@ wildintel_publisher.modules.b2share.infrastructure.b2share.
 
 No server-side session is kept: every call reads settings.toml fresh, and
 the actual token is never returned to the frontend (same principle as
-services.trapper_service/services.hfh_service/services.zenodo_service).
+TrapperService/services.hfh_service/services.zenodo_service).
 
 Per the user's request this mirrors HFH's own simple two-mode web UX
 (mirror/link) rather than Zenodo's three-way CLI surface. B2SHARE's
@@ -99,7 +99,7 @@ def save_config(environment: str | None, community_id: str | None, token: str | 
     """Persists environment/community_id/token into the shared settings.toml —
     called once a token has been verified (see the /test-token route).
     Rewrites the FULL Settings object, same footgun guard as
-    trapper_service.save_credentials/hfh_service/zenodo_service."""
+    TrapperService.save_credentials/hfh_service/zenodo_service."""
     settings = load_settings()
     if environment:
         settings.B2SHARE.environment = environment

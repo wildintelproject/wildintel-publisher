@@ -55,14 +55,14 @@ def test_get_config_defaults_to_none_and_no_password_when_unset():
 
 
 def test_test_connection_success():
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.test_connection", return_value={"ok": True, "research_projects_count": 3}):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", return_value={"ok": True, "research_projects_count": 3}):
         response = _client().post("/api/trapper/test-connection", json=CREDS)
     assert response.status_code == 200
     assert response.json() == {"ok": True, "research_projects_count": 3}
 
 
 def test_test_connection_saves_credentials_on_success():
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.test_connection", return_value={"ok": True, "research_projects_count": 3}):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", return_value={"ok": True, "research_projects_count": 3}):
         response = _client().post("/api/trapper/test-connection", json=CREDS)
     assert response.status_code == 200
 
@@ -71,7 +71,7 @@ def test_test_connection_saves_credentials_on_success():
 
 
 def test_test_connection_does_not_save_credentials_on_failure():
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.test_connection", side_effect=err.UnauthorizedError("bad credentials")):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", side_effect=err.UnauthorizedError("bad credentials")):
         _client().post("/api/trapper/test-connection", json=CREDS)
 
     config_response = _client().get("/api/trapper/config")
@@ -79,10 +79,10 @@ def test_test_connection_does_not_save_credentials_on_failure():
 
 
 def test_test_connection_falls_back_to_saved_credentials_when_fields_blank():
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.test_connection", return_value={"ok": True, "research_projects_count": 3}):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", return_value={"ok": True, "research_projects_count": 3}):
         _client().post("/api/trapper/test-connection", json=CREDS)
 
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.test_connection", return_value={"ok": True, "research_projects_count": 5}) as mock_test:
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", return_value={"ok": True, "research_projects_count": 5}) as mock_test:
         response = _client().post("/api/trapper/test-connection", json={"url": None, "username": None, "password": None})
 
     assert response.status_code == 200
@@ -96,28 +96,28 @@ def test_test_connection_reports_missing_fields_when_nothing_saved():
 
 
 def test_test_connection_maps_unauthorized_to_401():
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.test_connection", side_effect=err.UnauthorizedError("bad credentials")):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", side_effect=err.UnauthorizedError("bad credentials")):
         response = _client().post("/api/trapper/test-connection", json=CREDS)
     assert response.status_code == 401
     assert "Incorrect Trapper username or password" in response.json()["detail"]
 
 
 def test_test_connection_maps_forbidden_to_403():
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.test_connection", side_effect=err.ForbiddenError("no access")):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", side_effect=err.ForbiddenError("no access")):
         response = _client().post("/api/trapper/test-connection", json=CREDS)
     assert response.status_code == 403
 
 
 def test_test_connection_maps_connect_error_to_502():
     import httpx
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.test_connection", side_effect=httpx.ConnectError("refused")):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", side_effect=httpx.ConnectError("refused")):
         response = _client().post("/api/trapper/test-connection", json=CREDS)
     assert response.status_code == 502
 
 
 def test_research_projects_returns_results():
     fake_results = [{"pk": 1, "name": "Project A", "acronym": "PA"}]
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.list_research_projects", return_value=fake_results):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.list_research_projects", return_value=fake_results):
         response = _client().post("/api/trapper/research-projects", json=CREDS)
     assert response.status_code == 200
     assert response.json() == {"results": fake_results}
@@ -130,7 +130,7 @@ def test_classification_projects_requires_research_project_pk():
 
 def test_classification_projects_returns_results():
     fake_results = [{"pk": 10, "name": "Classif A", "is_active": True}]
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.list_classification_projects", return_value=fake_results) as mock_list:
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.list_classification_projects", return_value=fake_results) as mock_list:
         response = _client().post("/api/trapper/classification-projects", json={**CREDS, "research_project_pk": 1})
     assert response.status_code == 200
     assert response.json() == {"results": fake_results}
@@ -139,7 +139,7 @@ def test_classification_projects_returns_results():
 
 def test_deployments_returns_results():
     fake_results = [{"pk": 100, "deployment_id": "r0007-dona_0018", "location_id": "L1"}]
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.list_deployments", return_value=fake_results) as mock_list:
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.list_deployments", return_value=fake_results) as mock_list:
         response = _client().post("/api/trapper/deployments", json={**CREDS, "classification_project_pk": 10})
     assert response.status_code == 200
     assert response.json() == {"results": fake_results}
@@ -155,7 +155,7 @@ def test_download_start_and_poll_until_done():
     from wildintel_publisher.web.main import app
     fake_path = Path("/tmp/fake-camtrapdp-output")
 
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.fetch_camtrapdp_package", return_value=fake_path) as mock_fetch:
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.fetch_package", return_value=fake_path) as mock_fetch:
         with TestClient(app) as client:
             start = client.post("/api/trapper/download", json={**CREDS, "project_id": 1, "deployment_id": "r0007-dona_0018"})
             assert start.status_code == 200
@@ -180,7 +180,7 @@ def test_download_passes_through_include_events_false():
     from wildintel_publisher.web.main import app
     fake_path = Path("/tmp/fake-camtrapdp-output")
 
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.fetch_camtrapdp_package", return_value=fake_path) as mock_fetch:
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.fetch_package", return_value=fake_path) as mock_fetch:
         with TestClient(app) as client:
             start = client.post("/api/trapper/download", json={
                 **CREDS, "project_id": 1, "deployment_id": "r0007-dona_0018", "include_events": False,
@@ -194,7 +194,7 @@ def test_download_passes_through_include_events_false():
 def test_download_reports_error_status_on_failure():
     from wildintel_publisher.web.main import app
 
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.fetch_camtrapdp_package", side_effect=RuntimeError("boom")):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.fetch_package", side_effect=RuntimeError("boom")):
         with TestClient(app) as client:
             start = client.post("/api/trapper/download", json={**CREDS, "project_id": 1, "deployment_id": "d1"})
             task_id = start.json()["task_id"]
@@ -207,10 +207,10 @@ def test_download_reports_error_status_on_failure():
 def test_download_falls_back_to_saved_credentials_when_fields_blank():
     from wildintel_publisher.web.main import app
 
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.test_connection", return_value={"ok": True, "research_projects_count": 1}):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", return_value={"ok": True, "research_projects_count": 1}):
         _client().post("/api/trapper/test-connection", json=CREDS)
 
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.fetch_camtrapdp_package", return_value=Path("/tmp/x")) as mock_fetch:
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.fetch_package", return_value=Path("/tmp/x")) as mock_fetch:
         with TestClient(app) as client:
             start = client.post("/api/trapper/download", json={
                 "url": None, "username": None, "password": None, "project_id": 1, "deployment_id": "d1",
@@ -231,7 +231,7 @@ def test_download_persists_a_secret_free_session_that_flips_to_fetched(tmp_path)
     fake_path = tmp_path / "project-1-d1-events1"
     fake_path.mkdir()
 
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.fetch_camtrapdp_package", return_value=fake_path):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.fetch_package", return_value=fake_path):
         with TestClient(app) as client:
             start = client.post("/api/trapper/download", json={**CREDS, "project_id": 1, "deployment_id": "d1"})
             task_id = start.json()["task_id"]
@@ -255,7 +255,7 @@ def test_download_error_leaves_the_session_on_disk_with_the_fetching_phase():
     from wildintel_publisher.web.main import app
     from wildintel_publisher.entrypoints import wiring
 
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.fetch_camtrapdp_package", side_effect=RuntimeError("boom")):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.fetch_package", side_effect=RuntimeError("boom")):
         with TestClient(app) as client:
             start = client.post("/api/trapper/download", json={**CREDS, "project_id": 1, "deployment_id": "d1"})
             task_id = start.json()["task_id"]
@@ -271,7 +271,7 @@ def test_resume_download_replays_the_original_project_and_deployment(tmp_path):
     from wildintel_publisher.web.main import app
     from wildintel_publisher.entrypoints import wiring
 
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.fetch_camtrapdp_package", side_effect=RuntimeError("boom")):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.fetch_package", side_effect=RuntimeError("boom")):
         with TestClient(app) as client:
             start = client.post("/api/trapper/download", json={**CREDS, "project_id": 1, "deployment_id": "d1"})
             task_id = start.json()["task_id"]
@@ -279,7 +279,7 @@ def test_resume_download_replays_the_original_project_and_deployment(tmp_path):
 
     fake_path = tmp_path / "project-1-d1-events1"
     fake_path.mkdir()
-    with patch("wildintel_publisher.modules.sources.infrastructure.trapper_service.fetch_camtrapdp_package", return_value=fake_path) as mock_fetch:
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.fetch_package", return_value=fake_path) as mock_fetch:
         with TestClient(app) as client:
             resume = client.post(f"/api/trapper/download/{task_id}/resume", json=CREDS)
             assert resume.status_code == 200, resume.text

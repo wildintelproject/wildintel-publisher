@@ -3,9 +3,9 @@
 A "session" is one wizard run's own persistent directory under
 get_sessions_dir()/<task_id> — first written to as soon as its source
 resolves: a Trapper/git/public-URL fetch starting in the background (see
-trapper_service.py/software_service.py/camtrapdp_source_service.py's own
+the sources' application/ sources/application/camtrapdp.py's own
 start_*_task), or a Local Directory resolving synchronously (see
-camtrapdp_source_service.resolve_local_source) — reused unchanged through
+CamtrapSourceService.resolve_local_source) — reused unchanged through
 preprocessing (the camtrapdp router's generate-metadata endpoint) and all
 the way through publishing (services.publish_orchestrator), so everything
 about one run lives under the same folder from the moment its source is

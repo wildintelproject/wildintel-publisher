@@ -1,5 +1,5 @@
 """ProductAdapter for software applications — the raw product is whatever a
-`git clone` of a repository URL produced (see services.git_source), minus
+`git clone` of a repository URL produced (see modules.sources git_source), minus
 `.git` itself. Unlike Camtrap DP/YOLO there's no fixed expected layout, so
 `CITATION.cff` (https://citation-file-format.github.io/) is required at the
 repo's root and is the sole source `extract_metadata` reads from — the same

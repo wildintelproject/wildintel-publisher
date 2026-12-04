@@ -53,3 +53,27 @@ class ExportCitation(ABC):
     @abstractmethod
     def published_files(self, export_dir: Path, *, checksums_path: Path | None = None) -> list[tuple[str, Path]]:
         """The (name, path) of the files `cite_doi` may change that are there."""
+
+
+class PackageFiles(ABC):
+    """The core files of a Camtrap DP package just obtained."""
+
+    @abstractmethod
+    def copy_core(self, source_dir: Path, target_dir: Path) -> None:
+        """Copies datapackage.json and its tables, no media."""
+
+    @abstractmethod
+    def decompress(self, package_dir: Path) -> None:
+        """Unpacks the tables that come gzipped."""
+
+    @abstractmethod
+    def fix_license(self, package_dir: Path, *, license_id: str, license_name: str | None, license_url: str | None) -> None:
+        """Puts this license in the scopes that have no real one."""
+
+    @abstractmethod
+    def validate(self, package_dir: Path) -> None:
+        """Raises RuntimeError if the package does not pass the Camtrap DP schema."""
+
+    @abstractmethod
+    def root(self, directory: Path) -> Path:
+        """The folder holding datapackage.json under `directory`."""

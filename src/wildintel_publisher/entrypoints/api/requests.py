@@ -19,7 +19,7 @@ OutputMode = Literal["prepared", "passthrough"]
 
 class TrapperCredentials(BaseModel):
     # All optional: a blank field means "use what's already saved in
-    # settings.toml" — see services.trapper_service.resolve_credentials.
+    # settings.toml" — see TrapperService.resolve_credentials.
     url: Optional[str] = None
     username: Optional[str] = None
     password: Optional[str] = None
@@ -40,7 +40,7 @@ class DownloadRequest(TrapperCredentials):
     # Whether the generated package includes event-level (aggregated)
     # observations, in addition to the media-level ones — Trapper's own API
     # defaults this to false; wildintel-publisher defaults it to true
-    # instead (see services.trapper.fetch_camtrapdp_package).
+    # instead (see modules.sources.fetch_camtrapdp_package).
     include_events: bool = True
 
 
@@ -51,7 +51,7 @@ class OpenFolderRequest(BaseModel):
 class SoftwareCloneRequest(BaseModel):
     url: str
     # If true, discards any previously cloned copy at the derived
-    # destination and re-clones from scratch (see services.git_source.
+    # destination and re-clones from scratch (see modules.sources git_source.
     # clone_repository) — same "clear_cache" contract DownloadRequest's own
     # flag has for Trapper.
     clear_cache: bool = False
@@ -60,7 +60,7 @@ class SoftwareCloneRequest(BaseModel):
 class CamtrapDPArchiveFetchRequest(BaseModel):
     url: str
     # If true, discards any previously fetched extraction at the derived
-    # destination and re-fetches from scratch (see services.camtrapdp_source.
+    # destination and re-fetches from scratch (see CamtrapSourceService.
     # fetch_camtrap_dp_archive) — same "clear_cache" contract as Trapper's/
     # software's own source-fetching requests.
     clear_cache: bool = False
@@ -78,14 +78,14 @@ class YoloDeepChecksRequest(YoloStructureCheckRequest):
 
 class LocalSourceResolveRequest(BaseModel):
     # Raw path the user typed/picked for a local Camtrap DP source — never
-    # used directly as input_dir afterwards (see services.camtrapdp_source.
+    # used directly as input_dir afterwards (see CamtrapSourceService.
     # resolve_local_camtrapdp_source): only its core files get copied into a
     # working directory the app owns, so later steps (generate-metadata's
     # anonymize/randomize, which mutate their input in place) never touch
     # this original path.
     path: str
     # The session an earlier call for THIS SAME form already minted (see
-    # services.camtrapdp_source_service.resolve_local_source) — reused so
+    # CamtrapSourceService.resolve_local_source) — reused so
     # every re-resolve while the user is still typing/editing the path (see
     # the frontend's own debounced live-preview) lands in the same
     # session_dir instead of minting a fresh one per keystroke. None on the
@@ -444,7 +444,7 @@ class PublishAllRequest(BaseModel):
     # for entries that aren't a plain URL) from when preparing the FIRST
     # repo in `repos` — distinct from input_dir only for a local-directory
     # Camtrap DP source, where input_dir is itself just a working copy of
-    # the small core files (see services.camtrapdp_source.
+    # the small core files (see CamtrapSourceService.
     # resolve_local_camtrapdp_source) and the actual media still lives at
     # the original path the user picked. None for every other source type
     # (URL/Trapper/git), where input_dir already is that place.

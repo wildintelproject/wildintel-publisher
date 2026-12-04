@@ -1,7 +1,7 @@
 """YOLO (AI Dataset) sources for the web backend — thin wrapper around
 wildintel_publisher.modules.products.infrastructure.yolo_adapter's working-copy and metadata-editor
 helpers. Same flow the wizard already follows for a local Camtrap DP source
-(see camtrapdp_source_service.resolve_local_source): the user's own
+(see CamtrapSourceService.resolve_local_source): the user's own
 directory is never modified — only a session-owned working copy of its
 data.yaml is, while images/ and labels/ keep being read from the original."""
 from __future__ import annotations
@@ -18,7 +18,7 @@ def resolve_local_source(path: str, *, task_id: str | None = None) -> dict[str, 
     """Creates (or, for the same task_id, refreshes) the session's working
     copy of `path` and validates it. Returns the same
     {status, workingDir, sourceDir, taskId, error} shape as
-    camtrapdp_source_service.resolve_local_source — "taskId" always set, so
+    CamtrapSourceService.resolve_local_source — "taskId" always set, so
     a failed attempt can be retried against the same session."""
     task_id = task_id or wiring.build_sessions().new_task_id()
     output_dir = wiring.build_sessions().session_dir(task_id) / "source"

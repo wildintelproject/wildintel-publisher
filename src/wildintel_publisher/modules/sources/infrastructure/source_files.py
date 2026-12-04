@@ -1,0 +1,65 @@
+"""SourceFiles on disk."""
+from __future__ import annotations
+
+import hashlib
+import shutil
+import tempfile
+import zipfile
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Iterator
+
+import httpx
+
+from wildintel_publisher.modules.sources.domain.ports import SourceFiles
+
+
+class DiskSourceFiles(SourceFiles):
+    def has_content(self, directory: Path) -> bool:
+        return directory.is_dir() and any(directory.iterdir())
+
+    def is_directory(self, path: Path) -> bool:
+        return path.is_dir()
+
+    def remove(self, directory: Path) -> None:
+        if directory.exists():
+            shutil.rmtree(directory)
+
+    def identity(self, path: Path) -> str:
+        return hashlib.sha1(str(path.resolve()).encode("utf-8")).hexdigest()[:16]
+
+    def extract(self, content: bytes, destination: Path, zip_name: str) -> None:
+        destination.mkdir(parents=True, exist_ok=True)
+        zip_path = destination / zip_name
+        zip_path.write_bytes(content)
+        with zipfile.ZipFile(zip_path) as zf:
+            zf.extractall(destination)
+
+    @contextmanager
+    def downloaded_archive(self, url: str, timeout: int) -> Iterator[Path]:
+        with tempfile.TemporaryDirectory(prefix="camtrapdp-archive-fetch-") as tmp:
+            zip_path = Path(tmp) / "archive.zip"
+            try:
+                with httpx.stream("GET", url, follow_redirects=True, timeout=timeout) as response:
+                    if response.status_code != 200:
+                        raise RuntimeError(f"Could not download {url}: HTTP {response.status_code}.")
+                    with zip_path.open("wb") as f:
+                        for chunk in response.iter_bytes():
+                            f.write(chunk)
+            except httpx.HTTPError as exc:
+                raise RuntimeError(f"Could not download {url}: {exc}") from exc
+            if not zipfile.is_zipfile(zip_path):
+                raise RuntimeError(
+                    f"{url} is not a valid zip archive — it must be a zip containing the whole Camtrap "
+                    "DP package (e.g. camtrapdp-remote.zip), not a bare datapackage.json."
+                )
+            extracted = Path(tmp) / "extracted"
+            extracted.mkdir()
+            with zipfile.ZipFile(zip_path) as zf:
+                zf.extractall(extracted)
+            yield extracted
+
+    def move(self, source: Path, destination: Path) -> None:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        self.remove(destination)
+        shutil.move(str(source), str(destination))
