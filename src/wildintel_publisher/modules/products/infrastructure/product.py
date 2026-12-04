@@ -152,7 +152,7 @@ class ProductAdapter(Protocol):
         already-prepared output_dir (which also has repo-specific extras —
         README.md, LICENSE, CITATION.cff, checksums, images/, zip...) into
         target_dir — used by output_mode='prepared' (see
-        hfh_service/zenodo_service/b2share_service.copy_prepared_output_files
+        HFHService/ZenodoService/b2share_service's copy of the prepared output
         in the web backend) so the next repo in the publish order gets back
         a clean copy of the product, with this step's modifications applied
         (e.g. private media filtered out), and none of this repo's extras."""

@@ -14,7 +14,6 @@ from wildintel_publisher.entrypoints import config, wiring
 from wildintel_publisher.entrypoints.api.requests import PublishAllRequest, RepoPublishConfig, ResumePublishRequest
 from wildintel_publisher.modules.b2share.infrastructure import b2share_service
 from wildintel_publisher.modules.publishing.infrastructure import previous_version_service, publish_orchestrator
-from wildintel_publisher.modules.zenodo.infrastructure import zenodo_service
 from wildintel_publisher.modules.publishing.infrastructure.previous_version_service import PreviousVersion, PreviousVersionRequest
 
 router = APIRouter(prefix="/api/publish", tags=["publish"])
@@ -26,7 +25,7 @@ def _resolve_repo_config(
     """Validates/resolves what each single-repo publish router already did
     (token fallback to settings.toml, required fields, output_dir default)
     before handing the config off to the orchestrator — see
-    HFHService/zenodo_service/b2share_service's own resolve_token/
+    HFHService/ZenodoService/b2share_service's own resolve_token/
     save_config, reused here unchanged.
 
     In dry_run, none of that applies: no token/repo_id/community_id is
@@ -43,7 +42,7 @@ def _resolve_repo_config(
         if not data.get("output_dir"):
             get_output_dir = {
                 "hfh": config.get_hfh_output_dir,
-                "zenodo": zenodo_service.get_zenodo_output_dir,
+                "zenodo": config.get_zenodo_output_dir,
                 "b2share": b2share_service.get_b2share_output_dir,
                 "gbif": config.get_gbif_output_dir,
             }[cfg.repo]
@@ -62,12 +61,12 @@ def _resolve_repo_config(
             data["output_dir"] = str(config.get_hfh_output_dir())
     elif cfg.repo == "zenodo":
         try:
-            data["token"] = zenodo_service.resolve_token(cfg.token, cfg.environment)
+            data["token"] = wiring.build_zenodo().resolve_token(cfg.token, cfg.environment)
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
-        zenodo_service.save_config(cfg.environment, cfg.communities, cfg.token)
+        wiring.build_zenodo().save_config(cfg.environment, cfg.communities, cfg.token)
         if not data.get("output_dir"):
-            data["output_dir"] = str(zenodo_service.get_zenodo_output_dir())
+            data["output_dir"] = str(config.get_zenodo_output_dir())
     elif cfg.repo == "b2share":
         if not cfg.community_id:
             raise HTTPException(400, "Missing the EUDAT B2SHARE community UUID.")

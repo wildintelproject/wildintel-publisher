@@ -14,5 +14,7 @@ from wildintel_publisher.entrypoints.wiring.sources import (
     build_trapper,
 )
 
-__all__ = ["HFHProvider", "build_hfh", "SourcesProvider", "build_camtrap_source", "build_software_source", "build_trapper", "GBIFProvider", "build_gbif", "ReportsProvider", "S3Provider", "SessionsProvider", "SettingsProvider", "build_reports", "build_s3", "build_sessions",
+from wildintel_publisher.entrypoints.wiring.zenodo import ZenodoProvider, build_zenodo
+
+__all__ = ["ZenodoProvider", "build_zenodo", "HFHProvider", "build_hfh", "SourcesProvider", "build_camtrap_source", "build_software_source", "build_trapper", "GBIFProvider", "build_gbif", "ReportsProvider", "S3Provider", "SessionsProvider", "SettingsProvider", "build_reports", "build_s3", "build_sessions",
            "build_settings", "make_app_container"]

@@ -45,7 +45,7 @@ from typing import NamedTuple, Optional
 from wildintel_publisher.modules.b2share.infrastructure import b2share
 from wildintel_publisher.modules.products.infrastructure import common
 from wildintel_publisher.modules.hfh.domain import repository as hfh
-from wildintel_publisher.modules.zenodo.infrastructure import zenodo
+from wildintel_publisher.modules.zenodo.domain import deposit as zenodo
 
 REPO_MODULES = {"hfh": hfh, "zenodo": zenodo, "b2share": b2share}
 

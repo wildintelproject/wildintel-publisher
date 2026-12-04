@@ -487,7 +487,7 @@ def new_version_record(api_base_url: str, token: str, record_id) -> dict:
     fresh draft. Used by upload_to_b2share when given an
     existing_record_id (see its own docstring).
 
-    Unlike Zenodo's own actions/newversion (see zenodo.new_version_deposition),
+    Unlike Zenodo's own actions/newversion (see ZenodoApi.new_version),
     this call's response IS the new draft itself (its own "id", "is_published"
     False) — no follow-up fetch needed. It also starts EMPTY of files by
     default — no snapshot of the previous version to clear first (see

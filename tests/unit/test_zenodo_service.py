@@ -3,9 +3,9 @@ DOI extraction/priority, publication-state detection, and CITATION.cff
 DOI-patching (production vs sandbox)."""
 import yaml
 
-from wildintel_publisher.modules.zenodo.infrastructure.zenodo import (
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.modules.zenodo.domain.deposit import (
     SANDBOX_DOI_DESCRIPTION,
-    _patch_citation_with_doi,
     build_zenodo_metadata,
     extract_reserved_doi,
     is_already_published,
@@ -89,7 +89,7 @@ def test_patch_citation_with_doi_production_sets_top_level_fields(tmp_path):
     citation_path = tmp_path / "CITATION.cff"
     citation_path.write_text(yaml.safe_dump({"cff-version": "1.2.0", "title": "T"}), encoding="utf-8")
 
-    _patch_citation_with_doi(citation_path, doi="10.5281/zenodo.123", record_url="https://zenodo.org/records/123", environment="production")
+    wiring.build_zenodo().cite_doi(citation_path, doi="10.5281/zenodo.123", record_url="https://zenodo.org/records/123", environment="production")
 
     data = yaml.safe_load(citation_path.read_text(encoding="utf-8"))
     assert data["doi"] == "10.5281/zenodo.123"
@@ -101,7 +101,7 @@ def test_patch_citation_with_doi_sandbox_uses_identifiers_list_not_top_level(tmp
     citation_path = tmp_path / "CITATION.cff"
     citation_path.write_text(yaml.safe_dump({"cff-version": "1.2.0", "title": "T"}), encoding="utf-8")
 
-    _patch_citation_with_doi(citation_path, doi="10.5281/zenodo.999", record_url="https://sandbox.zenodo.org/records/999", environment="sandbox")
+    wiring.build_zenodo().cite_doi(citation_path, doi="10.5281/zenodo.999", record_url="https://sandbox.zenodo.org/records/999", environment="sandbox")
 
     data = yaml.safe_load(citation_path.read_text(encoding="utf-8"))
     assert "doi" not in data
@@ -113,8 +113,8 @@ def test_patch_citation_with_doi_sandbox_rerun_is_idempotent(tmp_path):
     citation_path = tmp_path / "CITATION.cff"
     citation_path.write_text(yaml.safe_dump({"cff-version": "1.2.0", "title": "T"}), encoding="utf-8")
 
-    _patch_citation_with_doi(citation_path, doi="10.5281/zenodo.111", record_url="https://sandbox.zenodo.org/records/111", environment="sandbox")
-    _patch_citation_with_doi(citation_path, doi="10.5281/zenodo.222", record_url="https://sandbox.zenodo.org/records/222", environment="sandbox")
+    wiring.build_zenodo().cite_doi(citation_path, doi="10.5281/zenodo.111", record_url="https://sandbox.zenodo.org/records/111", environment="sandbox")
+    wiring.build_zenodo().cite_doi(citation_path, doi="10.5281/zenodo.222", record_url="https://sandbox.zenodo.org/records/222", environment="sandbox")
 
     data = yaml.safe_load(citation_path.read_text(encoding="utf-8"))
     assert len(data["identifiers"]) == 1
@@ -122,7 +122,7 @@ def test_patch_citation_with_doi_sandbox_rerun_is_idempotent(tmp_path):
 
 
 def test_patch_citation_with_doi_no_op_when_file_missing(tmp_path):
-    _patch_citation_with_doi(tmp_path / "CITATION.cff", doi="10.5281/x", record_url="https://x", environment="production")  # must not raise
+    wiring.build_zenodo().cite_doi(tmp_path / "CITATION.cff", doi="10.5281/x", record_url="https://x", environment="production")  # must not raise
     assert not (tmp_path / "CITATION.cff").exists()
 
 

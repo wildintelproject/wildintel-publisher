@@ -10,7 +10,8 @@ from wildintel_publisher.entrypoints.wiring.s3 import S3Provider
 from wildintel_publisher.entrypoints.wiring.sessions import SessionsProvider
 from wildintel_publisher.entrypoints.wiring.settings import SettingsProvider
 from wildintel_publisher.entrypoints.wiring.sources import SourcesProvider
+from wildintel_publisher.entrypoints.wiring.zenodo import ZenodoProvider
 
 
 def make_app_container() -> Container:
-    return make_container(ReportsProvider(), SessionsProvider(), SettingsProvider(), S3Provider(), GBIFProvider(), SourcesProvider(), HFHProvider())
+    return make_container(ReportsProvider(), SessionsProvider(), SettingsProvider(), S3Provider(), GBIFProvider(), SourcesProvider(), HFHProvider(), ZenodoProvider())

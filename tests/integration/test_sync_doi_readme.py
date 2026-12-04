@@ -11,7 +11,7 @@ from wildintel_publisher.modules.b2share.infrastructure import b2share
 from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.modules.gbif.domain import registry as gbif_registry
 from wildintel_publisher.modules.hfh.domain import repository as hfh
-from wildintel_publisher.modules.zenodo.infrastructure import zenodo
+from wildintel_publisher.modules.zenodo.domain import deposit as zenodo
 
 
 def _prepared_hfh_dir(camtrapdp_dir, tmp_path, name="hfh_out"):
@@ -32,7 +32,7 @@ def test_zenodo_sync_doi_to_hfh_patches_the_readme_in_production(camtrapdp_dir, 
         "environment": "production", "published": True,
     }), encoding="utf-8")
 
-    doi = zenodo.sync_doi_to_hfh(zenodo_output_dir=zenodo_dir, hfh_output_dir=hfh_dir)
+    doi = wiring.build_zenodo().sync_doi(zenodo_output_dir=zenodo_dir, hfh_output_dir=hfh_dir)
 
     assert doi == "10.5281/zenodo.1"
     readme = (hfh_dir / hfh.README_FILENAME).read_text(encoding="utf-8")
@@ -49,7 +49,7 @@ def test_zenodo_sync_doi_to_hfh_never_patches_the_readme_from_sandbox(camtrapdp_
         "environment": "sandbox", "published": True,
     }), encoding="utf-8")
 
-    zenodo.sync_doi_to_hfh(zenodo_output_dir=zenodo_dir, hfh_output_dir=hfh_dir)
+    wiring.build_zenodo().sync_doi(zenodo_output_dir=zenodo_dir, hfh_output_dir=hfh_dir)
 
     assert (hfh_dir / hfh.README_FILENAME).read_text(encoding="utf-8") == original_readme
 

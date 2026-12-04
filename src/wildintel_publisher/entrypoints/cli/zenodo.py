@@ -1,7 +1,7 @@
 """Comandos CLI del grupo 'zenodo' — registro de metadatos en Zenodo (sin imágenes).
 
 Gestiona únicamente los parámetros de entrada; la lógica vive en
-wildintel_publisher.modules.zenodo.infrastructure.zenodo. Título/descripción/versión/
+ZenodoService. Título/descripción/versión/
 licencia/autores salen siempre de datapackage.json (el propio camtrapdp) —
 'zenodo prepare' falla si no los trae, igual que 'hfh prepare'. Solo lo que
 no existe en el estándar Camtrap DP (environment, communities, token) sale
@@ -15,6 +15,7 @@ from typing import Optional
 import typer
 from rich.console import Console
 
+from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
 from wildintel_publisher.entrypoints.config import (
     ZenodoSettings,
@@ -24,7 +25,7 @@ from wildintel_publisher.entrypoints.config import (
     settings,
 )
 from wildintel_publisher.modules.products.infrastructure import common
-from wildintel_publisher.modules.zenodo.infrastructure import zenodo as zenodo_service
+from wildintel_publisher.modules.zenodo.domain.deposit import DEFAULT_MIN_IMAGE_EDGE, DEFAULT_VERSION
 
 console = Console()
 app     = typer.Typer(help="Commands related to Zenodo (metadata only, no images).")
@@ -83,7 +84,7 @@ def prepare(
         ),
     ),
     version: str = typer.Option(
-        zenodo_service.DEFAULT_VERSION, "--version",
+        DEFAULT_VERSION, "--version",
         help="Dataset version — written into README.md and CITATION.cff.",
     ),
     timeout: int = typer.Option(
@@ -108,7 +109,7 @@ def prepare(
         help="Camtrap DP + --self-contained only: camtrapdp.zip's own size budget, in GiB. Defaults to the per-file limit saved in the settings (ZENODO.max_file_size_gb), else the record's own.",
     ),
     min_image_edge: int = typer.Option(
-        zenodo_service.DEFAULT_MIN_IMAGE_EDGE, "--min-image-edge",
+        DEFAULT_MIN_IMAGE_EDGE, "--min-image-edge",
         help="Camtrap DP + --self-contained only: never resize an image's longest edge below this many pixels, even if --max-zip-file is still exceeded.",
     ),
 ) -> None:
@@ -120,7 +121,7 @@ def prepare(
     resolved_input_dir = Path(input_dir) if input_dir else get_trapper_output_dir()
     resolved_output_dir = Path(output_dir) if output_dir else get_zenodo_output_dir()
     try:
-        zenodo_service.prepare_zenodo_export(
+        wiring.build_zenodo().prepare(
             input_dir=resolved_input_dir,
             output_dir=resolved_output_dir,
             metadata=settings.ZENODO,
@@ -174,7 +175,7 @@ def upload(
     communities = communities or settings.ZENODO.value_for("communities", environment)
 
     try:
-        zenodo_service.upload_to_zenodo(
+        wiring.build_zenodo().upload(
             resolved_output_dir, token=token, environment=environment,
             communities=communities, hfh_repo_id=hfh_repo_id, existing_deposition_id=existing_deposition_id,
         )
@@ -198,14 +199,14 @@ def release(
     # The token of the environment the record was UPLOADED to, not the settings' current one:
     # a production record released while ZENODO.environment is still 'sandbox' got a 403.
     try:
-        environment = zenodo_service.record_environment(resolved_output_dir)
+        environment = wiring.build_zenodo().record_environment(resolved_output_dir)
     except Exception as exc:
         logging.error("Could not publish the Zenodo deposition: %s", exc)
         raise typer.Exit(1) from exc
     token = _require_token(environment)
 
     try:
-        zenodo_service.release_on_zenodo(resolved_output_dir, token=token)
+        wiring.build_zenodo().release(resolved_output_dir, token=token)
     except Exception as exc:
         logging.error("Could not publish the Zenodo deposition: %s", exc)
         raise typer.Exit(1) from exc
@@ -234,7 +235,7 @@ def sync_doi(
     resolved_hfh_output_dir = Path(hfh_output_dir) if hfh_output_dir else get_hfh_output_dir()
 
     try:
-        zenodo_service.sync_doi_to_hfh(
+        wiring.build_zenodo().sync_doi(
             zenodo_output_dir=resolved_zenodo_output_dir, hfh_output_dir=resolved_hfh_output_dir,
         )
     except Exception as exc:

@@ -7,7 +7,7 @@ from wildintel_publisher.modules.products.infrastructure.yolo_adapter import Yol
 
 # What ends up in a publish task's final output_dir, used by the frontend to
 # chain the next repo's inputDir (see HFHService.start_publish_task
-# and its zenodo_service/b2share_service counterparts):
+# and its ZenodoService/b2share_service counterparts):
 # - "prepared" (default): only the core Camtrap DP files (datapackage.json/
 #   deployments.csv/media.csv/observations.csv), with prepare/upload's
 #   modifications applied — none of the repo-specific extras (README,
@@ -208,7 +208,7 @@ class HFHPublishRequest(BaseModel):
 
 class ZenodoTestTokenRequest(BaseModel):
     # Blank means "use what's already saved in settings.toml" — see
-    # services.zenodo_service.resolve_token.
+    # ZenodoService.resolve_token.
     token: Optional[str] = None
     environment: Optional[str] = None
 
@@ -283,7 +283,7 @@ class ZenodoDepositionsRequest(BaseModel):
     Zenodo's deposit API is always scoped to the caller's own token."""
     environment: str
     # Blank means "use what's already saved in settings.toml" — see
-    # services.zenodo_service.resolve_token.
+    # ZenodoService.resolve_token.
     token: Optional[str] = None
     query: Optional[str] = None
 
@@ -389,7 +389,7 @@ class RepoPublishConfig(BaseModel):
     community_id: Optional[str] = None  # b2share
     # zenodo-only — numeric id of an already-published Zenodo deposition to
     # create a proper linked NEW VERSION of (see
-    # wildintel_publisher.modules.zenodo.infrastructure.zenodo.upload_to_zenodo's own docstring),
+    # wildintel_publisher.modules.zenodo.infrastructure.ZenodoService.upload's own docstring),
     # instead of an unrelated fresh deposition. Only consulted the first
     # time (no zenodo_record.json yet under this repo's own output_dir).
     # None (the default) creates a brand new deposition, same as before this

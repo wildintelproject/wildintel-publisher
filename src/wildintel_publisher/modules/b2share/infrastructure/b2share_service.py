@@ -3,7 +3,7 @@ wildintel_publisher.modules.b2share.infrastructure.b2share.
 
 No server-side session is kept: every call reads settings.toml fresh, and
 the actual token is never returned to the frontend (same principle as
-TrapperService/HFHService/services.zenodo_service).
+TrapperService/HFHService/ZenodoService).
 
 Per the user's request this mirrors HFH's own simple two-mode web UX
 (mirror/link) rather than Zenodo's three-way CLI surface. B2SHARE's
@@ -19,10 +19,10 @@ wildintel_publisher.modules.b2share.infrastructure.b2share directly (the same fu
 'b2share prepare'/'upload'/'release' call in the CLI) — each step is
 synchronous and the whole thing can take a while (image downloads/uploads
 in mirror mode), so it runs as a background asyncio task polled by
-task_id, same pattern as HFHService.start_publish/zenodo_service.
+task_id, same pattern as HFHService.start_publish/ZenodoService.
 
 Syncing the B2SHARE PID/DOI into an already-published HuggingFace Hub
-export mirrors zenodo_service.sync_doi_to_hfh — a genuinely new capability
+export mirrors ZenodoService.publish_doi_to_hfh — a genuinely new capability
 the CLI never needed as a single step (its own 'b2share sync-pid' only
 edits the local CITATION.cff/checksums and tells the user to re-run
 'hfh upload' themselves).
@@ -51,7 +51,7 @@ DEFAULT_TIMEOUT = b2share_service.DEFAULT_IMAGE_TIMEOUT
 
 # Simple in-memory task store {task_id: {status, stage, pid, record_url,
 # output_dir, error}} — same one-process, no-persistence trade-off as
-# hfh_service/zenodo_service's own task stores. output_dir reflects
+# hfh_service/ZenodoService's own task stores. output_dir reflects
 # output_mode (see start_publish_task) and is what the frontend chains as
 # the next repo's inputDir.
 _publish_tasks: dict[str, dict[str, Any]] = {}
@@ -99,7 +99,7 @@ def save_config(environment: str | None, community_id: str | None, token: str | 
     """Persists environment/community_id/token into the shared settings.toml —
     called once a token has been verified (see the /test-token route).
     Rewrites the FULL Settings object, same footgun guard as
-    TrapperService.save_credentials/hfh_service/zenodo_service."""
+    TrapperService.save_credentials/hfh_service/ZenodoService."""
     settings = load_settings()
     if environment:
         settings.B2SHARE.environment = environment
@@ -321,7 +321,7 @@ def sync_pid_to_hfh(
         approval) — in that case nothing is re-uploaded.
 
     The PID is read from the B2SHARE record itself (`environment` +
-    `record_id`), not from a local output folder (see zenodo_service.
+    `record_id`), not from a local output folder (see ZenodoService.
     sync_doi_to_hfh for why), and the Hub repo's files are edited in place
     (see HFHService.sync_in_repo).
 

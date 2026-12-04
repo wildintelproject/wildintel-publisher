@@ -24,11 +24,12 @@ class FileProductExport(ProductExport):
 
     def copy_product(
         self, input_dir: Path, export_dir: Path, *, product_type: str, mirror: bool, image_timeout: int,
-        media_dir: Path | None = None, media_cache_dir: Path | None = None,
+        media_dir: Path | None = None, media_cache_dir: Path | None = None, media_in_place: bool = False,
     ) -> None:
         product.get_adapter(product_type).prepare(
             input_dir, export_dir, mirror=mirror, image_timeout=image_timeout,
             media_dir=media_dir, media_cache_dir=media_cache_dir,
+            **({"media_in_place": True} if media_in_place else {}),
         )
         product.copy_metadata_json(input_dir, export_dir)
 
@@ -86,3 +87,34 @@ class FileProductExport(ProductExport):
 
     def sha256(self, path: Path) -> str:
         return common.sha256_file(path)
+
+    def fit_images(self, export_dir: Path, *, target_bytes: int, min_edge: int) -> None:
+        common.fit_images_to_size(export_dir / common.IMAGES_DIRNAME, target_bytes=target_bytes, min_edge=min_edge)
+
+    def planned_zip_size(self, export_dir: Path) -> int:
+        return yolo_adapter.plan_zip_parts(export_dir)[0].size
+
+    def check_repository_limits(
+        self, export_dir: Path, *, repository: str, max_record_bytes: int | None, max_files: int | None,
+        max_file_bytes: int | None, planned: list[tuple[str, int]] | None = None,
+    ) -> None:
+        common.check_repository_limits(
+            export_dir, repository=repository, max_record_bytes=max_record_bytes, max_files=max_files,
+            max_file_bytes=max_file_bytes, planned=planned,
+        )
+
+    def drop_zipped_sources(self, export_dir: Path, product_type: str, metadata: dict, zip_name: str) -> None:
+        common.cleanup_self_contained_sources(export_dir, product.get_adapter(product_type), metadata, zip_name)
+
+    def add_identifier(
+        self, citation_path: Path, *, value: str, kind: str, url: str | None, description: str, allow_as_primary: bool = True,
+    ) -> bool:
+        return common.patch_citation_with_identifier(
+            citation_path, value=value, kind=kind, url=url, description=description, allow_as_primary=allow_as_primary,
+        )
+
+    def set_readme_citation_url(self, readme_path: Path, url: str) -> None:
+        common.patch_readme_citation_url(readme_path, url)
+
+    def citation_versions(self, urls: dict[str, str]) -> dict[str, str]:
+        return common.citation_versions(urls)

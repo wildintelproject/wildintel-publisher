@@ -30,7 +30,7 @@ from wildintel_publisher.modules.publishing.domain.versions import highest_versi
 from wildintel_publisher.entrypoints.config import load_settings
 from wildintel_publisher.modules.b2share.infrastructure import b2share as b2share_cli
 from wildintel_publisher.modules.gbif.domain import registry as gbif_registry
-from wildintel_publisher.modules.zenodo.infrastructure import zenodo as zenodo_cli
+from wildintel_publisher.modules.zenodo.domain import deposit as zenodo_deposit
 
 Repo = Literal["hfh", "zenodo", "b2share", "gbif"]
 Environment = Literal["sandbox", "production"]
@@ -174,14 +174,14 @@ def _get_citation(url: str) -> _Citation:
 
 
 def _visit_zenodo(record_id: str, environment: Environment, result: PreviousVersion) -> _Visit:
-    api = zenodo_cli._api_base_url(environment)
+    api = zenodo_deposit.api_base_url(environment)
     latest = _get_json(f"{api}/records/{record_id}/versions/latest")
     latest_id = str(latest["id"])
     metadata = latest.get("metadata") or {}
     citation = _get_citation(f"{api}/records/{latest_id}/files/{CITATION_FILENAME}/content")
     result.zenodo = FoundRecord(
         record_id=latest_id, environment=environment,
-        url=(latest.get("links") or {}).get("html") or f"{zenodo_cli._base_url(environment)}/records/{latest_id}",
+        url=(latest.get("links") or {}).get("html") or f"{zenodo_deposit.base_url(environment)}/records/{latest_id}",
         doi=latest.get("doi") or metadata.get("doi"), title=metadata.get("title"),
         version=metadata.get("version") or citation.version,
     )

@@ -312,7 +312,7 @@ def write_checksums(output_dir: Path) -> Path:
     """Escribe checksums-sha256.txt con el SHA-256 de todos los ficheros del
     export, excluyéndose a sí mismo y a metadata.json — bookkeeping interno
     del pipeline (product_type, publish_history...), nunca subido a ningún
-    repositorio (ver upload_to_huggingface/upload_to_zenodo/upload_to_b2share),
+    repositorio (ver upload_to_huggingface/ZenodoService.upload/upload_to_b2share),
     así que tampoco tiene sentido listarlo como si formara parte del
     export publicado."""
     path = output_dir / CHECKSUM_FILENAME

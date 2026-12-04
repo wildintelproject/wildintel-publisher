@@ -150,9 +150,9 @@ def test_publish_all_uploads_every_repo_before_locking_any(tmp_path):
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload", side_effect=fake_upload_hfh),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release", side_effect=lambda **k: calls.append("tag-hfh")),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release", side_effect=lambda **k: calls.append("release-hfh")),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", side_effect=fake_release_zenodo),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -188,10 +188,10 @@ def test_publish_all_finalizes_every_repo_before_locking_any(tmp_path):
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload", return_value="https://huggingface.co/datasets/alice/dataset"),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release", side_effect=lambda **k: calls.append("tag-hfh")),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release", side_effect=lambda **k: calls.append("release-hfh")),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
         patch(
-            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo",
+            "wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release",
             side_effect=lambda output_dir, *, token: calls.append("release-zenodo") or {"doi": "10.5281/zenodo.1"},
         ),
         patch(
@@ -199,7 +199,7 @@ def test_publish_all_finalizes_every_repo_before_locking_any(tmp_path):
             side_effect=lambda **k: calls.append("finalize-hfh"),
         ),
         patch(
-            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_service.copy_prepared_output_files",
+            "wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.copy_prepared_output",
             side_effect=lambda **k: calls.append("finalize-zenodo"),
         ),
     ):
@@ -250,9 +250,9 @@ def test_publish_all_deletes_build_dirs_before_locking_and_releases_from_the_sma
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload", return_value="https://huggingface.co/datasets/alice/dataset"),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release"),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release", return_value=True),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", side_effect=fake_release_zenodo),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -299,9 +299,9 @@ def test_publish_all_passes_media_dir_only_to_the_first_repo(tmp_path):
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload", return_value="https://huggingface.co/datasets/alice/dataset"),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release"),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release", return_value=True),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=lambda output_dir, **k: (output_dir / "zenodo_record.json").write_text(json.dumps({"doi": None}), encoding="utf-8")),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"}),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=lambda output_dir, **k: (output_dir / "zenodo_record.json").write_text(json.dumps({"doi": None}), encoding="utf-8")),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"}),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -342,9 +342,9 @@ def test_publish_all_shares_one_media_cache_dir_across_every_repo(tmp_path):
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload", return_value="https://huggingface.co/datasets/alice/dataset"),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release"),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release", return_value=True),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=lambda output_dir, **k: (output_dir / "zenodo_record.json").write_text(json.dumps({"doi": None}), encoding="utf-8")),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"}),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=lambda output_dir, **k: (output_dir / "zenodo_record.json").write_text(json.dumps({"doi": None}), encoding="utf-8")),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"}),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -386,9 +386,9 @@ def test_publish_all_passes_archive_size_options_through_to_zenodo_and_b2share(t
         return {"pid": None, "record_url": "https://b2share.eudat.eu/records/1"}
 
     with (
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", side_effect=fake_release_zenodo),
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_b2share),
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.release_on_b2share", side_effect=fake_release_b2share),
@@ -963,7 +963,7 @@ def test_download_repo_copy_zenodo_reads_the_deposition_id_from_its_own_record_f
     (build_dir / "zenodo_record.json").write_text(json.dumps({"deposition_id": 555}), encoding="utf-8")
     target_dir = tmp_path / "downloaded"
 
-    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_service.download_files_from_zenodo") as mock_download:
+    with patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.download_files") as mock_download:
         asyncio.run(_download_repo_copy(
             {"repo": "zenodo", "environment": "sandbox", "token": "zen_x"},
             session_dir=session_dir, build_dir=build_dir, target_dir=target_dir,
@@ -987,7 +987,7 @@ def test_download_repo_copy_zenodo_falls_back_to_the_session_metadata_record_whe
     build_dir.mkdir()  # no zenodo_record.json here — only the session's own copy has it
     target_dir = tmp_path / "downloaded"
 
-    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_service.download_files_from_zenodo") as mock_download:
+    with patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.download_files") as mock_download:
         asyncio.run(_download_repo_copy(
             {"repo": "zenodo", "environment": "sandbox", "token": "zen_x"},
             session_dir=session_dir, build_dir=build_dir, target_dir=target_dir,
@@ -1032,7 +1032,7 @@ def _write_yolo_input(directory: Path, product_type: str = "yolo") -> Path:
 def test_finalize_one_without_an_output_dir_copies_and_hands_on_nothing(tmp_path):
     from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _finalize_one
 
-    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_service.copy_prepared_output_files") as copy:
+    with patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.copy_prepared_output") as copy:
         result = asyncio.run(_finalize_one(
             {"repo": "zenodo", "output_dir": None, "output_mode": "prepared"},
             session_dir=tmp_path / "session", build_dir=tmp_path / "build", previous_output_dir="/prev", dry_run=False,
@@ -1069,13 +1069,13 @@ def test_publishing_a_yolo_dataset_to_zenodo_alone_writes_no_output_and_still_re
         (output_dir / "zenodo_record.json").write_text(json.dumps({"doi": None}), encoding="utf-8")
 
     with (
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
         patch(
-            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo",
+            "wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release",
             return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"},
         ),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_service.copy_prepared_output_files") as copy,
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.copy_prepared_output") as copy,
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1266,9 +1266,9 @@ def test_publish_all_passes_existing_deposition_id_through_to_zenodo(tmp_path):
         return {"doi": None, "record_url": "https://zenodo.org/records/1"}
 
     with (
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", side_effect=fake_release_zenodo),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1305,9 +1305,9 @@ def test_publish_all_links_zenodo_back_to_the_hfh_dataset_published_in_the_same_
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload", return_value="https://huggingface.co/datasets/alice/dataset"),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release"),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release", return_value=True),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", return_value={"doi": None, "record_url": "u"}),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", return_value={"doi": None, "record_url": "u"}),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1388,9 +1388,9 @@ def test_publish_all_cross_references_dois_and_reuploads_changed_citation(tmp_pa
         return {"pid": "10.1234/b2share.1", "pid_kind": "doi", "record_url": "https://b2share.eudat.eu/records/1"}
 
     with (
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", side_effect=fake_release_zenodo),
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare),
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.release_on_b2share", side_effect=fake_release_b2share),
@@ -1452,9 +1452,9 @@ def test_publish_all_gives_hfh_the_explicitly_chosen_primary_doi(tmp_path):
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload", side_effect=spying_upload_hfh),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release", return_value=None),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release", return_value=True),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_repo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"}),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_repo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"}),
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_repo),
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.release_on_b2share", return_value={"pid": "10.1234/b2share.1", "pid_kind": "doi", "record_url": "https://b2share.eudat.eu/records/1"}),
@@ -1486,7 +1486,7 @@ def test_publish_all_stops_the_sequence_on_the_first_failure(tmp_path):
 
     with (
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.prepare", side_effect=failing_prepare),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export") as mock_zenodo_prepare,
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare") as mock_zenodo_prepare,
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1522,15 +1522,15 @@ def test_publish_all_dry_run_never_touches_a_real_repo_but_still_populates_dois(
         "wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload",
         "wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release",
         "wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release",
-        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo",
-        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo",
+        "wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload",
+        "wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release",
         "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.upload_to_b2share",
         "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.release_on_b2share",
-        "wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.save_config", "wildintel_publisher.modules.zenodo.infrastructure.zenodo_service.save_config", "wildintel_publisher.modules.b2share.infrastructure.b2share_service.save_config",
+        "wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.save_config", "wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.save_config", "wildintel_publisher.modules.b2share.infrastructure.b2share_service.save_config",
     ]
     with ExitStack() as stack:
         stack.enter_context(patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.prepare", side_effect=fake_prepare_hfh))
-        stack.enter_context(patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_repo))
+        stack.enter_context(patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_repo))
         stack.enter_context(patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_repo))
         mocks = [stack.enter_context(patch(target)) for target in never_called]
 
@@ -1576,9 +1576,9 @@ def test_publish_all_stop_ends_the_run_before_the_next_repo_and_before_anything_
         assert publish_orchestrator.cancel_publish_task(list(publish_orchestrator._publish_tasks)[-1])
 
     with ExitStack() as stack:
-        stack.enter_context(patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo))
+        stack.enter_context(patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_zenodo))
         prepare_b2share = stack.enter_context(patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export"))
-        release_zenodo = stack.enter_context(patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo"))
+        release_zenodo = stack.enter_context(patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release"))
 
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1904,10 +1904,10 @@ def test_publish_all_hfh_zenodo_gbif_gbifs_doi_always_wins_hfhs_primary_slot(tmp
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload", side_effect=spying_upload_hfh),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release", return_value=None),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release", return_value=True),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
         patch(
-            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo",
+            "wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release",
             return_value={"doi": "10.5281/zenodo.1", "record_url": "https://sandbox.zenodo.org/records/1"},
         ),
         patch("wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.register", side_effect=fake_register_gbif),
@@ -2166,7 +2166,7 @@ def test_publish_all_error_persists_a_secret_free_session_manifest(tmp_path):
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload", side_effect=fake_upload_hfh),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release"),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release", return_value=True),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=failing_prepare_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=failing_prepare_zenodo),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -2305,9 +2305,9 @@ def test_resume_publish_all_task_skips_the_already_done_repo_and_completes(tmp_p
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload", side_effect=fake_upload_hfh),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release", side_effect=lambda **k: calls.append("tag-hfh")),
         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release", side_effect=lambda **k: calls.append("release-hfh")),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", side_effect=fake_release_zenodo),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={"input_dir": "/tmp/camtrapdp", "repos": repos})
@@ -2362,11 +2362,11 @@ def test_resume_after_a_failed_lock_neither_reuploads_nor_refinalizes(tmp_path):
     repos = [{"repo": "zenodo", "output_dir": str(zenodo_output_dir), "token": "zen_x", "environment": "sandbox"}]
 
     with (
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", side_effect=fake_release_zenodo),
         patch(
-            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_service.copy_prepared_output_files",
+            "wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.copy_prepared_output",
             side_effect=lambda **k: calls.append("finalize-zenodo"),
         ),
     ):

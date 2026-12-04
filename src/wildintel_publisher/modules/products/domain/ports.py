@@ -105,9 +105,10 @@ class ProductExport(ABC):
     @abstractmethod
     def copy_product(
         self, input_dir: Path, export_dir: Path, *, product_type: str, mirror: bool, image_timeout: int,
-        media_dir: Path | None = None, media_cache_dir: Path | None = None,
+        media_dir: Path | None = None, media_cache_dir: Path | None = None, media_in_place: bool = False,
     ) -> None:
-        """The product's files (its media too if `mirror`) and metadata.json."""
+        """The product's files (its media too if `mirror`) and metadata.json. `media_in_place`: the media of a type that
+        ends up zipped are read from where they are, not copied first."""
 
     @abstractmethod
     def shard_for_hub(self, export_dir: Path) -> tuple[list[str], int]:
@@ -150,3 +151,35 @@ class ProductExport(ABC):
 
     @abstractmethod
     def sha256(self, path: Path) -> str: ...
+
+    @abstractmethod
+    def fit_images(self, export_dir: Path, *, target_bytes: int, min_edge: int) -> None:
+        """Shrinks the images of the export, all alike, if together they threaten to pass `target_bytes`."""
+
+    @abstractmethod
+    def planned_zip_size(self, export_dir: Path) -> int:
+        """YOLO: what the zip of the export would weigh, before writing it."""
+
+    @abstractmethod
+    def check_repository_limits(
+        self, export_dir: Path, *, repository: str, max_record_bytes: int | None, max_files: int | None,
+        max_file_bytes: int | None, planned: list[tuple[str, int]] | None = None,
+    ) -> None:
+        """Raises RuntimeError if what would be uploaded, plus the `planned` (name, size) files, breaks the limits."""
+
+    @abstractmethod
+    def drop_zipped_sources(self, export_dir: Path, product_type: str, metadata: dict, zip_name: str) -> None:
+        """Removes the loose files a self-contained zip already holds."""
+
+    @abstractmethod
+    def add_identifier(
+        self, citation_path: Path, *, value: str, kind: str, url: str | None, description: str, allow_as_primary: bool = True,
+    ) -> bool:
+        """Writes a DOI or PID in a CITATION.cff; True if the file changed."""
+
+    @abstractmethod
+    def set_readme_citation_url(self, readme_path: Path, url: str) -> None: ...
+
+    @abstractmethod
+    def citation_versions(self, urls: dict[str, str]) -> dict[str, str]:
+        """{key: URL of a CITATION.cff} -> {key: its version}; those unreachable are left out."""
