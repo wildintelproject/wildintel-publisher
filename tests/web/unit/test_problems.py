@@ -1,4 +1,6 @@
 """The errors of the web API as problem details (RFC 9457)."""
+import ast
+import importlib
 from pathlib import Path
 
 import pytest
@@ -8,7 +10,9 @@ from fastapi.testclient import TestClient
 from wildintel_publisher.entrypoints.api import problems
 from wildintel_publisher.shared import errors
 
-DOCS_PAGE = Path(__file__).resolve().parents[3] / "docs" / "errors.md"
+ROOT = Path(__file__).resolve().parents[3]
+DOCS_PAGE = ROOT / "docs" / "errors.md"
+SOURCES = ROOT / "src" / "wildintel_publisher"
 
 
 def _client() -> TestClient:
@@ -82,6 +86,35 @@ def test_every_kind_has_its_entry_in_the_documentation(kind):
     assert f"\n## {kind.slug}\n" in DOCS_PAGE.read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("cls", errors.PublisherError.__subclasses__(), ids=lambda c: c.__name__)
+# The base of the app's errors, which is never raised itself, and the stop of a run, which no request sees.
+WITHOUT_KIND = {"PublisherError", "Cancelled"}
+
+
+def _errors_of_the_app() -> list[type[BaseException]]:
+    """Every exception class the package declares, wherever it is declared."""
+    found = []
+    for path in sorted(SOURCES.rglob("*.py")):
+        names = [n.name for n in ast.parse(path.read_text(encoding="utf-8")).body if isinstance(n, ast.ClassDef)]
+        if not names:
+            continue
+        module = importlib.import_module(".".join(path.relative_to(SOURCES.parent).with_suffix("").parts))
+        found += [c for c in (getattr(module, name) for name in names) if issubclass(c, BaseException)]
+    return found
+
+
+@pytest.mark.parametrize("cls", [c for c in _errors_of_the_app() if c.__name__ not in WITHOUT_KIND], ids=lambda c: c.__name__)
 def test_every_error_of_the_app_has_a_kind(cls):
     assert problems.kind_of(cls("x")) is not None
+
+
+def test_a_report_asked_in_an_unknown_format_says_its_kind():
+    from wildintel_publisher.entrypoints.api.reports import _http
+    from wildintel_publisher.modules.reports.domain.ports import BadFormat
+
+    def refused():
+        raise BadFormat("No such format.")
+
+    with pytest.raises(HTTPException) as answered:
+        _http(refused)
+
+    assert answered.value.status_code == 400 and problems.kind_of(answered.value.__cause__).slug == "invalid-value"

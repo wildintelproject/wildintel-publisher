@@ -26,7 +26,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse
 
-from wildintel_publisher.modules.reports.domain.ports import ReportError
+from wildintel_publisher.modules.reports.domain.ports import BadFormat, ReportError
 from wildintel_publisher.modules.sessions.domain.ports import InvalidSessionId
 from wildintel_publisher.shared import errors
 from wildintel_publisher.shared.native_dialog import NativeDialogUnavailable
@@ -71,6 +71,7 @@ KINDS: dict[type[BaseException], Kind] = {
     errors.RepositoryError: Kind("repository-failed", "The repository failed"),
     errors.SourceError: Kind("source-failed", "The source could not give the product"),
     ReportError: Kind("report-refused", "The report can't be had"),
+    BadFormat: Kind("invalid-value", "A value is not valid"),
     InvalidSessionId: Kind("unknown-session", "No such session"),
     NativeDialogUnavailable: Kind("no-folder-picker", "There is no folder picker"),
 }
