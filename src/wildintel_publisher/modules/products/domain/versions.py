@@ -1,4 +1,4 @@
-"""Which of the versions published is the highest."""
+"""Which of the versions of a product is the highest."""
 from __future__ import annotations
 
 import re
@@ -10,6 +10,7 @@ def _version_key(version: str) -> tuple:
 
 
 def highest_version(versions: list[Optional[str]]) -> Optional[str]:
+    """The highest of the versions that say something, comparing their numbers as numbers; None if none does."""
     known = [v for v in versions if v]
     if not known:
         return None

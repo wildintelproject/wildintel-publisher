@@ -15,7 +15,7 @@ Other modules build their exports through `ProductExport` and `RecordFiles`, and
 ## How it is made
 
 - `domain/` — the pure rules (`tables.py`, `datapackage.py`, `citation.py`, `checksums.py`, `contributors.py`,
-  `envelope.py`, `homepage.py`, `limits.py`) and `ports.py`.
+  `envelope.py`, `homepage.py`, `limits.py`, `versions.py`) and `ports.py`.
 - `application/` — `metadata.py` and `yolo.py`.
 - `infrastructure/` — `product.py` (the registry of product types and `metadata.json`), one adapter per type
   (`camtrapdp_adapter.py`, `yolo_adapter.py`, `software_adapter.py`), `common.py` (the work on files) and the adapters of

@@ -26,7 +26,7 @@ from wildintel_publisher.modules.settings.infrastructure.schema import (  # noqa
     Settings,
     TrapperSettings,
     ZenodoSettings,
-    _slug_to_dataset_name,
+    slug_to_dataset_name,
 )
 from wildintel_publisher.shared import (  # noqa: F401
     logging_setup,

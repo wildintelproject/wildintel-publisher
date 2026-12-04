@@ -13,7 +13,7 @@ from wildintel_publisher.entrypoints.config import (
     Settings,
     TrapperSettings,
     ZenodoSettings,
-    _slug_to_dataset_name,
+    slug_to_dataset_name,
     get_b2share_output_dir,
     get_hfh_output_dir,
     get_trapper_output_dir,
@@ -23,8 +23,8 @@ from wildintel_publisher.entrypoints.config import (
 
 
 def test_slug_to_dataset_name_title_cases_and_replaces_separators():
-    assert _slug_to_dataset_name("wildintel-camtrapdp") == "Wildintel Camtrapdp"
-    assert _slug_to_dataset_name("some_slug_name") == "Some Slug Name"
+    assert slug_to_dataset_name("wildintel-camtrapdp") == "Wildintel Camtrapdp"
+    assert slug_to_dataset_name("some_slug_name") == "Some Slug Name"
 
 
 def test_camtrapdp_settings_derives_dataset_name_from_slug_when_unset():

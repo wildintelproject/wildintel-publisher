@@ -97,7 +97,9 @@ The package is organised as a **hexagonal architecture** (ports and adapters), t
 A module uses another only through its domain. `entrypoints/wiring/` is the one place that chooses each adapter and gives
 the contracts to the entry points (Dishka: `FromDishka[ReportsService]` in a router).
 
-Every module is separated this way. `tests/unit/app/test_architecture.py` holds the rules between layers.
+Every module is separated this way. `tests/unit/app/test_architecture.py` holds the rules between layers and between
+modules: no two may reach each other in a ring (the versions of a product are compared in
+`products/domain/versions.py`, so that no repository depends on `publishing`).
 
 **Errors.** What the app refuses or cannot do is raised as one of the classes of `shared/errors.py`, with a message for
 the person. A router raises an `HTTPException` *from* it, and `entrypoints/api/problems.py` answers it as a problem

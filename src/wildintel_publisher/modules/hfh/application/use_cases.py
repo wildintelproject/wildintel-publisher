@@ -25,7 +25,7 @@ from wildintel_publisher.modules.hfh.domain.repository import (
 from wildintel_publisher.modules.products.domain.citation import format_apa_citation
 from wildintel_publisher.modules.products.domain.envelope import CAMTRAPDP, DEFAULT_IMAGE_TIMEOUT, METADATA_FILENAME, YOLO
 from wildintel_publisher.modules.products.domain.ports import CitationTexts, ProductExport
-from wildintel_publisher.modules.publishing.domain.versions import highest_version
+from wildintel_publisher.modules.products.domain.versions import highest_version
 from wildintel_publisher.shared.errors import AlreadyPublished, MissingCredentials, NotPrepared, RepositoryError
 
 _T = TypeVar("_T")

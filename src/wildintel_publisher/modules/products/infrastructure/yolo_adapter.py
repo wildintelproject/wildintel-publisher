@@ -65,6 +65,7 @@ from pydantic import (
     ValidationInfo, field_validator, model_validator,
 )
 
+from wildintel_publisher.modules.products.domain.tables import image_bucket
 from wildintel_publisher.modules.products.infrastructure import common, product
 from wildintel_publisher.shared.errors import InvalidProduct, InvalidRequest
 
@@ -841,7 +842,7 @@ def shard_large_splits(output_dir: Path, *, max_files: int = HFH_MAX_FILES_PER_D
             continue
         for split_dir, files in files_by_dir.items():
             for file_path in files:
-                bucket_dir = split_dir / common._image_bucket(file_path.stem)
+                bucket_dir = split_dir / image_bucket(file_path.stem)
                 bucket_dir.mkdir(exist_ok=True)
                 file_path.rename(bucket_dir / file_path.name)
         sharded.append(split)
@@ -855,7 +856,7 @@ def _is_shard_bucket(directory: Path) -> bool:
     files = _direct_files(directory)
     return (
         len(directory.name) == common.IMAGE_SHARD_HEX_CHARS and bool(files)
-        and all(common._image_bucket(f.stem) == directory.name for f in files)
+        and all(image_bucket(f.stem) == directory.name for f in files)
         and not any(p.is_dir() for p in directory.iterdir())
     )
 

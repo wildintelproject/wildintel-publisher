@@ -17,7 +17,7 @@ publishing.status(task_id)
 
 ## How it is made
 
-- `domain/` — `plan.py` (what each repository accepts, states, dry run), `doi.py`, `previous.py`, `versions.py` and
+- `domain/` — `plan.py` (what each repository accepts, states, dry run), `doi.py`, `previous.py` and
   `ports.py` (`PublishingService`, `PublicationFiles`, `PublishedRepositories`, `PublishingConfig`).
 - `application/` — `publish.py` (the contract and the run, described at its top), one file per phase (`uploading.py`,
   `crossing.py`, `closing.py`), `repositories.py` (what each repository does), `copies.py`, `job.py`, `doi.py`,

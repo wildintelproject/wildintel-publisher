@@ -10,6 +10,7 @@ not hold it. What they already have of domain and application is held like any o
 """
 import ast
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -142,3 +143,161 @@ def test_a_separated_module_has_its_three_layers():
 def test_the_shared_kernel_needs_no_module_and_no_entry_point(path: Path):
     wrong = {i for i in _imports(path) if i.startswith((f"{PACKAGE}.modules", f"{PACKAGE}.entrypoints", f"{PACKAGE}.web"))}
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
+
+
+# ── the rules of wildintel-uploader that were not checked here yet ──────────────────────────────────────────────────
+
+
+def test_no_module_has_plugs():
+    """No module's adapters are functions waiting to be given what they need: they are classes, given it when they are made."""
+    assert sorted(SRC.glob("modules/*/infrastructure/plugs.py")) == [] and not (SRC / "shared" / "plugs.py").exists()
+
+
+@pytest.mark.parametrize("path", sorted(SRC.rglob("*.py")), ids=lambda p: str(p.relative_to(SRC)))
+def test_no_file_takes_a_private_name_of_another(path: Path):
+    """What a file offers to the others is named so: a name with an underscore in front is its own, never imported from elsewhere."""
+    taken = {f"{node.module}.{a.name}" for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+             if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("wildintel_publisher")
+             for a in node.names if a.name.startswith("_") and not a.name.startswith("__")}
+    assert not taken, f"{path.name} takes {sorted(taken)}"
+
+
+@pytest.mark.parametrize("path", sorted(SRC.rglob("*.py")), ids=lambda p: str(p.relative_to(SRC)))
+def test_no_file_reaches_for_a_private_name_of_another_module(path: Path):
+    """What another module offers is named so: `rules._stamp` of a module imported from elsewhere is reaching into it, as `from rules import _stamp`
+    would be."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    modules: dict[str, str] = {}   # the names in this file that are modules of the app
+    package = _module_of(path) if path.name == "__init__.py" else _module_of(path).rpartition(".")[0]
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for a in node.names:
+                if a.name.startswith("wildintel_publisher") and a.asname:
+                    modules[a.asname] = a.name
+        elif isinstance(node, ast.ImportFrom):
+            base = node.module or ""
+            if node.level:
+                up = package.split(".")[: len(package.split(".")) - (node.level - 1)]
+                base = ".".join([*up, *([base] if base else [])])
+            for a in node.names:
+                full = f"{base}.{a.name}"
+                if full.startswith("wildintel_publisher") and ((SRC.parent / full.replace(".", "/")).with_suffix(".py").exists()
+                                                             or (SRC.parent / full.replace(".", "/") / "__init__.py").exists()):
+                    modules[a.asname or a.name] = full
+    reached = {f"{modules[n.value.id]}.{n.attr}" for n in ast.walk(tree)
+               if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in modules
+               and n.attr.startswith("_") and not n.attr.startswith("__") and modules[n.value.id] != _module_of(path)}
+    assert not reached, f"{path.name} reaches for {sorted(reached)}"
+
+
+def test_a_port_a_class_of_the_app_implements_is_an_abc_and_a_protocol_is_only_a_narrow_view():
+    """The ports a class of the app implements say so (ABC): it names the port, and a method it lacks fails when it is made, not when it is first
+    used. A Protocol is for a narrow view of what was not written for that port — a module (StoredSettings: entrypoints.config), a Pydantic model
+    (DeploymentRecord), a part of another contract (ImageDates, DeploymentSealer) —, met by its shape (#248)."""
+    protocols = {}
+    for path in [*SRC.glob("modules/*/domain/**/*.py"), *SRC.glob("shared/*.py")]:
+        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+            if isinstance(node, ast.ClassDef) and any(ast.unparse(b) == "Protocol" for b in node.bases):
+                protocols[node.name] = path
+    implemented = sorted({f"{base} ({protocols[base].relative_to(SRC)}) by {node.name}"
+                          for path in SRC.rglob("*.py") for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+                          if isinstance(node, ast.ClassDef) and not any(ast.unparse(b) == "Protocol" for b in node.bases)
+                          for base in (ast.unparse(b) for b in node.bases) if base in protocols})
+    assert not implemented, f"Protocols a class implements by name — make them ABCs: {implemented}"
+
+
+@pytest.mark.parametrize("path", _files("modules/**/*.py"), ids=_name)
+def test_an_adapter_is_given_what_it_reads_of_the_settings_not_all_of_them(path: Path):
+    """A module is given the section or the value of the settings it reads: it never loads the settings itself."""
+    assert "load_settings" not in path.read_text(encoding="utf-8")
+
+
+# What of the shared kernel the domain and the use cases may lean on: plain Python, with no file, process or library.
+SHARED_KERNEL = {f"{PACKAGE}.shared", f"{PACKAGE}.shared.errors"}
+
+
+@pytest.mark.parametrize("path", _files("modules/*/domain/**/*.py") + _files("modules/*/application/**/*.py"), ids=_name)
+def test_the_domain_and_the_use_cases_take_of_shared_only_its_plain_kernel(path: Path):
+    shared = {n for n in _imports(path) if n == f"{PACKAGE}.shared" or n.startswith(f"{PACKAGE}.shared.")}
+    assert shared <= SHARED_KERNEL, f"{_name(path)} takes {sorted(shared - SHARED_KERNEL)} of shared"
+
+
+@pytest.mark.parametrize("name", sorted(SHARED_KERNEL - {f"{PACKAGE}.shared"}))
+def test_the_plain_kernel_of_shared_imports_only_the_standard_library(name: str):
+    path = SRC.parent / (name.replace(".", "/") + ".py")
+    others = {n.split(".")[0] for n in _imports(path)} - {"__future__", PACKAGE}
+    assert others <= set(sys.stdlib_module_names), f"{path.name} imports {sorted(others)}"
+
+
+# What a module offers the others besides its contract (ports) — each said, with why: anything else of a module is its
+# own, and may change without the others knowing.
+PUBLISHED: dict[str, dict[str, str]] = {
+    "products": {
+        "envelope": "the types of product and the names of the files every one has",
+        "citation": "how a dataset is cited, which every repository writes in its record",
+        "limits": "how a size is checked against the limits of a record",
+        "homepage": "which Hugging Face dataset the homepage of a product points to",
+        "versions": "which version of a product is the highest",
+    },
+    "hfh": {"repository": "the rules of a Hugging Face dataset: its names and versions, which publishing needs"},
+    "zenodo": {"deposit": "the rules of a deposition: its addresses, defaults and the name of its record"},
+    "b2share": {"record": "the rules of a record: its addresses, defaults and the name of its file"},
+    "gbif": {"registry": "the addresses and keys of GBIF's registry, to find a previous version"},
+    "sessions": {"manifest": "how the secrets are left out of what a session keeps"},
+}
+CONTRACT = {"ports", "models", "errors", "settings"}
+
+
+@pytest.mark.parametrize("path", _files("modules/*/**/*.py"), ids=_name)
+def test_a_module_takes_of_another_only_what_that_one_offers(path: Path):
+    own = path.relative_to(SRC / "modules").parts[0]
+    taken = [i.split(".") for i in _imports(path) if _module_name(i) not in (None, own)]
+    wrong = sorted(".".join(p[2:5]) for p in taken
+                   if len(p) >= 5 and p[3] == "domain" and p[4] not in CONTRACT and p[4] not in PUBLISHED.get(p[2], {}))
+    assert not wrong, f"{_name(path)} takes {wrong}: what a module has of its own is not offered"
+
+
+def test_every_secret_of_the_settings_is_left_out_of_what_they_print():
+    from wildintel_publisher.modules.settings.infrastructure import schema
+
+    printed = [
+        f"{section}.{name}" for section, info in schema.Settings.model_fields.items()
+        for name, field in info.annotation.model_fields.items()
+        if isinstance(field.json_schema_extra, dict) and field.json_schema_extra.get("secret") and field.repr
+    ]
+    assert not printed, f"Secrets that a log of the settings would show: {printed}"
+
+
+_FILESYSTEM = {"exists", "is_file", "is_dir", "stat", "resolve", "open", "read_text", "write_text", "read_bytes",
+               "write_bytes", "iterdir", "glob", "rglob", "mkdir", "unlink", "rmdir", "touch"}
+
+
+@pytest.mark.parametrize("path", _files("modules/*/domain/**/*.py") + _files("modules/*/application/**/*.py"), ids=_name)
+def test_the_filesystem_is_reached_through_a_port_and_no_other_way(path: Path):
+    """A port is `self._something.is_file(path)`. A call on a path made on the spot, on `self`, `Path`, `os`, `shutil` or
+    `json` is the layer serving itself."""
+    wrong = [f"{n.lineno}: {ast.unparse(n)}" for n in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+             if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in _FILESYSTEM
+             and (isinstance(n.func.value, ast.Call)
+                  or (isinstance(n.func.value, ast.Name) and n.func.value.id in {"self", "Path", "os", "shutil", "json"}))]
+    assert not wrong, f"{_name(path)} reaches the filesystem on its own: {wrong}"
+
+
+def test_the_modules_do_not_reach_each_other_in_a_ring():
+    """A module may use another, but the way must not come back: if it does, they are one module badly split."""
+    graph: dict[str, set[str]] = {}
+    for path in _files("modules/*/**/*.py"):
+        own = path.relative_to(SRC / "modules").parts[0]
+        graph.setdefault(own, set()).update(m for m in map(_module_name, _imports(path)) if m and m != own)
+
+    def reaches(start: str) -> set[str]:
+        seen, stack = set(), list(graph.get(start, ()))
+        while stack:
+            module = stack.pop()
+            if module not in seen:
+                seen.add(module)
+                stack += list(graph.get(module, ()))
+        return seen
+
+    rings = sorted({tuple(sorted((a, b))) for a, to in graph.items() for b in to if a in reaches(b)})
+    assert not rings, f"modules that reach each other: {rings}"

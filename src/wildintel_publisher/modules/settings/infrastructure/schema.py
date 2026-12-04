@@ -10,9 +10,9 @@ from wildintel_publisher.modules.settings.domain import rules
 LogLevel = Literal["ERROR", "WARNING", "INFO", "DEBUG"]
 
 
-def _slug_to_dataset_name(slug: str) -> str:
+def slug_to_dataset_name(slug: str) -> str:
     """Deriva un nombre legible ('wildintel-camtrapdp' -> 'Wildintel Camtrapdp')
-    a partir de un slug, igual que donadataset.config._slug_to_dataset_name."""
+    a partir de un slug, igual que donadataset's own."""
     return slug.replace("-", " ").replace("_", " ").title()
 
 
@@ -82,6 +82,7 @@ class TrapperSettings(BaseModel):
             "variable, if set, takes priority over this value. (TRAPPER.user_password)"
         ),
         json_schema_extra={"secret": True},
+        repr=False,
     )
     project_id: Optional[int] = Field(
         default=None,
@@ -180,7 +181,7 @@ class CamtrapDPSettings(BaseModel):
     @model_validator(mode="after")
     def _derive_dataset_name(self) -> "CamtrapDPSettings":
         if not self.dataset_name and self.dataset_slug:
-            self.dataset_name = _slug_to_dataset_name(self.dataset_slug)
+            self.dataset_name = slug_to_dataset_name(self.dataset_slug)
         return self
 
 
@@ -219,6 +220,7 @@ class HFHSettings(BaseModel):
             "if set, takes priority over this value. (HFH.token)"
         ),
         json_schema_extra={"secret": True},
+        repr=False,
     )
 
 
@@ -257,6 +259,7 @@ class ZenodoSettings(BaseModel):
             "takes priority over this value. (ZENODO.sandbox_token)"
         ),
         json_schema_extra={"secret": True},
+        repr=False,
     )
     production_token: Optional[str] = Field(
         default=None,
@@ -267,6 +270,7 @@ class ZenodoSettings(BaseModel):
             "priority over this value. (ZENODO.production_token)"
         ),
         json_schema_extra={"secret": True},
+        repr=False,
     )
 
     max_record_size_gb: Optional[float] = Field(
@@ -334,6 +338,7 @@ class B2ShareSettings(BaseModel):
             "(B2SHARE.sandbox_token)"
         ),
         json_schema_extra={"secret": True},
+        repr=False,
     )
     production_token: Optional[str] = Field(
         default=None,
@@ -343,6 +348,7 @@ class B2ShareSettings(BaseModel):
             "set, takes priority over this value. (B2SHARE.production_token)"
         ),
         json_schema_extra={"secret": True},
+        repr=False,
     )
 
     max_record_size_gb: Optional[float] = Field(
@@ -455,6 +461,7 @@ class GBIFSettings(BaseModel):
             "(GBIF.sandbox_username)"
         ),
         json_schema_extra={"secret": True},
+        repr=False,
     )
     sandbox_password: Optional[str] = Field(
         default=None,
@@ -463,6 +470,7 @@ class GBIFSettings(BaseModel):
             "variable, if set, takes priority over this value. (GBIF.sandbox_password)"
         ),
         json_schema_extra={"secret": True},
+        repr=False,
     )
     production_username: Optional[str] = Field(
         default=None,
@@ -472,6 +480,7 @@ class GBIFSettings(BaseModel):
             "takes priority over this value. (GBIF.production_username)"
         ),
         json_schema_extra={"secret": True},
+        repr=False,
     )
     production_password: Optional[str] = Field(
         default=None,
@@ -480,6 +489,7 @@ class GBIFSettings(BaseModel):
             "if set, takes priority over this value. (GBIF.production_password)"
         ),
         json_schema_extra={"secret": True},
+        repr=False,
     )
 
     def value_for(self, field: str, environment: Optional[str] = None) -> Optional[str]:
@@ -553,6 +563,7 @@ class S3Remote(BaseModel):
             "when this is empty. (S3.remotes.access_key)"
         ),
         json_schema_extra={"secret": True},
+        repr=False,
     )
     secret_key: Optional[str] = Field(
         default=None,
@@ -561,6 +572,7 @@ class S3Remote(BaseModel):
             "when this is empty. (S3.remotes.secret_key)"
         ),
         json_schema_extra={"secret": True},
+        repr=False,
     )
     verify_ssl: bool = Field(
         default=True,

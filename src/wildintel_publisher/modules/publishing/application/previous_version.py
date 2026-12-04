@@ -21,7 +21,7 @@ from wildintel_publisher.modules.publishing.domain.previous import (
     normalize,
     other_environment,
 )
-from wildintel_publisher.modules.publishing.domain.versions import highest_version
+from wildintel_publisher.modules.products.domain.versions import highest_version
 from wildintel_publisher.modules.zenodo.domain import deposit as zenodo
 from wildintel_publisher.shared.errors import RepositoryError
 
