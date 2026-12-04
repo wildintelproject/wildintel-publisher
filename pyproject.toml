@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=70"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
@@ -10,6 +10,8 @@ name = "wildintel-publisher"
 version = "0.1.0"
 description = "WildINTEL Publisher — web and command-line app to publish Camtrap DP, YOLO and software products to Hugging Face Hub, Zenodo, B2SHARE and GBIF"
 readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
   "boto3>=1.34",

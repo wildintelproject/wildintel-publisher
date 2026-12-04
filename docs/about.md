@@ -23,6 +23,14 @@ interfaces, instead of every project reinventing them.
 
 ---
 
+## License
+
+wildintel-publisher is free software, licensed under the
+[GNU General Public License v3.0 or later](https://github.com/wildintelproject/wildintel-publisher/blob/HEAD/LICENSE).
+You can redistribute it and/or modify it under the terms of that license.
+
+---
+
 ## Funding
 
 This work is part of the [WildINTEL project](https://wildintel.eu/), funded by the

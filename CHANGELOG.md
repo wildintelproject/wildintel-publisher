@@ -19,6 +19,8 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 ## Upcoming release
 
 ### Added
+- The `LICENSE` file (GPL v3.0 or later), which the README already linked to, and the license in the package's
+  data and the *About* page of the manual, as in wildintel-uploader.
 - Web: the header shows the ring of the WildINTEL project beside the app's icon, and the footer links to
   the project on GitHub, Bluesky, Facebook and its website, with the copyright linking to the website.
   The welcome screen and the *About* card of the settings say "A tool of the WildINTEL project" — all
