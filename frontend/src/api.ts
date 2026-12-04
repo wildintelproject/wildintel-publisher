@@ -2,7 +2,7 @@ import type {
   AppSettings, AppSettingsUpdate,
   BrowseResult, Organization, ClassificationProject, DatapackageFields, DatapackageSummary, Deployment,
   YoloDataYamlFields, YoloDataYamlMetadata, PreviousVersion, ProductAuthor,
-  ConfigInfo, VersionCheck, GBIFInstallation, OutputMode, PublishRepoConfig, ResearchProject, S3Remote, SessionSummary,
+  ConfigInfo, VersionCheck, Report, ReportSummary, StructureCheck, DeepCheckResult, GBIFInstallation, OutputMode, PublishRepoConfig, ResearchProject, S3Remote, SessionSummary,
 } from './types'
 
 async function req<T>(url: string, options?: RequestInit): Promise<T> {

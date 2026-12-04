@@ -383,7 +383,7 @@ describe('SettingsPage', () => {
 
   it('lists the reports, shows one and deletes it', async () => {
     const summary = {
-      id: '20261021-101500_publication_ds', kind: 'publication', title: 'Publication of DS', created_at: '2026-10-21T10:15:00+00:00',
+      id: '20261021-101500_publication_ds', kind: 'publication' as const, title: 'Publication of DS', created_at: '2026-10-21T10:15:00+00:00',
       source_dir: '/data/ds', product_type: 'yolo', checked: 1, totals: { entries: 2, ok: 1, failed: 1, warnings: 0 },
     }
     mockedApi.listReports.mockResolvedValue([summary])

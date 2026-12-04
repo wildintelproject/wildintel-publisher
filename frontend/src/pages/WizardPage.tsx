@@ -714,17 +714,6 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
     })
   }
 
-  function moveInOrder(repo: RepoId, delta: number) {
-    setPublishOrder((prev) => {
-      const index = prev.indexOf(repo)
-      const targetIndex = index + delta
-      if (index === -1 || targetIndex < 0 || targetIndex >= prev.length) return prev
-      const next = [...prev]
-      ;[next[index], next[targetIndex]] = [next[targetIndex], next[index]]
-      return next
-    })
-  }
-
   function moveOrderTo(from: number, to: number) {
     setPublishOrder((prev) => {
       if (from === to || from < 0 || to < 0 || from >= prev.length || to >= prev.length) return prev

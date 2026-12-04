@@ -1450,7 +1450,7 @@ describe('WizardPage publish step', () => {
     // settings.toml config-load effect before interacting with it further.
     await act(async () => {})
     expect(screen.getByRole('button', { name: /^\d\. hugging face hub/i, expanded: true })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^looks good$/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^continue$/i })).toBeInTheDocument()
     // GBIF is mandatory for Camtrap DP, so it's always the second step too.
     expect(screen.getByRole('button', { name: /^1\. /, expanded: true })).toBeInTheDocument()
   })
@@ -1466,7 +1466,7 @@ describe('WizardPage publish step', () => {
     // settings.toml config-load effect before interacting with it further.
     await act(async () => {})
     expect(screen.getByRole('button', { name: /^\d\. zenodo/i, expanded: true })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^looks good$/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^continue$/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^1\. /, expanded: true })).toBeInTheDocument()
   })
 
@@ -1481,7 +1481,7 @@ describe('WizardPage publish step', () => {
     expect(screen.getByRole('button', { name: /^\d\. zenodo/i, expanded: true })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^1\. /, expanded: true })).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /^looks good$/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
 
     await act(async () => {})
     expect(screen.getByRole('button', { name: /^\d\. b2share/i, expanded: true })).toBeInTheDocument()
@@ -1497,7 +1497,7 @@ describe('WizardPage publish step', () => {
 
     await act(async () => {})
     expect(screen.getByRole('button', { name: /^\d\. gbif/i, expanded: true })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^looks good$/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^continue$/i })).toBeInTheDocument()
   })
 
   it('lets the user deselect an optional repository, keeping Start publishing while the mandatory one remains', async () => {
@@ -1522,7 +1522,7 @@ async function configureHfhAndContinue() {
   await userEvent.type(screen.getByLabelText('User or organization'), 'alice')
   await userEvent.clear(screen.getByLabelText('Repository name'))
   await userEvent.type(screen.getByLabelText('Repository name'), 'dataset')
-  await userEvent.click(screen.getByRole('button', { name: /^looks good$/i }))
+  await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
 }
 
 // Fills in everything GBIF needs beyond the archive URL (already prefilled
@@ -1531,7 +1531,7 @@ async function configureHfhAndContinue() {
 // tests (ordering, back-navigation, retry...).
 async function configureGbifAndContinue() {
   await act(async () => {})
-  await userEvent.click(screen.getByRole('button', { name: /^looks good$/i }))
+  await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
 }
 
 // Step 4 is two parts — which repositories, then in what order — and publishing starts from the second.
@@ -1546,7 +1546,7 @@ async function startPublishing() {
 // neither product type can reach a genuinely empty selection anymore.
 async function configureZenodoAndContinue() {
   await act(async () => {})
-  await userEvent.click(screen.getByRole('button', { name: /^looks good$/i }))
+  await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
 }
 
 async function runZenodoPublishToDone() {
@@ -1638,7 +1638,7 @@ describe('WizardPage publish order', () => {
     expect(await screen.findByRole('button', { name: /^2\. gbif/i, expanded: true })).toBeInTheDocument()
     expect(screen.getByText('org-1')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /^looks good$/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
 
     expect(screen.getByRole('button', { name: /^start publishing$/i })).toBeEnabled()
     expect(mockedApi.publishAllStart).not.toHaveBeenCalled()
@@ -1699,7 +1699,7 @@ describe('WizardPage publish order', () => {
     await userEvent.type(screen.getByLabelText('User or organization'), 'alice')
     await userEvent.clear(screen.getByLabelText('Repository name'))
     await userEvent.type(screen.getByLabelText('Repository name'), 'dataset')
-    await userEvent.click(screen.getByRole('button', { name: /^looks good$/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
 
     await screen.findByRole('button', { name: /^\d\. gbif/i, expanded: true })
     await act(async () => {})
@@ -1741,14 +1741,14 @@ describe('WizardPage publish order', () => {
     await startPublishing()
 
     await act(async () => {})
-    await userEvent.click(screen.getByRole('button', { name: /^looks good$/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
 
     await screen.findByRole('button', { name: /^2\. /, expanded: true })
     await configureHfhAndContinue()
 
     await screen.findByRole('button', { name: /^3\. /, expanded: true })
     await act(async () => {})
-    await userEvent.click(screen.getByRole('button', { name: /^looks good$/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
 
     expect(await screen.findByText('Ready to publish')).toBeInTheDocument()
     expect(screen.queryByText(/Which DOI should Hugging Face Hub cite as primary\?/)).not.toBeInTheDocument()
@@ -1776,7 +1776,7 @@ describe('WizardPage publish order', () => {
       await act(async () => {})
       if (/hugging face hub/i.test(open.textContent ?? '')) await configureHfhAndContinue()
       else if (/gbif/i.test(open.textContent ?? '')) await configureGbifAndContinue()
-      else await userEvent.click(screen.getByRole('button', { name: /^looks good$/i }))
+      else await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
     }
 
     // Every repository is reviewed, but publishing waits for the primary DOI to be picked.
@@ -2269,8 +2269,8 @@ describe('WizardPage publish order', () => {
     await userEvent.click(screen.getByRole('button', { name: /hugging face hub/i }))
     await startPublishing()
 
-    // One Back — the check's own, which returns to the repository choice.
-    expect(screen.getAllByRole('button', { name: /back/i })).toHaveLength(1)
+    // Only the check's own: one at the foot of the open repository and one at the foot of the page.
+    expect(screen.getAllByRole('button', { name: /back/i })).toHaveLength(2)
   })
 })
 
@@ -2402,7 +2402,7 @@ describe('WizardPage resume', () => {
     // User/org and repository name are already pre-filled from the session
     // (see the first test above) — only the token needs retyping.
     await act(async () => {})
-    await userEvent.click(screen.getByRole('button', { name: /^looks good$/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
 
     await act(async () => {})
     vi.useFakeTimers()
