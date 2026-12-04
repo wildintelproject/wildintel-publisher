@@ -19,6 +19,9 @@ os.environ["HOME"] = str(_FAKE_HOME)
 os.environ["XDG_CONFIG_HOME"] = str(_FAKE_HOME / ".config")
 os.environ["APPDATA"] = str(_FAKE_HOME / "AppData" / "Roaming")
 atexit.register(shutil.rmtree, _FAKE_HOME, True)
+# git only reaches local repositories: no test goes to the network, or stops to ask for credentials.
+os.environ["GIT_ALLOW_PROTOCOL"] = "file"
+os.environ["GIT_TERMINAL_PROMPT"] = "0"
 
 import pytest  # noqa: E402
 

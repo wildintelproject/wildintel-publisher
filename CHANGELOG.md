@@ -223,6 +223,8 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- Getting a software project from a git repository no longer stops to ask for a user name or password in the
+  terminal: it fails with git's message. Saved credentials still work.
 - CLI: `b2share release` uses the token of the environment the record was uploaded to, not the one the
   settings say now: a production record released while `sandbox` was configured used the sandbox token.
 - Web: a session id that is not one (such as `..`) is now refused, so discarding a session can't remove a

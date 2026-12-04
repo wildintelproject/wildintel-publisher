@@ -10,12 +10,19 @@ from wildintel_publisher.entrypoints.cli.app import app
 runner = CliRunner()
 
 # Field counts (in model declaration order) — see config.py.
-TRAPPER_FIELD_COUNT = 7
-CAMTRAPDP_FIELD_COUNT = 6
-GENERAL_FIELD_COUNT = 3
-HFH_FIELD_COUNT = 5
-ZENODO_FIELD_COUNT = 8
-B2SHARE_FIELD_COUNT = 8
+
+
+def _field_count(section: str) -> int:
+    """From the model itself, so that a new setting doesn't leave the wizard tests one answer short."""
+    return len(getattr(load_settings(), section).__class__.model_fields)
+
+
+TRAPPER_FIELD_COUNT = _field_count("TRAPPER")
+CAMTRAPDP_FIELD_COUNT = _field_count("CAMTRAPDP")
+GENERAL_FIELD_COUNT = _field_count("GENERAL")
+HFH_FIELD_COUNT = _field_count("HFH")
+ZENODO_FIELD_COUNT = _field_count("ZENODO")
+B2SHARE_FIELD_COUNT = _field_count("B2SHARE")
 
 
 @pytest.fixture(autouse=True)

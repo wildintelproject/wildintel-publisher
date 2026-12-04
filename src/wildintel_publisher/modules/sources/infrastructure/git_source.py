@@ -1,6 +1,7 @@
 """git, run as a command: cloning the source of a "software" product and moving a clone to a version's tag."""
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -11,13 +12,19 @@ from wildintel_publisher.modules.sources.domain.ports import GitRepositories
 
 
 
+def _environment() -> dict[str, str]:
+    """git must fail, not wait for a user name or password typed in a terminal nobody may be looking at. Credential
+    helpers still work."""
+    return {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+
+
 class GitCli(GitRepositories):
     def clone(self, url: str, destination: Path, *, timeout: int = DEFAULT_TIMEOUT) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
         try:
             subprocess.run(
                 ["git", "clone", "--depth", "1", url, str(destination)],
-                check=True, capture_output=True, text=True, timeout=timeout,
+                check=True, capture_output=True, text=True, timeout=timeout, env=_environment(),
             )
         except FileNotFoundError as exc:
             raise RuntimeError("git is not installed or not available on PATH.") from exc
@@ -49,7 +56,7 @@ def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAUL
         try:
             subprocess.run(
                 ["git", "fetch", "--depth", "1", "origin", f"refs/tags/{candidate}:refs/tags/{candidate}"],
-                cwd=repo_dir, check=True, capture_output=True, text=True, timeout=timeout,
+                cwd=repo_dir, check=True, capture_output=True, text=True, timeout=timeout, env=_environment(),
             )
         except (OSError, subprocess.SubprocessError):
             continue
