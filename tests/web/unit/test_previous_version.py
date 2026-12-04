@@ -83,24 +83,24 @@ def fake_hfh(tmp_path):
         return str(path)
 
     with (
-        patch("wildintel_publisher.web.services.previous_version_service.HfApi", return_value=api),
-        patch("wildintel_publisher.web.services.previous_version_service.hf_hub_download", side_effect=download),
+        patch("wildintel_publisher.modules.publishing.infrastructure.previous_version_service.HfApi", return_value=api),
+        patch("wildintel_publisher.modules.publishing.infrastructure.previous_version_service.hf_hub_download", side_effect=download),
     ):
         yield state
 
 
 @pytest.fixture(autouse=True)
 def _sandbox_by_default(monkeypatch):
-    from wildintel_publisher.core.config import Settings
+    from wildintel_publisher.modules.settings.infrastructure.config import Settings
 
     settings = Settings()
     settings.ZENODO.environment = "sandbox"
     settings.B2SHARE.environment = "sandbox"
-    monkeypatch.setattr("wildintel_publisher.web.services.previous_version_service.load_settings", lambda: settings)
+    monkeypatch.setattr("wildintel_publisher.modules.publishing.infrastructure.previous_version_service.load_settings", lambda: settings)
 
 
 def test_from_hfh_finds_zenodo_and_b2share_through_its_citation(fake_hfh):
-    from wildintel_publisher.web.services.previous_version_service import PreviousVersionRequest, lookup
+    from wildintel_publisher.modules.publishing.infrastructure.previous_version_service import PreviousVersionRequest, lookup
 
     fake_hfh["citation"] = _citation(
         version="2.0", doi="10.5281/zenodo.200",
@@ -121,7 +121,7 @@ def test_from_hfh_finds_zenodo_and_b2share_through_its_citation(fake_hfh):
 
 
 def test_from_an_old_zenodo_version_resolves_its_latest_and_follows_the_hfh_link(fake_hfh):
-    from wildintel_publisher.web.services.previous_version_service import PreviousVersionRequest, lookup
+    from wildintel_publisher.modules.publishing.infrastructure.previous_version_service import PreviousVersionRequest, lookup
 
     fake_hfh["citation"] = _citation(version="2.0", doi="10.5281/zenodo.200")
     routes = _zenodo_routes(
@@ -136,7 +136,7 @@ def test_from_an_old_zenodo_version_resolves_its_latest_and_follows_the_hfh_link
 
 
 def test_a_linked_doi_is_found_in_the_other_environment_when_not_in_the_configured_one(fake_hfh):
-    from wildintel_publisher.web.services.previous_version_service import PreviousVersionRequest, lookup
+    from wildintel_publisher.modules.publishing.infrastructure.previous_version_service import PreviousVersionRequest, lookup
 
     fake_hfh["citation"] = _citation(version="2.0", doi="10.5281/zenodo.200")
     routes = _zenodo_routes(ZENODO_PRODUCTION, latest_id="200", citation=_citation(version="2.0"))
@@ -147,7 +147,7 @@ def test_a_linked_doi_is_found_in_the_other_environment_when_not_in_the_configur
 
 
 def test_an_unreadable_linked_repository_is_only_a_warning(fake_hfh):
-    from wildintel_publisher.web.services.previous_version_service import PreviousVersionRequest, lookup
+    from wildintel_publisher.modules.publishing.infrastructure.previous_version_service import PreviousVersionRequest, lookup
 
     fake_hfh["citation"] = _citation(version="2.0", doi="10.5281/zenodo.999")
     with patch("httpx.get", side_effect=_fake_web({})):
@@ -180,7 +180,7 @@ def test_endpoint_reports_404_when_the_starting_repository_cannot_be_read(fake_h
     ("hfh", "https://huggingface.co/datasets/alice/wildlife/tree/main", ("alice/wildlife", None)),
 ])
 def test_identifier_normalization(repo, identifier, expected):
-    from wildintel_publisher.web.services.previous_version_service import _normalize
+    from wildintel_publisher.modules.publishing.infrastructure.previous_version_service import _normalize
 
     assert _normalize(repo, identifier) == expected
 
@@ -211,7 +211,7 @@ def _fake_web_with_lists(routes: dict):
 
 
 def test_from_hfh_finds_gbif_through_its_doi(fake_hfh):
-    from wildintel_publisher.web.services.previous_version_service import PreviousVersionRequest, lookup
+    from wildintel_publisher.modules.publishing.infrastructure.previous_version_service import PreviousVersionRequest, lookup
 
     fake_hfh["citation"] = _citation(version="2.0", doi="10.15468/abc123")
     with patch("httpx.get", side_effect=_fake_web_with_lists(_gbif_routes())):
@@ -221,7 +221,7 @@ def test_from_hfh_finds_gbif_through_its_doi(fake_hfh):
 
 
 def test_from_gbif_follows_its_camtrap_dp_endpoint_to_hfh(fake_hfh):
-    from wildintel_publisher.web.services.previous_version_service import PreviousVersionRequest, lookup
+    from wildintel_publisher.modules.publishing.infrastructure.previous_version_service import PreviousVersionRequest, lookup
 
     fake_hfh["citation"] = _citation(version="2.0", doi="10.15468/abc123")
     with patch("httpx.get", side_effect=_fake_web_with_lists(_gbif_routes())):
@@ -232,7 +232,7 @@ def test_from_gbif_follows_its_camtrap_dp_endpoint_to_hfh(fake_hfh):
 
 
 def test_gbif_identifier_normalization():
-    from wildintel_publisher.web.services.previous_version_service import _normalize
+    from wildintel_publisher.modules.publishing.infrastructure.previous_version_service import _normalize
 
     assert _normalize("gbif", f"https://www.gbif.org/dataset/{GBIF_KEY}") == (GBIF_KEY, "production")
     assert _normalize("gbif", GBIF_KEY.upper()) == (GBIF_KEY, None)

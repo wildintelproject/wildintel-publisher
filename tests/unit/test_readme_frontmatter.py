@@ -8,8 +8,9 @@ import csv
 
 import yaml
 
-from wildintel_publisher.core.config import HFHSettings
-from wildintel_publisher.core.services import common, hfh, product
+from wildintel_publisher.modules.settings.infrastructure.config import HFHSettings
+from wildintel_publisher.modules.products.infrastructure import common, product
+from wildintel_publisher.modules.hfh.infrastructure import hfh
 
 
 def _extract_frontmatter(readme_text: str) -> dict:

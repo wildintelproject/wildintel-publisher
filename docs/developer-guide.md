@@ -57,38 +57,49 @@ step afterwards.
 
 ```
 src/wildintel_publisher/
-├── core/                             ← all the logic, shared by the CLI and the web app
-│   ├── config.py / logging_setup.py  ← settings.toml (Dynaconf + Pydantic) and the app log
-│   └── services/
-│       ├── product.py                ← ProductAdapter protocol + metadata.json envelope
-│       ├── camtrapdp_adapter.py      ← ProductAdapter for Camtrap DP
-│       ├── yolo_adapter.py           ← ProductAdapter for YOLO
-│       ├── common.py                 ← shared helpers (README/CITATION.cff rendering, checksums, zip bundling...)
-│       ├── doi_populate.py           ← cross-repository DOI reflection (web app only)
-│       ├── hfh.py / zenodo.py / b2share.py  ← one module per repository integration
-│       └── trapper.py                ← Trapper API client (Camtrap DP fetching only)
-├── cli/                              ← the command-line app (Typer)
-│   ├── app.py                        ← entry point (`wildintel-publisher`)
-│   └── commands/                     ← command groups (trapper, product, hfh, zenodo, b2share, gbif)
-├── web/                              ← the web app's FastAPI backend
-│   ├── main.py / app_entry.py        ← the app / the bundled executable's entry point
-│   ├── api/routers/                  ← one router per feature
-│   ├── schemas/                      ← request models
-│   └── services/                     ← thin wrappers around core.services.*
-│       └── publish_orchestrator.py   ← multi-repo upload-all → populate → lock-all sequencing
-└── wpcli.py                          ← project management (`wpcli`): dev, tests, docs, packages
+├── modules/                 ← what the app does, one folder per concern
+│   ├── reports/             ← domain/ · application/ · infrastructure/
+│   ├── products/            ← product types and their adapters (Camtrap DP, YOLO, software)
+│   ├── sources/             ← where products come from: TRAPPER, archives, git
+│   ├── hfh/ zenodo/ b2share/ gbif/ s3/  ← one module per external service
+│   ├── publishing/          ← multi-repository sequencing, DOIs, previous versions
+│   ├── sessions/            ← the wizard's sessions
+│   └── settings/            ← settings.toml (Dynaconf + Pydantic)
+├── shared/                  ← logging, the system's folder dialog
+├── entrypoints/
+│   ├── api/                 ← FastAPI routers and request models
+│   ├── cli/                 ← the command-line app (Typer): app.py and its commands
+│   └── wiring/              ← where the modules are put together (Dishka)
+├── web/                     ← the FastAPI app, the executable's entry point, server settings
+└── wpcli.py                 ← project management (`wpcli`): dev, tests, docs, packages
 
-frontend/src/                         ← the web app's wizard UI (React + Vite)
-templates/                            ← Jinja templates for the READMEs / CITATION.cff / LICENSE
-tests/                                ← unit/ (core), integration/ (CLI), web/ (backend)
+frontend/src/                ← the web app's wizard UI (React + Vite)
+templates/                   ← Jinja templates for the READMEs / CITATION.cff / LICENSE
+tests/                       ← unit/, integration/ (CLI), web/ (backend)
 ```
 
-The web backend does not reimplement any publishing logic — it calls straight into
-`wildintel_publisher.core.services.*`, wrapping each blocking call in `asyncio.to_thread` so
-the CLI's own synchronous functions can run from FastAPI's async routes. A new product
-type or repository integration written in `core/services/` is
-automatically available to both the CLI and the web app — there is nothing to
-duplicate on the web side beyond a router/schema/UI form for it.
+The CLI and the web app drive the same modules: a product type or repository integration written in a module is available
+to both, and the web side only adds a router, a request model and a UI form.
+
+---
+
+## Architecture
+
+The package is organised as a **hexagonal architecture** (ports and adapters), the one of
+[wildintel-uploader](https://github.com/wildintelproject/wildintel-uploader). Each module has up to three layers, and
+**a layer only looks inwards**:
+
+- `domain/` — plain Python: its rules, its contract (`ReportsService`) and its ports out (`ports.py`).
+- `application/` — the use cases: the contract implemented over the ports.
+- `infrastructure/` — the adapters: files, remote services, the models of its web API.
+
+A module uses another only through its domain. `entrypoints/wiring/` is the one place that chooses each adapter and gives
+the contracts to the entry points (Dishka: `FromDishka[ReportsService]` in a router).
+
+!!! warning "Being migrated"
+    Only `reports` is separated into its layers so far. The other modules are in their folders with all their code under
+    `infrastructure/`, still calling each other directly. `tests/unit/app/test_architecture.py` lists them in `PENDING`;
+    a module leaves the list when it gets its domain, and from then on the rules between layers hold it.
 
 ---
 
@@ -132,13 +143,13 @@ prebuilt release binary instead (see the
 A **product type** (`camtrapdp`, `yolo`, ...) is anything `wildintel-publisher` can turn
 into a publishable export. Every repository integration (`hfh.py`/`zenodo.py`/
 `b2share.py`) is written against the generic `metadata.json` envelope described in
-`src/wildintel_publisher/core/services/product.py` — it never inspects the raw product's own
+`src/wildintel_publisher/modules/products/infrastructure/product.py` — it never inspects the raw product's own
 format directly. This is what lets `hfh prepare --product-type yolo` and
 `hfh prepare --product-type camtrapdp` share the exact same command implementation.
 
 ### 1. Implement the `ProductAdapter` protocol
 
-A `ProductAdapter` (see the `Protocol` class in `services/product.py`) is one class with
+A `ProductAdapter` (see the `Protocol` class in `modules/products/infrastructure/product.py`) is one class with
 a fixed set of methods, implemented once per product type
 (`camtrapdp_adapter.CamtrapDPAdapter`, `yolo_adapter.YoloAdapter`):
 
@@ -187,7 +198,7 @@ type does not require touching `hfh.py`, `zenodo.py`, or `b2share.py` at all.
 
 A **repository integration** (`hfh.py`, `zenodo.py`, `b2share.py`) is one module per
 external service, each exposing the same shape of commands
-(`prepare_*_export`/`upload_to_*`/`release_on_*`) so the CLI's `commands/*.py` and the
+(`prepare_*_export`/`upload_to_*`/`release_on_*`) so the CLI's `entrypoints/cli/*.py` and the
 web backend's orchestrator can drive any of them identically.
 
 ### Conventions every repository module follows
@@ -252,13 +263,13 @@ as primary (`primary_doi_source` — Zenodo's, else B2SHARE's, by default; see
 
 ### Wiring it into the CLI and web app
 
-- **CLI**: add `src/wildintel_publisher/cli/commands/<repo>.py`, following `hfh.py`/`zenodo.py`/
+- **CLI**: add `src/wildintel_publisher/entrypoints/cli/<repo>.py`, following `hfh.py`/`zenodo.py`/
   `b2share.py` for the `prepare`/`upload`/`release` (and `sync-doi`-equivalent, if your
-  repository provides a DOI) command shape, and register the Typer app in `cli/app.py`.
-- **Web app**: add `src/wildintel_publisher/web/services/<repo>_service.py`
-  (thin `asyncio.to_thread` wrappers) and `web/api/routers/<repo>.py`, then add the
+  repository provides a DOI) command shape, and register the Typer app in `entrypoints/cli/app.py`.
+- **Web app**: add `src/wildintel_publisher/modules/<repo>/infrastructure/<repo>_service.py`
+  (thin `asyncio.to_thread` wrappers) and `entrypoints/api/<repo>.py`, then add the
   repository to `publish_orchestrator.py`'s upload/populate/lock phases and
-  `web/schemas/requests.py`'s `RepoPublishConfig`, and add a config form on the frontend
+  `entrypoints/api/requests.py`'s `RepoPublishConfig`, and add a config form on the frontend
   (see `HFHPublishForm.tsx`/`ZenodoPublishForm.tsx`/`B2SharePublishForm.tsx`).
 
 ### Write the docs and tests

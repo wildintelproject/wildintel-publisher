@@ -39,13 +39,13 @@ def _serve() -> None:
     print(f"Servidor en http://127.0.0.1:{port}", flush=True)
     threading.Thread(target=_open_browser, args=(port,), daemon=True).start()
     # log_config=None: uvicorn's loggers go through the app's own handlers
-    # (console + log file, see wildintel_publisher.core.logging_setup), at its level.
+    # (console + log file, see wildintel_publisher.shared.logging_setup), at its level.
     uvicorn.run(app, host="127.0.0.1", port=port, log_config=None, log_level=None)
 
 
 if __name__ == "__main__":
     if sys.argv[1:]:
-        from wildintel_publisher.cli.app import app as cli_app
+        from wildintel_publisher.entrypoints.cli.app import app as cli_app
 
         cli_app()
     else:

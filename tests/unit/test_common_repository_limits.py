@@ -11,7 +11,7 @@ def _limits_dir(tmp_path, sizes):
 
 
 def test_repository_limits_accept_a_record_within_them(tmp_path):
-    from wildintel_publisher.core.services import common
+    from wildintel_publisher.modules.products.infrastructure import common
 
     common.check_repository_limits(
         _limits_dir(tmp_path, [10, 10]), repository="Zenodo", max_record_bytes=100, max_files=2, max_file_bytes=10,
@@ -20,7 +20,7 @@ def test_repository_limits_accept_a_record_within_them(tmp_path):
 
 def test_repository_limits_reject_too_many_files(tmp_path):
     import pytest
-    from wildintel_publisher.core.services import common
+    from wildintel_publisher.modules.products.infrastructure import common
 
     with pytest.raises(RuntimeError, match="3 files, over its limit of 2"):
         common.check_repository_limits(
@@ -30,7 +30,7 @@ def test_repository_limits_reject_too_many_files(tmp_path):
 
 def test_repository_limits_reject_a_file_that_is_too_big(tmp_path):
     import pytest
-    from wildintel_publisher.core.services import common
+    from wildintel_publisher.modules.products.infrastructure import common
 
     with pytest.raises(RuntimeError, match="f1.bin.*per file"):
         common.check_repository_limits(
@@ -40,7 +40,7 @@ def test_repository_limits_reject_a_file_that_is_too_big(tmp_path):
 
 def test_repository_limits_reject_a_record_that_is_too_big(tmp_path):
     import pytest
-    from wildintel_publisher.core.services import common
+    from wildintel_publisher.modules.products.infrastructure import common
 
     with pytest.raises(RuntimeError, match="per record"):
         common.check_repository_limits(

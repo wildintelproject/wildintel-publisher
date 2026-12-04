@@ -38,7 +38,7 @@ def test_browse_defaults_to_home_when_no_path_given():
 def test_pick_directory_returns_what_the_native_dialog_chose():
     from unittest.mock import patch
 
-    with patch("wildintel_publisher.web.services.native_dialog.pick_directory", return_value="/data/yolo") as pick:
+    with patch("wildintel_publisher.shared.native_dialog.pick_directory", return_value="/data/yolo") as pick:
         response = _client().post("/api/fs/pick-directory", json={"initial_path": "/data", "title": "Pick"})
     assert response.status_code == 200
     assert response.json() == {"path": "/data/yolo"}
@@ -48,21 +48,21 @@ def test_pick_directory_returns_what_the_native_dialog_chose():
 def test_pick_directory_reports_a_cancel_as_a_null_path():
     from unittest.mock import patch
 
-    with patch("wildintel_publisher.web.services.native_dialog.pick_directory", return_value=None):
+    with patch("wildintel_publisher.shared.native_dialog.pick_directory", return_value=None):
         assert _client().post("/api/fs/pick-directory", json={}).json() == {"path": None}
 
 
 def test_pick_directory_is_501_when_the_machine_has_no_native_dialog():
     from unittest.mock import patch
-    from wildintel_publisher.web.services.native_dialog import NativeDialogUnavailable
+    from wildintel_publisher.shared.native_dialog import NativeDialogUnavailable
 
-    with patch("wildintel_publisher.web.services.native_dialog.pick_directory", side_effect=NativeDialogUnavailable("no zenity")):
+    with patch("wildintel_publisher.shared.native_dialog.pick_directory", side_effect=NativeDialogUnavailable("no zenity")):
         assert _client().post("/api/fs/pick-directory", json={}).status_code == 501
 
 
 def test_native_dialog_runs_zenity_on_linux_and_treats_a_failed_exit_as_a_cancel(tmp_path):
     from unittest.mock import MagicMock, patch
-    from wildintel_publisher.web.services import native_dialog
+    from wildintel_publisher.shared import native_dialog
 
     with patch.object(native_dialog.sys, "platform", "linux"), \
          patch.object(native_dialog.shutil, "which", side_effect=lambda t: "/usr/bin/zenity" if t == "zenity" else None), \
@@ -79,7 +79,7 @@ def test_native_dialog_runs_zenity_on_linux_and_treats_a_failed_exit_as_a_cancel
 def test_native_dialog_is_unavailable_without_zenity_or_kdialog():
     import pytest
     from unittest.mock import patch
-    from wildintel_publisher.web.services import native_dialog
+    from wildintel_publisher.shared import native_dialog
 
     with patch.object(native_dialog.sys, "platform", "linux"), patch.object(native_dialog.shutil, "which", return_value=None):
         with pytest.raises(native_dialog.NativeDialogUnavailable):
@@ -88,7 +88,7 @@ def test_native_dialog_is_unavailable_without_zenity_or_kdialog():
 
 def test_native_dialog_gets_no_start_folder_when_there_is_no_path():
     from unittest.mock import MagicMock, patch
-    from wildintel_publisher.web.services import native_dialog
+    from wildintel_publisher.shared import native_dialog
 
     with patch.object(native_dialog.sys, "platform", "linux"), \
          patch.object(native_dialog.shutil, "which", side_effect=lambda t: "/usr/bin/zenity" if t == "zenity" else None), \

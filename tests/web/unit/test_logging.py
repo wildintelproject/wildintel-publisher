@@ -14,7 +14,8 @@ def _client() -> TestClient:
 
 @pytest.fixture(autouse=True)
 def clean(monkeypatch):
-    from wildintel_publisher.core import config, logging_setup
+    from wildintel_publisher.modules.settings.infrastructure import config
+    from wildintel_publisher.shared import logging_setup
 
     monkeypatch.delenv("WILDINTEL_PUBLISHER_LOG_LEVEL", raising=False)
     # The CLI suites (same pytest process) leave the app's own handlers on
@@ -36,7 +37,8 @@ def _flush():
 
 
 def test_the_log_goes_to_a_file_in_the_log_folder_of_the_system():
-    from wildintel_publisher.core import config, logging_setup
+    from wildintel_publisher.modules.settings.infrastructure import config
+    from wildintel_publisher.shared import logging_setup
 
     logging_setup.configure()
     logging.getLogger("wildintel_publisher.web.services.test").warning("something to find later")
@@ -48,7 +50,7 @@ def test_the_log_goes_to_a_file_in_the_log_folder_of_the_system():
 
 
 def test_configuring_twice_doesnt_log_twice():
-    from wildintel_publisher.core import logging_setup
+    from wildintel_publisher.shared import logging_setup
 
     logging_setup.configure()
     logging_setup.configure()
@@ -57,7 +59,7 @@ def test_configuring_twice_doesnt_log_twice():
 
 
 def test_saving_the_settings_changes_the_level_on_the_fly():
-    from wildintel_publisher.core import logging_setup
+    from wildintel_publisher.shared import logging_setup
 
     logging_setup.configure()
     assert logging.getLogger().level == logging.INFO
@@ -76,7 +78,7 @@ def test_saving_the_settings_changes_the_level_on_the_fly():
 
 
 def test_the_environment_overrides_the_settings_page(monkeypatch):
-    from wildintel_publisher.core import logging_setup
+    from wildintel_publisher.shared import logging_setup
 
     monkeypatch.setenv("WILDINTEL_PUBLISHER_LOG_LEVEL", "debug")
     assert logging_setup.effective_level() == "DEBUG"
@@ -86,7 +88,7 @@ def test_the_environment_overrides_the_settings_page(monkeypatch):
 
 
 def test_the_settings_show_where_the_log_is():
-    from wildintel_publisher.core import logging_setup
+    from wildintel_publisher.shared import logging_setup
 
     body = _client().get("/api/settings").json()
     assert body["GENERAL"]["log_file"] == str(logging_setup.log_file())
@@ -94,7 +96,7 @@ def test_the_settings_show_where_the_log_is():
 
 
 def test_the_log_can_be_downloaded_and_cleared():
-    from wildintel_publisher.core import logging_setup
+    from wildintel_publisher.shared import logging_setup
 
     logging_setup.configure()
     logging.getLogger("wildintel_publisher.web.services.test").warning("a line for the bug report")
@@ -114,14 +116,15 @@ def test_the_log_can_be_downloaded_and_cleared():
 
 
 def test_an_unknown_level_falls_back_to_info():
-    from wildintel_publisher.core import logging_setup
+    from wildintel_publisher.shared import logging_setup
 
     logging_setup.apply_level("verbose")
     assert logging.getLogger().level == logging.INFO
 
 
 def test_log_files_left_next_to_the_settings_are_moved_to_the_log_folder(tmp_path, monkeypatch):
-    from wildintel_publisher.core import config, logging_setup
+    from wildintel_publisher.modules.settings.infrastructure import config
+    from wildintel_publisher.shared import logging_setup
 
     old, new = tmp_path / "config" / "logs", tmp_path / "state" / "log"
     monkeypatch.setattr(config, "legacy_logs_dir", lambda: old)

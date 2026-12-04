@@ -37,7 +37,7 @@ def test_resolve_local_source_creates_a_working_copy_and_a_session(tmp_path):
     assert (working_dir / "data.yaml").is_file()
     assert not (working_dir / "images").exists()  # images stay in the original
 
-    from wildintel_publisher.web.services import session_store
+    from wildintel_publisher.modules.sessions.infrastructure import session_store
     manifest = session_store.read_manifest(body["taskId"])
     assert manifest["product_type"] == "yolo"
     assert manifest["phase"] == "fetched"

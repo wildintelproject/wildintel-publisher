@@ -34,7 +34,7 @@ def test_generate_metadata_writes_the_file(tmp_path):
     # schema from GitHub over the network — not what this test means to
     # exercise (see the CLI package's own conftest.py, which does the same
     # for every one of its own tests).
-    with patch("wildintel_publisher.core.services.common.validate_camtrap_dp", return_value=None):
+    with patch("wildintel_publisher.modules.products.infrastructure.common.validate_camtrap_dp", return_value=None):
         response = _client().post("/api/camtrapdp/generate-metadata", json={
             "input_dir": str(tmp_path), "product_type": "camtrapdp",
         })
@@ -48,7 +48,7 @@ def test_generate_metadata_writes_the_file(tmp_path):
 
 
 def test_generate_metadata_flips_the_session_to_preprocessed_when_given(tmp_path):
-    from wildintel_publisher.web.services import session_store
+    from wildintel_publisher.modules.sessions.infrastructure import session_store
 
     task_id = session_store.new_task_id()
     session_store.write_fetch_phase(
@@ -63,7 +63,7 @@ def test_generate_metadata_flips_the_session_to_preprocessed_when_given(tmp_path
         contributors=[{"title": "Alice", "organization": "Test Org"}],
     )
 
-    with patch("wildintel_publisher.core.services.common.validate_camtrap_dp", return_value=None):
+    with patch("wildintel_publisher.modules.products.infrastructure.common.validate_camtrap_dp", return_value=None):
         response = _client().post("/api/camtrapdp/generate-metadata", json={
             "input_dir": str(tmp_path), "product_type": "camtrapdp", "session_task_id": task_id,
             "randomize_media_ids": True, "media_id_domain": "example.org",
@@ -81,7 +81,7 @@ def test_generate_metadata_flips_the_session_to_preprocessed_when_given(tmp_path
 
 
 def test_generate_metadata_flips_the_session_to_error_on_failure(tmp_path):
-    from wildintel_publisher.web.services import session_store
+    from wildintel_publisher.modules.sessions.infrastructure import session_store
 
     task_id = session_store.new_task_id()
     session_store.write_fetch_phase(
@@ -113,7 +113,7 @@ def test_generate_metadata_anonymizes_coordinates_when_requested(tmp_path):
         "deploymentID,latitude,longitude\nd1,41.123456,-3.987654\n", encoding="utf-8",
     )
 
-    with patch("wildintel_publisher.core.services.common.validate_camtrap_dp", return_value=None):
+    with patch("wildintel_publisher.modules.products.infrastructure.common.validate_camtrap_dp", return_value=None):
         response = _client().post("/api/camtrapdp/generate-metadata", json={
             "input_dir": str(tmp_path), "product_type": "camtrapdp",
             "anonymize_coordinates": True, "coordinate_decimals": 1,
@@ -136,7 +136,7 @@ def test_generate_metadata_leaves_coordinates_untouched_by_default(tmp_path):
         "deploymentID,latitude,longitude\nd1,41.123456,-3.987654\n", encoding="utf-8",
     )
 
-    with patch("wildintel_publisher.core.services.common.validate_camtrap_dp", return_value=None):
+    with patch("wildintel_publisher.modules.products.infrastructure.common.validate_camtrap_dp", return_value=None):
         response = _client().post("/api/camtrapdp/generate-metadata", json={
             "input_dir": str(tmp_path), "product_type": "camtrapdp",
         })
@@ -154,7 +154,7 @@ def test_generate_metadata_randomizes_media_ids_when_requested(tmp_path):
     )
     (tmp_path / "media.csv").write_text("mediaID,fileName\nimg001,img001.jpg\n", encoding="utf-8")
 
-    with patch("wildintel_publisher.core.services.common.validate_camtrap_dp", return_value=None):
+    with patch("wildintel_publisher.modules.products.infrastructure.common.validate_camtrap_dp", return_value=None):
         response = _client().post("/api/camtrapdp/generate-metadata", json={
             "input_dir": str(tmp_path), "product_type": "camtrapdp",
             "randomize_media_ids": True,
@@ -175,7 +175,7 @@ def test_generate_metadata_derives_media_ids_from_the_given_domain(tmp_path):
     )
     (tmp_path / "media.csv").write_text("mediaID,fileName\nimg001,img001.jpg\n", encoding="utf-8")
 
-    with patch("wildintel_publisher.core.services.common.validate_camtrap_dp", return_value=None):
+    with patch("wildintel_publisher.modules.products.infrastructure.common.validate_camtrap_dp", return_value=None):
         response = _client().post("/api/camtrapdp/generate-metadata", json={
             "input_dir": str(tmp_path), "product_type": "camtrapdp",
             "randomize_media_ids": True, "media_id_domain": "trapper.example",
@@ -195,7 +195,7 @@ def test_generate_metadata_leaves_media_ids_untouched_by_default(tmp_path):
     )
     (tmp_path / "media.csv").write_text("mediaID,fileName\nimg001,img001.jpg\n", encoding="utf-8")
 
-    with patch("wildintel_publisher.core.services.common.validate_camtrap_dp", return_value=None):
+    with patch("wildintel_publisher.modules.products.infrastructure.common.validate_camtrap_dp", return_value=None):
         response = _client().post("/api/camtrapdp/generate-metadata", json={
             "input_dir": str(tmp_path), "product_type": "camtrapdp",
         })
@@ -219,7 +219,7 @@ def test_generate_metadata_returns_nulls_instead_of_failing_when_fields_are_miss
     # failing outright.
     _write_datapackage(tmp_path)
 
-    with patch("wildintel_publisher.core.services.common.validate_camtrap_dp", return_value=None):
+    with patch("wildintel_publisher.modules.products.infrastructure.common.validate_camtrap_dp", return_value=None):
         response = _client().post("/api/camtrapdp/generate-metadata", json={
             "input_dir": str(tmp_path), "product_type": "camtrapdp",
         })
@@ -365,7 +365,7 @@ def test_update_datapackage_then_generate_metadata_reflects_the_patched_fields(t
     (tmp_path / "media.csv").write_text("mediaID,fileName\n", encoding="utf-8")
 
     client = _client()
-    with patch("wildintel_publisher.core.services.common.validate_camtrap_dp", return_value=None):
+    with patch("wildintel_publisher.modules.products.infrastructure.common.validate_camtrap_dp", return_value=None):
         client.post("/api/camtrapdp/update-datapackage", json={
             "input_dir": str(tmp_path), "title": "Edited via the new screen",
         })
@@ -479,7 +479,7 @@ def test_open_folder_returns_404_when_directory_missing(tmp_path):
 
 
 def test_open_folder_opens_the_directory(tmp_path):
-    with patch("wildintel_publisher.web.services.camtrapdp_service.subprocess.Popen") as mock_popen:
+    with patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_service.subprocess.Popen") as mock_popen:
         response = _client().post("/api/camtrapdp/open-folder", json={"path": str(tmp_path)})
 
     assert response.status_code == 200

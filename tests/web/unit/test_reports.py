@@ -1,13 +1,22 @@
-"""The reports of validations and publications: report_service, its router, and where they are kept."""
+"""The reports of validations and publications: modules.reports, its router, and where they are kept."""
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from wildintel_publisher.core import config
-from wildintel_publisher.core.services import report_service
+from wildintel_publisher.modules.settings.infrastructure import config
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.modules.reports.domain import report as rules
+from wildintel_publisher.modules.reports.domain.ports import ReportError
 
 _real_reports_dir = config.reports_dir  # the autouse fixture below replaces config's
+
+
+NOW = "2026-01-01T00:00:00+00:00"
+
+
+def _reports():
+    return wiring.build_reports()
 
 
 def _client() -> TestClient:
@@ -36,9 +45,9 @@ def test_a_reports_folder_must_be_absolute_and_blank_means_the_default():
 
 
 def test_a_validation_report_says_whether_it_passed_and_lists_the_warnings(tmp_path):
-    ok = report_service.validation_report(tmp_path / "ds", "yolo", error=None, warnings=["no test images"])
+    ok = rules.validation_report(tmp_path / "ds", "yolo", created_at=NOW, error=None, warnings=["no test images"])
     assert ok["totals"] == {"entries": 2, "ok": 1, "failed": 0, "warnings": 1}
-    bad = report_service.validation_report(tmp_path / "ds", "yolo", error="no images/")
+    bad = rules.validation_report(tmp_path / "ds", "yolo", created_at=NOW, error="no images/")
     assert bad["totals"]["failed"] == 1 and bad["entries"][0]["message"] == "no images/"
 
 
@@ -48,7 +57,7 @@ def test_a_publication_report_has_an_entry_per_repository():
         "zenodo": {"status": "done", "doi": "10.5281/zenodo.1"},
         "gbif": {"status": "error", "error": "boom"},
     }
-    report = report_service.publication_report("Publication of X", repos, source_dir="/d", product_type="yolo", dry_run=False)
+    report = rules.publication_report("Publication of X", repos, created_at=NOW, source_dir="/d", product_type="yolo", dry_run=False)
     by = {(e["identifier"], e["check"]): e for e in report["entries"]}
     assert by[("hfh", "publication")]["message"] == "Published at https://huggingface.co/datasets/x/y."
     assert by[("zenodo", "doi")]["message"] == "10.5281/zenodo.1"
@@ -57,27 +66,26 @@ def test_a_publication_report_has_an_entry_per_repository():
 
 
 def test_saving_listing_reading_and_deleting(reports_root):
-    first = report_service.validation_report(Path("/x/ds"), "yolo", error=None)
-    report_id = report_service.save(first)
+    report_id = _reports().save_validation(Path("/x/ds"), "yolo", error=None)
 
     assert (reports_root / f"{report_id}.json").is_file()
-    assert report_service.read(report_id)["id"] == report_id
-    assert [r["id"] for r in report_service.list_reports()] == [report_id]
-    assert "entries" not in report_service.list_reports()[0]
+    assert _reports().read(report_id)["id"] == report_id
+    assert [r["id"] for r in _reports().list()] == [report_id]
+    assert "entries" not in _reports().list()[0]
 
-    report_service.delete(report_id)
-    assert report_service.list_reports() == []
-    with pytest.raises(report_service.ReportError):
-        report_service.read(report_id)
+    _reports().delete(report_id)
+    assert _reports().list() == []
+    with pytest.raises(ReportError):
+        _reports().read(report_id)
 
 
 def test_a_report_id_is_never_a_path():
-    with pytest.raises(report_service.ReportError):
-        report_service.read("../../etc/passwd")
+    with pytest.raises(ReportError):
+        _reports().read("../../etc/passwd")
 
 
 def test_the_api_lists_downloads_and_deletes(reports_root):
-    report_id = report_service.save(report_service.validation_report(Path("/x/ds"), "yolo", error="bad"))
+    report_id = _reports().save_validation(Path("/x/ds"), "yolo", error="bad")
     client = _client()
 
     assert [r["id"] for r in client.get("/api/reports").json()] == [report_id]
@@ -96,7 +104,7 @@ def test_the_settings_say_where_the_reports_go_by_default():
 
 
 def test_a_finished_publication_leaves_its_report(tmp_path):
-    from wildintel_publisher.web.services import publish_orchestrator
+    from wildintel_publisher.modules.publishing.infrastructure import publish_orchestrator
 
     task = {
         "status": "done", "error": None,
@@ -104,13 +112,13 @@ def test_a_finished_publication_leaves_its_report(tmp_path):
     }
     publish_orchestrator._keep_publication_report(task, input_dir=tmp_path / "my-dataset", dry_run=True)
 
-    [report] = report_service.list_reports()
+    [report] = _reports().list()
     assert report["kind"] == "publication" and report["title"] == "Publication of my-dataset"
-    assert report_service.read(report["id"])["parameters"] == {"dry_run": True, "repositories": ["hfh"]}
+    assert _reports().read(report["id"])["parameters"] == {"dry_run": True, "repositories": ["hfh"]}
 
 
 def test_a_report_that_cannot_be_kept_never_breaks_the_publication(tmp_path, monkeypatch):
-    from wildintel_publisher.web.services import publish_orchestrator
+    from wildintel_publisher.modules.publishing.infrastructure import publish_orchestrator
 
     blocker = tmp_path / "file"
     blocker.write_text("not a folder")
@@ -136,7 +144,7 @@ def test_running_the_deep_checks_keeps_a_validation_report_with_the_failing_imag
 
     body = client.post("/api/yolo/deep-checks", json={"input_dir": str(root), "checks": ["image_labels"]}).json()
     assert body["results"][0]["failures"] == ["images/val/a.jpg"]
-    report = report_service.read(body["report_id"])
+    report = _reports().read(body["report_id"])
     assert report["kind"] == "validation" and report["totals"]["failed"] == 1
     assert {"identifier": "images/val/a.jpg", "check": "image_labels", "status": "failed", "message": "No label file."} in report["entries"]
     assert report["checks"]["image_labels"]["label"] == "Every image has a label file"

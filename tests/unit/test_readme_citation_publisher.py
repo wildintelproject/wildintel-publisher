@@ -8,8 +8,11 @@ import csv
 
 import pytest
 
-from wildintel_publisher.core.config import B2ShareSettings, HFHSettings, ZenodoSettings
-from wildintel_publisher.core.services import b2share, common, hfh, product, zenodo
+from wildintel_publisher.modules.settings.infrastructure.config import B2ShareSettings, HFHSettings, ZenodoSettings
+from wildintel_publisher.modules.b2share.infrastructure import b2share
+from wildintel_publisher.modules.products.infrastructure import common, product
+from wildintel_publisher.modules.hfh.infrastructure import hfh
+from wildintel_publisher.modules.zenodo.infrastructure import zenodo
 
 AUTHORS = [{"name": "Jane Doe"}]
 PUBLISHER = {"name": "WildINTEL", "website": "https://wildintel.eu/", "email": "wildintelproject@gmail.com"}

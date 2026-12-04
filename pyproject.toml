@@ -29,10 +29,11 @@ dependencies = [
   "wildintel-trapper-sdk",
   "typer>=0.15",
   "uvicorn[standard]>=0.49.0",
+  "dishka>=1.10",
 ]
 
 [project.scripts]
-wildintel-publisher = "wildintel_publisher.cli.app:app"
+wildintel-publisher = "wildintel_publisher.entrypoints.cli.app:app"
 # Not "cli": wildintel-trapper-sdk, in the same environment, has its own.
 wpcli = "wildintel_publisher.wpcli:app"
 

@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from wildintel_publisher.core.services import product
-from wildintel_publisher.core.services.yolo_adapter import YoloAdapter, dataset_root
+from wildintel_publisher.modules.products.infrastructure import product
+from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloAdapter, dataset_root
 
 
 def _write_yolo_dataset(root: Path, *, data_yaml_extra: dict | None = None, with_test_split: bool = True) -> Path:
@@ -352,7 +352,7 @@ def test_generate_metadata_json_writes_product_type_and_history(tmp_path):
 # ── web-wizard working copy (data.yaml + pointer to the original dataset) ──
 
 def test_create_working_copy_copies_only_data_yaml_and_points_back_to_the_source(tmp_path):
-    from wildintel_publisher.core.services.yolo_adapter import create_working_copy, dataset_root
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import create_working_copy, dataset_root
 
     source = _write_yolo_dataset(tmp_path / "source")
     working = create_working_copy(source, tmp_path / "working")
@@ -363,7 +363,7 @@ def test_create_working_copy_copies_only_data_yaml_and_points_back_to_the_source
 
 
 def test_create_working_copy_fails_without_data_yaml(tmp_path):
-    from wildintel_publisher.core.services.yolo_adapter import create_working_copy
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import create_working_copy
 
     source = tmp_path / "source"
     source.mkdir()
@@ -372,7 +372,7 @@ def test_create_working_copy_fails_without_data_yaml(tmp_path):
 
 
 def test_dataset_root_rejects_a_pointer_to_a_missing_directory(tmp_path):
-    from wildintel_publisher.core.services.yolo_adapter import dataset_root
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import dataset_root
 
     working = tmp_path / "working"
     working.mkdir()
@@ -382,7 +382,7 @@ def test_dataset_root_rejects_a_pointer_to_a_missing_directory(tmp_path):
 
 
 def test_prepare_from_a_working_copy_takes_images_from_the_source_and_never_ships_the_pointer(tmp_path):
-    from wildintel_publisher.core.services.yolo_adapter import create_working_copy
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import create_working_copy
 
     source = _write_yolo_dataset(tmp_path / "source")
     _write_label(source, "train", "img0", "0 0.5 0.5 0.2 0.2\n")
@@ -398,7 +398,7 @@ def test_prepare_from_a_working_copy_takes_images_from_the_source_and_never_ship
 
 
 def test_check_dataset_returns_its_warnings(tmp_path):
-    from wildintel_publisher.core.services.yolo_adapter import check_dataset
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import check_dataset
 
     root = _write_yolo_dataset(tmp_path / "yolo", with_test_split=False)
     warnings = check_dataset(root)
@@ -406,8 +406,10 @@ def test_check_dataset_returns_its_warnings(tmp_path):
 
 
 def test_update_editable_fields_rewrites_only_the_metadata_keys(tmp_path):
-    from wildintel_publisher.core.services.yolo_adapter import (
-        YoloEditableMetadata, read_editable_fields, update_editable_fields,
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import (
+        YoloEditableMetadata,
+        read_editable_fields,
+        update_editable_fields,
     )
 
     root = _write_yolo_dataset(tmp_path / "yolo", data_yaml_extra={"homepage": "https://old.example"})
@@ -434,7 +436,7 @@ def test_update_editable_fields_rewrites_only_the_metadata_keys(tmp_path):
 def test_editable_metadata_rejects_an_author_without_a_name():
     from pydantic import ValidationError
 
-    from wildintel_publisher.core.services.yolo_adapter import YoloEditableMetadata
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloEditableMetadata
 
     with pytest.raises(ValidationError):
         YoloEditableMetadata(authors=[{"name": "  ", "affiliation": "X"}])
@@ -456,7 +458,7 @@ def test_extract_metadata_ignores_a_publisher_without_a_name(tmp_path):
 
 
 def test_update_editable_fields_writes_and_clears_publisher_and_copyright_holders(tmp_path):
-    from wildintel_publisher.core.services.yolo_adapter import YoloEditableMetadata, update_editable_fields
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloEditableMetadata, update_editable_fields
 
     root = _write_yolo_dataset(tmp_path / "yolo")
     update_editable_fields(root, YoloEditableMetadata(
@@ -510,8 +512,8 @@ def _big_split(root: Path, count: int) -> None:
 
 
 def test_shard_large_splits_only_touches_splits_over_the_limit(tmp_path):
-    from wildintel_publisher.core.services.common import _image_bucket
-    from wildintel_publisher.core.services.yolo_adapter import shard_large_splits
+    from wildintel_publisher.modules.products.infrastructure.common import _image_bucket
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import shard_large_splits
 
     root = _write_yolo_dataset(tmp_path / "yolo")
     _big_split(root, 20)  # train now holds 22 images, val just 1
@@ -527,7 +529,7 @@ def test_shard_large_splits_only_touches_splits_over_the_limit(tmp_path):
 
 
 def test_unshard_splits_restores_the_original_layout_but_keeps_the_users_own_subfolders(tmp_path):
-    from wildintel_publisher.core.services.yolo_adapter import shard_large_splits, unshard_splits
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import shard_large_splits, unshard_splits
 
     root = _write_yolo_dataset(tmp_path / "yolo")
     _big_split(root, 20)
@@ -544,7 +546,7 @@ def test_unshard_splits_restores_the_original_layout_but_keeps_the_users_own_sub
 
 
 def test_extract_core_files_hands_downstream_the_unsharded_layout(tmp_path):
-    from wildintel_publisher.core.services.yolo_adapter import shard_large_splits
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import shard_large_splits
 
     build = _write_yolo_dataset(tmp_path / "hfh-build")
     _big_split(build, 20)
@@ -557,7 +559,7 @@ def test_extract_core_files_hands_downstream_the_unsharded_layout(tmp_path):
 
 
 def test_readme_context_reports_sharded_splits_and_still_counts_everything(tmp_path):
-    from wildintel_publisher.core.services.yolo_adapter import shard_large_splits
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import shard_large_splits
 
     root = _write_yolo_dataset(tmp_path / "yolo")
     _big_split(root, 20)
@@ -637,7 +639,7 @@ def test_prepare_ignores_an_empty_additional_info_when_there_are_loose_extras(tm
 
 
 def test_check_dataset_warns_about_what_gets_moved_or_replaced(tmp_path):
-    from wildintel_publisher.core.services.yolo_adapter import check_dataset
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import check_dataset
 
     root = _write_yolo_dataset(tmp_path / "yolo")
     _add_extras(root)
@@ -685,8 +687,10 @@ def test_the_readme_context_lists_the_zip_that_will_be_built(tmp_path):
 
 
 def test_funding_round_trips_through_the_editor_and_reaches_the_readme_context(tmp_path):
-    from wildintel_publisher.core.services.yolo_adapter import (
-        YoloEditableMetadata, read_editable_fields, update_editable_fields,
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import (
+        YoloEditableMetadata,
+        read_editable_fields,
+        update_editable_fields,
     )
 
     root = _write_yolo_dataset(tmp_path / "yolo")
@@ -702,7 +706,7 @@ def test_funding_round_trips_through_the_editor_and_reaches_the_readme_context(t
 
 
 def test_funding_extra_is_appended_to_the_shared_funding_section():
-    from wildintel_publisher.core.services import common
+    from wildintel_publisher.modules.products.infrastructure import common
 
     render = lambda **kw: common._jinja_env.from_string('{% include "common/_readme-funding.md.j2" %}').render(**kw)
 
@@ -711,8 +715,10 @@ def test_funding_extra_is_appended_to_the_shared_funding_section():
 
 
 def test_acknowledgements_round_trips_through_the_editor_and_reaches_the_readme_context(tmp_path):
-    from wildintel_publisher.core.services.yolo_adapter import (
-        YoloEditableMetadata, read_editable_fields, update_editable_fields,
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import (
+        YoloEditableMetadata,
+        read_editable_fields,
+        update_editable_fields,
     )
 
     root = _write_yolo_dataset(tmp_path / "yolo")
@@ -727,7 +733,7 @@ def test_acknowledgements_round_trips_through_the_editor_and_reaches_the_readme_
 
 
 def test_acknowledgements_extra_is_appended_to_the_fixed_acknowledgements_section():
-    from wildintel_publisher.core.services import common
+    from wildintel_publisher.modules.products.infrastructure import common
 
     render = lambda **kw: common._jinja_env.from_string('{% include "common/_readme-acknowledgements.md.j2" %}').render(**kw)
 
@@ -737,7 +743,7 @@ def test_acknowledgements_extra_is_appended_to_the_fixed_acknowledgements_sectio
 
 
 def test_structure_checks_pass_one_by_one_for_a_well_formed_dataset(tmp_path):
-    from wildintel_publisher.core.services import yolo_adapter
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
 
     checks = yolo_adapter.structure_checks(_write_yolo_dataset(tmp_path / "yolo"))
 
@@ -749,7 +755,7 @@ def test_structure_checks_pass_one_by_one_for_a_well_formed_dataset(tmp_path):
 
 
 def test_structure_checks_say_what_is_wrong_and_what_could_not_be_checked(tmp_path):
-    from wildintel_publisher.core.services import yolo_adapter
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
 
     missing = yolo_adapter.structure_checks(tmp_path / "nothing")
     assert [c["ok"] for c in missing] == [False] * 5
@@ -767,7 +773,7 @@ def test_structure_checks_say_what_is_wrong_and_what_could_not_be_checked(tmp_pa
 
 
 def test_structure_checks_flag_a_malformed_label_file(tmp_path):
-    from wildintel_publisher.core.services import yolo_adapter
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
 
     root = _write_yolo_dataset(tmp_path / "yolo")
     (root / "labels" / "train").mkdir(parents=True)
@@ -778,7 +784,7 @@ def test_structure_checks_flag_a_malformed_label_file(tmp_path):
 
 
 def test_the_images_without_a_label_file_are_listed(tmp_path):
-    from wildintel_publisher.core.services import yolo_adapter
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
 
     root = _write_yolo_dataset(tmp_path / "yolo")
     for split, names in (("train", ["img0"]), ("val", ["img0"]), ("test", ["img0"])):
@@ -795,7 +801,7 @@ def test_the_images_without_a_label_file_are_listed(tmp_path):
 
 
 def test_every_image_labelled_passes_the_deep_check(tmp_path):
-    from wildintel_publisher.core.services import yolo_adapter
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
 
     root = _write_yolo_dataset(tmp_path / "yolo")
     for split in ("train", "val", "test"):
@@ -808,7 +814,7 @@ def test_every_image_labelled_passes_the_deep_check(tmp_path):
 
 
 def test_nc_that_disagrees_with_the_names_is_its_own_failed_check_and_does_not_hide_the_others(tmp_path):
-    from wildintel_publisher.core.services import yolo_adapter
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
 
     checks = yolo_adapter.structure_checks(_write_yolo_dataset(tmp_path / "yolo", data_yaml_extra={"nc": 5}))
 
@@ -824,7 +830,7 @@ def _label_everything(root, content="0 0.5 0.5 0.1 0.1\n"):
 
 
 def test_a_declared_class_that_never_appears_in_the_labels_is_listed(tmp_path):
-    from wildintel_publisher.core.services import yolo_adapter
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
 
     root = _write_yolo_dataset(tmp_path / "yolo")
     _label_everything(root)  # only class 0 (cat) is used
@@ -836,7 +842,7 @@ def test_a_declared_class_that_never_appears_in_the_labels_is_listed(tmp_path):
 
 
 def test_a_label_using_an_undeclared_class_is_listed_with_its_line(tmp_path):
-    from wildintel_publisher.core.services import yolo_adapter
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
 
     root = _write_yolo_dataset(tmp_path / "yolo")
     _label_everything(root)
@@ -852,7 +858,7 @@ def test_a_label_using_an_undeclared_class_is_listed_with_its_line(tmp_path):
 
 
 def test_a_label_file_without_an_image_is_an_orphan(tmp_path):
-    from wildintel_publisher.core.services import yolo_adapter
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
 
     root = _write_yolo_dataset(tmp_path / "yolo")
     _label_everything(root)
@@ -867,7 +873,7 @@ def test_a_label_file_without_an_image_is_an_orphan(tmp_path):
 
 
 def test_the_label_name_must_match_the_image_in_the_same_split(tmp_path):
-    from wildintel_publisher.core.services import yolo_adapter
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
 
     root = _write_yolo_dataset(tmp_path / "yolo")
     _label_everything(root)
@@ -880,7 +886,7 @@ def test_the_label_name_must_match_the_image_in_the_same_split(tmp_path):
 
 
 def test_a_dataset_whose_labels_all_have_an_image_passes_the_orphan_check(tmp_path):
-    from wildintel_publisher.core.services import yolo_adapter
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
 
     root = _write_yolo_dataset(tmp_path / "yolo")
     _label_everything(root)

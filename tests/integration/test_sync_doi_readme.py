@@ -6,8 +6,11 @@ used to call out ("HFH todavía no [tiene marcador], así que de momento su
 README no refleja el DOI cruzado, solo su CITATION.cff")."""
 import json
 
-from wildintel_publisher.core.config import HFHSettings
-from wildintel_publisher.core.services import b2share, gbif, hfh, zenodo
+from wildintel_publisher.modules.settings.infrastructure.config import HFHSettings
+from wildintel_publisher.modules.b2share.infrastructure import b2share
+from wildintel_publisher.modules.gbif.infrastructure import gbif
+from wildintel_publisher.modules.hfh.infrastructure import hfh
+from wildintel_publisher.modules.zenodo.infrastructure import zenodo
 
 
 def _prepared_hfh_dir(camtrapdp_dir, tmp_path, name="hfh_out"):

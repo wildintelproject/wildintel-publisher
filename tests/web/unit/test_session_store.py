@@ -2,7 +2,7 @@
 directory primitives shared by the fetch-task services (trapper_service.py/
 software_service.py/camtrapdp_source_service.py), the generate-metadata
 router, and services.publish_orchestrator."""
-from wildintel_publisher.web.services import session_store
+from wildintel_publisher.modules.sessions.infrastructure import session_store
 
 
 def test_new_task_id_returns_a_distinct_uuid_each_time():

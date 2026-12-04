@@ -73,7 +73,7 @@ def _poll(client: TestClient, task_id: str, *, timeout: float = 3.0) -> dict:
 @pytest.fixture(autouse=True)
 def _reset_config():
     from dynaconf import loaders
-    from wildintel_publisher.core.config import DEFAULT_CONFIG_FILE, Settings
+    from wildintel_publisher.modules.settings.infrastructure.config import DEFAULT_CONFIG_FILE, Settings
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), Settings().model_dump(mode="json"), merge=False)
     yield
 
@@ -99,10 +99,10 @@ def test_publish_all_single_hfh_repo_tags_and_releases(tmp_path):
         return True
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface", side_effect=fake_tag),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", side_effect=fake_release),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", side_effect=fake_tag),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", side_effect=fake_release),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -146,13 +146,13 @@ def test_publish_all_uploads_every_repo_before_locking_any(tmp_path):
         return {"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"}
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface", side_effect=lambda **k: calls.append("tag-hfh")),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", side_effect=lambda **k: calls.append("release-hfh")),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", side_effect=lambda **k: calls.append("tag-hfh")),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", side_effect=lambda **k: calls.append("release-hfh")),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -184,22 +184,22 @@ def test_publish_all_finalizes_every_repo_before_locking_any(tmp_path):
         (output_dir / "zenodo_record.json").write_text(json.dumps({"doi": None}), encoding="utf-8")
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset"),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface", side_effect=lambda **k: calls.append("tag-hfh")),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", side_effect=lambda **k: calls.append("release-hfh")),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset"),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", side_effect=lambda **k: calls.append("tag-hfh")),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", side_effect=lambda **k: calls.append("release-hfh")),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
         patch(
-            "wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo",
+            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo",
             side_effect=lambda output_dir, *, token: calls.append("release-zenodo") or {"doi": "10.5281/zenodo.1"},
         ),
         patch(
-            "wildintel_publisher.web.services.publish_orchestrator.hfh_service.copy_prepared_output_files",
+            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_service.copy_prepared_output_files",
             side_effect=lambda **k: calls.append("finalize-hfh"),
         ),
         patch(
-            "wildintel_publisher.web.services.publish_orchestrator.zenodo_service.copy_prepared_output_files",
+            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_service.copy_prepared_output_files",
             side_effect=lambda **k: calls.append("finalize-zenodo"),
         ),
     ):
@@ -246,13 +246,13 @@ def test_publish_all_deletes_build_dirs_before_locking_and_releases_from_the_sma
 
     zenodo_output_dir = _tmp(tmp_path, "zenodo")
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset"),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface"),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset"),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface"),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -295,13 +295,13 @@ def test_publish_all_passes_media_dir_only_to_the_first_repo(tmp_path):
         _write_citation(output_dir, {"cff-version": "1.2.0"})
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset"),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface"),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=lambda output_dir, **k: (output_dir / "zenodo_record.json").write_text(json.dumps({"doi": None}), encoding="utf-8")),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo", return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"}),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset"),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface"),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=lambda output_dir, **k: (output_dir / "zenodo_record.json").write_text(json.dumps({"doi": None}), encoding="utf-8")),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"}),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -338,13 +338,13 @@ def test_publish_all_shares_one_media_cache_dir_across_every_repo(tmp_path):
         _write_citation(output_dir, {"cff-version": "1.2.0"})
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset"),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface"),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=lambda output_dir, **k: (output_dir / "zenodo_record.json").write_text(json.dumps({"doi": None}), encoding="utf-8")),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo", return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"}),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset"),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface"),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=lambda output_dir, **k: (output_dir / "zenodo_record.json").write_text(json.dumps({"doi": None}), encoding="utf-8")),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"}),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -386,12 +386,12 @@ def test_publish_all_passes_archive_size_options_through_to_zenodo_and_b2share(t
         return {"pid": None, "record_url": "https://b2share.eudat.eu/records/1"}
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_b2share),
-        patch("wildintel_publisher.web.services.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
-        patch("wildintel_publisher.web.services.publish_orchestrator.b2share_cli.release_on_b2share", side_effect=fake_release_b2share),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_b2share),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.release_on_b2share", side_effect=fake_release_b2share),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -428,7 +428,7 @@ def _tmp(tmp_path, name):
 # ── checksums-sha256.txt cache (_get_checksums_for_populate) ────────────
 
 def test_cache_checksums_copies_build_dirs_own_file_into_the_session_cache(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _cache_checksums, _checksums_cache_path
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _cache_checksums, _checksums_cache_path
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -445,7 +445,7 @@ def test_cache_checksums_copies_build_dirs_own_file_into_the_session_cache(tmp_p
 def test_cache_checksums_is_a_no_op_when_build_dir_has_none_yet(tmp_path):
     """GBIF's own build_dir is never populated (see _upload_one) — must not
     raise."""
-    from wildintel_publisher.web.services.publish_orchestrator import _cache_checksums, _checksums_cache_path
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _cache_checksums, _checksums_cache_path
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -458,7 +458,10 @@ def test_cache_checksums_is_a_no_op_when_build_dir_has_none_yet(tmp_path):
 
 
 def test_get_checksums_for_populate_prefers_the_cache(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _cache_checksums, _get_checksums_for_populate
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import (
+        _cache_checksums,
+        _get_checksums_for_populate,
+    )
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -476,7 +479,7 @@ def test_get_checksums_for_populate_prefers_the_cache(tmp_path):
 
 
 def test_get_checksums_for_populate_falls_back_to_build_dir_when_uncached(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _get_checksums_for_populate
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _get_checksums_for_populate
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -493,7 +496,7 @@ def test_get_checksums_for_populate_downloads_when_neither_cache_nor_build_dir_h
     """The last-resort tier — build_dir exists (e.g. GBIF's own, or one
     genuinely missing the file) but has no checksums-sha256.txt of its
     own, and neither does the cache."""
-    from wildintel_publisher.web.services.publish_orchestrator import _get_checksums_for_populate
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _get_checksums_for_populate
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -504,7 +507,7 @@ def test_get_checksums_for_populate_downloads_when_neither_cache_nor_build_dir_h
         target_dir.mkdir(parents=True, exist_ok=True)
         (target_dir / "checksums-sha256.txt").write_text("downloaded  CITATION.cff\n", encoding="utf-8")
 
-    with patch("wildintel_publisher.web.services.publish_orchestrator.hfh_service.download_from_repo", side_effect=fake_download) as mock_download:
+    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_service.download_from_repo", side_effect=fake_download) as mock_download:
         result = asyncio.run(_get_checksums_for_populate(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"}, session_dir=session_dir, build_dir=build_dir,
         ))
@@ -516,7 +519,10 @@ def test_get_checksums_for_populate_downloads_when_neither_cache_nor_build_dir_h
 # ── CITATION.cff/README.md populate-dir cache ────────────────────────────
 
 def test_cache_citation_and_readme_copies_both_files_into_the_session_cache(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _cache_citation_and_readme, _populate_cache_dir
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import (
+        _cache_citation_and_readme,
+        _populate_cache_dir,
+    )
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -536,7 +542,10 @@ def test_cache_citation_and_readme_only_copies_whichever_file_actually_exists(tm
     """A repo whose export never produced a README.md (e.g. a stripped-down
     test double) still gets its CITATION.cff cached — no crash, no
     README.md conjured out of nowhere."""
-    from wildintel_publisher.web.services.publish_orchestrator import _cache_citation_and_readme, _populate_cache_dir
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import (
+        _cache_citation_and_readme,
+        _populate_cache_dir,
+    )
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -552,7 +561,10 @@ def test_cache_citation_and_readme_only_copies_whichever_file_actually_exists(tm
 
 
 def test_cache_citation_and_readme_is_a_no_op_for_gbif(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _cache_citation_and_readme, _populate_cache_dir
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import (
+        _cache_citation_and_readme,
+        _populate_cache_dir,
+    )
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -565,7 +577,10 @@ def test_cache_citation_and_readme_is_a_no_op_for_gbif(tmp_path):
 
 
 def test_resolve_populate_file_prefers_the_cache(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _cache_citation_and_readme, _resolve_populate_file
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import (
+        _cache_citation_and_readme,
+        _resolve_populate_file,
+    )
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -585,7 +600,7 @@ def test_resolve_populate_file_prefers_the_cache(tmp_path):
 
 
 def test_resolve_populate_file_falls_back_to_build_dir_when_uncached(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _resolve_populate_file
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _resolve_populate_file
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -601,7 +616,7 @@ def test_resolve_populate_file_falls_back_to_build_dir_when_uncached(tmp_path):
 
 
 def test_resolve_populate_file_downloads_when_allowed_and_neither_cache_nor_build_dir_has_it(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _resolve_populate_file
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _resolve_populate_file
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -612,7 +627,7 @@ def test_resolve_populate_file_downloads_when_allowed_and_neither_cache_nor_buil
         target_dir.mkdir(parents=True, exist_ok=True)
         _write_citation(target_dir, {"cff-version": "1.2.0", "doi": "downloaded"})
 
-    with patch("wildintel_publisher.web.services.publish_orchestrator.hfh_service.download_from_repo", side_effect=fake_download) as mock_download:
+    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_service.download_from_repo", side_effect=fake_download) as mock_download:
         result = asyncio.run(_resolve_populate_file(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"},
             session_dir=session_dir, build_dir=build_dir, filename="CITATION.cff",
@@ -628,14 +643,14 @@ def test_resolve_populate_file_skips_the_download_when_not_allowed(tmp_path):
     this repo's export never produced one, not that it needs fetching
     back, so callers resolving it (see _resolve_populate_dir) pass
     allow_download=False instead of triggering a real remote round-trip."""
-    from wildintel_publisher.web.services.publish_orchestrator import _resolve_populate_file
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _resolve_populate_file
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
     build_dir = tmp_path / "hfh-build"
     build_dir.mkdir()
 
-    with patch("wildintel_publisher.web.services.publish_orchestrator.hfh_service.download_from_repo") as mock_download:
+    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_service.download_from_repo") as mock_download:
         result = asyncio.run(_resolve_populate_file(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"},
             session_dir=session_dir, build_dir=build_dir, filename="README.md", allow_download=False,
@@ -646,14 +661,14 @@ def test_resolve_populate_file_skips_the_download_when_not_allowed(tmp_path):
 
 
 def test_resolve_populate_file_returns_none_when_even_the_download_lacks_it(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _resolve_populate_file
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _resolve_populate_file
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
     build_dir = tmp_path / "hfh-build"
     build_dir.mkdir()
 
-    with patch("wildintel_publisher.web.services.publish_orchestrator.hfh_service.download_from_repo"):
+    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_service.download_from_repo"):
         result = asyncio.run(_resolve_populate_file(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"},
             session_dir=session_dir, build_dir=build_dir, filename="README.md",
@@ -663,7 +678,7 @@ def test_resolve_populate_file_returns_none_when_even_the_download_lacks_it(tmp_
 
 
 def test_resolve_populate_dir_materializes_citation_readme_and_own_record(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _resolve_populate_dir
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _resolve_populate_dir
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -686,7 +701,7 @@ def test_resolve_populate_dir_materializes_citation_readme_and_own_record(tmp_pa
 def test_resolve_populate_dir_omits_the_record_file_for_a_repo_without_one(tmp_path):
     """HFH never has a record file of its own (see _RECORD_FILENAME_BY_REPO)
     — must not raise trying to find one."""
-    from wildintel_publisher.web.services.publish_orchestrator import _resolve_populate_dir
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _resolve_populate_dir
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -707,7 +722,7 @@ def test_resolve_populate_dir_reuses_an_already_resolved_dir_instead_of_discardi
     patches this same populate_dir BEFORE doi_populate.populate() resolves
     it again for its own cross-referencing pass — re-resolving from
     cache/build_dir at that point would silently discard GBIF's patch."""
-    from wildintel_publisher.web.services.publish_orchestrator import _resolve_populate_dir
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _resolve_populate_dir
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -726,7 +741,7 @@ def test_resolve_populate_dir_reuses_an_already_resolved_dir_instead_of_discardi
 
 
 def test_copy_populate_patches_back_copies_citation_readme_and_checksums_into_build_dir(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _copy_populate_patches_back
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _copy_populate_patches_back
 
     populate_dir = tmp_path / "hfh-populate"
     populate_dir.mkdir()
@@ -749,7 +764,7 @@ def test_copy_populate_patches_back_skips_whichever_file_is_missing(tmp_path):
     """populate_dir may only have CITATION.cff (README.md was never part of
     this repo's export, see _resolve_populate_dir) — must not raise trying
     to copy back a README.md that was never resolved."""
-    from wildintel_publisher.web.services.publish_orchestrator import _copy_populate_patches_back
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _copy_populate_patches_back
 
     populate_dir = tmp_path / "hfh-populate"
     populate_dir.mkdir()
@@ -768,7 +783,7 @@ def test_copy_populate_patches_back_skips_whichever_file_is_missing(tmp_path):
 # ── session-level canonical metadata.json ────────────────────────────────
 
 def test_seed_session_metadata_copies_from_input_dir_once(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _seed_session_metadata
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _seed_session_metadata
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -785,7 +800,7 @@ def test_seed_session_metadata_never_overwrites_an_already_seeded_copy(tmp_path)
     """Safe to call on every _run invocation, including a resume — must
     never clobber a copy _capture_session_metadata has since evolved with
     the ORIGINAL, now-stale input_dir content."""
-    from wildintel_publisher.web.services.publish_orchestrator import _seed_session_metadata
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _seed_session_metadata
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -803,7 +818,7 @@ def test_capture_session_metadata_pulls_forward_a_repos_own_update(tmp_path):
     """The whole point: whatever a repo's own upload changed in ITS OWN
     metadata.json (e.g. product.write_homepage) survives in the session's
     canonical copy even once that repo's own build_dir is gone."""
-    from wildintel_publisher.web.services.publish_orchestrator import _capture_session_metadata
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _capture_session_metadata
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -820,7 +835,7 @@ def test_capture_session_metadata_pulls_forward_a_repos_own_update(tmp_path):
 def test_capture_session_metadata_is_a_no_op_for_gbif(tmp_path):
     """GBIF's own build_dir is never populated (see _upload_one) — no
     metadata.json to pull forward, and this must not raise."""
-    from wildintel_publisher.web.services.publish_orchestrator import _capture_session_metadata
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _capture_session_metadata
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -836,7 +851,7 @@ def test_capture_session_metadata_is_a_no_op_for_gbif(tmp_path):
 # ── HFH's own hfh_record.json (_read_hfh_version) ────────────────────────
 
 def test_read_hfh_version_prefers_the_record_file_over_metadata_json(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _read_hfh_version
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _read_hfh_version
 
     build_dir = tmp_path / "build"
     _write_product_files(build_dir)  # metadata.json's own version: "1.0"
@@ -848,7 +863,7 @@ def test_read_hfh_version_prefers_the_record_file_over_metadata_json(tmp_path):
 
 
 def test_read_hfh_version_falls_back_to_the_session_once_build_dir_is_gone(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _read_hfh_version
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _read_hfh_version
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -863,7 +878,7 @@ def test_read_hfh_version_falls_back_to_the_session_once_build_dir_is_gone(tmp_p
 
 def test_read_hfh_version_falls_back_to_metadata_json_when_record_missing(tmp_path):
     """A session started before hfh_record.json existed, resumed now."""
-    from wildintel_publisher.web.services.publish_orchestrator import _read_hfh_version
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _read_hfh_version
 
     build_dir = tmp_path / "build"
     _write_product_files(build_dir)  # metadata.json's own version: "1.0"
@@ -890,13 +905,13 @@ def test_publish_all_hfh_lock_phase_tags_with_the_record_files_own_version(tmp_p
     tagged_versions = []
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
         patch(
-            "wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface",
+            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface",
             side_effect=lambda **k: tagged_versions.append(k["version"]),
         ),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -910,7 +925,7 @@ def test_publish_all_hfh_lock_phase_tags_with_the_record_files_own_version(tmp_p
 
 
 def test_extract_chain_input_prepared_reads_core_files_and_metadata_from_the_same_dir(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _extract_chain_input
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _extract_chain_input
 
     build_dir = tmp_path / "build"
     _write_product_files(build_dir)
@@ -925,12 +940,12 @@ def test_extract_chain_input_prepared_reads_core_files_and_metadata_from_the_sam
 
 
 def test_download_repo_copy_hfh_uses_repo_id_and_token(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _download_repo_copy
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _download_repo_copy
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
     target_dir = tmp_path / "downloaded"
-    with patch("wildintel_publisher.web.services.publish_orchestrator.hfh_service.download_from_repo") as mock_download:
+    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_service.download_from_repo") as mock_download:
         asyncio.run(_download_repo_copy(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"},
             session_dir=session_dir, build_dir=tmp_path / "unused-build", target_dir=target_dir,
@@ -939,7 +954,7 @@ def test_download_repo_copy_hfh_uses_repo_id_and_token(tmp_path):
 
 
 def test_download_repo_copy_zenodo_reads_the_deposition_id_from_its_own_record_file(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _download_repo_copy
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _download_repo_copy
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -948,7 +963,7 @@ def test_download_repo_copy_zenodo_reads_the_deposition_id_from_its_own_record_f
     (build_dir / "zenodo_record.json").write_text(json.dumps({"deposition_id": 555}), encoding="utf-8")
     target_dir = tmp_path / "downloaded"
 
-    with patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_service.download_files_from_zenodo") as mock_download:
+    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_service.download_files_from_zenodo") as mock_download:
         asyncio.run(_download_repo_copy(
             {"repo": "zenodo", "environment": "sandbox", "token": "zen_x"},
             session_dir=session_dir, build_dir=build_dir, target_dir=target_dir,
@@ -961,7 +976,7 @@ def test_download_repo_copy_zenodo_falls_back_to_the_session_metadata_record_whe
     build_dir no longer has zenodo_record.json (already folded into the
     session's own metadata.json earlier), the chain/checksums fallback
     still finds the same deposition_id there instead of failing."""
-    from wildintel_publisher.web.services.publish_orchestrator import _download_repo_copy
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _download_repo_copy
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -972,7 +987,7 @@ def test_download_repo_copy_zenodo_falls_back_to_the_session_metadata_record_whe
     build_dir.mkdir()  # no zenodo_record.json here — only the session's own copy has it
     target_dir = tmp_path / "downloaded"
 
-    with patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_service.download_files_from_zenodo") as mock_download:
+    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_service.download_files_from_zenodo") as mock_download:
         asyncio.run(_download_repo_copy(
             {"repo": "zenodo", "environment": "sandbox", "token": "zen_x"},
             session_dir=session_dir, build_dir=build_dir, target_dir=target_dir,
@@ -984,7 +999,7 @@ def test_download_repo_copy_b2share_uses_the_draft_aware_call_not_the_published_
     """Unlike Zenodo/HFH, a still-draft B2SHARE record 404s on the
     published-record endpoint — this must go through
     download_draft_files_from_b2share (see _download_repo_copy's own docstring)."""
-    from wildintel_publisher.web.services.publish_orchestrator import _download_repo_copy
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _download_repo_copy
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -993,7 +1008,7 @@ def test_download_repo_copy_b2share_uses_the_draft_aware_call_not_the_published_
     (build_dir / "b2share_record.json").write_text(json.dumps({"record_id": "rec-1"}), encoding="utf-8")
     target_dir = tmp_path / "downloaded"
 
-    with patch("wildintel_publisher.web.services.publish_orchestrator.b2share_service.download_draft_files_from_b2share") as mock_draft:
+    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_service.download_draft_files_from_b2share") as mock_draft:
         asyncio.run(_download_repo_copy(
             {"repo": "b2share", "environment": "sandbox", "token": "b2_x"},
             session_dir=session_dir, build_dir=build_dir, target_dir=target_dir,
@@ -1015,9 +1030,9 @@ def _write_yolo_input(directory: Path, product_type: str = "yolo") -> Path:
 
 
 def test_finalize_one_without_an_output_dir_copies_and_hands_on_nothing(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _finalize_one
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _finalize_one
 
-    with patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_service.copy_prepared_output_files") as copy:
+    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_service.copy_prepared_output_files") as copy:
         result = asyncio.run(_finalize_one(
             {"repo": "zenodo", "output_dir": None, "output_mode": "prepared"},
             session_dir=tmp_path / "session", build_dir=tmp_path / "build", previous_output_dir="/prev", dry_run=False,
@@ -1028,7 +1043,7 @@ def test_finalize_one_without_an_output_dir_copies_and_hands_on_nothing(tmp_path
 
 
 def test_the_last_repo_of_a_yolo_publish_gets_no_output_dir(tmp_path):
-    from wildintel_publisher.web.api.routers.publish import _drop_the_last_output
+    from wildintel_publisher.entrypoints.api.publish import _drop_the_last_output
 
     repos = [{"repo": "zenodo", "output_dir": "/a"}, {"repo": "b2share", "output_dir": "/b"}]
     _drop_the_last_output(repos, _write_yolo_input(tmp_path / "yolo"))
@@ -1037,7 +1052,7 @@ def test_the_last_repo_of_a_yolo_publish_gets_no_output_dir(tmp_path):
 
 
 def test_any_other_product_keeps_the_output_dir_of_every_repo(tmp_path):
-    from wildintel_publisher.web.api.routers.publish import _drop_the_last_output
+    from wildintel_publisher.entrypoints.api.publish import _drop_the_last_output
 
     repos = [{"repo": "zenodo", "output_dir": "/a"}, {"repo": "b2share", "output_dir": "/b"}]
     _drop_the_last_output(repos, _write_yolo_input(tmp_path / "cam", product_type="camtrapdp"))
@@ -1054,13 +1069,13 @@ def test_publishing_a_yolo_dataset_to_zenodo_alone_writes_no_output_and_still_re
         (output_dir / "zenodo_record.json").write_text(json.dumps({"doi": None}), encoding="utf-8")
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
         patch(
-            "wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo",
+            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo",
             return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"},
         ),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_service.copy_prepared_output_files") as copy,
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_service.copy_prepared_output_files") as copy,
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1079,7 +1094,7 @@ def test_publishing_a_yolo_dataset_to_zenodo_alone_writes_no_output_and_still_re
 # ── folding each repo's own record into the session's own metadata.json ──
 
 def test_capture_repo_record_folds_the_record_into_session_metadata(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _capture_repo_record
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _capture_repo_record
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -1098,7 +1113,7 @@ def test_capture_repo_record_folds_the_record_into_session_metadata(tmp_path):
 def test_capture_repo_record_also_folds_hfhs_own_record(tmp_path):
     """HFH's record is folded in too — _read_hfh_version reads its
     "version" back from there once build_dir is gone."""
-    from wildintel_publisher.web.services.publish_orchestrator import _capture_repo_record
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _capture_repo_record
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -1115,7 +1130,7 @@ def test_capture_repo_record_also_folds_hfhs_own_record(tmp_path):
 
 def test_capture_repo_record_is_a_no_op_for_gbif(tmp_path):
     """GBIF registers straight into its own output_dir, never build_dir."""
-    from wildintel_publisher.web.services.publish_orchestrator import _capture_repo_record
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _capture_repo_record
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -1132,7 +1147,7 @@ def test_capture_repo_record_is_a_no_op_for_gbif(tmp_path):
 def test_capture_session_metadata_keeps_the_captured_repo_records(tmp_path):
     """A later repo's own metadata.json never has "repos" — overwriting the
     session copy with it must not drop the records captured so far."""
-    from wildintel_publisher.web.services.publish_orchestrator import _capture_session_metadata
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _capture_session_metadata
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -1150,7 +1165,7 @@ def test_capture_session_metadata_keeps_the_captured_repo_records(tmp_path):
 
 
 def test_read_repo_record_falls_back_to_session_metadata(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _read_repo_record
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _read_repo_record
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -1166,7 +1181,7 @@ def test_read_repo_record_falls_back_to_session_metadata(tmp_path):
 
 
 def test_read_repo_record_raises_when_found_nowhere(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _read_repo_record
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _read_repo_record
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -1199,12 +1214,12 @@ def test_publish_all_passthrough_output_mode_forwards_the_original_input_to_gbif
     _write_product_files(input_dir)  # homepage=None here — the ORIGINAL, pre-HFH state
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
         patch(
-            "wildintel_publisher.web.services.publish_orchestrator.gbif_cli.register_gbif_dataset",
+            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
             return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/xyz", "doi": None},
         ) as mock_register,
     ):
@@ -1251,9 +1266,9 @@ def test_publish_all_passes_existing_deposition_id_through_to_zenodo(tmp_path):
         return {"doi": None, "record_url": "https://zenodo.org/records/1"}
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1286,13 +1301,13 @@ def test_publish_all_links_zenodo_back_to_the_hfh_dataset_published_in_the_same_
         (output_dir / "zenodo_record.json").write_text(json.dumps({"doi": None}), encoding="utf-8")
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset"),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface"),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo", return_value={"doi": None, "record_url": "u"}),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset"),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface"),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", return_value={"doi": None, "record_url": "u"}),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1328,9 +1343,9 @@ def test_publish_all_passes_existing_record_id_through_to_b2share(tmp_path):
         return {"pid": None, "record_url": "https://b2share.eudat.eu/records/1"}
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_b2share),
-        patch("wildintel_publisher.web.services.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
-        patch("wildintel_publisher.web.services.publish_orchestrator.b2share_cli.release_on_b2share", side_effect=fake_release_b2share),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_b2share),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.release_on_b2share", side_effect=fake_release_b2share),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1373,12 +1388,12 @@ def test_publish_all_cross_references_dois_and_reuploads_changed_citation(tmp_pa
         return {"pid": "10.1234/b2share.1", "pid_kind": "doi", "record_url": "https://b2share.eudat.eu/records/1"}
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
-        patch("wildintel_publisher.web.services.publish_orchestrator.b2share_cli.release_on_b2share", side_effect=fake_release_b2share),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.release_on_b2share", side_effect=fake_release_b2share),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1433,16 +1448,16 @@ def test_publish_all_gives_hfh_the_explicitly_chosen_primary_doi(tmp_path):
         return fake_upload_hfh(output_dir, **kwargs)
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=spying_upload_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_repo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo", return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"}),
-        patch("wildintel_publisher.web.services.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_repo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
-        patch("wildintel_publisher.web.services.publish_orchestrator.b2share_cli.release_on_b2share", return_value={"pid": "10.1234/b2share.1", "pid_kind": "doi", "record_url": "https://b2share.eudat.eu/records/1"}),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=spying_upload_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_repo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", return_value={"doi": "10.5281/zenodo.1", "record_url": "https://zenodo.org/records/1"}),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_repo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.upload_to_b2share", side_effect=fake_upload_b2share),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.release_on_b2share", return_value={"pid": "10.1234/b2share.1", "pid_kind": "doi", "record_url": "https://b2share.eudat.eu/records/1"}),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1470,8 +1485,8 @@ def test_publish_all_stops_the_sequence_on_the_first_failure(tmp_path):
         raise RuntimeError("boom")
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=failing_prepare),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export") as mock_zenodo_prepare,
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=failing_prepare),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export") as mock_zenodo_prepare,
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1504,19 +1519,19 @@ def test_publish_all_dry_run_never_touches_a_real_repo_but_still_populates_dois(
         _write_product_files(output_dir)
 
     never_called = [
-        "wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface",
-        "wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface",
-        "wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface",
-        "wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo",
-        "wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo",
-        "wildintel_publisher.web.services.publish_orchestrator.b2share_cli.upload_to_b2share",
-        "wildintel_publisher.web.services.publish_orchestrator.b2share_cli.release_on_b2share",
-        "wildintel_publisher.web.services.hfh_service.save_config", "wildintel_publisher.web.services.zenodo_service.save_config", "wildintel_publisher.web.services.b2share_service.save_config",
+        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface",
+        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface",
+        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface",
+        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo",
+        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo",
+        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.upload_to_b2share",
+        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.release_on_b2share",
+        "wildintel_publisher.modules.hfh.infrastructure.hfh_service.save_config", "wildintel_publisher.modules.zenodo.infrastructure.zenodo_service.save_config", "wildintel_publisher.modules.b2share.infrastructure.b2share_service.save_config",
     ]
     with ExitStack() as stack:
-        stack.enter_context(patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh))
-        stack.enter_context(patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_repo))
-        stack.enter_context(patch("wildintel_publisher.web.services.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_repo))
+        stack.enter_context(patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh))
+        stack.enter_context(patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_repo))
+        stack.enter_context(patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export", side_effect=fake_prepare_repo))
         mocks = [stack.enter_context(patch(target)) for target in never_called]
 
         with _client() as client:
@@ -1553,7 +1568,7 @@ def test_publish_all_dry_run_never_touches_a_real_repo_but_still_populates_dois(
 def test_publish_all_stop_ends_the_run_before_the_next_repo_and_before_anything_is_released(tmp_path):
     """Stop doesn't interrupt the repo being sent, but nothing after it starts: the next repo is never prepared and no
     lock/release happens — the task ends "cancelled", with the session left on disk to resume."""
-    from wildintel_publisher.web.services import publish_orchestrator
+    from wildintel_publisher.modules.publishing.infrastructure import publish_orchestrator
 
     def fake_prepare_zenodo(*, input_dir, output_dir, **kwargs):
         _write_product_files(output_dir)
@@ -1561,9 +1576,9 @@ def test_publish_all_stop_ends_the_run_before_the_next_repo_and_before_anything_
         assert publish_orchestrator.cancel_publish_task(list(publish_orchestrator._publish_tasks)[-1])
 
     with ExitStack() as stack:
-        stack.enter_context(patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo))
-        prepare_b2share = stack.enter_context(patch("wildintel_publisher.web.services.publish_orchestrator.b2share_cli.prepare_b2share_export"))
-        release_zenodo = stack.enter_context(patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo"))
+        stack.enter_context(patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo))
+        prepare_b2share = stack.enter_context(patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.b2share_cli.prepare_b2share_export"))
+        release_zenodo = stack.enter_context(patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo"))
 
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1679,7 +1694,7 @@ def test_publish_all_single_gbif_repo_registers_dataset(tmp_path):
     _write_product_files(input_dir)
 
     with patch(
-        "wildintel_publisher.web.services.publish_orchestrator.gbif_cli.register_gbif_dataset",
+        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
         return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/abc-123"},
     ) as mock_register:
         with _client() as client:
@@ -1715,7 +1730,7 @@ def test_publish_all_gbif_threads_an_explicit_dataset_key_through(tmp_path):
     _write_product_files(input_dir)
 
     with patch(
-        "wildintel_publisher.web.services.publish_orchestrator.gbif_cli.register_gbif_dataset",
+        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
         return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/existing-uuid"},
     ) as mock_register:
         with _client() as client:
@@ -1745,7 +1760,7 @@ def test_publish_all_gbif_surfaces_a_doi_when_gbif_returns_one(tmp_path):
     _write_product_files(input_dir)
 
     with patch(
-        "wildintel_publisher.web.services.publish_orchestrator.gbif_cli.register_gbif_dataset",
+        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
         return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/abc-123", "doi": "10.21373/eet8jz"},
     ):
         with _client() as client:
@@ -1788,16 +1803,16 @@ def test_publish_all_hfh_then_gbif_auto_syncs_doi_into_hfh_citation(tmp_path):
     gbif_output_dir = _tmp(tmp_path, "gbif")
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
         patch(
-            "wildintel_publisher.web.services.publish_orchestrator.gbif_cli.register_gbif_dataset",
+            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
             return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/xyz", "doi": "10.21373/eet8jz"},
         ),
         patch(
-            "wildintel_publisher.web.services.publish_orchestrator.gbif_service.sync_doi_to_hfh",
+            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_service.sync_doi_to_hfh",
             return_value={"doi": "10.21373/eet8jz", "repo_url": "https://huggingface.co/datasets/alice/dataset"},
         ) as mock_sync,
     ):
@@ -1885,19 +1900,19 @@ def test_publish_all_hfh_zenodo_gbif_gbifs_doi_always_wins_hfhs_primary_slot(tmp
     _write_product_files(input_dir)
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=spying_upload_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=spying_upload_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
         patch(
-            "wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo",
+            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo",
             return_value={"doi": "10.5281/zenodo.1", "record_url": "https://sandbox.zenodo.org/records/1"},
         ),
-        patch("wildintel_publisher.web.services.publish_orchestrator.gbif_cli.register_gbif_dataset", side_effect=fake_register_gbif),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset", side_effect=fake_register_gbif),
         # The only real network call inside the real gbif_service.sync_doi_to_hfh.
-        patch("wildintel_publisher.web.services.gbif_service.upload_file", return_value=None),
+        patch("wildintel_publisher.modules.gbif.infrastructure.gbif_service.upload_file", return_value=None),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1957,12 +1972,12 @@ def test_publish_all_hfh_then_gbif_registers_the_homepage_hfh_just_set(tmp_path)
     gbif_output_dir = _tmp(tmp_path, "gbif")
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
         patch(
-            "wildintel_publisher.web.services.publish_orchestrator.gbif_cli.register_gbif_dataset",
+            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
             return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/xyz", "doi": None},
         ) as mock_register,
     ):
@@ -2001,16 +2016,16 @@ def test_publish_all_hfh_then_gbif_auto_sync_failure_does_not_fail_the_whole_run
     _write_product_files(input_dir)
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
         patch(
-            "wildintel_publisher.web.services.publish_orchestrator.gbif_cli.register_gbif_dataset",
+            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
             return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/xyz", "doi": "10.21373/eet8jz"},
         ),
         patch(
-            "wildintel_publisher.web.services.publish_orchestrator.gbif_service.sync_doi_to_hfh",
+            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_service.sync_doi_to_hfh",
             side_effect=RuntimeError("Hugging Face Hub upload failed"),
         ),
     ):
@@ -2037,7 +2052,7 @@ def test_publish_all_gbif_dry_run_fakes_a_dataset_url_without_network(tmp_path):
     input_dir = tmp_path / "input"
     _write_product_files(input_dir)
 
-    with patch("wildintel_publisher.web.services.publish_orchestrator.gbif_cli.register_gbif_dataset") as mock_register:
+    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset") as mock_register:
         with _client() as client:
             start = client.post("/api/publish/start", json={
                 "input_dir": str(input_dir), "dry_run": True,
@@ -2069,12 +2084,12 @@ def test_publish_all_hfh_then_gbif_chains_without_breaking_doi_populate(tmp_path
     _write_product_files(input_dir)
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
         patch(
-            "wildintel_publisher.web.services.publish_orchestrator.gbif_cli.register_gbif_dataset",
+            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
             return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/xyz"},
         ) as mock_register,
     ):
@@ -2113,10 +2128,10 @@ def test_publish_all_success_deletes_the_session_dir(tmp_path):
         _write_citation(output_dir, {"cff-version": "1.2.0"})
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset"),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface"),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset"),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface"),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -2127,7 +2142,7 @@ def test_publish_all_success_deletes_the_session_dir(tmp_path):
             body = _poll(client, task_id)
 
     assert body["status"] == "done"
-    from wildintel_publisher.core.config import get_sessions_dir
+    from wildintel_publisher.modules.settings.infrastructure.config import get_sessions_dir
     assert not (get_sessions_dir() / task_id).exists()
 
 
@@ -2147,11 +2162,11 @@ def test_publish_all_error_persists_a_secret_free_session_manifest(tmp_path):
         raise RuntimeError("boom")
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface"),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=failing_prepare_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface"),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=failing_prepare_zenodo),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -2166,7 +2181,7 @@ def test_publish_all_error_persists_a_secret_free_session_manifest(tmp_path):
 
     assert body["status"] == "error"
 
-    from wildintel_publisher.core.config import get_sessions_dir
+    from wildintel_publisher.modules.settings.infrastructure.config import get_sessions_dir
     session_dir = get_sessions_dir() / task_id
     assert session_dir.is_dir()  # kept on disk — never deleted for a failed task
     assert (session_dir / "hfh-build").is_dir()  # the already-finished repo's own build_dir survives too
@@ -2185,7 +2200,7 @@ def test_publish_all_sessions_list_finds_the_interrupted_task(tmp_path):
     def failing_prepare(*, input_dir, output_dir, **kwargs):
         raise RuntimeError("boom")
 
-    with patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=failing_prepare):
+    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=failing_prepare):
         with _client() as client:
             start = client.post("/api/publish/start", json={
                 "input_dir": "/tmp/camtrapdp",
@@ -2206,9 +2221,9 @@ def test_discard_session_removes_it_from_disk(tmp_path):
     def failing_prepare(*, input_dir, output_dir, **kwargs):
         raise RuntimeError("boom")
 
-    from wildintel_publisher.core.config import get_sessions_dir
+    from wildintel_publisher.modules.settings.infrastructure.config import get_sessions_dir
 
-    with patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=failing_prepare):
+    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=failing_prepare):
         with _client() as client:
             start = client.post("/api/publish/start", json={
                 "input_dir": "/tmp/camtrapdp",
@@ -2228,7 +2243,7 @@ def test_resume_publish_all_task_rejects_a_different_repo_list(tmp_path):
     def failing_prepare(*, input_dir, output_dir, **kwargs):
         raise RuntimeError("boom")
 
-    with patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=failing_prepare):
+    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=failing_prepare):
         with _client() as client:
             start = client.post("/api/publish/start", json={
                 "input_dir": "/tmp/camtrapdp",
@@ -2286,13 +2301,13 @@ def test_resume_publish_all_task_skips_the_already_done_repo_and_completes(tmp_p
     ]
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface", side_effect=lambda **k: calls.append("tag-hfh")),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", side_effect=lambda **k: calls.append("release-hfh")),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", side_effect=fake_upload_hfh),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", side_effect=lambda **k: calls.append("tag-hfh")),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", side_effect=lambda **k: calls.append("release-hfh")),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={"input_dir": "/tmp/camtrapdp", "repos": repos})
@@ -2317,7 +2332,7 @@ def test_resume_publish_all_task_skips_the_already_done_repo_and_completes(tmp_p
     # zenodo re-runs from scratch: the failed attempt, then the resumed one.
     assert calls.count("prepare-zenodo") == 2
 
-    from wildintel_publisher.core.config import get_sessions_dir
+    from wildintel_publisher.modules.settings.infrastructure.config import get_sessions_dir
     assert not (get_sessions_dir() / task_id).exists()  # cleaned up on the eventual success
 
 
@@ -2347,11 +2362,11 @@ def test_resume_after_a_failed_lock_neither_reuploads_nor_refinalizes(tmp_path):
     repos = [{"repo": "zenodo", "output_dir": str(zenodo_output_dir), "token": "zen_x", "environment": "sandbox"}]
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
-        patch("wildintel_publisher.web.services.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.prepare_zenodo_export", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.upload_to_zenodo", side_effect=fake_upload_zenodo),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo", side_effect=fake_release_zenodo),
         patch(
-            "wildintel_publisher.web.services.publish_orchestrator.zenodo_service.copy_prepared_output_files",
+            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_service.copy_prepared_output_files",
             side_effect=lambda **k: calls.append("finalize-zenodo"),
         ),
     ):
@@ -2379,7 +2394,7 @@ def test_publish_all_reuses_a_prior_fetch_sessions_task_id(tmp_path):
     preprocessing choices end up living alongside this publish's own build
     dirs, and a fully successful run deletes the whole thing together
     (confirmed with the user: including the fetched source itself)."""
-    from wildintel_publisher.web.services import session_store
+    from wildintel_publisher.modules.sessions.infrastructure import session_store
 
     task_id = session_store.new_task_id()
     session_store.write_fetch_phase(
@@ -2400,10 +2415,10 @@ def test_publish_all_reuses_a_prior_fetch_sessions_task_id(tmp_path):
         _write_citation(output_dir, {"cff-version": "1.2.0"})
 
     with (
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset"),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.tag_release_on_huggingface"),
-        patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset"),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface"),
+        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -2416,12 +2431,12 @@ def test_publish_all_reuses_a_prior_fetch_sessions_task_id(tmp_path):
             body = _poll(client, returned_task_id)
 
     assert body["status"] == "done", body
-    from wildintel_publisher.core.config import get_sessions_dir
+    from wildintel_publisher.modules.settings.infrastructure.config import get_sessions_dir
     assert not (get_sessions_dir() / task_id).exists()  # the whole session, including the fetched source/, is gone
 
 
 def test_publish_all_keeps_the_fetch_and_preprocessing_sections_when_publishing_fails(tmp_path):
-    from wildintel_publisher.web.services import session_store
+    from wildintel_publisher.modules.sessions.infrastructure import session_store
 
     task_id = session_store.new_task_id()
     session_store.write_fetch_phase(
@@ -2437,7 +2452,7 @@ def test_publish_all_keeps_the_fetch_and_preprocessing_sections_when_publishing_
     def failing_prepare(*, input_dir, output_dir, **kwargs):
         raise RuntimeError("boom")
 
-    with patch("wildintel_publisher.web.services.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=failing_prepare):
+    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.prepare_hfh_export", side_effect=failing_prepare):
         with _client() as client:
             start = client.post("/api/publish/start", json={
                 "input_dir": str(tmp_path / "source"), "session_task_id": task_id,
@@ -2453,7 +2468,7 @@ def test_publish_all_keeps_the_fetch_and_preprocessing_sections_when_publishing_
 
 
 def test_publish_all_rejects_starting_a_session_that_is_already_publishing():
-    from wildintel_publisher.web.services import session_store
+    from wildintel_publisher.modules.sessions.infrastructure import session_store
 
     task_id = session_store.new_task_id()
     session_store.write_manifest(task_id, {"task_id": task_id, "phase": "publishing", "status": "running"})
@@ -2476,7 +2491,7 @@ def _write_metadata(directory: Path, product_type: str) -> Path:
 
 @pytest.mark.parametrize("product_type", ["yolo", "software"])
 def test_default_primary_doi_prefers_zenodo_then_b2share_outside_camtrapdp(tmp_path, product_type):
-    from wildintel_publisher.web.services.publish_orchestrator import _default_primary_doi_source
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _default_primary_doi_source
 
     input_dir = _write_metadata(tmp_path / "input", product_type)
     assert _default_primary_doi_source(input_dir, [{"repo": "hfh"}, {"repo": "b2share"}, {"repo": "zenodo"}]) == "zenodo"
@@ -2485,13 +2500,13 @@ def test_default_primary_doi_prefers_zenodo_then_b2share_outside_camtrapdp(tmp_p
 
 
 def test_default_primary_doi_leaves_camtrapdp_to_the_wizard(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _default_primary_doi_source
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _default_primary_doi_source
 
     input_dir = _write_metadata(tmp_path / "input", "camtrapdp")
     assert _default_primary_doi_source(input_dir, [{"repo": "hfh"}, {"repo": "zenodo"}, {"repo": "b2share"}]) is None
 
 
 def test_default_primary_doi_is_none_without_metadata(tmp_path):
-    from wildintel_publisher.web.services.publish_orchestrator import _default_primary_doi_source
+    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _default_primary_doi_source
 
     assert _default_primary_doi_source(tmp_path / "missing", [{"repo": "zenodo"}]) is None

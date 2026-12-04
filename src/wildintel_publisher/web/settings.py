@@ -70,8 +70,8 @@ settings = Settings()
 
 def configure_logging() -> None:
     """Console + log file, at the settings page's level (see
-    wildintel_publisher.core.logging_setup). `log_level` here is only uvicorn's
+    wildintel_publisher.shared.logging_setup). `log_level` here is only uvicorn's
     own, in development (wpcli)."""
-    from wildintel_publisher.core import logging_setup
+    from wildintel_publisher.shared import logging_setup
 
     logging_setup.configure()

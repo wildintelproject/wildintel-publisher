@@ -13,7 +13,7 @@ def _client() -> TestClient:
 def _fresh_settings():
     """Each test starts from the default settings.toml — they all save."""
     from dynaconf import loaders
-    from wildintel_publisher.core.config import DEFAULT_CONFIG_FILE, Settings
+    from wildintel_publisher.modules.settings.infrastructure.config import DEFAULT_CONFIG_FILE, Settings
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), Settings().model_dump(mode="json"), merge=False)
 
 
@@ -104,7 +104,7 @@ def test_s3_remotes_can_be_added_and_removed():
 
 
 def test_a_legacy_single_connection_s3_section_becomes_the_first_remote():
-    from wildintel_publisher.core.config import Settings
+    from wildintel_publisher.modules.settings.infrastructure.config import Settings
 
     settings = Settings.model_validate({"S3": {"bucket": "old", "access_key": "AK", "retry_attempts": 5}})
     [remote] = settings.S3.remotes
@@ -116,8 +116,8 @@ def test_a_legacy_single_connection_s3_section_becomes_the_first_remote():
 def config_dir(tmp_path, monkeypatch):
     """Points the config files (default, extra ones, active pointer) at a temp dir."""
     from dynaconf import loaders
-    from wildintel_publisher.core import config
-    from wildintel_publisher.core.config import Settings
+    from wildintel_publisher.modules.settings.infrastructure import config
+    from wildintel_publisher.modules.settings.infrastructure.config import Settings
 
     monkeypatch.setattr(config, "DEFAULT_CONFIG_FILE", tmp_path / "settings.toml")
     monkeypatch.setattr(config, "CONFIGS_DIR", tmp_path / "configs")
@@ -187,7 +187,7 @@ def test_a_missing_active_config_falls_back_to_the_default_one(config_dir):
 
 
 def test_a_config_can_be_downloaded_and_its_folder_opened(config_dir, monkeypatch):
-    from wildintel_publisher.web.services import camtrapdp_service
+    from wildintel_publisher.modules.products.infrastructure import camtrapdp_service
 
     client = _client()
     client.post("/api/settings/configs", json={"name": "B"})
