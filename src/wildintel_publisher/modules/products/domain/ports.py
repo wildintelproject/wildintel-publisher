@@ -11,6 +11,10 @@ class PackageMedia(ABC):
     """The images of a Camtrap DP package."""
 
     @abstractmethod
+    def has_media_table(self, package_dir: Path) -> bool:
+        """Whether the package has a media.csv."""
+
+    @abstractmethod
     def download_public(
         self, package_dir: Path, *, source_dir: Path, retry_attempts: int, retry_wait_seconds: float, workers: int,
     ) -> list[tuple[str, str]]:

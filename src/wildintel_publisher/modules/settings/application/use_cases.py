@@ -71,6 +71,11 @@ class SettingsUseCases(SettingsService):
             raise KeyError(config_id)
         return self._files.path(config_id)
 
+    def saved_config_file(self, config_id: str) -> Path | None:
+        """The file of a config, if it is there."""
+        path = self.config_file_for(config_id)
+        return path if self._files.exists(path) else None
+
     def reports_dir(self, settings: Any = None) -> Path:
         custom = (settings or self.load()).GENERAL.reports_dir
         return Path(custom).expanduser() if custom else self._default_reports_dir()

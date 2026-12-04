@@ -427,11 +427,12 @@ class B2ShareUseCases(B2ShareService):
         return target_dir
 
     def start_publish(
-        self, *, input_dir: Path, output_dir: Path, version: str, timeout: int, mirror_images: bool,
+        self, *, input_dir: Path, output_dir: Path | None, version: str, timeout: int, mirror_images: bool,
         hfh_repo_id: str | None, environment: str, community_id: str, token: str, output_mode: str = "prepared",
     ) -> str:
         """Everything is built in a scratch folder; `output_dir` only gets what `copy_prepared_output` gives. In the final
         status "output_dir" is that folder, or `input_dir` when `output_mode` is "passthrough"."""
+        output_dir = output_dir or self._config.output_dir()
         task_id = str(uuid.uuid4())
         self._tasks[task_id] = {
             "status": "running", "stage": "preparing", "pid": None, "record_url": None, "output_dir": None, "error": None,

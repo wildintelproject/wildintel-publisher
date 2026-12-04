@@ -80,7 +80,7 @@ class HFHService(ABC):
 
     @abstractmethod
     def start_publish(
-        self, *, input_dir: Path, output_dir: Path, version: str, timeout: int, repo_id: str, private: bool, token: str,
+        self, *, input_dir: Path, output_dir: Path | None, version: str, timeout: int, repo_id: str, private: bool, token: str,
         mirror_images: bool = True, output_mode: str = "prepared",
     ) -> str:
         """prepare, upload, tag and release in the background (needs a running event loop); returns the task's id."""

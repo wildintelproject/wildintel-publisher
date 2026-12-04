@@ -9,6 +9,10 @@ from wildintel_publisher.modules.products.infrastructure import common
 
 
 class FilePackageMedia(PackageMedia):
+    def has_media_table(self, package_dir: Path) -> bool:
+        """media.csv, at the root of the package."""
+        return (package_dir / "media.csv").is_file()
+
     def download_public(
         self, package_dir: Path, *, source_dir: Path, retry_attempts: int, retry_wait_seconds: float, workers: int,
     ) -> list[tuple[str, str]]:

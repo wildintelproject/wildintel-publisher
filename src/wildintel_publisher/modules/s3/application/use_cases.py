@@ -15,7 +15,7 @@ from typing import Any
 from wildintel_publisher.modules.products.domain.ports import PackageMedia
 from wildintel_publisher.modules.s3.domain.objects import Connection, Remote, content_key, public_url, resolve_credentials
 from wildintel_publisher.modules.s3.domain.ports import ObjectStore, Progress, S3Config, S3Service
-from wildintel_publisher.shared.errors import InvalidValue
+from wildintel_publisher.shared.errors import InvalidRequest, InvalidValue
 
 logger = logging.getLogger(__name__)
 
@@ -177,7 +177,13 @@ class S3UseCases(S3Service):
 
     def start_upload(self, *, input_dir: Path, media_dir: Path | None = None, config: dict[str, Any]) -> str:
         """A failure (no bucket or keys included) shows as status "error". Safe to start again for the same folder:
-        images already there are skipped and an object with the same key is simply written again."""
+        images already there are skipped and an object with the same key is simply written again.
+
+        Raises:
+            InvalidRequest: `input_dir` has no media.csv.
+        """
+        if not self._media.has_media_table(input_dir):
+            raise InvalidRequest(f"{input_dir} has no media.csv — nothing to upload.")
         task_id = uuid.uuid4().hex
         self._tasks[task_id] = _initial_status()
         task = asyncio.create_task(self._run(task_id, input_dir=input_dir, media_dir=media_dir, config=config))

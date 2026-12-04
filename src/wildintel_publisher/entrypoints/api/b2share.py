@@ -9,7 +9,6 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
 from wildintel_publisher.modules.hfh.domain.ports import HFHService
-from wildintel_publisher.entrypoints import config
 from wildintel_publisher.modules.b2share.infrastructure.api_schemas import (
     B2ShareRecordsRequest,
     B2SharePublishRequest,
@@ -73,10 +72,9 @@ async def publish(req: B2SharePublishRequest, b2share: FromDishka[B2ShareService
 
     b2share.save_config(req.environment, req.community_id, req.token)
 
-    output_dir = Path(req.output_dir) if req.output_dir else config.get_b2share_output_dir()
     task_id = b2share.start_publish(
         input_dir=Path(req.input_dir),
-        output_dir=output_dir,
+        output_dir=Path(req.output_dir) if req.output_dir else None,
         version=req.version or DEFAULT_VERSION,
         timeout=req.timeout or DEFAULT_IMAGE_TIMEOUT,
         mirror_images=req.mirror_images,

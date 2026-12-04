@@ -88,7 +88,7 @@ class B2ShareService(ABC):
 
     @abstractmethod
     def start_publish(
-        self, *, input_dir: Path, output_dir: Path, version: str, timeout: int, mirror_images: bool,
+        self, *, input_dir: Path, output_dir: Path | None, version: str, timeout: int, mirror_images: bool,
         hfh_repo_id: str | None, environment: str, community_id: str, token: str, output_mode: str = "prepared",
     ) -> str:
         """prepare, upload and release in the background (needs a running event loop); returns the task's id."""

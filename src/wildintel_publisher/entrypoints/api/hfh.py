@@ -9,7 +9,6 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 from huggingface_hub.errors import HfHubHTTPError
 
-from wildintel_publisher.entrypoints import config
 from wildintel_publisher.modules.hfh.infrastructure.api_schemas import (
     HFHPublishRequest,
     HFHTestTokenRequest,
@@ -95,10 +94,9 @@ async def publish(req: HFHPublishRequest, hfh: FromDishka[HFHService]) -> dict:
 
     hfh.save_config(req.repo_id, req.token)
 
-    output_dir = Path(req.output_dir) if req.output_dir else config.get_hfh_output_dir()
     task_id = hfh.start_publish(
         input_dir=Path(req.input_dir),
-        output_dir=output_dir,
+        output_dir=Path(req.output_dir) if req.output_dir else None,
         version=req.version or DEFAULT_VERSION,
         timeout=req.timeout or DEFAULT_IMAGE_TIMEOUT,
         repo_id=req.repo_id,

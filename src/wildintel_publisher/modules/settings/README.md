@@ -6,7 +6,7 @@ The app's settings, in TOML files in the user's app folder: the default one, any
 
 | Contract | Operations |
 |---|---|
-| `SettingsService` | `load`, `save`, `replace`, `secret_fields`, `active_config_id`, `active_config_file`, `list_configs`, `create_config`, `set_active_config`, `config_file_for`, `reports_dir`, `sessions_dir` |
+| `SettingsService` | `load`, `save`, `replace`, `secret_fields`, `active_config_id`, `active_config_file`, `list_configs`, `create_config`, `set_active_config`, `config_file_for`, `saved_config_file`, `reports_dir`, `sessions_dir` |
 
 ```python
 service = wiring.build_settings()

@@ -63,8 +63,8 @@ def set_show_welcome(req: ShowWelcomeRequest, service: Service) -> dict:
 @router.get("/log")
 def download_log() -> FileResponse:
     """The current log file — to attach to a bug report."""
-    path = logging_setup.log_file()
-    if not path.is_file():
+    path = logging_setup.existing_log_file()
+    if path is None:
         raise HTTPException(404, "There's no log file yet.")
     return FileResponse(path, media_type="text/plain", filename=path.name)
 
@@ -109,10 +109,10 @@ def activate_config(config_id: str, service: Service) -> list[dict]:
 
 def _existing_config_file(config_id: str, service: SettingsService):
     try:
-        path = service.config_file_for(config_id)
+        path = service.saved_config_file(config_id)
     except KeyError:
         raise HTTPException(404, f"There's no config {config_id!r}.") from None
-    if not path.is_file():
+    if path is None:
         raise HTTPException(404, "There's no settings file yet.")
     return path
 

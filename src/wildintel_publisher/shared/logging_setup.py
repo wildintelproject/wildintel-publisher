@@ -41,6 +41,12 @@ def log_file() -> Path:
     return folders.get_logs_dir() / "wildintel-publisher.log"
 
 
+def existing_log_file() -> Path | None:
+    """The current log file, or None if nothing was logged to it yet."""
+    path = log_file()
+    return path if path.is_file() else None
+
+
 def migrate_legacy_logs() -> None:
     """Moves the log files kept where they used to be (next to settings.toml) to the log folder of the system — the ones that are
     not there already; the old folder goes when it is empty."""

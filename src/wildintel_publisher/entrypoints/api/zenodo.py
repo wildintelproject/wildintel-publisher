@@ -9,7 +9,6 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
 from wildintel_publisher.modules.hfh.domain.ports import HFHService
-from wildintel_publisher.entrypoints import config
 from wildintel_publisher.modules.zenodo.infrastructure.api_schemas import (
     ZenodoDepositionsRequest,
     ZenodoPublishRequest,
@@ -71,10 +70,9 @@ async def publish(req: ZenodoPublishRequest, zenodo: FromDishka[ZenodoService]) 
 
     zenodo.save_config(req.environment, req.communities, req.token)
 
-    output_dir = Path(req.output_dir) if req.output_dir else config.get_zenodo_output_dir()
     task_id = zenodo.start_publish(
         input_dir=Path(req.input_dir),
-        output_dir=output_dir,
+        output_dir=Path(req.output_dir) if req.output_dir else None,
         version=req.version or DEFAULT_VERSION,
         timeout=req.timeout or DEFAULT_IMAGE_TIMEOUT,
         mirror_images=req.mirror_images,

@@ -11,6 +11,7 @@ from wildintel_publisher.modules.s3.infrastructure.api_schemas import (
     S3UploadRequest,
 )
 from wildintel_publisher.modules.s3.domain.ports import S3Service
+from wildintel_publisher.shared.errors import InvalidRequest
 
 router = APIRouter(prefix="/api/s3", tags=["s3"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
@@ -43,15 +44,17 @@ async def start_upload(req: S3UploadRequest, s3: FromDishka[S3Service]) -> dict:
     """Starts downloading every public image of the package in input_dir and uploading it to the saved remote remote_id,
     rewriting media.csv's filePath to the public URLs. Returns a task_id; poll GET /api/s3/upload/{task_id}. A missing
     bucket/credentials shows up there as an error status, not here."""
-    input_dir = Path(req.input_dir)
-    if not (input_dir / "media.csv").is_file():
-        raise HTTPException(400, f"{input_dir} has no media.csv — nothing to upload.")
     try:
         connection = s3.remote_upload_config(req.remote_id)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     media_dir = Path(req.media_dir) if req.media_dir else None
-    task_id = s3.start_upload(input_dir=input_dir, media_dir=media_dir, config={**connection, "dry_run": req.dry_run})
+    try:
+        task_id = s3.start_upload(
+            input_dir=Path(req.input_dir), media_dir=media_dir, config={**connection, "dry_run": req.dry_run},
+        )
+    except InvalidRequest as exc:
+        raise HTTPException(400, str(exc)) from exc
     return {"task_id": task_id}
 
 

@@ -64,6 +64,14 @@ class SettingsService(ABC):
         """
 
     @abstractmethod
+    def saved_config_file(self, config_id: str) -> Path | None:
+        """The file of a config, or None if it was never written.
+
+        Raises:
+            KeyError: if there's no config with that id.
+        """
+
+    @abstractmethod
     def reports_dir(self, settings: Any = None) -> Path:
         """Where the reports go: the folder of the settings, or the app's own."""
 
@@ -78,6 +86,10 @@ class SettingsFiles(ABC):
     @abstractmethod
     def path(self, config_id: str) -> Path:
         """The file of a config."""
+
+    @abstractmethod
+    def exists(self, path: Path) -> bool:
+        """Whether that settings file is written."""
 
     @abstractmethod
     def extra_ids(self) -> list[str]:

@@ -28,6 +28,10 @@ class TomlSettingsFiles(SettingsFiles):
     def path(self, config_id: str) -> Path:
         return self._default_file() if config_id == DEFAULT_CONFIG_ID else self._configs_dir() / f"{config_id}.toml"
 
+    def exists(self, path: Path) -> bool:
+        """Whether the file is on disk."""
+        return path.is_file()
+
     def extra_ids(self) -> list[str]:
         folder = self._configs_dir()
         return sorted(p.stem for p in folder.glob("*.toml")) if folder.is_dir() else []

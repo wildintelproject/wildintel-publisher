@@ -315,3 +315,17 @@ def test_a_router_declares_no_schema_of_its_own(path: Path):
     wrong = [n.name for n in ast.parse(path.read_text(encoding="utf-8")).body
              if isinstance(n, ast.ClassDef) and "BaseModel" in map(ast.unparse, n.bases)]
     assert not wrong, f"{_name(path)} declares {wrong}"
+
+
+@pytest.mark.parametrize("path", _files("entrypoints/api/*.py"), ids=_name)
+def test_a_router_touches_no_disk_or_network_and_reads_no_setting(path: Path):
+    """A router translates a request: what looks at a file, calls out or chooses a folder is behind a service."""
+    wrong = []
+    for n in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)):
+            continue
+        owner, called = ast.unparse(n.func.value), n.func.attr
+        if (called in _FILESYSTEM - {"open"} or (owner == "httpx" and called[0].isupper())
+                or (owner == "config" and called.startswith("get_"))):
+            wrong.append(f"{n.lineno}: {ast.unparse(n)}")
+    assert not wrong, f"{_name(path)} does it itself: {wrong}"

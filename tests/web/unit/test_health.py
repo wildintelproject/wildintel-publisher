@@ -47,10 +47,10 @@ def _releases(*tags, assets=()):
 
 def _check(monkeypatch, *, current="0.1.0", payload=None, error=None, system="Linux"):
     import httpx
-    from wildintel_publisher.entrypoints.api import health
+    from wildintel_publisher.shared import releases
 
-    monkeypatch.setattr(health, "_current_version", lambda: current)
-    monkeypatch.setattr(health.platform, "system", lambda: system)
+    monkeypatch.setattr(releases, "current_version", lambda: current)
+    monkeypatch.setattr(releases.platform, "system", lambda: system)
 
     async def fake_get(self, url, **kwargs):
         if error:
