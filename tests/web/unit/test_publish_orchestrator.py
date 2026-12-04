@@ -44,7 +44,7 @@ def _read_citation(output_dir: Path) -> dict:
 
 
 def _write_checksums(output_dir: Path, *filenames: str) -> None:
-    """doi_populate.populate()/gbif_service.sync_doi_to_hfh now UPDATE
+    """doi_populate.populate()/GBIFService.publish_doi_to_hfh now UPDATE
     (never recreate from scratch) an already-published checksums-sha256.txt
     — see common.update_checksums_entries, used precisely because
     output_dir might not have the rest of the export's own files
@@ -1219,7 +1219,7 @@ def test_publish_all_passthrough_output_mode_forwards_the_original_input_to_gbif
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
         patch(
-            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
+            "wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.register",
             return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/xyz", "doi": None},
         ) as mock_register,
     ):
@@ -1694,7 +1694,7 @@ def test_publish_all_single_gbif_repo_registers_dataset(tmp_path):
     _write_product_files(input_dir)
 
     with patch(
-        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
+        "wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.register",
         return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/abc-123"},
     ) as mock_register:
         with _client() as client:
@@ -1730,7 +1730,7 @@ def test_publish_all_gbif_threads_an_explicit_dataset_key_through(tmp_path):
     _write_product_files(input_dir)
 
     with patch(
-        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
+        "wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.register",
         return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/existing-uuid"},
     ) as mock_register:
         with _client() as client:
@@ -1760,7 +1760,7 @@ def test_publish_all_gbif_surfaces_a_doi_when_gbif_returns_one(tmp_path):
     _write_product_files(input_dir)
 
     with patch(
-        "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
+        "wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.register",
         return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/abc-123", "doi": "10.21373/eet8jz"},
     ):
         with _client() as client:
@@ -1808,11 +1808,11 @@ def test_publish_all_hfh_then_gbif_auto_syncs_doi_into_hfh_citation(tmp_path):
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
         patch(
-            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
+            "wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.register",
             return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/xyz", "doi": "10.21373/eet8jz"},
         ),
         patch(
-            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_service.sync_doi_to_hfh",
+            "wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.publish_doi_to_hfh",
             return_value={"doi": "10.21373/eet8jz", "repo_url": "https://huggingface.co/datasets/alice/dataset"},
         ) as mock_sync,
     ):
@@ -1858,7 +1858,7 @@ def test_publish_all_hfh_zenodo_gbif_gbifs_doi_always_wins_hfhs_primary_slot(tmp
     sync BEFORE doi_populate.populate() (see publish_orchestrator's own
     docstring) — no primary_doi_source is even given here, proving GBIF
     wins unconditionally, not just as a side effect of "only one candidate
-    yet". Runs gbif_service.sync_doi_to_hfh for REAL (only its own
+    yet". Runs GBIFService.publish_doi_to_hfh for REAL (only its own
     huggingface_hub.upload_file network call is stubbed out), so the actual
     CITATION.cff-patching logic is what's under test, not just that some
     mock got called."""
@@ -1910,9 +1910,9 @@ def test_publish_all_hfh_zenodo_gbif_gbifs_doi_always_wins_hfhs_primary_slot(tmp
             "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.zenodo_cli.release_on_zenodo",
             return_value={"doi": "10.5281/zenodo.1", "record_url": "https://sandbox.zenodo.org/records/1"},
         ),
-        patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset", side_effect=fake_register_gbif),
-        # The only real network call inside the real gbif_service.sync_doi_to_hfh.
-        patch("wildintel_publisher.modules.gbif.infrastructure.gbif_service.upload_file", return_value=None),
+        patch("wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.register", side_effect=fake_register_gbif),
+        # The only real network call inside the real GBIFService.publish_doi_to_hfh.
+        patch("wildintel_publisher.modules.gbif.infrastructure.files.upload_file", return_value=None),
     ):
         with _client() as client:
             start = client.post("/api/publish/start", json={
@@ -1977,7 +1977,7 @@ def test_publish_all_hfh_then_gbif_registers_the_homepage_hfh_just_set(tmp_path)
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
         patch(
-            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
+            "wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.register",
             return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/xyz", "doi": None},
         ) as mock_register,
     ):
@@ -2021,11 +2021,11 @@ def test_publish_all_hfh_then_gbif_auto_sync_failure_does_not_fail_the_whole_run
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
         patch(
-            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
+            "wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.register",
             return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/xyz", "doi": "10.21373/eet8jz"},
         ),
         patch(
-            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_service.sync_doi_to_hfh",
+            "wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.publish_doi_to_hfh",
             side_effect=RuntimeError("Hugging Face Hub upload failed"),
         ),
     ):
@@ -2052,7 +2052,7 @@ def test_publish_all_gbif_dry_run_fakes_a_dataset_url_without_network(tmp_path):
     input_dir = tmp_path / "input"
     _write_product_files(input_dir)
 
-    with patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset") as mock_register:
+    with patch("wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.register") as mock_register:
         with _client() as client:
             start = client.post("/api/publish/start", json={
                 "input_dir": str(input_dir), "dry_run": True,
@@ -2089,7 +2089,7 @@ def test_publish_all_hfh_then_gbif_chains_without_breaking_doi_populate(tmp_path
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.tag_release_on_huggingface", return_value=None),
         patch("wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.hfh_cli.release_on_huggingface", return_value=True),
         patch(
-            "wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator.gbif_cli.register_gbif_dataset",
+            "wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.register",
             return_value={"dataset_page_url": "https://registry.gbif-test.org/dataset/xyz"},
         ) as mock_register,
     ):

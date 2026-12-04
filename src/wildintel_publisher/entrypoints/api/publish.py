@@ -10,10 +10,9 @@ from fastapi import APIRouter, HTTPException
 
 from wildintel_publisher.modules.products.infrastructure import product
 
-from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.entrypoints import config, wiring
 from wildintel_publisher.entrypoints.api.requests import PublishAllRequest, RepoPublishConfig, ResumePublishRequest
 from wildintel_publisher.modules.b2share.infrastructure import b2share_service
-from wildintel_publisher.modules.gbif.infrastructure import gbif_service
 from wildintel_publisher.modules.hfh.infrastructure import hfh_service
 from wildintel_publisher.modules.publishing.infrastructure import previous_version_service, publish_orchestrator
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo_service
@@ -47,7 +46,7 @@ def _resolve_repo_config(
                 "hfh": hfh_service.get_hfh_output_dir,
                 "zenodo": zenodo_service.get_zenodo_output_dir,
                 "b2share": b2share_service.get_b2share_output_dir,
-                "gbif": gbif_service.get_gbif_output_dir,
+                "gbif": config.get_gbif_output_dir,
             }[cfg.repo]
             data["output_dir"] = str(get_output_dir())
         return data
@@ -86,15 +85,15 @@ def _resolve_repo_config(
         if not cfg.publishing_organization_key or not cfg.installation_key:
             raise HTTPException(400, "Missing the GBIF publishing organization/installation UUID.")
         try:
-            data["username"], data["password"] = gbif_service.resolve_credentials(cfg.username, cfg.password, cfg.environment)
+            data["username"], data["password"] = wiring.build_gbif().resolve_credentials(cfg.username, cfg.password, cfg.environment)
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
-        gbif_service.save_config(
+        wiring.build_gbif().save_config(
             cfg.environment, cfg.publishing_organization_key, cfg.installation_key,
             cfg.registry_language, cfg.username, cfg.password,
         )
         if not data.get("output_dir"):
-            data["output_dir"] = str(gbif_service.get_gbif_output_dir())
+            data["output_dir"] = str(config.get_gbif_output_dir())
 
     return data
 

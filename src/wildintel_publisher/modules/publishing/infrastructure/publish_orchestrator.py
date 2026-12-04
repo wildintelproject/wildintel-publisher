@@ -66,7 +66,7 @@ no CITATION.cff of its own to write into), so its DOI doesn't flow through
 the generic multi-repo mechanism there — instead, right BEFORE
 doi_populate.populate() runs (still phase 2, before ANY repo gets
 tagged/released), a dedicated best-effort step reflects GBIF's own DOI into
-HFH's build_dir CITATION.cff/README.md (same gbif_service.sync_doi_to_hfh
+HFH's build_dir CITATION.cff/README.md (same GBIFService.publish_doi_to_hfh
 the CLI's manual "Sync DOI" section calls) and re-uploads just those files
 to HFH's still-untagged "main". Deliberately BEFORE populate(), not after:
 GBIF's DOI is always meant to be HFH's PRIMARY identifier, and
@@ -135,7 +135,6 @@ from wildintel_publisher.entrypoints.config import load_settings
 from wildintel_publisher.modules.b2share.infrastructure import b2share as b2share_cli
 from wildintel_publisher.modules.products.infrastructure import common
 from wildintel_publisher.modules.publishing.infrastructure import doi_populate
-from wildintel_publisher.modules.gbif.infrastructure import gbif as gbif_cli
 from wildintel_publisher.modules.hfh.infrastructure import hfh as hfh_cli
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo as zenodo_cli
@@ -144,7 +143,6 @@ from wildintel_publisher.modules.sessions.domain.manifest import scrub_secrets
 
 from wildintel_publisher.modules.b2share.infrastructure import b2share_service
 from wildintel_publisher.modules.products.infrastructure import camtrapdp_service
-from wildintel_publisher.modules.gbif.infrastructure import gbif_service
 from wildintel_publisher.modules.hfh.infrastructure import hfh_service
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo_service
 
@@ -369,7 +367,7 @@ async def _register_gbif(cfg: dict, *, input_dir: Path, repo_status: dict, dry_r
         )
     license_info = meta.get("license") or {}
     record = await asyncio.to_thread(
-        gbif_cli.register_gbif_dataset,
+        wiring.build_gbif().register,
         cfg["archive_url"], Path(cfg["output_dir"]),
         environment=cfg.get("environment") or "sandbox",
         publishing_organization_key=cfg.get("publishing_organization_key"),
@@ -880,7 +878,7 @@ async def _resolve_populate_file(
 
 async def _resolve_populate_dir(cfg: dict, *, session_dir: Path, build_dir: Path, allow_download: bool = True) -> Path:
     """Materializes a small, throwaway directory with just what
-    doi_populate.populate()/gbif_service.sync_doi_to_hfh need to patch THIS
+    doi_populate.populate()/GBIFService.publish_doi_to_hfh need to patch THIS
     repo's own CITATION.cff/README.md and cross-reference its own DOI (its
     own record file, if it provides one) — never the FULL build_dir
     (LICENSE, images/, the zip...), which neither of them ever touches
@@ -930,7 +928,7 @@ def _copy_populate_patches_back(populate_dir: Path, checksums_path: Path, build_
     """Copies CITATION.cff/README.md (from populate_dir) and the patched
     checksums-sha256.txt (from wherever _get_checksums_for_populate
     resolved it) back into build_dir. Needed because
-    doi_populate.populate()/gbif_service.sync_doi_to_hfh patch those
+    doi_populate.populate()/GBIFService.publish_doi_to_hfh patch those
     small, independently-resolved copies (see _resolve_populate_dir/
     _get_checksums_for_populate), never build_dir directly — but
     _reupload_one's own full re-upload and _finalize_one's own "prepared"
@@ -1228,7 +1226,7 @@ async def _run(
                             hfh_cfg, session_dir=session_dir, build_dir=build_dirs["hfh"],
                         )
                         await asyncio.to_thread(
-                            gbif_service.sync_doi_to_hfh,
+                            wiring.build_gbif().publish_doi_to_hfh,
                             gbif_output_dir=Path(gbif_cfg["output_dir"]),
                             hfh_output_dir=hfh_populate_dir,
                             hfh_repo_id=hfh_cfg["repo_id"], hfh_token=hfh_cfg["token"],

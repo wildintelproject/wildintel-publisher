@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 
 from wildintel_publisher.entrypoints.config import load_settings
 from wildintel_publisher.modules.b2share.infrastructure import b2share as b2share_cli
-from wildintel_publisher.modules.gbif.infrastructure import gbif as gbif_cli
+from wildintel_publisher.modules.gbif.domain import registry as gbif_registry
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo as zenodo_cli
 
 Repo = Literal["hfh", "zenodo", "b2share", "gbif"]
@@ -219,7 +219,7 @@ def _visit_b2share(record_id: str, environment: Environment, result: PreviousVer
 
 
 def _visit_gbif(identifier: str, environment: Environment, result: PreviousVersion) -> _Visit:
-    api = f"{gbif_cli.GBIF_REGISTRY_BASE_URLS[environment]}/v1"
+    api = f"{gbif_registry.REGISTRY_BASE_URLS[environment]}/v1"
     if _DOI.match(identifier):
         matches = _get_json(f"{api}/dataset/doi/{identifier}").get("results") or []
         if not matches:
@@ -229,12 +229,12 @@ def _visit_gbif(identifier: str, environment: Environment, result: PreviousVersi
     endpoints = _get_json_list(f"{api}/dataset/{identifier}/endpoint")
     result.gbif = FoundGbif(
         dataset_key=identifier, environment=environment,
-        url=gbif_cli.GBIF_DATASET_PAGE_URL_TEMPLATES[environment].format(key=identifier),
+        url=gbif_registry.DATASET_PAGE_URL_TEMPLATES[environment].format(key=identifier),
         doi=dataset.get("doi"), title=dataset.get("title"),
     )
     # Its CAMTRAP_DP endpoint is the archive this tool registered — on the
     # Hugging Face Hub dataset, when it was published there.
-    archive_urls = [str(e.get("url", "")) for e in endpoints if e.get("type") == gbif_cli.GBIF_ENDPOINT_TYPE]
+    archive_urls = [str(e.get("url", "")) for e in endpoints if e.get("type") == gbif_registry.ENDPOINT_TYPE]
     return _Visit(title=dataset.get("title"), links=_links_from(_Citation(), archive_urls))
 
 

@@ -8,7 +8,8 @@ import json
 
 from wildintel_publisher.entrypoints.config import HFHSettings
 from wildintel_publisher.modules.b2share.infrastructure import b2share
-from wildintel_publisher.modules.gbif.infrastructure import gbif
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.modules.gbif.domain import registry as gbif_registry
 from wildintel_publisher.modules.hfh.infrastructure import hfh
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo
 
@@ -73,11 +74,11 @@ def test_gbif_sync_doi_to_hfh_patches_the_readme(camtrapdp_dir, tmp_path):
     hfh_dir = _prepared_hfh_dir(camtrapdp_dir, tmp_path)
     gbif_dir = tmp_path / "gbif_out"
     gbif_dir.mkdir()
-    (gbif_dir / gbif.RECORD_FILENAME).write_text(json.dumps({
+    (gbif_dir / gbif_registry.RECORD_FILENAME).write_text(json.dumps({
         "doi": "10.21373/eet8jz", "dataset_page_url": "https://registry.gbif-test.org/dataset/abc-123",
     }), encoding="utf-8")
 
-    doi = gbif.sync_doi_to_hfh(gbif_output_dir=gbif_dir, hfh_output_dir=hfh_dir)
+    doi = wiring.build_gbif().sync_doi(gbif_output_dir=gbif_dir, hfh_output_dir=hfh_dir)
 
     assert doi == "10.21373/eet8jz"
     readme = (hfh_dir / hfh.README_FILENAME).read_text(encoding="utf-8")
@@ -92,12 +93,12 @@ def test_gbif_sync_doi_to_hfh_raises_when_no_doi_and_leaves_readme_untouched(cam
     original_readme = (hfh_dir / hfh.README_FILENAME).read_text(encoding="utf-8")
     gbif_dir = tmp_path / "gbif_out"
     gbif_dir.mkdir()
-    (gbif_dir / gbif.RECORD_FILENAME).write_text(json.dumps({
+    (gbif_dir / gbif_registry.RECORD_FILENAME).write_text(json.dumps({
         "dataset_page_url": "https://registry.gbif-test.org/dataset/abc-123",
     }), encoding="utf-8")
 
     try:
-        gbif.sync_doi_to_hfh(gbif_output_dir=gbif_dir, hfh_output_dir=hfh_dir)
+        wiring.build_gbif().sync_doi(gbif_output_dir=gbif_dir, hfh_output_dir=hfh_dir)
         raised = False
     except RuntimeError:
         raised = True

@@ -27,3 +27,29 @@ class PackageMedia(ABC):
     @abstractmethod
     def point_to(self, package_dir: Path, content_hashes: dict[str, str], url_for_hash: Callable[[str], str]) -> int:
         """Sets in media.csv the public URL of every file with a hash; returns how many rows changed."""
+
+
+class CamtrapArchive(ABC):
+    """A Camtrap DP package inside a zip."""
+
+    @abstractmethod
+    def validate(self, zip_path: Path) -> list[str]:
+        """Checks the package against the official schema, as it is (nothing is patched in), and returns the filePath
+        of every row of its media.csv. Raises RuntimeError if it is not a valid package."""
+
+
+class ExportCitation(ABC):
+    """The citation of an export already prepared: its CITATION.cff, README.md and checksums."""
+
+    @abstractmethod
+    def exists(self, export_dir: Path) -> bool:
+        """Whether the export has a CITATION.cff."""
+
+    @abstractmethod
+    def cite_doi(self, export_dir: Path, *, doi: str, url: str, description: str, checksums_path: Path | None = None) -> None:
+        """Writes the DOI in CITATION.cff and its address in the README's citation, and updates the checksums of the
+        files that changed (by default those beside them)."""
+
+    @abstractmethod
+    def published_files(self, export_dir: Path, *, checksums_path: Path | None = None) -> list[tuple[str, Path]]:
+        """The (name, path) of the files `cite_doi` may change that are there."""

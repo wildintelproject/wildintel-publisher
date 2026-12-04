@@ -1351,7 +1351,7 @@ def write_local_zip(
     cada record a 100 ficheros — un fichero por imagen suelta lo agotaría en
     cualquier dataset mediano). Al ser ya autocontenido, en este caso el zip
     queda además listo para usarse como GBIF's --archive-url (ver
-    services.gbif/write_remote_zip, cuyas mismas dos correcciones se aplican
+    modules.gbif/write_remote_zip, cuyas mismas dos correcciones se aplican
     aquí):
       - Los cuatro ficheros y la carpeta de imágenes se anidan dentro de una
         única carpeta raíz (el propio nombre del zip) — GBIF exige
@@ -1424,7 +1424,7 @@ def _detect_observation_level(output_dir: Path) -> Optional[str]:
 def write_remote_zip(output_dir: Path, *, zip_filename: str = REMOTE_ZIP_FILENAME) -> Path:
     """Packs the four core Camtrap DP files (datapackage.json/deployments.csv/
     media.csv/observations.csv), AS-IS, into a zip — meant to be registered
-    as GBIF's --archive-url (see services.gbif). GBIF's CAMTRAP_DP crawler
+    as GBIF's --archive-url (see modules.gbif). GBIF's CAMTRAP_DP crawler
     downloads that URL and decompresses it, so it must be a real zip archive
     — unlike write_local_zip's own zip, whose media.csv is deliberately
     rewritten to local-relative images/ paths (meaningful only alongside a

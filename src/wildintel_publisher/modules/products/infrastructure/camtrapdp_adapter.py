@@ -21,7 +21,7 @@ from wildintel_publisher.modules.products.infrastructure import common, product
 # Attribution wildintel-publisher itself always wants present in what ends
 # up in metadata.json, and from there in every publish artifact that reads
 # it (README.md, and the description actually sent to GBIF's Registry API —
-# see services.gbif.register_gbif_dataset — Zenodo, B2SHARE).
+# see GBIFService.register — Zenodo, B2SHARE).
 CAMTRAPDP_DESCRIPTION_FOOTER = "Camtrap DP camera-trap dataset, published via the WildINTEL project. https://wildintel.eu/"
 
 

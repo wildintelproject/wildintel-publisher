@@ -338,14 +338,14 @@ class B2ShareRecordsRequest(BaseModel):
 
 class GBIFTestCredentialsRequest(BaseModel):
     # Blank means "use what's already saved in settings.toml" — see
-    # services.gbif_service.resolve_credentials.
+    # GBIFService.resolve_credentials.
     username: Optional[str] = None
     password: Optional[str] = None
     environment: Optional[str] = None
 
 
 class GBIFValidateArchiveRequest(BaseModel):
-    # See services.gbif.validate_camtrap_dp_archive — downloads this URL,
+    # See GBIFService.validate_archive — downloads this URL,
     # checks it's a zip, and validates the extracted Camtrap DP against the
     # official schema, catching upfront the exact failure GBIF's own
     # CAMTRAP_DP crawler otherwise hits silently (ABORT, nothing indexed).
@@ -410,7 +410,7 @@ class RepoPublishConfig(BaseModel):
     fit_archive_size: bool = True
     max_zip_file: Optional[float] = None  # GiB — None means "the repo's own real cap"
     min_image_edge: int = 640
-    # gbif-only — see services.gbif_service/wildintel_publisher.modules.gbif.infrastructure.gbif
+    # gbif-only — see GBIFService
     archive_url: Optional[str] = None
     publishing_organization_key: Optional[str] = None
     installation_key: Optional[str] = None
@@ -419,7 +419,7 @@ class RepoPublishConfig(BaseModel):
     password: Optional[str] = None
     # UUID of an existing GBIF dataset to update — takes priority over
     # whatever output_dir's own gbif_linked_dataset_record.json remembers
-    # (see wildintel_publisher.modules.gbif.infrastructure.gbif.register_gbif_dataset's own
+    # (see GBIFService.register's own
     # docstring). None (the default) falls back to that file, or creates a
     # brand new dataset if there's nothing there either — see
     # GBIFPublishForm.tsx's own dataset-picker/search button.
@@ -427,7 +427,7 @@ class RepoPublishConfig(BaseModel):
 
 
 class GBIFOrganizationDatasetsRequest(BaseModel):
-    """See services.gbif.search_organization_datasets — GBIFPublishForm's
+    """See GBIFService.search_organization_datasets — GBIFPublishForm's
     own "search existing datasets" button, so the user can pick a
     dataset_key instead of typing/tracking a UUID by hand."""
     organization_key: str

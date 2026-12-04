@@ -3,7 +3,7 @@ Registry de GBIF, apuntando a un camtrapdp ya alojado en cualquier otra
 parte (HuggingFace Hub, Zenodo, B2SHARE, un servidor propio...).
 
 Gestiona únicamente los parámetros de entrada; la lógica vive en
-wildintel_publisher.modules.gbif.infrastructure.gbif. Título/descripción/licencia salen
+GBIFService. Título/descripción/licencia salen
 siempre de metadata.json (ver services.product), igual que en hfh/zenodo/
 b2share. Solo lo que la Registry API de GBIF exige y no existe en el
 estándar Camtrap DP (environment, claves de organización/instalación,
@@ -18,6 +18,7 @@ from typing import Optional
 import typer
 from rich.console import Console
 
+from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
 from wildintel_publisher.entrypoints.config import (
     GBIFSettings,
@@ -26,7 +27,6 @@ from wildintel_publisher.entrypoints.config import (
     get_trapper_output_dir,
     settings,
 )
-from wildintel_publisher.modules.gbif.infrastructure import gbif as gbif_service
 from wildintel_publisher.modules.products.infrastructure import product
 
 console = Console()
@@ -179,7 +179,7 @@ def register(
     license_info = metadata.get("license") or {}
 
     try:
-        gbif_service.register_gbif_dataset(
+        wiring.build_gbif().register(
             archive_url,
             resolved_output_dir,
             environment=environment,
@@ -225,7 +225,7 @@ def sync_doi(
     resolved_hfh_output_dir = Path(hfh_output_dir) if hfh_output_dir else get_hfh_output_dir()
 
     try:
-        gbif_service.sync_doi_to_hfh(
+        wiring.build_gbif().sync_doi(
             gbif_output_dir=resolved_gbif_output_dir, hfh_output_dir=resolved_hfh_output_dir,
         )
     except Exception as exc:

@@ -10,7 +10,7 @@ import yaml
 from typer.testing import CliRunner
 
 from wildintel_publisher.entrypoints.cli.app import app
-from wildintel_publisher.modules.gbif.infrastructure.gbif import RECORD_FILENAME
+from wildintel_publisher.modules.gbif.domain.registry import RECORD_FILENAME
 
 runner = CliRunner()
 

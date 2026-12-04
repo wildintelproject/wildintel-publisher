@@ -18,7 +18,7 @@ PACKAGE = "wildintel_publisher"
 SRC = Path(__file__).resolve().parents[3] / "src" / PACKAGE
 FRAMEWORKS = ("boto3", "dishka", "dynaconf", "fastapi", "frictionless", "httpx", "huggingface_hub", "jinja2", "PIL", "pydantic",
               "rich", "starlette", "tenacity", "typer", "yaml")
-PENDING = {"b2share", "gbif", "hfh", "products", "publishing", "sources", "zenodo"}
+PENDING = {"b2share", "hfh", "products", "publishing", "sources", "zenodo"}
 
 
 def _module_of(path: Path) -> str:
@@ -85,7 +85,7 @@ def test_an_adapter_asks_the_ports_not_the_use_cases(path: Path):
 
 
 _IO = re.compile(r"\.(read_text|write_text|read_bytes|write_bytes|rglob|glob|iterdir|mkdir|unlink|rmdir|touch)\(|\.(is_file|is_dir|exists|stat|resolve)\(\)"
-                 r"|(?<![\w.])(?<!def )open\(|\bshutil\.|\bsubprocess\b|\bos\.(?!path\.sep)|\bjson\.(load|dump)\(|\b(requests|httpx|urllib)\.")
+                 r"|(?<![\w.])(?<!def )open\(|\bshutil\.|\bsubprocess\b|\bos\.(?!path\.sep)|\bjson\.(load|dump)\(|\b(requests|httpx|urllib(?!\.parse))\.")
 
 
 @pytest.mark.parametrize("path", _files("modules/*/domain/**/*.py") + _files("modules/*/application/**/*.py"), ids=_name)

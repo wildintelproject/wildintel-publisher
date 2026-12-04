@@ -4,7 +4,7 @@ type's three ways of obtaining its raw source, alongside a Trapper fetch
 (trapper.py).
 
 fetch_camtrap_dp_archive() reuses the same download/zip/validate steps as
-services.gbif.validate_camtrap_dp_archive (which only checks a
+GBIFService.validate_archive (which only checks a
 --archive-url upfront, in a throwaway temp dir), but PERSISTS the extracted
 directory instead of discarding it — the whole point here is to keep what
 gets fetched, since the URL used to fetch it is then directly reusable as

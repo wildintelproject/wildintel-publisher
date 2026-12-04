@@ -98,7 +98,7 @@ A module uses another only through its domain. `entrypoints/wiring/` is the one 
 the contracts to the entry points (Dishka: `FromDishka[ReportsService]` in a router).
 
 !!! warning "Being migrated"
-    Only `reports`, `s3`, `sessions` and `settings` are separated into their layers so far (`products` has begun: its pure rules
+    Only `gbif`, `reports`, `s3`, `sessions` and `settings` are separated into their layers so far (`products` has begun: its pure rules
     are in its `domain/`). The other modules are in their folders with all their code under
     `infrastructure/`, still calling each other directly. `tests/unit/app/test_architecture.py` lists them in `PENDING`;
     a module leaves the list when it gets its domain, and from then on the rules between layers hold it.
