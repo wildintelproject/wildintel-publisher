@@ -3,7 +3,7 @@ wildintel_publisher.modules.zenodo.infrastructure.zenodo.
 
 No server-side session is kept: every call reads settings.toml fresh, and
 the actual token is never returned to the frontend (same principle as
-TrapperService/services.hfh_service).
+TrapperService/HFHService).
 
 The publish pipeline itself (prepare -> upload -> release) reuses
 wildintel_publisher.modules.zenodo.infrastructure.zenodo directly (the same functions
@@ -32,9 +32,9 @@ from typing import Any
 
 import httpx
 from dynaconf import loaders
+from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.config import active_config_file, get_zenodo_output_dir, load_settings
 from wildintel_publisher.modules.products.infrastructure import product
-from wildintel_publisher.modules.hfh.infrastructure import hfh_service
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo as zenodo_service
 
 ZENODO_TOKEN_ENV_VAR = "ZENODO_TOKEN"
@@ -92,7 +92,7 @@ def save_config(environment: str | None, communities: str | None, token: str | N
     """Persists environment/communities/token into the shared settings.toml —
     called once a token has been verified (see the /test-token route).
     Rewrites the FULL Settings object, same footgun guard as
-    TrapperService.save_credentials/hfh_service.save_config."""
+    TrapperService.save_credentials/HFHService.save_config."""
     settings = load_settings()
     if environment:
         settings.ZENODO.environment = environment
@@ -291,7 +291,7 @@ def sync_doi_to_hfh(
     wildintel_publisher.modules.zenodo.infrastructure.zenodo.sync_doi_to_hfh — which also
     patches README.md's own "## Citation" section, see
     common.patch_readme_citation_url), editing those files in the Hub repo
-    itself (see hfh_service.sync_in_repo).
+    itself (see HFHService.sync_in_repo).
 
     The DOI is read from the Zenodo deposition (`environment` +
     `deposition_id`), not from a local output folder: a publication's last
@@ -323,7 +323,7 @@ def sync_doi_to_hfh(
             zenodo_service._write_record(Path(record_dir), record)
             return zenodo_service.sync_doi_to_hfh(zenodo_output_dir=Path(record_dir), hfh_output_dir=hfh_dir)
 
-    doi = hfh_service.sync_in_repo(
+    doi = wiring.build_hfh().sync_in_repo(
         repo_id=hfh_repo_id, token=hfh_token, edit=edit,
         commit_message=f"Sync Zenodo DOI ({record['doi']}) via wildintel-publisher",
     )

@@ -10,14 +10,14 @@ from wildintel_publisher.entrypoints.config import HFHSettings
 from wildintel_publisher.modules.b2share.infrastructure import b2share
 from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.modules.gbif.domain import registry as gbif_registry
-from wildintel_publisher.modules.hfh.infrastructure import hfh
+from wildintel_publisher.modules.hfh.domain import repository as hfh
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo
 
 
 def _prepared_hfh_dir(camtrapdp_dir, tmp_path, name="hfh_out"):
     input_dir = camtrapdp_dir("trapper_out", include_private_media=False)
     output_dir = tmp_path / name
-    hfh.prepare_hfh_export(
+    wiring.build_hfh().prepare(
         input_dir=input_dir, output_dir=output_dir, metadata=HFHSettings(), mirror_images=False,
     )
     return output_dir

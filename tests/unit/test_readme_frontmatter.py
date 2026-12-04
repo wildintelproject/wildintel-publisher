@@ -10,7 +10,7 @@ import yaml
 
 from wildintel_publisher.entrypoints.config import HFHSettings
 from wildintel_publisher.modules.products.infrastructure import common, product
-from wildintel_publisher.modules.hfh.infrastructure import hfh
+from wildintel_publisher.entrypoints import wiring
 
 
 def _extract_frontmatter(readme_text: str) -> dict:
@@ -23,8 +23,8 @@ def test_hfh_readme_frontmatter_is_valid_yaml_when_title_has_a_colon(tmp_path):
     with (tmp_path / common.MEDIA_CSV_FILENAME).open("w", newline="", encoding="utf-8") as f:
         csv.DictWriter(f, fieldnames=["mediaID"]).writeheader()
 
-    path = hfh.write_readme(
-        tmp_path, HFHSettings(), "1.0.0", product.get_adapter(product.CAMTRAPDP),
+    path = wiring.build_hfh().write_readme(
+        tmp_path, HFHSettings(), "1.0.0", product.CAMTRAPDP,
         title=title, description="A dataset.", license_id="CC-BY-NC-4.0",
         authors=[{"given_names": "Jane", "family_names": "Doe"}], date_released="2026-01-01",
     )

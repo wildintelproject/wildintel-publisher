@@ -16,7 +16,7 @@ from pathlib import Path
 from wildintel_publisher.modules.products.infrastructure import common, product
 from wildintel_publisher.modules.products.infrastructure.common import DATAPACKAGE_FILENAME
 
-# Matches metadata.json's "homepage" once hfh_service.upload_to_huggingface
+# Matches metadata.json's "homepage" once HFHService.upload
 # has set it (mirror mode only — see product.write_homepage): lets the
 # Zenodo/B2SHARE forms detect an already-published HuggingFace Hub repo
 # straight from the input product instead of asking the user to retype it.

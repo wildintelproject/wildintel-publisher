@@ -91,10 +91,10 @@ def test_yolo_dataset_prepared_and_uploaded_to_hfh(tmp_path):
     fake_api = MagicMock()
     fake_api.repo_info.side_effect = RepositoryNotFoundError("not found", response=fake_response)
 
-    with patch("wildintel_publisher.modules.hfh.infrastructure.hfh.whoami", return_value={"name": "tester"}), \
-         patch("wildintel_publisher.modules.hfh.infrastructure.hfh.HfApi", return_value=fake_api), \
-         patch("wildintel_publisher.modules.hfh.infrastructure.hfh.create_repo") as mock_create_repo, \
-         patch("wildintel_publisher.modules.hfh.infrastructure.hfh.upload_folder") as mock_upload_folder:
+    with patch("wildintel_publisher.modules.hfh.infrastructure.hub.whoami", return_value={"name": "tester"}), \
+         patch("wildintel_publisher.modules.hfh.infrastructure.hub.HfApi", return_value=fake_api), \
+         patch("wildintel_publisher.modules.hfh.infrastructure.hub.create_repo") as mock_create_repo, \
+         patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_folder") as mock_upload_folder:
         upload_result = runner.invoke(app, [
             "hfh", "upload", "--output-dir", str(output_dir), "--repo-id", "alice/yolo-dataset",
         ], env={"HF_TOKEN": "hf_faketoken"})

@@ -1,0 +1,111 @@
+"""Hub with huggingface_hub."""
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import httpx
+from huggingface_hub import HfApi, create_repo, hf_hub_download, snapshot_download, upload_file, upload_folder, whoami
+from huggingface_hub.utils import EntryNotFoundError, HfHubHTTPError, RepositoryNotFoundError
+
+from wildintel_publisher.modules.hfh.domain.ports import Hub
+
+
+class HuggingFaceHub(Hub):
+    def whoami(self, token: str) -> dict:
+        return whoami(token=token)
+
+    def repo_exists(self, repo_id: str, token: str | None) -> bool:
+        try:
+            HfApi(token=token).repo_info(repo_id=repo_id, repo_type="dataset", token=token)
+            return True
+        except (RepositoryNotFoundError, HfHubHTTPError):
+            return False
+
+    def create_repo(self, repo_id: str, token: str, *, private: bool) -> None:
+        create_repo(repo_id=repo_id, repo_type="dataset", private=private, token=token, exist_ok=True)
+
+    def tags(self, repo_id: str, token: str | None) -> list[str]:
+        try:
+            refs = HfApi(token=token).list_repo_refs(repo_id=repo_id, repo_type="dataset", token=token)
+        except (RepositoryNotFoundError, HfHubHTTPError):
+            return []
+        return [ref.name for ref in refs.tags]
+
+    def datasets_of(self, token: str, owners: list[str]) -> list[dict]:
+        api = HfApi(token=token)
+        found = [d for owner in owners for d in api.list_datasets(author=owner, expand=["cardData", "lastModified"])]
+
+        def tags(repo_id: str) -> list[str]:
+            try:
+                return [tag.name for tag in api.list_repo_refs(repo_id, repo_type="dataset").tags]
+            except Exception:
+                return []
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            versions = dict(zip([d.id for d in found], pool.map(lambda d: tags(d.id), found)))
+        return [
+            {
+                "id": d.id, "title": getattr(d.card_data, "pretty_name", None) or d.id, "tags": versions.get(d.id) or [],
+                # A dataset has no publication date of its own: its last change is when its latest version went out.
+                "published": d.last_modified.date().isoformat() if getattr(d, "last_modified", None) else None,
+            }
+            for d in found
+        ]
+
+    def upload_export(self, folder: Path, repo_id: str, token: str, *, message: str, ignore: list[str]) -> None:
+        upload_folder(
+            folder_path=str(folder), repo_id=repo_id, repo_type="dataset", token=token, commit_message=message,
+            ignore_patterns=ignore,
+            # "main", and the tag made from it, holds exactly this export: what an earlier version had and this one has not
+            # is deleted in the same commit (earlier tags keep it; .gitattributes is never deleted).
+            delete_patterns="*",
+        )
+
+    def create_tag(self, repo_id: str, tag: str, token: str) -> None:
+        try:
+            HfApi(token=token).create_tag(repo_id=repo_id, tag=tag, repo_type="dataset", token=token)
+        except HfHubHTTPError as exc:
+            status = exc.response.status_code if exc.response is not None else None
+            if status == 409:
+                raise RuntimeError(
+                    f"Version '{tag}' was already published to {repo_id} (a tag with that name "
+                    "already exists) — bump metadata.json's version before publishing again."
+                ) from exc
+            raise RuntimeError(f"Could not tag {repo_id} with version '{tag}': {exc}") from exc
+
+    def is_private(self, repo_id: str, token: str) -> bool:
+        return HfApi(token=token).dataset_info(repo_id=repo_id, token=token).private
+
+    def make_public(self, repo_id: str, token: str) -> None:
+        api = HfApi(token=token)
+        # huggingface_hub renamed this between versions.
+        try:
+            api.update_repo_settings(repo_id=repo_id, repo_type="dataset", private=False, token=token)
+        except (TypeError, AttributeError):
+            api.update_repo_visibility(repo_id=repo_id, repo_type="dataset", private=False, token=token)
+
+    def is_reachable(self, url: str) -> bool:
+        try:
+            response = httpx.head(url, follow_redirects=True, timeout=15)
+            if response.status_code in (403, 405):
+                response = httpx.get(url, follow_redirects=True, timeout=15)
+            return 200 <= response.status_code < 400
+        except httpx.HTTPError:
+            return False
+
+    def snapshot(self, repo_id: str, token: str, target_dir: Path) -> None:
+        target_dir.mkdir(parents=True, exist_ok=True)
+        snapshot_download(repo_id=repo_id, repo_type="dataset", token=token, local_dir=str(target_dir))
+
+    def download_file(self, repo_id: str, token: str, name: str, folder: Path) -> None:
+        try:
+            hf_hub_download(repo_id=repo_id, repo_type="dataset", filename=name, token=token, local_dir=str(folder))
+        except EntryNotFoundError:
+            pass
+
+    def upload_file(self, repo_id: str, token: str, name: str, path: Path, message: str) -> None:
+        upload_file(
+            path_or_fileobj=str(path), path_in_repo=name, repo_id=repo_id, repo_type="dataset", token=token,
+            commit_message=message,
+        )

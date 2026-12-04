@@ -6,7 +6,7 @@ from wildintel_publisher.modules.products.infrastructure.product import ProductA
 from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloEditableMetadata
 
 # What ends up in a publish task's final output_dir, used by the frontend to
-# chain the next repo's inputDir (see services.hfh_service.start_publish_task
+# chain the next repo's inputDir (see HFHService.start_publish_task
 # and its zenodo_service/b2share_service counterparts):
 # - "prepared" (default): only the core Camtrap DP files (datapackage.json/
 #   deployments.csv/media.csv/observations.csv), with prepare/upload's
@@ -183,11 +183,11 @@ class UpdateDataYamlRequest(YoloEditableMetadata):
 
 class HFHTestTokenRequest(BaseModel):
     # Blank means "use what's already saved in settings.toml" — see
-    # services.hfh_service.resolve_token.
+    # HFHService.resolve_token.
     repo_id: Optional[str] = None
     token: Optional[str] = None
     # If given together with repo_id, checks upfront whether this version
-    # was already published there (see services.hfh_service.test_token) —
+    # was already published there (see HFHService.test_token) —
     # just a heads-up, publishing still enforces it for real.
     version: Optional[str] = None
 

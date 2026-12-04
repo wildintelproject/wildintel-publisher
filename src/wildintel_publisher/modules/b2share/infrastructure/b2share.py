@@ -284,7 +284,7 @@ def prepare_b2share_export(
         # Link mode: media.csv already points to real, permanent Hugging
         # Face Hub URLs (rewritten above by link_media_to_hfh) — no images
         # to embed, but the same camtrapdp-remote.zip HFH itself generates
-        # (see hfh.upload_to_huggingface/common.write_remote_zip) is built
+        # (see HFHService.upload/common.write_remote_zip) is built
         # here too, alongside the loose tables, so this B2SHARE record is
         # directly usable as GBIF's --archive-url on its own, without
         # needing Hugging Face Hub published in the same run.

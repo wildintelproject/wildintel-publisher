@@ -350,8 +350,8 @@ def test_sync_pid_success_with_pid():
     with (
         patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.get_record", return_value=PUBLISHED_RECORD) as mock_get,
         patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.sync_pid_to_hfh", return_value="10.5072/b2share.123"),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff", "README.md": "readme"})),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.upload_file", side_effect=lambda **kw: uploaded.append(kw["path_in_repo"])),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff", "README.md": "readme"})),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_file", side_effect=lambda **kw: uploaded.append(kw["path_in_repo"])),
     ):
         response = _client().post("/api/b2share/sync-pid", json=SYNC_BODY)
 
@@ -371,8 +371,8 @@ def test_sync_pid_reads_the_pid_from_the_record_without_any_local_record():
     with (
         patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.get_record", return_value=PUBLISHED_RECORD),
         patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.sync_pid_to_hfh", side_effect=fake_core_sync),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.upload_file"),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_file"),
     ):
         response = _client().post("/api/b2share/sync-pid", json=SYNC_BODY)
 
@@ -388,8 +388,8 @@ def test_sync_pid_returns_none_pid_when_pending_moderator_approval():
     with (
         patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.get_record", return_value={"id": "rec-1"}),
         patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.sync_pid_to_hfh", return_value=None),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.upload_file") as mock_upload_file,
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_file") as mock_upload_file,
     ):
         response = _client().post("/api/b2share/sync-pid", json=SYNC_BODY)
 
@@ -401,7 +401,7 @@ def test_sync_pid_returns_none_pid_when_pending_moderator_approval():
 def test_sync_pid_maps_runtime_error_to_400():
     with (
         patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.get_record", return_value=PUBLISHED_RECORD),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
         patch("wildintel_publisher.modules.b2share.infrastructure.b2share_service.b2share_service.sync_pid_to_hfh", side_effect=RuntimeError("not prepared")),
     ):
         response = _client().post("/api/b2share/sync-pid", json=SYNC_BODY)

@@ -1,3 +1,1 @@
-"""Publishing to Hugging Face Hub.
-
-Not yet separated into domain, application and adapters."""
+"""The adapters of the publication on Hugging Face Hub."""

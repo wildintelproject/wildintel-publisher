@@ -296,8 +296,8 @@ def test_sync_doi_success():
     with (
         patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_service.zenodo_service.get_deposition", return_value=PUBLISHED_DEPOSITION),
         patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_service.zenodo_service.sync_doi_to_hfh", return_value="10.5281/zenodo.123") as mock_sync,
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.upload_file") as mock_upload_file,
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_file") as mock_upload_file,
     ):
         response = _client().post("/api/zenodo/sync-doi", json=SYNC_BODY)
 
@@ -327,8 +327,8 @@ def test_sync_doi_edits_the_files_in_the_hub_repo_and_keeps_its_other_checksums(
     with (
         patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_service.zenodo_service.get_deposition", return_value=PUBLISHED_DEPOSITION),
         patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_service.zenodo_service.sync_doi_to_hfh", side_effect=fake_core_sync),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.hf_hub_download", side_effect=_fake_hub_download(repo_files)),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.upload_file", side_effect=fake_upload),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download(repo_files)),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_file", side_effect=fake_upload),
     ):
         response = _client().post("/api/zenodo/sync-doi", json=SYNC_BODY)
 
@@ -351,8 +351,8 @@ def test_sync_doi_does_not_invent_checksums_when_the_repo_has_none():
     with (
         patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_service.zenodo_service.get_deposition", return_value=PUBLISHED_DEPOSITION),
         patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_service.zenodo_service.sync_doi_to_hfh", side_effect=fake_core_sync),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.upload_file", side_effect=lambda **kw: uploaded.append(kw["path_in_repo"])),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_file", side_effect=lambda **kw: uploaded.append(kw["path_in_repo"])),
     ):
         response = _client().post("/api/zenodo/sync-doi", json=SYNC_BODY)
 
@@ -363,8 +363,8 @@ def test_sync_doi_does_not_invent_checksums_when_the_repo_has_none():
 def test_sync_doi_fails_when_the_hub_repo_has_no_citation():
     with (
         patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_service.zenodo_service.get_deposition", return_value=PUBLISHED_DEPOSITION),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.hf_hub_download", side_effect=_fake_hub_download({})),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.upload_file") as mock_upload_file,
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({})),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_file") as mock_upload_file,
     ):
         response = _client().post("/api/zenodo/sync-doi", json=SYNC_BODY)
 
@@ -376,7 +376,7 @@ def test_sync_doi_fails_when_the_hub_repo_has_no_citation():
 def test_sync_doi_maps_runtime_error_to_400():
     with (
         patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_service.zenodo_service.get_deposition", return_value=PUBLISHED_DEPOSITION),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hfh_service.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
         patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_service.zenodo_service.sync_doi_to_hfh", side_effect=RuntimeError("not published yet")),
     ):
         response = _client().post("/api/zenodo/sync-doi", json=SYNC_BODY)

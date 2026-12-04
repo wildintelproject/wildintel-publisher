@@ -1,7 +1,7 @@
 """Comandos CLI del grupo 'hfh' — preparación del export para HuggingFace Hub.
 
 Gestiona únicamente los parámetros de entrada; la lógica vive en
-wildintel_publisher.modules.hfh.infrastructure.hfh. Título/descripción/versión/
+HFHService. Título/descripción/versión/
 licencia/autores salen siempre de datapackage.json (el propio camtrapdp) —
 'hfh prepare' falla si no los trae. Solo lo que no existe en el estándar
 Camtrap DP (message, repository_code, repo_id, token) sale de settings.toml
@@ -17,6 +17,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
+from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app, print_section
 from wildintel_publisher.entrypoints.config import (
     HFHSettings,
@@ -24,7 +25,8 @@ from wildintel_publisher.entrypoints.config import (
     get_trapper_output_dir,
     settings,
 )
-from wildintel_publisher.modules.hfh.infrastructure import hfh as hfh_service
+from wildintel_publisher.modules.hfh.domain.repository import DEFAULT_VERSION
+from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
 from wildintel_publisher.modules.products.infrastructure import product
 
 console = Console()
@@ -76,11 +78,11 @@ def prepare(
         ),
     ),
     version: str = typer.Option(
-        hfh_service.DEFAULT_VERSION, "--version",
+        DEFAULT_VERSION, "--version",
         help="Dataset version — written into README.md and CITATION.cff.",
     ),
     timeout: int = typer.Option(
-        hfh_service.DEFAULT_IMAGE_TIMEOUT, "--timeout",
+        DEFAULT_IMAGE_TIMEOUT, "--timeout",
         help="Network timeout (seconds) to download each public image.",
     ),
     overwrite: bool = typer.Option(
@@ -101,7 +103,7 @@ def prepare(
     resolved_input_dir = Path(input_dir) if input_dir else get_trapper_output_dir()
     resolved_output_dir = Path(output_dir) if output_dir else get_hfh_output_dir()
     try:
-        hfh_service.prepare_hfh_export(
+        wiring.build_hfh().prepare(
             input_dir=resolved_input_dir,
             output_dir=resolved_output_dir,
             metadata=settings.HFH,
@@ -146,7 +148,7 @@ def upload(
     token = _require_token()
 
     try:
-        hfh_service.upload_to_huggingface(
+        wiring.build_hfh().upload(
             resolved_output_dir, repo_id=repo_id, token=token, private=private, mirror_images=mirror_images,
         )
     except Exception as exc:
@@ -188,14 +190,14 @@ def release(
         resolved_output_dir = Path(output_dir) if output_dir else get_hfh_output_dir()
         try:
             product_meta = product.read_metadata_json(resolved_output_dir)
-            version = product_meta.get("version") or hfh_service.DEFAULT_VERSION
-            hfh_service.tag_release_on_huggingface(repo_id=repo_id, token=token, version=version)
+            version = product_meta.get("version") or DEFAULT_VERSION
+            wiring.build_hfh().tag_release(repo_id=repo_id, token=token, version=version)
         except Exception as exc:
             logging.error("Could not tag the repository: %s", exc)
             raise typer.Exit(1) from exc
 
     try:
-        hfh_service.release_on_huggingface(repo_id=repo_id, token=token, dry_run=dry_run, verify_only=verify_only)
+        wiring.build_hfh().release(repo_id=repo_id, token=token, dry_run=dry_run, verify_only=verify_only)
     except Exception as exc:
         logging.error("Could not make the repository public: %s", exc)
         raise typer.Exit(1) from exc
@@ -297,11 +299,11 @@ def pipeline(
         ),
     ),
     version: str = typer.Option(
-        hfh_service.DEFAULT_VERSION, "--version",
+        DEFAULT_VERSION, "--version",
         help="Dataset version — written into README.md and CITATION.cff.",
     ),
     timeout: int = typer.Option(
-        hfh_service.DEFAULT_IMAGE_TIMEOUT, "--timeout",
+        DEFAULT_IMAGE_TIMEOUT, "--timeout",
         help="Network timeout (seconds) to download each public image.",
     ),
     repo_id: Optional[str] = typer.Option(
@@ -355,7 +357,7 @@ def pipeline(
 
     console.print("[bold cyan]── Step 1/3: prepare ──[/bold cyan]")
     try:
-        hfh_service.prepare_hfh_export(
+        wiring.build_hfh().prepare(
             input_dir=resolved_input_dir,
             output_dir=resolved_output_dir,
             metadata=settings.HFH,
@@ -370,7 +372,7 @@ def pipeline(
 
     console.print("\n[bold cyan]── Step 2/3: upload ──[/bold cyan]")
     try:
-        hfh_service.upload_to_huggingface(
+        wiring.build_hfh().upload(
             resolved_output_dir, repo_id=repo_id, token=token, private=private, mirror_images=mirror_images,
         )
     except Exception as exc:
@@ -380,9 +382,9 @@ def pipeline(
     console.print("\n[bold cyan]── Step 3/3: release ──[/bold cyan]")
     try:
         product_meta = product.read_metadata_json(resolved_output_dir)
-        release_version = product_meta.get("version") or hfh_service.DEFAULT_VERSION
-        hfh_service.tag_release_on_huggingface(repo_id=repo_id, token=token, version=release_version)
-        hfh_service.release_on_huggingface(repo_id=repo_id, token=token, dry_run=False, verify_only=False)
+        release_version = product_meta.get("version") or DEFAULT_VERSION
+        wiring.build_hfh().tag_release(repo_id=repo_id, token=token, version=release_version)
+        wiring.build_hfh().release(repo_id=repo_id, token=token, dry_run=False, verify_only=False)
     except Exception as exc:
         logging.error("release failed: %s", exc)
         raise typer.Exit(1) from exc

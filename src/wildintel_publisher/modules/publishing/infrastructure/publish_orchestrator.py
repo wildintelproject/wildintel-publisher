@@ -135,7 +135,7 @@ from wildintel_publisher.entrypoints.config import load_settings
 from wildintel_publisher.modules.b2share.infrastructure import b2share as b2share_cli
 from wildintel_publisher.modules.products.infrastructure import common
 from wildintel_publisher.modules.publishing.infrastructure import doi_populate
-from wildintel_publisher.modules.hfh.infrastructure import hfh as hfh_cli
+from wildintel_publisher.modules.hfh.domain import repository as hfh_repository
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo as zenodo_cli
 from wildintel_publisher.entrypoints import wiring
@@ -143,7 +143,6 @@ from wildintel_publisher.modules.sessions.domain.manifest import scrub_secrets
 
 from wildintel_publisher.modules.b2share.infrastructure import b2share_service
 from wildintel_publisher.modules.products.infrastructure import camtrapdp_service
-from wildintel_publisher.modules.hfh.infrastructure import hfh_service
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo_service
 
 logger = logging.getLogger(__name__)
@@ -434,8 +433,8 @@ async def _upload_one(
     if repo == "hfh":
         repo_status["stage"] = "preparing"
         await asyncio.to_thread(
-            hfh_cli.prepare_hfh_export, input_dir=input_dir, output_dir=build_dir, metadata=settings.HFH,
-            version=version or hfh_cli.DEFAULT_VERSION, image_timeout=timeout, overwrite=True,
+            wiring.build_hfh().prepare, input_dir=input_dir, output_dir=build_dir, metadata=settings.HFH,
+            version=version or hfh_repository.DEFAULT_VERSION, image_timeout=timeout, overwrite=True,
             mirror_images=cfg["mirror_images"], media_dir=media_dir, media_cache_dir=media_cache_dir,
         )
         repo_status["stage"] = "uploading"
@@ -443,7 +442,7 @@ async def _upload_one(
             _dry_run_upload_hfh(cfg, repo_status=repo_status)
         else:
             repo_url = await asyncio.to_thread(
-                hfh_cli.upload_to_huggingface, build_dir, repo_id=cfg["repo_id"], token=cfg["token"],
+                wiring.build_hfh().upload, build_dir, repo_id=cfg["repo_id"], token=cfg["token"],
                 private=cfg["private"], mirror_images=cfg["mirror_images"],
             )
             repo_status["repo_url"] = repo_url
@@ -521,7 +520,7 @@ async def _reupload_one(cfg: dict, *, build_dir: Path, dry_run: bool) -> None:
     repo = cfg["repo"]
     if repo == "hfh":
         await asyncio.to_thread(
-            hfh_cli.upload_to_huggingface, build_dir, repo_id=cfg["repo_id"], token=cfg["token"],
+            wiring.build_hfh().upload, build_dir, repo_id=cfg["repo_id"], token=cfg["token"],
             private=cfg["private"], mirror_images=cfg["mirror_images"],
         )
     elif repo == "zenodo":
@@ -544,22 +543,22 @@ def _read_hfh_version(build_dir: Path, session_dir: Path | None = None) -> str:
     build_dir itself is gone (see _discard_build_artifacts) — the session's
     own canonical metadata.json: the hfh_record.json folded into it (see
     _capture_repo_record), then its own top-level "version"."""
-    record_path = build_dir / hfh_cli.RECORD_FILENAME
+    record_path = build_dir / hfh_repository.RECORD_FILENAME
     if record_path.is_file():
         record = json.loads(record_path.read_text(encoding="utf-8"))
         if record.get("version"):
             return record["version"]
     if (build_dir / product.METADATA_FILENAME).is_file():
-        return product.read_metadata_json(build_dir).get("version") or hfh_cli.DEFAULT_VERSION
+        return product.read_metadata_json(build_dir).get("version") or hfh_repository.DEFAULT_VERSION
     session_meta_path = session_dir / product.METADATA_FILENAME if session_dir is not None else None
     if session_meta_path is None or not session_meta_path.is_file():
-        return hfh_cli.DEFAULT_VERSION
+        return hfh_repository.DEFAULT_VERSION
     # Read raw, not via product.read_metadata_json: the session's copy
     # carries the extra "repos" key (see _capture_repo_record), which
     # ProductMetadata's own schema rejects.
     session_meta = json.loads(session_meta_path.read_text(encoding="utf-8"))
     captured = session_meta.get("repos", {}).get("hfh") or {}
-    return captured.get("version") or session_meta.get("version") or hfh_cli.DEFAULT_VERSION
+    return captured.get("version") or session_meta.get("version") or hfh_repository.DEFAULT_VERSION
 
 
 def _resolve_lock_dir(cfg: dict, *, session_dir: Path, build_dir: Path) -> Path:
@@ -615,10 +614,10 @@ async def _lock_one(cfg: dict, *, session_dir: Path, build_dir: Path, repo_statu
             return
         version = await asyncio.to_thread(_read_hfh_version, build_dir, session_dir)
         await asyncio.to_thread(
-            hfh_cli.tag_release_on_huggingface, repo_id=cfg["repo_id"], token=cfg["token"], version=version,
+            wiring.build_hfh().tag_release, repo_id=cfg["repo_id"], token=cfg["token"], version=version,
         )
         await asyncio.to_thread(
-            hfh_cli.release_on_huggingface, repo_id=cfg["repo_id"], token=cfg["token"],
+            wiring.build_hfh().release, repo_id=cfg["repo_id"], token=cfg["token"],
             dry_run=False, verify_only=False,
         )
     elif repo == "zenodo":
@@ -706,7 +705,7 @@ _RECORD_FILENAME_BY_REPO = {"zenodo": zenodo_cli.RECORD_FILENAME, "b2share": b2s
 # What _capture_repo_record folds into the session's metadata.json — HFH's
 # own record included (only its "version" is ever read back, by
 # _read_hfh_version, once build_dir is gone).
-_CAPTURED_RECORD_FILENAMES = {**_RECORD_FILENAME_BY_REPO, "hfh": hfh_cli.RECORD_FILENAME}
+_CAPTURED_RECORD_FILENAMES = {**_RECORD_FILENAME_BY_REPO, "hfh": hfh_repository.RECORD_FILENAME}
 
 
 async def _get_checksums_for_populate(cfg: dict, *, session_dir: Path, build_dir: Path) -> Path:
@@ -805,7 +804,7 @@ async def _download_repo_copy(cfg: dict, *, session_dir: Path, build_dir: Path, 
     repo = cfg["repo"]
     if repo == "hfh":
         await asyncio.to_thread(
-            hfh_service.download_from_repo, repo_id=cfg["repo_id"], token=cfg["token"], target_dir=target_dir,
+            wiring.build_hfh().download_repo, repo_id=cfg["repo_id"], token=cfg["token"], target_dir=target_dir,
         )
     elif repo == "zenodo":
         record = _read_repo_record(session_dir, repo, build_dir)
@@ -972,7 +971,7 @@ async def _finalize_one(
         return str(output_dir)
 
     if repo == "hfh":
-        await asyncio.to_thread(hfh_service.copy_prepared_output_files, output_dir=build_dir, target_dir=output_dir)
+        await asyncio.to_thread(wiring.build_hfh().copy_prepared_output, output_dir=build_dir, target_dir=output_dir)
     elif repo == "zenodo":
         await asyncio.to_thread(zenodo_service.copy_prepared_output_files, output_dir=build_dir, target_dir=output_dir)
     elif repo == "b2share":

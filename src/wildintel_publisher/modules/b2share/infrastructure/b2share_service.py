@@ -3,7 +3,7 @@ wildintel_publisher.modules.b2share.infrastructure.b2share.
 
 No server-side session is kept: every call reads settings.toml fresh, and
 the actual token is never returned to the frontend (same principle as
-TrapperService/services.hfh_service/services.zenodo_service).
+TrapperService/HFHService/services.zenodo_service).
 
 Per the user's request this mirrors HFH's own simple two-mode web UX
 (mirror/link) rather than Zenodo's three-way CLI surface. B2SHARE's
@@ -19,7 +19,7 @@ wildintel_publisher.modules.b2share.infrastructure.b2share directly (the same fu
 'b2share prepare'/'upload'/'release' call in the CLI) — each step is
 synchronous and the whole thing can take a while (image downloads/uploads
 in mirror mode), so it runs as a background asyncio task polled by
-task_id, same pattern as hfh_service.start_publish_task/zenodo_service.
+task_id, same pattern as HFHService.start_publish/zenodo_service.
 
 Syncing the B2SHARE PID/DOI into an already-published HuggingFace Hub
 export mirrors zenodo_service.sync_doi_to_hfh — a genuinely new capability
@@ -39,10 +39,10 @@ from typing import Any, Optional
 
 import httpx
 from dynaconf import loaders
+from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.config import active_config_file, get_b2share_output_dir, load_settings
 from wildintel_publisher.modules.b2share.infrastructure import b2share as b2share_service
 from wildintel_publisher.modules.products.infrastructure import product
-from wildintel_publisher.modules.hfh.infrastructure import hfh_service
 
 B2SHARE_TOKEN_ENV_VAR = "B2SHARE_TOKEN"
 
@@ -323,7 +323,7 @@ def sync_pid_to_hfh(
     The PID is read from the B2SHARE record itself (`environment` +
     `record_id`), not from a local output folder (see zenodo_service.
     sync_doi_to_hfh for why), and the Hub repo's files are edited in place
-    (see hfh_service.sync_in_repo).
+    (see HFHService.sync_in_repo).
 
     Raises:
         RuntimeError: if the record can't be fetched, the HFH export hasn't
@@ -352,7 +352,7 @@ def sync_pid_to_hfh(
             return b2share_service.sync_pid_to_hfh(b2share_output_dir=Path(record_dir), hfh_output_dir=hfh_dir)
 
     # No PID yet (pending moderator approval): nothing is changed, so nothing is uploaded.
-    pid = hfh_service.sync_in_repo(
+    pid = wiring.build_hfh().sync_in_repo(
         repo_id=hfh_repo_id, token=hfh_token, edit=edit,
         commit_message=f"Sync B2SHARE PID/DOI ({record['pid']}) via wildintel-publisher",
     )

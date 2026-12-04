@@ -31,7 +31,7 @@ app.add_typer(build_section_config_app("TRAPPER", TrapperSettings), name="config
 TRAPPER_DEFAULTS = settings.TRAPPER
 CAMTRAPDP_DEFAULTS = settings.CAMTRAPDP
 
-# Igual que hfh_service.DEFAULT_VERSION — se repite en vez de importar
+# Igual que HFH_DEFAULT_VERSION — se repite en vez de importar
 # services.hfh aquí, para no acoplar 'trapper download' a la sección hfh.
 DEFAULT_VERSION = "1.0"
 

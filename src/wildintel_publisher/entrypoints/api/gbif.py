@@ -14,6 +14,7 @@ from pathlib import Path
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
+from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.api.requests import (
     GBIFOrganizationDatasetsRequest,
     GBIFSyncDoiRequest,
@@ -21,7 +22,6 @@ from wildintel_publisher.entrypoints.api.requests import (
     GBIFValidateArchiveRequest,
 )
 from wildintel_publisher.modules.gbif.domain.ports import GBIFService
-from wildintel_publisher.modules.hfh.infrastructure import hfh_service
 
 router = APIRouter(prefix="/api/gbif", tags=["gbif"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
@@ -96,7 +96,7 @@ def sync_doi(req: GBIFSyncDoiRequest, gbif: FromDishka[GBIFService]) -> dict:
     export's CITATION.cff, and re-uploads it (plus checksums-sha256.txt) to
     the given HuggingFace Hub repo."""
     try:
-        hfh_token = hfh_service.resolve_token(req.hfh_token)
+        hfh_token = wiring.build_hfh().resolve_token(req.hfh_token)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
 

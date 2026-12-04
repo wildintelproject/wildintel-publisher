@@ -9,13 +9,13 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 
+from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.api.requests import (
     ZenodoDepositionsRequest,
     ZenodoPublishRequest,
     ZenodoSyncDoiRequest,
     ZenodoTestTokenRequest,
 )
-from wildintel_publisher.modules.hfh.infrastructure import hfh_service
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo_service
 
 router = APIRouter(prefix="/api/zenodo", tags=["zenodo"])
@@ -118,7 +118,7 @@ def sync_doi(req: ZenodoSyncDoiRequest) -> dict:
     CITATION.cff, and re-uploads it (plus checksums-sha256.txt) to the
     given HuggingFace Hub repo."""
     try:
-        hfh_token = hfh_service.resolve_token(req.hfh_token)
+        hfh_token = wiring.build_hfh().resolve_token(req.hfh_token)
         token = zenodo_service.resolve_token(req.token, req.environment)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc

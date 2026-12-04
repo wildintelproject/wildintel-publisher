@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Protocol
 
 
 class PackageMedia(ABC):
@@ -77,3 +77,76 @@ class PackageFiles(ABC):
     @abstractmethod
     def root(self, directory: Path) -> Path:
         """The folder holding datapackage.json under `directory`."""
+
+
+class CitationTexts(Protocol):
+    """What no product format says, taken from each repository's settings."""
+
+    message: str
+    repository_code: str
+
+
+class ProductExport(ABC):
+    """The export of a product, as a repository publishes it: its files, its metadata.json and the documents written
+    beside them. `product_type` is the one metadata.json says."""
+
+    @abstractmethod
+    def metadata(self, directory: Path) -> dict:
+        """The content of metadata.json."""
+
+    @abstractmethod
+    def always_mirrors(self, product_type: str) -> bool:
+        """Whether this type has nowhere else to link its media to."""
+
+    @abstractmethod
+    def ensure_output_dir(self, output_dir: Path, *, overwrite: bool) -> None:
+        """Creates it; raises RuntimeError if it has content and `overwrite` is False."""
+
+    @abstractmethod
+    def copy_product(
+        self, input_dir: Path, export_dir: Path, *, product_type: str, mirror: bool, image_timeout: int,
+        media_dir: Path | None = None, media_cache_dir: Path | None = None,
+    ) -> None:
+        """The product's files (its media too if `mirror`) and metadata.json."""
+
+    @abstractmethod
+    def shard_for_hub(self, export_dir: Path) -> tuple[list[str], int]:
+        """YOLO: spreads the splits over the Hub's limit of files per folder and writes its image index. Returns the
+        splits spread and the limit."""
+
+    @abstractmethod
+    def write_readme(self, export_dir: Path, product_type: str, context: dict) -> Path:
+        """README.md from the body template of the type, with `context` and what the type itself adds."""
+
+    @abstractmethod
+    def write_license(self, export_dir: Path, product_type: str, license: dict) -> None: ...
+
+    @abstractmethod
+    def write_citation(
+        self, export_dir: Path, *, title: str, message: str, authors: list, contact: list, version: str, date_released: str,
+        license_id: str, repository_code: str, publisher: dict | None, copyright_holders: list[str],
+    ) -> None: ...
+
+    @abstractmethod
+    def bundle_local_zip(self, input_dir: Path, export_dir: Path, product_type: str, name: str, *, embed_images: bool) -> None: ...
+
+    @abstractmethod
+    def write_remote_zip(self, export_dir: Path) -> None:
+        """The zip of a Camtrap DP with media.csv as it is."""
+
+    @abstractmethod
+    def write_checksums(self, export_dir: Path) -> None: ...
+
+    @abstractmethod
+    def link_media_to_hub(self, export_dir: Path, product_type: str, repo_id: str) -> int:
+        """Points the media references to their files on the Hub; returns how many."""
+
+    @abstractmethod
+    def write_homepage(self, export_dir: Path, url: str) -> None: ...
+
+    @abstractmethod
+    def copy_core(self, export_dir: Path, target_dir: Path, product_type: str) -> None:
+        """The product's own files and metadata.json, without what a repository adds."""
+
+    @abstractmethod
+    def sha256(self, path: Path) -> str: ...

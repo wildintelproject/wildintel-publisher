@@ -1432,7 +1432,7 @@ def write_remote_zip(output_dir: Path, *, zip_filename: str = REMOTE_ZIP_FILENAM
     in isolation by an external crawler). "Remote" as opposed to "local":
     media.csv here keeps whatever REMOTE URLs it already had, unmodified.
 
-    Called by hfh.upload_to_huggingface for every Camtrap DP publish,
+    Called by HFHService.upload for every Camtrap DP publish,
     mirror or link mode alike. In mirror mode it runs AFTER media.csv's own
     filePath has already been rewritten to real, permanent Hugging Face Hub
     URLs (see product.ProductAdapter.link_media_to_hfh) — those URLs travel

@@ -26,6 +26,7 @@ import yaml
 from huggingface_hub import HfApi, hf_hub_download
 from pydantic import BaseModel, Field
 
+from wildintel_publisher.modules.publishing.domain.versions import highest_version
 from wildintel_publisher.entrypoints.config import load_settings
 from wildintel_publisher.modules.b2share.infrastructure import b2share as b2share_cli
 from wildintel_publisher.modules.gbif.domain import registry as gbif_registry
@@ -117,20 +118,6 @@ class _Citation(BaseModel):
         return cls(
             title=data.get("title"), version=str(version) if version is not None else None, dois=dois, urls=urls,
         )
-
-
-def _version_key(version: str) -> tuple:
-    return tuple(int(part) if part.isdigit() else part for part in re.split(r"[.\-]", version.lstrip("vV")))
-
-
-def highest_version(versions: list[Optional[str]]) -> Optional[str]:
-    known = [v for v in versions if v]
-    if not known:
-        return None
-    try:
-        return max(known, key=_version_key)
-    except TypeError:  # mixed numeric/text parts — can't order them
-        return known[0]
 
 
 # ── one repository at a time ──

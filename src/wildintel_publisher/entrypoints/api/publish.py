@@ -13,7 +13,6 @@ from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.entrypoints import config, wiring
 from wildintel_publisher.entrypoints.api.requests import PublishAllRequest, RepoPublishConfig, ResumePublishRequest
 from wildintel_publisher.modules.b2share.infrastructure import b2share_service
-from wildintel_publisher.modules.hfh.infrastructure import hfh_service
 from wildintel_publisher.modules.publishing.infrastructure import previous_version_service, publish_orchestrator
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo_service
 from wildintel_publisher.modules.publishing.infrastructure.previous_version_service import PreviousVersion, PreviousVersionRequest
@@ -27,7 +26,7 @@ def _resolve_repo_config(
     """Validates/resolves what each single-repo publish router already did
     (token fallback to settings.toml, required fields, output_dir default)
     before handing the config off to the orchestrator — see
-    services.hfh_service/zenodo_service/b2share_service's own resolve_token/
+    HFHService/zenodo_service/b2share_service's own resolve_token/
     save_config, reused here unchanged.
 
     In dry_run, none of that applies: no token/repo_id/community_id is
@@ -43,7 +42,7 @@ def _resolve_repo_config(
         data["token"] = cfg.token or "dry-run"
         if not data.get("output_dir"):
             get_output_dir = {
-                "hfh": hfh_service.get_hfh_output_dir,
+                "hfh": config.get_hfh_output_dir,
                 "zenodo": zenodo_service.get_zenodo_output_dir,
                 "b2share": b2share_service.get_b2share_output_dir,
                 "gbif": config.get_gbif_output_dir,
@@ -55,12 +54,12 @@ def _resolve_repo_config(
         if not cfg.repo_id:
             raise HTTPException(400, "Missing the HuggingFace Hub repository (user_or_org/dataset).")
         try:
-            data["token"] = hfh_service.resolve_token(cfg.token)
+            data["token"] = wiring.build_hfh().resolve_token(cfg.token)
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
-        hfh_service.save_config(cfg.repo_id, cfg.token)
+        wiring.build_hfh().save_config(cfg.repo_id, cfg.token)
         if not data.get("output_dir"):
-            data["output_dir"] = str(hfh_service.get_hfh_output_dir())
+            data["output_dir"] = str(config.get_hfh_output_dir())
     elif cfg.repo == "zenodo":
         try:
             data["token"] = zenodo_service.resolve_token(cfg.token, cfg.environment)

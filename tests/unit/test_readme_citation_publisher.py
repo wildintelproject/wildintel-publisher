@@ -11,7 +11,7 @@ import pytest
 from wildintel_publisher.entrypoints.config import B2ShareSettings, HFHSettings, ZenodoSettings
 from wildintel_publisher.modules.b2share.infrastructure import b2share
 from wildintel_publisher.modules.products.infrastructure import common, product
-from wildintel_publisher.modules.hfh.infrastructure import hfh
+from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.modules.zenodo.infrastructure import zenodo
 
 AUTHORS = [{"name": "Jane Doe"}]
@@ -36,8 +36,8 @@ def _citation_line(readme_text: str) -> str:
 
 
 def test_hfh_readme_cites_the_contributor_publisher_and_copyright_holders(tmp_path):
-    path = hfh.write_readme(
-        tmp_path, HFHSettings(), "1.0.0", product.get_adapter(product.CAMTRAPDP),
+    path = wiring.build_hfh().write_readme(
+        tmp_path, HFHSettings(), "1.0.0", product.CAMTRAPDP,
         title="T", description="D", license_id="CC-BY-NC-4.0",
         authors=AUTHORS, date_released="2026-01-01",
         publisher=PUBLISHER, copyright_holders=COPYRIGHT_HOLDERS,
@@ -49,8 +49,8 @@ def test_hfh_readme_cites_the_contributor_publisher_and_copyright_holders(tmp_pa
 
 
 def test_hfh_readme_falls_back_to_hugging_face_when_no_contributor_publisher(tmp_path):
-    path = hfh.write_readme(
-        tmp_path, HFHSettings(), "1.0.0", product.get_adapter(product.CAMTRAPDP),
+    path = wiring.build_hfh().write_readme(
+        tmp_path, HFHSettings(), "1.0.0", product.CAMTRAPDP,
         title="T", description="D", license_id="CC-BY-NC-4.0",
         authors=AUTHORS, date_released="2026-01-01",
     )
