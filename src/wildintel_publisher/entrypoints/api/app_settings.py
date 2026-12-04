@@ -3,12 +3,9 @@ modules.settings), edited on the settings page. A secret field
 (json_schema_extra={"secret": True} in its schema) never goes back to the
 frontend as a value: the response replaces it with a has_<field> boolean,
 and saving one left blank keeps what's already saved."""
-from __future__ import annotations
-
 from dataclasses import asdict
 
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
-from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 

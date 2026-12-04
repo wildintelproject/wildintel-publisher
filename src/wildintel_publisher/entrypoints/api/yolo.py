@@ -1,8 +1,6 @@
 """FastAPI router — YOLO (AI Dataset) sources: a session-owned working copy
 of a local dataset, and the wizard's metadata editor for the keys this tool
 adds to its data.yaml (see YoloService)."""
-from __future__ import annotations
-
 from pathlib import Path
 
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka

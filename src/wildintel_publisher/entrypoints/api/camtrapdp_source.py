@@ -2,8 +2,6 @@
 zip archive (Camtrap DP's third source-obtaining step, alongside Trapper —
 api/trapper.py — and a local directory, see
 CamtrapSourceService)."""
-from __future__ import annotations
-
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 

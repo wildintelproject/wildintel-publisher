@@ -1,8 +1,6 @@
 """FastAPI router — cloning a software application's source from a git
 repository URL (the "software" product type's source-obtaining step, see
 SoftwareSourceService)."""
-from __future__ import annotations
-
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 

@@ -2,8 +2,6 @@
 
 No server-side session: every endpoint resolves the token fresh per call,
 falling back to settings.toml (see ZenodoService)."""
-from __future__ import annotations
-
 import logging
 from pathlib import Path
 

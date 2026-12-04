@@ -3,8 +3,6 @@
 No server-side session: every endpoint resolves credentials fresh per call
 (request body, falling back to settings.toml — see TrapperService).
 """
-from __future__ import annotations
-
 import logging
 
 import httpx

@@ -1,8 +1,6 @@
 """FastAPI router — reading/serving an already-obtained product directory
 (Camtrap DP, a YOLO dataset...; regardless of source: Trapper today, a local
 directory picked by the user)."""
-from __future__ import annotations
-
 import logging
 from pathlib import Path
 

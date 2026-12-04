@@ -1,7 +1,5 @@
 """FastAPI router — the S3-compatible remotes: listing and testing them, and uploading a package's public images to one,
 which the wizard starts once the metadata step is applied."""
-from __future__ import annotations
-
 import logging
 from pathlib import Path
 

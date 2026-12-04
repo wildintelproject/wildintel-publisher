@@ -1,7 +1,5 @@
 """FastAPI router — settings shared by every product type (Camtrap DP,
 YOLO...), independent of how the product was obtained."""
-from __future__ import annotations
-
 from fastapi import APIRouter
 
 from wildintel_publisher.entrypoints.config import load_settings

@@ -6,8 +6,6 @@ Zenodo/B2SHARE there's no /publish endpoint here — GBIF never uploads
 anything of its own, so registering a dataset only ever happens as part of
 a multi-repo publish (see PublishingService and api/publish.py),
 not standalone."""
-from __future__ import annotations
-
 import logging
 from pathlib import Path
 

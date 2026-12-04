@@ -231,6 +231,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- Secrets (tokens and passwords) are no longer part of what the settings print of themselves, so they cannot end up in a log or a traceback.
 - Getting a software project from a git repository no longer stops to ask for a user name or password in the
   terminal: it fails with git's message. Saved credentials still work.
 - CLI: `b2share release` uses the token of the environment the record was uploaded to, not the one the

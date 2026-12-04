@@ -1,6 +1,4 @@
 """FastAPI router — health check and version info."""
-from __future__ import annotations
-
 import platform
 from importlib.metadata import PackageNotFoundError, version as _pkg_version
 

@@ -1,7 +1,5 @@
 """FastAPI router — local filesystem browsing, for the directory picker used
 by the "Local Directory" Camtrap DP source."""
-from __future__ import annotations
-
 import logging
 from pathlib import Path
 

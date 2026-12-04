@@ -2,8 +2,6 @@
 repo, then a cross-repo DOI populate pass, then the release/lock phase for
 all of them). See PublishingService for the actual flow;
 PublishingService.populate for the generic DOI cross-referencing logic."""
-from __future__ import annotations
-
 from pathlib import Path
 
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka

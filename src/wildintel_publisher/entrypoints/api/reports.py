@@ -1,6 +1,4 @@
 """FastAPI router — the reports (modules.reports), at /api/reports."""
-from __future__ import annotations
-
 from collections.abc import Callable
 from typing import TypeVar
 
