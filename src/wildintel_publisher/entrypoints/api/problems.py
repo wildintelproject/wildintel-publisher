@@ -69,6 +69,7 @@ KINDS: dict[type[BaseException], Kind] = {
     errors.MissingCredentials: Kind("missing-credentials", "The credentials are missing"),
     errors.BadCredentials: Kind("bad-credentials", "The credentials were refused"),
     errors.RepositoryError: Kind("repository-failed", "The repository failed"),
+    errors.NotEnoughSpace: Kind("not-enough-space", "The disk is too full"),
     errors.SourceError: Kind("source-failed", "The source could not give the product"),
     ReportError: Kind("report-refused", "The report can't be had"),
     BadFormat: Kind("invalid-value", "A value is not valid"),

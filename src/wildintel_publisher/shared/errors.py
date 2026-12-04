@@ -59,3 +59,7 @@ class RepositoryError(PublisherError, RuntimeError):
 
 class SourceError(PublisherError, RuntimeError):
     """A source (Trapper, a URL, git) could not give the product."""
+
+
+class NotEnoughSpace(PublisherError, RuntimeError):
+    """The disk has no room for what is about to be written."""

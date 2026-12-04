@@ -231,6 +231,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- Before extracting a downloaded zip, the app checks that its contents fit on the disk, instead of filling it up.
 - A publish stops if `metadata.json` is there but cannot be read, instead of going on without checking that the
   repository takes that type of product.
 - Secrets (tokens and passwords) are no longer part of what the settings print of themselves, so they cannot end up in a log or a traceback.

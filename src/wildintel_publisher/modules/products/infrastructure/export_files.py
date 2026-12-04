@@ -7,6 +7,7 @@ from pathlib import Path
 
 from wildintel_publisher.modules.products.domain.ports import CamtrapArchive, ExportCitation
 from wildintel_publisher.modules.products.infrastructure import common
+from wildintel_publisher.shared.archives import extract_all
 
 CITATION_FILENAME = "CITATION.cff"
 README_FILENAME = "README.md"
@@ -16,7 +17,7 @@ class ZipCamtrapArchive(CamtrapArchive):
     def validate(self, zip_path: Path) -> list[str]:
         with tempfile.TemporaryDirectory(prefix="camtrap-archive-") as tmp:
             with zipfile.ZipFile(zip_path) as zf:
-                zf.extractall(tmp)
+                extract_all(zf, Path(tmp))
             root = common.find_camtrap_dp_root(Path(tmp))
             # patch_missing_profile=False: the package is hosted elsewhere, so patching this throwaway copy would report
             # as valid a file that, where it is, is not.

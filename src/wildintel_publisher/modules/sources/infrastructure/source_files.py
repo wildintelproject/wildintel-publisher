@@ -12,6 +12,7 @@ from typing import Iterator
 import httpx
 
 from wildintel_publisher.modules.sources.domain.ports import SourceFiles
+from wildintel_publisher.shared.archives import extract_all
 from wildintel_publisher.shared.errors import InvalidProduct, SourceError
 
 
@@ -34,7 +35,7 @@ class DiskSourceFiles(SourceFiles):
         zip_path = destination / zip_name
         zip_path.write_bytes(content)
         with zipfile.ZipFile(zip_path) as zf:
-            zf.extractall(destination)
+            extract_all(zf, destination)
 
     @contextmanager
     def downloaded_archive(self, url: str, timeout: int) -> Iterator[Path]:
@@ -57,7 +58,7 @@ class DiskSourceFiles(SourceFiles):
             extracted = Path(tmp) / "extracted"
             extracted.mkdir()
             with zipfile.ZipFile(zip_path) as zf:
-                zf.extractall(extracted)
+                extract_all(zf, extracted)
             yield extracted
 
     def move(self, source: Path, destination: Path) -> None:

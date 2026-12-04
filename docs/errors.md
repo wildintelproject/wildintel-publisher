@@ -60,6 +60,10 @@ A repository refused, failed or answered something unexpected.
 
 A source (Trapper, a URL, git) could not give the product.
 
+## not-enough-space
+
+The disk has no room for what a zip holds. Nothing is extracted; free some space and try again.
+
 ## report-refused
 
 The report asked for can't be had.

@@ -65,7 +65,7 @@ src/wildintel_publisher/
 │   ├── publishing/          ← multi-repository sequencing, DOIs, previous versions
 │   ├── sessions/            ← the wizard's sessions (domain/ · application/ · infrastructure/)
 │   └── settings/            ← settings.toml (Dynaconf + Pydantic; domain/ · application/ · infrastructure/)
-├── shared/                  ← the app's folders, logging, the system's folder dialog
+├── shared/                  ← the app's folders, logging, the system's folder dialog, safe zip extraction
 ├── entrypoints/
 │   ├── api/                 ← FastAPI routers and request models
 │   ├── cli/                 ← the command-line app (Typer): app.py and its commands
