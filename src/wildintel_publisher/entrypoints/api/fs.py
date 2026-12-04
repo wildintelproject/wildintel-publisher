@@ -7,7 +7,10 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.entrypoints.api.requests import OpenDirectoryRequest, PickDirectoryRequest
+from wildintel_publisher.modules.products.infrastructure.api_schemas import (
+    OpenDirectoryRequest,
+    PickDirectoryRequest,
+)
 from wildintel_publisher.shared import native_dialog
 
 router = APIRouter(prefix="/api/fs", tags=["fs"])

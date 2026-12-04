@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
+from wildintel_publisher.modules.settings.infrastructure.api_schemas import NewConfigRequest, ShowWelcomeRequest
 from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
 from wildintel_publisher.shared import logging_setup
 from wildintel_publisher.entrypoints.config import Settings, default_reports_dir, default_sessions_dir
@@ -20,9 +21,6 @@ from wildintel_publisher.modules.settings.domain.ports import SettingsService
 router = APIRouter(prefix="/api/settings", tags=["settings"], route_class=DishkaSyncRoute)
 Service = FromDishka[SettingsService]
 
-
-class NewConfigRequest(BaseModel):
-    name: str
 
 def _public(settings: Settings, service: SettingsService) -> dict:
     data = settings.model_dump(mode="json")
@@ -54,10 +52,6 @@ def update_settings(new: Settings, service: Service) -> dict:
     service.replace(new)
     logging_setup.apply_level(logging_setup.effective_level())
     return _public(new, service)
-
-
-class ShowWelcomeRequest(BaseModel):
-    show: bool
 
 
 @router.put("/show-welcome")

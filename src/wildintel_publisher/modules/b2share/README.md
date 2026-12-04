@@ -27,3 +27,5 @@ through `HFHService`.
 
 A record takes at most 100 files and always goes to a community, whose moderators approve it: until then there may be no
 PID. Some calls are not verified against a real upload; their comments say so.
+
+What the API takes for this module is declared in `infrastructure/api_schemas.py`.

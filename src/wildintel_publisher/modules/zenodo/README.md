@@ -23,3 +23,5 @@ zenodo.release(record_dir, token=token)
 - `infrastructure/` — `zenodo_api.py` (`HttpZenodoApi`).
 
 The files and documents of the product are built through `ProductExport` and `RecordFiles` of `products`, and the Hub through `HFHService`.
+
+What the API takes for this module is declared in `infrastructure/api_schemas.py`.

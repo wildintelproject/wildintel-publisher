@@ -213,7 +213,7 @@ def test_an_adapter_is_given_what_it_reads_of_the_settings_not_all_of_them(path:
 
 
 # What of the shared kernel the domain and the use cases may lean on: plain Python, with no file, process or library.
-SHARED_KERNEL = {f"{PACKAGE}.shared", f"{PACKAGE}.shared.errors"}
+SHARED_KERNEL = {f"{PACKAGE}.shared", f"{PACKAGE}.shared.errors", f"{PACKAGE}.shared.output_mode"}
 
 
 @pytest.mark.parametrize("path", _files("modules/*/domain/**/*.py") + _files("modules/*/application/**/*.py"), ids=_name)
@@ -307,3 +307,11 @@ def test_the_modules_do_not_reach_each_other_in_a_ring():
 def test_a_route_is_given_what_it_uses_and_builds_nothing(path: Path):
     """A router asks for a contract as FromDishka[...]; only the container (entrypoints/wiring) puts one together."""
     assert "wiring.build_" not in path.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("path", _files("entrypoints/api/*.py"), ids=_name)
+def test_a_router_declares_no_schema_of_its_own(path: Path):
+    """What the API takes is declared by its module, in infrastructure/api_schemas.py."""
+    wrong = [n.name for n in ast.parse(path.read_text(encoding="utf-8")).body
+             if isinstance(n, ast.ClassDef) and "BaseModel" in map(ast.unparse, n.bases)]
+    assert not wrong, f"{_name(path)} declares {wrong}"

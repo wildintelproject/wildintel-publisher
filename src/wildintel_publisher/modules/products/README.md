@@ -23,3 +23,5 @@ Other modules build their exports through `ProductExport` and `RecordFiles`, and
 
 `wiring/products.py` registers the adapters that need something from outside, giving it to them: the download workers
 of the settings (Camtrap DP) and git's checkout of a version (software).
+
+What the API takes for this module is declared in `infrastructure/api_schemas.py`.

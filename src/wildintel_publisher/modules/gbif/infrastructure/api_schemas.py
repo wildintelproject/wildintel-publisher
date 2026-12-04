@@ -1,0 +1,35 @@
+"""The Pydantic schemas the API takes for gbif."""
+from typing import Optional
+
+from pydantic import BaseModel
+
+
+class GBIFTestCredentialsRequest(BaseModel):
+    # Blank means "use what's already saved in settings.toml" — see
+    # GBIFService.resolve_credentials.
+    username: Optional[str] = None
+    password: Optional[str] = None
+    environment: Optional[str] = None
+
+
+class GBIFValidateArchiveRequest(BaseModel):
+    # See GBIFService.validate_archive — downloads this URL,
+    # checks it's a zip, and validates the extracted Camtrap DP against the
+    # official schema, catching upfront the exact failure GBIF's own
+    # CAMTRAP_DP crawler otherwise hits silently (ABORT, nothing indexed).
+    archive_url: str
+
+
+class GBIFSyncDoiRequest(BaseModel):
+    gbif_output_dir: str
+    hfh_output_dir: str
+    hfh_repo_id: str
+    hfh_token: Optional[str] = None
+
+
+class GBIFOrganizationDatasetsRequest(BaseModel):
+    """See GBIFService.search_organization_datasets — GBIFPublishForm's
+    own "search existing datasets" button, so the user can pick a
+    dataset_key instead of typing/tracking a UUID by hand."""
+    organization_key: str
+    environment: str

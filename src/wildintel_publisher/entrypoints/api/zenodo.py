@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException
 
 from wildintel_publisher.modules.hfh.domain.ports import HFHService
 from wildintel_publisher.entrypoints import config
-from wildintel_publisher.entrypoints.api.requests import (
+from wildintel_publisher.modules.zenodo.infrastructure.api_schemas import (
     ZenodoDepositionsRequest,
     ZenodoPublishRequest,
     ZenodoSyncDoiRequest,

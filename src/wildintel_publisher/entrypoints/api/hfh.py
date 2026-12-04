@@ -12,7 +12,10 @@ from fastapi import APIRouter, HTTPException
 from huggingface_hub.errors import HfHubHTTPError
 
 from wildintel_publisher.entrypoints import config
-from wildintel_publisher.entrypoints.api.requests import HFHPublishRequest, HFHTestTokenRequest
+from wildintel_publisher.modules.hfh.infrastructure.api_schemas import (
+    HFHPublishRequest,
+    HFHTestTokenRequest,
+)
 from wildintel_publisher.modules.hfh.domain.ports import HFHService
 from wildintel_publisher.modules.hfh.domain.repository import DEFAULT_VERSION
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT

@@ -10,7 +10,7 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
-from wildintel_publisher.entrypoints.api.requests import (
+from wildintel_publisher.modules.products.infrastructure.api_schemas import (
     GenerateMetadataRequest,
     OpenFolderRequest,
     UpdateDatapackageRequest,

@@ -12,7 +12,7 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 from trapper_client import err
 
-from wildintel_publisher.entrypoints.api.requests import (
+from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
     ClassificationProjectsRequest,
     DeploymentsRequest,
     DownloadRequest,

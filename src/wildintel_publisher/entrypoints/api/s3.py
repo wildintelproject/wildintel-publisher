@@ -8,7 +8,10 @@ from pathlib import Path
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.entrypoints.api.requests import S3TestConnectionRequest, S3UploadRequest
+from wildintel_publisher.modules.s3.infrastructure.api_schemas import (
+    S3TestConnectionRequest,
+    S3UploadRequest,
+)
 from wildintel_publisher.modules.s3.domain.ports import S3Service
 
 router = APIRouter(prefix="/api/s3", tags=["s3"], route_class=DishkaSyncRoute)

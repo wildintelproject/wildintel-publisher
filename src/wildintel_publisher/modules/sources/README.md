@@ -24,3 +24,5 @@ wiring.build_software_source().clone("https://github.com/user/repo.git", out)
 - `infrastructure/` — `trapper_api.py`, `source_files.py` and `git_source.py`.
 
 The files of a package are handled through `PackageFiles` of `products`, and the sessions through `SessionsService`.
+
+What the API takes for this module is declared in `infrastructure/api_schemas.py`.

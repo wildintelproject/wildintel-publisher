@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException
 
 from wildintel_publisher.modules.hfh.domain.ports import HFHService
 from wildintel_publisher.entrypoints import config
-from wildintel_publisher.entrypoints.api.requests import (
+from wildintel_publisher.modules.b2share.infrastructure.api_schemas import (
     B2ShareRecordsRequest,
     B2SharePublishRequest,
     B2ShareSyncPidRequest,

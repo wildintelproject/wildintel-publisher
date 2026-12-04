@@ -23,3 +23,5 @@ hfh.tag_release(repo_id="org/dataset", token=token, version="1.0")
 - `infrastructure/` — `hub.py` (`HuggingFaceHub`) and `export_files.py` (`DiskExportFiles`).
 
 The product's files and documents are built through `ProductExport` of `products`.
+
+What the API takes for this module is declared in `infrastructure/api_schemas.py`.

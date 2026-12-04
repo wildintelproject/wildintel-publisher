@@ -20,3 +20,5 @@ s3.run_upload(input_dir=package, bucket="public", access_key=key, secret_key=sec
 - `infrastructure/boto_store.py` — `BotoStore`.
 
 The images are handled through `PackageMedia`, a port of `products`. The wiring reads the remotes from the settings.
+
+What the API takes for this module is declared in `infrastructure/api_schemas.py`.

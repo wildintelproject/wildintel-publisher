@@ -22,3 +22,5 @@ gbif.register(url, output_dir, environment="sandbox", dry_run=True, ...)
 - `infrastructure/` — `registry_api.py` (`HttpGBIFRegistry`) and `files.py` (record, archive download, HuggingFace Hub).
 
 The package inside the archive and the citation of an export are handled through ports of `products`.
+
+What the API takes for this module is declared in `infrastructure/api_schemas.py`.

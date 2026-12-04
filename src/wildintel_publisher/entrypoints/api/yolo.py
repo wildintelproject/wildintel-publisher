@@ -8,7 +8,7 @@ from pathlib import Path
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.entrypoints.api.requests import (
+from wildintel_publisher.modules.products.infrastructure.api_schemas import (
     LocalSourceResolveRequest,
     UpdateDataYamlRequest,
     YoloDeepChecksRequest,

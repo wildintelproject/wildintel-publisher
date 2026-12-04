@@ -6,7 +6,9 @@ from __future__ import annotations
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.entrypoints.api.requests import SoftwareCloneRequest
+from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
+    SoftwareCloneRequest,
+)
 from wildintel_publisher.modules.sources.domain.ports import SoftwareSourceService
 
 router = APIRouter(prefix="/api/software", tags=["software"], route_class=DishkaSyncRoute)

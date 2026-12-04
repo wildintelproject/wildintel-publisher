@@ -25,3 +25,5 @@ publishing.status(task_id)
 - `infrastructure/` — `publication_files.py` and `published.py`.
 
 It uses the contracts of `hfh`, `zenodo`, `b2share`, `gbif`, `sessions`, `reports` and `products`.
+
+What the API takes for this module is declared in `infrastructure/api_schemas.py`.

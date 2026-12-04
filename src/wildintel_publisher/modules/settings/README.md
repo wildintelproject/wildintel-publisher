@@ -25,3 +25,5 @@ A router asks for it as `FromDishka[SettingsService]`; the command line uses the
 
 A new setting is a field of its section in `schema.py`, with its description; a secret is marked
 `json_schema_extra={"secret": True}`.
+
+What the API takes for this module is declared in `infrastructure/api_schemas.py`.
