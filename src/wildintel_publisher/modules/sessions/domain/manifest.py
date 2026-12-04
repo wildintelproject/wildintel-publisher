@@ -7,7 +7,7 @@ the sources' application/ sources/application/camtrapdp.py's own
 start_*_task), or a Local Directory resolving synchronously (see
 CamtrapSourceService.resolve_local_source) — reused unchanged through
 preprocessing (the camtrapdp router's generate-metadata endpoint) and all
-the way through publishing (services.publish_orchestrator), so everything
+the way through publishing (PublishingService), so everything
 about one run lives under the same folder from the moment its source is
 first picked. Local Directory mints its task_id on that very first
 resolve call and keeps reusing it (see resolve_local_source's own
@@ -17,7 +17,7 @@ lingers in a "fetching" phase (resolving is synchronous: either it's
 that (preprocessing, publish) treats it exactly like any other source.
 
 The manifest (session.json) is additive across phases — writing one
-phase's own section (`fetch`, `preprocessing`, or publish_orchestrator's own
+phase's own section (`fetch`, `preprocessing`, or PublishingService's own
 flat fields) never erases another phase's already-written section, since
 every writer here starts from whatever's already on disk (see
 read_manifest) and merges its own updates into it.
@@ -28,15 +28,15 @@ handing a dict to one of the write_*_phase functions below. Resuming an
 interrupted session always requires the user to re-supply them by hand.
 
 The whole session_dir is deleted only once a session's own "phase" field
-reaches the literal "done" — only publish_orchestrator ever writes that,
+reaches the literal "done" — only PublishingService ever writes that,
 once the whole run succeeds (see list_sessions/its own success path).
 "status" is NOT that signal: every phase's own writer (write_fetch_phase/
-write_preprocessing_phase/publish_orchestrator's own manifest writer)
+write_preprocessing_phase/PublishingService's own manifest writer)
 reuses "status" to mean "this particular phase's own operation just
 succeeded/failed/is running", so a "fetched" or "preprocessed" session
 sits on disk with status == "done" for as long as the user hasn't moved on
 to the next phase yet — that's on purpose, for the web app's "resume
-this?" screen (see services.publish_orchestrator's own docstring for the
+this?" screen (see PublishingService's own docstring for the
 publish-phase resume mechanics this module underlies)."""
 from __future__ import annotations
 

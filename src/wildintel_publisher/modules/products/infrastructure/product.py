@@ -113,7 +113,7 @@ class ProductAdapter(Protocol):
         currently uses it; others accept and ignore it).
 
         media_cache_dir, when given, is a directory shared across every repo
-        of ONE multi-repo publish (see services.publish_orchestrator) where
+        of ONE multi-repo publish (see PublishingService) where
         each media file is checked/downloaded/copied only once per session,
         then hardlinked from there into every repo's own output_dir — see
         common.download_public_images's own docstring for why that never

@@ -1,6 +1,6 @@
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from wildintel_publisher.modules.products.infrastructure.product import ProductAuthor, ProductLicense
 from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloEditableMetadata
@@ -363,10 +363,10 @@ class RepoPublishConfig(BaseModel):
     """One repo's worth of already-collected configuration — the wizard
     gathers one of these per selected repo (see each PublishForm's
     onConfigured) before starting the actual multi-repo publish (see
-    PublishAllRequest/services.publish_orchestrator). hfh_repo_id is
+    PublishAllRequest/PublishingService). hfh_repo_id is
     deliberately absent: in link mode it's resolved live, right before that
     repo's own turn to prepare/upload, from whatever the PREVIOUS repo in
-    `repos` actually published (see services.publish_orchestrator) — it
+    `repos` actually published (see PublishingService) — it
     can't be known ahead of time the way it could when each repo published
     fully on its own, one at a time.
 
@@ -437,8 +437,8 @@ class GBIFOrganizationDatasetsRequest(BaseModel):
 class PublishAllRequest(BaseModel):
     """Publishes the same product to every repo in `repos`, in order:
     prepare+upload for ALL of them first, THEN a generic cross-repo DOI
-    populate pass (see services.doi_populate), and only THEN release/lock
-    ALL of them — see services.publish_orchestrator for the full flow."""
+    populate pass (see PublishingService.populate), and only THEN release/lock
+    ALL of them — see PublishingService for the full flow."""
     input_dir: str
     # Where to actually read locally-referenced media (media.csv's filePath,
     # for entries that aren't a plain URL) from when preparing the FIRST
@@ -458,9 +458,9 @@ class PublishAllRequest(BaseModel):
     # most one DOI ends up available.
     primary_doi_source: Optional[Literal["zenodo", "b2share"]] = None
     # If true, nothing is actually uploaded/created/released on any real
-    # repository — see services.publish_orchestrator's dry-run branches.
+    # repository — see PublishingService's dry-run branches.
     # Zenodo/B2SHARE's DOI reservation is simulated (a synthetic doi/pid
-    # written into their own record file) so the real doi_populate.populate()
+    # written into their own record file) so the real PublishingService.populate()
     # cross-referencing step still has something real to work with. No
     # token/repo_id/community_id is required in this mode, and nothing gets
     # persisted to settings.toml.
@@ -477,7 +477,7 @@ class PublishAllRequest(BaseModel):
 
 class ResumePublishRequest(BaseModel):
     """Resumes a publish session an earlier interrupted run left on disk
-    (see services.publish_orchestrator.resume_publish_all_task) — the
+    (see PublishingService.resume) — the
     task_id comes from the URL path, not this body. `repos` must name the
     same repos, in the same order, as the original run; session.json never
     stores credentials (by design — see the module docstring), so `token`/
@@ -497,3 +497,10 @@ class OpenDirectoryRequest(BaseModel):
 class PickDirectoryRequest(BaseModel):
     initial_path: Optional[str] = None
     title: Optional[str] = None
+
+
+class PreviousVersionRequest(BaseModel):
+    repo: Literal["hfh", "zenodo", "b2share", "gbif"]
+    # A repo_id ("owner/name") for Hugging Face Hub; a record id for Zenodo/B2SHARE; a dataset key (UUID) for GBIF — or,
+    # for any of them, its URL or DOI.
+    identifier: str = Field(min_length=1)

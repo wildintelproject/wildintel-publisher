@@ -1,0 +1,139 @@
+"""Finding the latest version of a published dataset on every repository, following their links from one identifier."""
+from __future__ import annotations
+
+from typing import Optional
+
+from wildintel_publisher.modules.b2share.domain import record as b2share
+from wildintel_publisher.modules.gbif.domain import registry as gbif
+from wildintel_publisher.modules.publishing.domain.ports import PublishedRepositories, PublishingConfig
+from wildintel_publisher.modules.publishing.domain.previous import (
+    CITATION_FILENAME,
+    Citation,
+    Environment,
+    FoundGbif,
+    FoundHfh,
+    FoundRecord,
+    PreviousVersion,
+    Repo,
+    Visit,
+    is_doi,
+    links_from,
+    normalize,
+    other_environment,
+)
+from wildintel_publisher.modules.publishing.domain.versions import highest_version
+from wildintel_publisher.modules.zenodo.domain import deposit as zenodo
+
+
+def _related(metadata: dict) -> list[str]:
+    return [str(r.get("identifier", "")) for r in metadata.get("related_identifiers") or [] if isinstance(r, dict)]
+
+
+class PreviousVersionLookup:
+    def __init__(self, repositories: PublishedRepositories, config: PublishingConfig) -> None:
+        self._repositories, self._config = repositories, config
+
+    def _visit_hfh(self, repo_id: str, result: PreviousVersion) -> Visit:
+        token = self._config.settings().HFH.token or None
+        tags = self._repositories.hub_tags(repo_id, token)
+        result.hfh = FoundHfh(
+            repo_id=repo_id, url=f"https://huggingface.co/datasets/{repo_id}", version=highest_version(tags),
+        )
+        citation = self._repositories.hub_citation(repo_id, token)
+        return Visit(title=citation.title, links=links_from(citation, []))
+
+    def _latest(self, api: str, record_id: str) -> tuple[dict, str, dict, Citation]:
+        latest = self._repositories.json(f"{api}/records/{record_id}/versions/latest")
+        latest_id = str(latest["id"])
+        citation = self._repositories.citation(f"{api}/records/{latest_id}/files/{CITATION_FILENAME}/content")
+        return latest, latest_id, latest.get("metadata") or {}, citation
+
+    def _visit_zenodo(self, record_id: str, environment: Environment, result: PreviousVersion) -> Visit:
+        latest, latest_id, metadata, citation = self._latest(zenodo.api_base_url(environment), record_id)
+        result.zenodo = FoundRecord(
+            record_id=latest_id, environment=environment,
+            url=(latest.get("links") or {}).get("html") or f"{zenodo.base_url(environment)}/records/{latest_id}",
+            doi=latest.get("doi") or metadata.get("doi"), title=metadata.get("title"),
+            version=metadata.get("version") or citation.version,
+        )
+        return Visit(title=metadata.get("title"), links=links_from(citation, _related(metadata)))
+
+    def _visit_b2share(self, record_id: str, environment: Environment, result: PreviousVersion) -> Visit:
+        latest, latest_id, metadata, citation = self._latest(b2share.api_base_url(environment), record_id)
+        pid, _ = b2share.extract_pid(latest)
+        result.b2share = FoundRecord(
+            record_id=latest_id, environment=environment,
+            url=b2share.build_record_url(b2share.base_url(environment), latest) or "",
+            doi=pid, title=metadata.get("title"), version=metadata.get("version") or citation.version,
+        )
+        return Visit(title=metadata.get("title"), links=links_from(citation, _related(metadata)))
+
+    def _visit_gbif(self, identifier: str, environment: Environment, result: PreviousVersion) -> Visit:
+        api = f"{gbif.REGISTRY_BASE_URLS[environment]}/v1"
+        if is_doi(identifier):
+            matches = self._repositories.json(f"{api}/dataset/doi/{identifier}").get("results") or []
+            if not matches:
+                raise RuntimeError(f"no GBIF dataset with DOI {identifier}.")
+            identifier = matches[0]["key"]
+        dataset = self._repositories.json(f"{api}/dataset/{identifier}")
+        endpoints = self._repositories.json_list(f"{api}/dataset/{identifier}/endpoint")
+        result.gbif = FoundGbif(
+            dataset_key=identifier, environment=environment,
+            url=gbif.DATASET_PAGE_URL_TEMPLATES[environment].format(key=identifier),
+            doi=dataset.get("doi"), title=dataset.get("title"),
+        )
+        # Its CAMTRAP_DP endpoint is the archive this tool registered, on HFH when it was published there.
+        archives = [str(e.get("url", "")) for e in endpoints if e.get("type") == gbif.ENDPOINT_TYPE]
+        return Visit(title=dataset.get("title"), links=links_from(Citation(), archives))
+
+    def _visit_first(
+        self, repo: Repo, identifier: str, environments: list[Optional[Environment]], result: PreviousVersion,
+    ) -> Visit:
+        if repo == "hfh":
+            return self._visit_hfh(identifier, result)
+        visit = {"zenodo": self._visit_zenodo, "b2share": self._visit_b2share, "gbif": self._visit_gbif}[repo]
+        error: Exception | None = None
+        for environment in environments:
+            try:
+                return visit(identifier, environment, result)
+            except Exception as exc:  # e.g. not found in this environment
+                error = error or exc
+        raise error
+
+    def lookup(self, repo: Repo, identifier: str) -> PreviousVersion:
+        settings = self._config.settings()
+        default_env: dict[Repo, Optional[Environment]] = {
+            "hfh": None, "zenodo": settings.ZENODO.environment, "b2share": settings.B2SHARE.environment,
+            "gbif": settings.GBIF.environment or "sandbox",
+        }
+        start = repo
+        start_id, start_env = normalize(start, identifier)
+        result = PreviousVersion()
+        pending = [(start, start_id, start_env)]
+        seen: set[Repo] = set()
+        titles: dict[Repo, Optional[str]] = {}
+        while pending:
+            repo, identifier, environment = pending.pop(0)
+            if repo in seen:
+                continue
+            seen.add(repo)
+            # With none known (a bare id or DOI: both environments look alike), the configured one first, then the other.
+            candidates = [environment] if environment else [default_env[repo], other_environment(default_env[repo])]
+            try:
+                visit = self._visit_first(repo, identifier, candidates, result)
+            except Exception as exc:
+                if repo == start:
+                    raise RuntimeError(f"Could not read {identifier!r}: {exc}") from exc
+                result.warnings.append(f"Found a link to {repo} ({identifier}), but couldn't read it: {exc}")
+                continue
+            titles[repo] = visit.title
+            # No environment is inherited along a link: each repository's is its own.
+            pending.extend(link for link in visit.links if link[0] not in seen)
+
+        result.title = titles.get(start) or next((t for t in titles.values() if t), None)
+        result.version = highest_version([
+            result.hfh.version if result.hfh else None,
+            result.zenodo.version if result.zenodo else None,
+            result.b2share.version if result.b2share else None,
+        ])
+        return result

@@ -1,7 +1,7 @@
 """FastAPI router — multi-repo publish (upload phase for every selected
 repo, then a cross-repo DOI populate pass, then the release/lock phase for
-all of them). See services.publish_orchestrator for the actual flow;
-services.doi_populate for the generic DOI cross-referencing logic."""
+all of them). See PublishingService for the actual flow;
+PublishingService.populate for the generic DOI cross-referencing logic."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -11,9 +11,13 @@ from fastapi import APIRouter, HTTPException
 from wildintel_publisher.modules.products.infrastructure import product
 
 from wildintel_publisher.entrypoints import config, wiring
-from wildintel_publisher.entrypoints.api.requests import PublishAllRequest, RepoPublishConfig, ResumePublishRequest
-from wildintel_publisher.modules.publishing.infrastructure import previous_version_service, publish_orchestrator
-from wildintel_publisher.modules.publishing.infrastructure.previous_version_service import PreviousVersion, PreviousVersionRequest
+from wildintel_publisher.entrypoints.api.requests import (
+    PreviousVersionRequest,
+    PublishAllRequest,
+    RepoPublishConfig,
+    ResumePublishRequest,
+)
+from wildintel_publisher.modules.publishing.domain.previous import PreviousVersion
 
 router = APIRouter(prefix="/api/publish", tags=["publish"])
 
@@ -116,7 +120,7 @@ async def start(req: PublishAllRequest) -> dict:
 
     # The wizard's own toggleRepo already forces this order client-side (see
     # WizardPage.tsx) — GBIF's own archive_url is typically derived from
-    # Hugging Face Hub's repo_id, and services.publish_orchestrator reads
+    # Hugging Face Hub's repo_id, and PublishingService reads
     # GBIF's metadata.json from its own turn in the chain, which only picks
     # up Hugging Face Hub's mirror-mode updates (e.g. "homepage" — see
     # product.write_homepage) if Hugging Face Hub already had its turn.
@@ -138,7 +142,7 @@ async def start(req: PublishAllRequest) -> dict:
 
     _drop_the_last_output(resolved_repos, Path(req.input_dir))
 
-    task_id = publish_orchestrator.start_publish_all_task(
+    task_id = wiring.build_publishing().start(
         input_dir=Path(req.input_dir), repos=resolved_repos, primary_doi_source=req.primary_doi_source,
         dry_run=req.dry_run, media_dir=Path(req.media_dir) if req.media_dir else None,
         task_id=req.session_task_id,
@@ -151,8 +155,8 @@ def sessions() -> list[dict]:
     """Publish sessions an earlier interrupted run left on disk — offered by
     the web app on startup so the user can resume (or discard) instead of
     starting over. Never includes credentials (session.json never stores
-    them — see services.publish_orchestrator)."""
-    return publish_orchestrator.list_unfinished_sessions()
+    them — see PublishingService)."""
+    return wiring.build_publishing().unfinished_sessions()
 
 
 @router.post("/sessions/{task_id}/resume")
@@ -161,7 +165,7 @@ async def resume(task_id: str, req: ResumePublishRequest) -> dict:
     run, with freshly-supplied credentials (never persisted, so always
     required again here). Already-finished repos, already-downloaded
     images, and (for Zenodo/B2SHARE) already-uploaded files are skipped —
-    see services.publish_orchestrator."""
+    see PublishingService."""
     resolved_repos = [
         _resolve_repo_config(cfg, version=req.version, timeout=req.timeout, dry_run=False)
         for cfg in req.repos
@@ -170,7 +174,7 @@ async def resume(task_id: str, req: ResumePublishRequest) -> dict:
     if manifest_input_dir:
         _drop_the_last_output(resolved_repos, Path(manifest_input_dir))
     try:
-        resumed_task_id = publish_orchestrator.resume_publish_all_task(task_id, resolved_repos)
+        resumed_task_id = wiring.build_publishing().resume(task_id, resolved_repos)
     except RuntimeError as exc:
         raise HTTPException(400, str(exc)) from exc
     return {"task_id": resumed_task_id}
@@ -179,14 +183,14 @@ async def resume(task_id: str, req: ResumePublishRequest) -> dict:
 @router.delete("/sessions/{task_id}")
 def discard(task_id: str) -> dict:
     """Permanently discards an interrupted session instead of resuming it."""
-    publish_orchestrator.discard_session(task_id)
+    wiring.build_publishing().discard_session(task_id)
     return {"status": "discarded"}
 
 
 @router.post("/{task_id}/cancel")
 def cancel(task_id: str) -> dict:
-    """Stop button: the run ends before the next repository starts (see publish_orchestrator.cancel_publish_task)."""
-    if not publish_orchestrator.cancel_publish_task(task_id):
+    """Stop button: the run ends before the next repository starts (see PublishingService.cancel)."""
+    if not wiring.build_publishing().cancel(task_id):
         raise HTTPException(404, f"No running publish task {task_id!r}.")
     return {"status": "cancelling"}
 
@@ -196,7 +200,7 @@ def status(task_id: str) -> dict:
     """Poll the status of a multi-repo publish task — {"status", "repos":
     {repo: {"status", "stage", "error", "repo_url", "doi", "pid",
     "output_dir", "doi_synced_to_hfh"}}, "error", "created_at", "finished_at"}."""
-    result = publish_orchestrator.get_publish_task_status(task_id)
+    result = wiring.build_publishing().status(task_id)
     if result is None:
         raise HTTPException(404, f"Task {task_id!r} not found.")
     return result
@@ -206,9 +210,9 @@ def status(task_id: str) -> dict:
 def previous_version(req: PreviousVersionRequest) -> PreviousVersion:
     """For the wizard's "new version of an already published dataset":
     finds that dataset's latest version on every repository it can reach
-    from req's one identifier (see services.previous_version_service)."""
+    from req's one identifier (see PublishingService.find_previous_version)."""
     try:
-        return previous_version_service.lookup(req)
+        return wiring.build_publishing().find_previous_version(req.repo, req.identifier)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     except RuntimeError as exc:

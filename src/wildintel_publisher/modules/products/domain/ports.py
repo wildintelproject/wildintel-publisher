@@ -179,7 +179,12 @@ class ProductExport(ABC):
         """Writes a DOI or PID in a CITATION.cff; True if the file changed."""
 
     @abstractmethod
-    def set_readme_citation_url(self, readme_path: Path, url: str) -> None: ...
+    def set_readme_citation_url(self, readme_path: Path, url: str) -> bool:
+        """Replaces the address in the README's "## Citation"; True if it changed."""
+
+    @abstractmethod
+    def update_checksums(self, checksums_path: Path, changed: dict[str, Path]) -> bool:
+        """Hashes anew only the entries of these files in a checksums file, whose other files may not be here."""
 
     @abstractmethod
     def citation_versions(self, urls: dict[str, str]) -> dict[str, str]:

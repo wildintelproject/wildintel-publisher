@@ -1,0 +1,126 @@
+"""What a run keeps in its session folder, so that it can go on once the build folders are gone."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from wildintel_publisher.modules.hfh.domain import repository as hfh
+from wildintel_publisher.modules.products.domain.envelope import CHECKSUM_FILENAME, METADATA_FILENAME
+from wildintel_publisher.modules.products.domain.ports import ProductExport
+from wildintel_publisher.modules.publishing.domain.plan import CAPTURED_RECORD_FILENAMES, RECORD_FILENAME_BY_REPO
+from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
+
+CITED_FILENAMES = ("CITATION.cff", "README.md")
+
+
+class SessionFiles:
+    def __init__(self, files: PublicationFiles, export: ProductExport) -> None:
+        self._files, self._export = files, export
+
+    # ── small caches of what the crossing of DOIs patches ──
+
+    def checksums_cache(self, session_dir: Path, repo: str) -> Path:
+        return session_dir / "checksums-cache" / f"{repo}.txt"
+
+    def populate_cache(self, session_dir: Path, repo: str) -> Path:
+        return session_dir / "populate-cache" / repo
+
+    def cache_checksums(self, session_dir: Path, repo: str, build_dir: Path) -> None:
+        source = build_dir / CHECKSUM_FILENAME
+        if self._files.is_file(source):
+            self._files.copy(source, self.checksums_cache(session_dir, repo))
+
+    def cache_citation_and_readme(self, session_dir: Path, repo: str, build_dir: Path) -> None:
+        for filename in CITED_FILENAMES:
+            if self._files.is_file(build_dir / filename):
+                self._files.copy(build_dir / filename, self.populate_cache(session_dir, repo) / filename)
+
+    def copy_patches_back(self, populate_dir: Path, checksums_path: Path, build_dir: Path) -> None:
+        """The patches are made on small copies; the re-upload and the output folder read from the build folder."""
+        for filename in CITED_FILENAMES:
+            if self._files.is_file(populate_dir / filename):
+                self._files.copy(populate_dir / filename, build_dir / filename)
+        if self._files.is_file(checksums_path):
+            self._files.copy(checksums_path, build_dir / CHECKSUM_FILENAME)
+
+    # ── the session's metadata.json, always there whatever folder is gone ──
+
+    def seed_metadata(self, session_dir: Path, input_dir: Path) -> None:
+        """Once, from the run's input: an evolved copy is never overwritten, so a resume is safe."""
+        target, source = session_dir / METADATA_FILENAME, input_dir / METADATA_FILENAME
+        if not self._files.is_file(target) and self._files.is_file(source):
+            self._files.copy(source, target)
+
+    def capture_metadata(self, session_dir: Path, build_dir: Path) -> None:
+        """Takes what a repository changed in its metadata.json (the homepage, in mirror mode); "repos" is the session's
+        own and is kept."""
+        source, target = build_dir / METADATA_FILENAME, session_dir / METADATA_FILENAME
+        if not self._files.is_file(source):
+            return
+        captured = self._files.read_json(target).get("repos") if self._files.is_file(target) else None
+        self._files.copy(source, target)
+        if captured:
+            meta = self._files.read_json(target)
+            meta["repos"] = captured
+            self._files.write_json(target, meta)
+
+    def capture_record(self, session_dir: Path, repo: str, build_dir: Path) -> None:
+        """Keeps a repository's record under "repos" in the session's metadata.json."""
+        filename = CAPTURED_RECORD_FILENAMES.get(repo)
+        if not filename:
+            return
+        record_path, meta_path = build_dir / filename, session_dir / METADATA_FILENAME
+        if not self._files.is_file(record_path) or not self._files.is_file(meta_path):
+            return
+        meta = self._files.read_json(meta_path)
+        meta.setdefault("repos", {})[repo] = self._files.read_json(record_path)
+        self._files.write_json(meta_path, meta)
+
+    def read_record(self, session_dir: Path, repo: str, build_dir: Path) -> dict:
+        """From the build folder, else from the session. Raises RuntimeError if the repository never reserved anything."""
+        record_path = build_dir / RECORD_FILENAME_BY_REPO[repo]
+        if self._files.is_file(record_path):
+            return self._files.read_json(record_path)
+        meta_path = session_dir / METADATA_FILENAME
+        if self._files.is_file(meta_path):
+            record = self._files.read_json(meta_path).get("repos", {}).get(repo)
+            if record:
+                return record
+        raise RuntimeError(f"No record found for {repo!r} — neither in {record_path} nor in the session's own metadata.json.")
+
+    def read_hfh_version(self, build_dir: Path, session_dir: Path | None = None) -> str:
+        """The version to tag: from hfh_record.json, else the metadata.json of the build, else what the session kept."""
+        record_path = build_dir / hfh.RECORD_FILENAME
+        if self._files.is_file(record_path):
+            version = self._files.read_json(record_path).get("version")
+            if version:
+                return version
+        if self._files.is_file(build_dir / METADATA_FILENAME):
+            return self._export.metadata(build_dir).get("version") or hfh.DEFAULT_VERSION
+        meta_path = session_dir / METADATA_FILENAME if session_dir is not None else None
+        if meta_path is None or not self._files.is_file(meta_path):
+            return hfh.DEFAULT_VERSION
+        # Read as it is: the session's copy has "repos", which the metadata's schema rejects.
+        meta = self._files.read_json(meta_path)
+        captured = meta.get("repos", {}).get("hfh") or {}
+        return captured.get("version") or meta.get("version") or hfh.DEFAULT_VERSION
+
+    def lock_dir(self, cfg: dict, *, session_dir: Path, build_dir: Path) -> Path:
+        """A folder with only the record, which is all releasing needs. Reused if there: releasing rewrites the record,
+        and a resume must go on from that."""
+        folder = session_dir / f"{cfg['repo']}-lock"
+        filename = RECORD_FILENAME_BY_REPO[cfg["repo"]]
+        if self._files.is_file(folder / filename):
+            return folder
+        record = self.read_record(session_dir, cfg["repo"], build_dir)
+        self._files.make_folder(folder)
+        self._files.write_json(folder / filename, record)
+        return folder
+
+    def discard_build_artifacts(self, session_dir: Path, repo: str, build_dir: Path | None) -> None:
+        """What is big of a finished repository; only ever inside the session, never a caller's input folder."""
+        for path in (
+            build_dir, session_dir / f"chain-after-{repo}", session_dir / f"{repo}-downloaded",
+            session_dir / f"{repo}-download-fallback",
+        ):
+            if path is not None and self._files.is_inside(path, session_dir):
+                self._files.remove_tree(path)

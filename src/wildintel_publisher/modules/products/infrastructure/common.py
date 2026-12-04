@@ -348,11 +348,11 @@ def update_checksums_entries(checksums_path: Path, updated_files: dict[str, Path
     """Rewrites just the entries in an ALREADY-PUBLISHED checksums-sha256.txt
     for `updated_files` ({relative_path_as_it_appears_in_the_file: real
     local file to hash now}), leaving every other line untouched —
-    services.doi_populate's own populate() uses this instead of
+    PublishingService.populate's own populate() uses this instead of
     write_checksums (which needs every file of the export physically
     present locally to re-hash them all) once a repo's own build_dir may
     already be gone by the time a cross-referenced DOI patches its
-    CITATION.cff/README.md — see publish_orchestrator's own docstring on
+    CITATION.cff/README.md — see PublishingService's own docstring on
     why only those two (plus this file itself) still need to exist locally
     at that point.
 
@@ -866,7 +866,7 @@ def patch_citation_with_identifier(
     función, cada uno con su propia política: Zenodo nunca usa
     `allow_as_primary=True` en sandbox, y añade además su propio campo
     "notes"; B2SHARE distingue "doi" de "epic") y por
-    services.doi_populate (que cruza el DOI de un repo en el CITATION.cff
+    PublishingService.populate (que cruza el DOI de un repo en el CITATION.cff
     de otro, con su propio `description` identificando de qué repo viene).
 
     Si `kind` es "doi", `allow_as_primary` es True, y el CITATION.cff
@@ -929,7 +929,7 @@ def patch_readme_citation_url(readme_path: Path, url: str) -> bool:
     provides its own DOI (HFH — see PROVIDES_DOI) may or may not ever get
     one cross-referenced from another repo, and that can happen well after
     its own README already shows its default (own-repo) citation URL — from
-    the SAME publish run's doi_populate.populate(), or a separate, later
+    the SAME publish run's PublishingService.populate(), or a separate, later
     'zenodo sync-doi'/'b2share sync-pid'/'gbif sync-doi' run entirely. This
     finds and replaces whatever's currently there instead, so it works
     correctly no matter when it's called — including more than once, if a
@@ -1108,7 +1108,7 @@ def download_public_images(
     propio min_image_edge/tamaño objetivo (ver fit_images_to_size), porque
     esa función nunca reescribe el contenido de un inode compartido: escribe
     a un fichero temporal y lo intercambia con Path.replace, que solo
-    desreferencia el inode antiguo. Pensado para publish_orchestrator: una
+    desreferencia el inode antiguo. Pensado para PublishingService: una
     única caché por sesión compartida entre todos los repos de una
     publicación multi-repo, para que cada mediaID solo se descargue/copie de
     su origen real UNA vez por sesión, sin importar a cuántos repos se

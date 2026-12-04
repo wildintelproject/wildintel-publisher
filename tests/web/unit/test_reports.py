@@ -104,13 +104,13 @@ def test_the_settings_say_where_the_reports_go_by_default():
 
 
 def test_a_finished_publication_leaves_its_report(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure import publish_orchestrator
+    from wildintel_publisher.entrypoints import wiring
 
     task = {
         "status": "done", "error": None,
         "repos": {"hfh": {"status": "done", "repo_url": "https://huggingface.co/datasets/x/y", "doi": None}},
     }
-    publish_orchestrator._keep_publication_report(task, input_dir=tmp_path / "my-dataset", dry_run=True)
+    wiring.build_publishing().keep_report(task, input_dir=tmp_path / "my-dataset", dry_run=True)
 
     [report] = _reports().list()
     assert report["kind"] == "publication" and report["title"] == "Publication of my-dataset"
@@ -118,13 +118,13 @@ def test_a_finished_publication_leaves_its_report(tmp_path):
 
 
 def test_a_report_that_cannot_be_kept_never_breaks_the_publication(tmp_path, monkeypatch):
-    from wildintel_publisher.modules.publishing.infrastructure import publish_orchestrator
+    from wildintel_publisher.entrypoints import wiring
 
     blocker = tmp_path / "file"
     blocker.write_text("not a folder")
     monkeypatch.setattr(config, "reports_dir", lambda settings=None: blocker / "reports")
 
-    publish_orchestrator._keep_publication_report({"status": "error", "error": "x", "repos": {}}, input_dir=tmp_path, dry_run=False)
+    wiring.build_publishing().keep_report({"status": "error", "error": "x", "repos": {}}, input_dir=tmp_path, dry_run=False)
 
 
 def test_running_the_deep_checks_keeps_a_validation_report_with_the_failing_images(tmp_path):

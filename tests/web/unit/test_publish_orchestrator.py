@@ -428,7 +428,7 @@ def _tmp(tmp_path, name):
 # ── checksums-sha256.txt cache (_get_checksums_for_populate) ────────────
 
 def test_cache_checksums_copies_build_dirs_own_file_into_the_session_cache(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _cache_checksums, _checksums_cache_path
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -436,50 +436,47 @@ def test_cache_checksums_copies_build_dirs_own_file_into_the_session_cache(tmp_p
     build_dir.mkdir()
     (build_dir / "checksums-sha256.txt").write_text("deadbeef  CITATION.cff\n", encoding="utf-8")
 
-    _cache_checksums(session_dir, "hfh", build_dir)
+    wiring.build_publishing().session.cache_checksums(session_dir, "hfh", build_dir)
 
-    cached = _checksums_cache_path(session_dir, "hfh")
+    cached = wiring.build_publishing().session.checksums_cache(session_dir, "hfh")
     assert cached.read_text(encoding="utf-8") == "deadbeef  CITATION.cff\n"
 
 
 def test_cache_checksums_is_a_no_op_when_build_dir_has_none_yet(tmp_path):
     """GBIF's own build_dir is never populated (see _upload_one) — must not
     raise."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _cache_checksums, _checksums_cache_path
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
     empty_build_dir = tmp_path / "gbif-build"
     empty_build_dir.mkdir()
 
-    _cache_checksums(session_dir, "gbif", empty_build_dir)  # must not raise
+    wiring.build_publishing().session.cache_checksums(session_dir, "gbif", empty_build_dir)  # must not raise
 
-    assert not _checksums_cache_path(session_dir, "gbif").exists()
+    assert not wiring.build_publishing().session.checksums_cache(session_dir, "gbif").exists()
 
 
 def test_get_checksums_for_populate_prefers_the_cache(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import (
-        _cache_checksums,
-        _get_checksums_for_populate,
-    )
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
     build_dir = tmp_path / "hfh-build"
     build_dir.mkdir()
     (build_dir / "checksums-sha256.txt").write_text("cached  CITATION.cff\n", encoding="utf-8")
-    _cache_checksums(session_dir, "hfh", build_dir)
+    wiring.build_publishing().session.cache_checksums(session_dir, "hfh", build_dir)
     # build_dir's own copy since changed — proves the CACHE snapshot wins,
     # not whatever build_dir currently has.
     (build_dir / "checksums-sha256.txt").write_text("changed-after-caching  CITATION.cff\n", encoding="utf-8")
 
-    result = asyncio.run(_get_checksums_for_populate({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
+    result = asyncio.run(wiring.build_publishing()._get_checksums_for_populate({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
 
     assert result.read_text(encoding="utf-8") == "cached  CITATION.cff\n"
 
 
 def test_get_checksums_for_populate_falls_back_to_build_dir_when_uncached(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _get_checksums_for_populate
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -487,7 +484,7 @@ def test_get_checksums_for_populate_falls_back_to_build_dir_when_uncached(tmp_pa
     build_dir.mkdir()
     (build_dir / "checksums-sha256.txt").write_text("from-build-dir  CITATION.cff\n", encoding="utf-8")
 
-    result = asyncio.run(_get_checksums_for_populate({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
+    result = asyncio.run(wiring.build_publishing()._get_checksums_for_populate({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
 
     assert result == build_dir / "checksums-sha256.txt"
 
@@ -496,7 +493,7 @@ def test_get_checksums_for_populate_downloads_when_neither_cache_nor_build_dir_h
     """The last-resort tier — build_dir exists (e.g. GBIF's own, or one
     genuinely missing the file) but has no checksums-sha256.txt of its
     own, and neither does the cache."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _get_checksums_for_populate
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -508,7 +505,7 @@ def test_get_checksums_for_populate_downloads_when_neither_cache_nor_build_dir_h
         (target_dir / "checksums-sha256.txt").write_text("downloaded  CITATION.cff\n", encoding="utf-8")
 
     with patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.download_repo", side_effect=fake_download) as mock_download:
-        result = asyncio.run(_get_checksums_for_populate(
+        result = asyncio.run(wiring.build_publishing()._get_checksums_for_populate(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"}, session_dir=session_dir, build_dir=build_dir,
         ))
 
@@ -519,10 +516,7 @@ def test_get_checksums_for_populate_downloads_when_neither_cache_nor_build_dir_h
 # ── CITATION.cff/README.md populate-dir cache ────────────────────────────
 
 def test_cache_citation_and_readme_copies_both_files_into_the_session_cache(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import (
-        _cache_citation_and_readme,
-        _populate_cache_dir,
-    )
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -531,9 +525,9 @@ def test_cache_citation_and_readme_copies_both_files_into_the_session_cache(tmp_
     _write_citation(build_dir, {"cff-version": "1.2.0"})
     (build_dir / "README.md").write_text("# Title", encoding="utf-8")
 
-    _cache_citation_and_readme(session_dir, "hfh", build_dir)
+    wiring.build_publishing().session.cache_citation_and_readme(session_dir, "hfh", build_dir)
 
-    cache_dir = _populate_cache_dir(session_dir, "hfh")
+    cache_dir = wiring.build_publishing().session.populate_cache(session_dir, "hfh")
     assert yaml.safe_load((cache_dir / "CITATION.cff").read_text(encoding="utf-8")) == {"cff-version": "1.2.0"}
     assert (cache_dir / "README.md").read_text(encoding="utf-8") == "# Title"
 
@@ -542,10 +536,7 @@ def test_cache_citation_and_readme_only_copies_whichever_file_actually_exists(tm
     """A repo whose export never produced a README.md (e.g. a stripped-down
     test double) still gets its CITATION.cff cached — no crash, no
     README.md conjured out of nowhere."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import (
-        _cache_citation_and_readme,
-        _populate_cache_dir,
-    )
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -553,46 +544,40 @@ def test_cache_citation_and_readme_only_copies_whichever_file_actually_exists(tm
     build_dir.mkdir()
     _write_citation(build_dir, {"cff-version": "1.2.0"})
 
-    _cache_citation_and_readme(session_dir, "hfh", build_dir)
+    wiring.build_publishing().session.cache_citation_and_readme(session_dir, "hfh", build_dir)
 
-    cache_dir = _populate_cache_dir(session_dir, "hfh")
+    cache_dir = wiring.build_publishing().session.populate_cache(session_dir, "hfh")
     assert (cache_dir / "CITATION.cff").is_file()
     assert not (cache_dir / "README.md").exists()
 
 
 def test_cache_citation_and_readme_is_a_no_op_for_gbif(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import (
-        _cache_citation_and_readme,
-        _populate_cache_dir,
-    )
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
     empty_build_dir = tmp_path / "gbif-build"
     empty_build_dir.mkdir()
 
-    _cache_citation_and_readme(session_dir, "gbif", empty_build_dir)  # must not raise
+    wiring.build_publishing().session.cache_citation_and_readme(session_dir, "gbif", empty_build_dir)  # must not raise
 
-    assert not _populate_cache_dir(session_dir, "gbif").exists()
+    assert not wiring.build_publishing().session.populate_cache(session_dir, "gbif").exists()
 
 
 def test_resolve_populate_file_prefers_the_cache(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import (
-        _cache_citation_and_readme,
-        _resolve_populate_file,
-    )
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
     build_dir = tmp_path / "hfh-build"
     build_dir.mkdir()
     _write_citation(build_dir, {"cff-version": "1.2.0"})
-    _cache_citation_and_readme(session_dir, "hfh", build_dir)
+    wiring.build_publishing().session.cache_citation_and_readme(session_dir, "hfh", build_dir)
     # build_dir's own copy changed after caching — proves the cached
     # snapshot wins, not whatever build_dir currently has.
     _write_citation(build_dir, {"cff-version": "1.2.0", "doi": "changed-after-caching"})
 
-    result = asyncio.run(_resolve_populate_file(
+    result = asyncio.run(wiring.build_publishing()._resolve_populate_file(
         {"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir, filename="CITATION.cff",
     ))
 
@@ -600,7 +585,7 @@ def test_resolve_populate_file_prefers_the_cache(tmp_path):
 
 
 def test_resolve_populate_file_falls_back_to_build_dir_when_uncached(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _resolve_populate_file
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -608,7 +593,7 @@ def test_resolve_populate_file_falls_back_to_build_dir_when_uncached(tmp_path):
     build_dir.mkdir()
     _write_citation(build_dir, {"cff-version": "1.2.0"})
 
-    result = asyncio.run(_resolve_populate_file(
+    result = asyncio.run(wiring.build_publishing()._resolve_populate_file(
         {"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir, filename="CITATION.cff",
     ))
 
@@ -616,7 +601,7 @@ def test_resolve_populate_file_falls_back_to_build_dir_when_uncached(tmp_path):
 
 
 def test_resolve_populate_file_downloads_when_allowed_and_neither_cache_nor_build_dir_has_it(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _resolve_populate_file
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -628,7 +613,7 @@ def test_resolve_populate_file_downloads_when_allowed_and_neither_cache_nor_buil
         _write_citation(target_dir, {"cff-version": "1.2.0", "doi": "downloaded"})
 
     with patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.download_repo", side_effect=fake_download) as mock_download:
-        result = asyncio.run(_resolve_populate_file(
+        result = asyncio.run(wiring.build_publishing()._resolve_populate_file(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"},
             session_dir=session_dir, build_dir=build_dir, filename="CITATION.cff",
         ))
@@ -643,7 +628,7 @@ def test_resolve_populate_file_skips_the_download_when_not_allowed(tmp_path):
     this repo's export never produced one, not that it needs fetching
     back, so callers resolving it (see _resolve_populate_dir) pass
     allow_download=False instead of triggering a real remote round-trip."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _resolve_populate_file
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -651,7 +636,7 @@ def test_resolve_populate_file_skips_the_download_when_not_allowed(tmp_path):
     build_dir.mkdir()
 
     with patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.download_repo") as mock_download:
-        result = asyncio.run(_resolve_populate_file(
+        result = asyncio.run(wiring.build_publishing()._resolve_populate_file(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"},
             session_dir=session_dir, build_dir=build_dir, filename="README.md", allow_download=False,
         ))
@@ -661,7 +646,7 @@ def test_resolve_populate_file_skips_the_download_when_not_allowed(tmp_path):
 
 
 def test_resolve_populate_file_returns_none_when_even_the_download_lacks_it(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _resolve_populate_file
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -669,7 +654,7 @@ def test_resolve_populate_file_returns_none_when_even_the_download_lacks_it(tmp_
     build_dir.mkdir()
 
     with patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.download_repo"):
-        result = asyncio.run(_resolve_populate_file(
+        result = asyncio.run(wiring.build_publishing()._resolve_populate_file(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"},
             session_dir=session_dir, build_dir=build_dir, filename="README.md",
         ))
@@ -678,7 +663,7 @@ def test_resolve_populate_file_returns_none_when_even_the_download_lacks_it(tmp_
 
 
 def test_resolve_populate_dir_materializes_citation_readme_and_own_record(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _resolve_populate_dir
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -688,7 +673,7 @@ def test_resolve_populate_dir_materializes_citation_readme_and_own_record(tmp_pa
     (build_dir / "README.md").write_text("# Title", encoding="utf-8")
     (build_dir / "zenodo_record.json").write_text(json.dumps({"deposition_id": 42}), encoding="utf-8")
 
-    populate_dir = asyncio.run(_resolve_populate_dir(
+    populate_dir = asyncio.run(wiring.build_publishing()._resolve_populate_dir(
         {"repo": "zenodo"}, session_dir=session_dir, build_dir=build_dir,
     ))
 
@@ -701,7 +686,7 @@ def test_resolve_populate_dir_materializes_citation_readme_and_own_record(tmp_pa
 def test_resolve_populate_dir_omits_the_record_file_for_a_repo_without_one(tmp_path):
     """HFH never has a record file of its own (see _RECORD_FILENAME_BY_REPO)
     — must not raise trying to find one."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _resolve_populate_dir
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -709,7 +694,7 @@ def test_resolve_populate_dir_omits_the_record_file_for_a_repo_without_one(tmp_p
     build_dir.mkdir()
     _write_citation(build_dir, {"cff-version": "1.2.0"})
 
-    populate_dir = asyncio.run(_resolve_populate_dir(
+    populate_dir = asyncio.run(wiring.build_publishing()._resolve_populate_dir(
         {"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir,
     ))
 
@@ -722,7 +707,7 @@ def test_resolve_populate_dir_reuses_an_already_resolved_dir_instead_of_discardi
     patches this same populate_dir BEFORE doi_populate.populate() resolves
     it again for its own cross-referencing pass — re-resolving from
     cache/build_dir at that point would silently discard GBIF's patch."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _resolve_populate_dir
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -730,18 +715,18 @@ def test_resolve_populate_dir_reuses_an_already_resolved_dir_instead_of_discardi
     build_dir.mkdir()
     _write_citation(build_dir, {"cff-version": "1.2.0"})
 
-    first = asyncio.run(_resolve_populate_dir({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
+    first = asyncio.run(wiring.build_publishing()._resolve_populate_dir({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
     # Simulates an earlier patch already applied to the resolved dir.
     _write_citation(first, {"cff-version": "1.2.0", "doi": "10.21373/eet8jz"})
 
-    second = asyncio.run(_resolve_populate_dir({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
+    second = asyncio.run(wiring.build_publishing()._resolve_populate_dir({"repo": "hfh"}, session_dir=session_dir, build_dir=build_dir))
 
     assert second == first
     assert yaml.safe_load((second / "CITATION.cff").read_text(encoding="utf-8"))["doi"] == "10.21373/eet8jz"
 
 
 def test_copy_populate_patches_back_copies_citation_readme_and_checksums_into_build_dir(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _copy_populate_patches_back
+    from wildintel_publisher.entrypoints import wiring
 
     populate_dir = tmp_path / "hfh-populate"
     populate_dir.mkdir()
@@ -753,7 +738,7 @@ def test_copy_populate_patches_back_copies_citation_readme_and_checksums_into_bu
     build_dir = tmp_path / "hfh-build"
     build_dir.mkdir()
 
-    _copy_populate_patches_back(populate_dir, checksums_path, build_dir)
+    wiring.build_publishing().session.copy_patches_back(populate_dir, checksums_path, build_dir)
 
     assert yaml.safe_load((build_dir / "CITATION.cff").read_text(encoding="utf-8"))["doi"] == "10.21373/eet8jz"
     assert (build_dir / "README.md").read_text(encoding="utf-8") == "# Patched"
@@ -764,7 +749,7 @@ def test_copy_populate_patches_back_skips_whichever_file_is_missing(tmp_path):
     """populate_dir may only have CITATION.cff (README.md was never part of
     this repo's export, see _resolve_populate_dir) — must not raise trying
     to copy back a README.md that was never resolved."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _copy_populate_patches_back
+    from wildintel_publisher.entrypoints import wiring
 
     populate_dir = tmp_path / "hfh-populate"
     populate_dir.mkdir()
@@ -773,7 +758,7 @@ def test_copy_populate_patches_back_skips_whichever_file_is_missing(tmp_path):
     build_dir = tmp_path / "hfh-build"
     build_dir.mkdir()
 
-    _copy_populate_patches_back(populate_dir, checksums_path, build_dir)  # must not raise
+    wiring.build_publishing().session.copy_patches_back(populate_dir, checksums_path, build_dir)  # must not raise
 
     assert (build_dir / "CITATION.cff").is_file()
     assert not (build_dir / "README.md").exists()
@@ -783,14 +768,14 @@ def test_copy_populate_patches_back_skips_whichever_file_is_missing(tmp_path):
 # ── session-level canonical metadata.json ────────────────────────────────
 
 def test_seed_session_metadata_copies_from_input_dir_once(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _seed_session_metadata
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
     input_dir = tmp_path / "input"
     _write_product_files(input_dir)  # title: "T"
 
-    _seed_session_metadata(session_dir, input_dir)
+    wiring.build_publishing().session.seed_metadata(session_dir, input_dir)
 
     seeded = json.loads((session_dir / "metadata.json").read_text(encoding="utf-8"))
     assert seeded["title"] == "T"
@@ -800,7 +785,7 @@ def test_seed_session_metadata_never_overwrites_an_already_seeded_copy(tmp_path)
     """Safe to call on every _run invocation, including a resume — must
     never clobber a copy _capture_session_metadata has since evolved with
     the ORIGINAL, now-stale input_dir content."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _seed_session_metadata
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -808,7 +793,7 @@ def test_seed_session_metadata_never_overwrites_an_already_seeded_copy(tmp_path)
     input_dir = tmp_path / "input"
     _write_product_files(input_dir)  # title: "T"
 
-    _seed_session_metadata(session_dir, input_dir)
+    wiring.build_publishing().session.seed_metadata(session_dir, input_dir)
 
     seeded = json.loads((session_dir / "metadata.json").read_text(encoding="utf-8"))
     assert seeded["title"] == "Already evolved"
@@ -818,7 +803,7 @@ def test_capture_session_metadata_pulls_forward_a_repos_own_update(tmp_path):
     """The whole point: whatever a repo's own upload changed in ITS OWN
     metadata.json (e.g. product.write_homepage) survives in the session's
     canonical copy even once that repo's own build_dir is gone."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _capture_session_metadata
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -826,7 +811,7 @@ def test_capture_session_metadata_pulls_forward_a_repos_own_update(tmp_path):
     build_dir = tmp_path / "hfh-build"
     _write_product_files(build_dir, homepage="https://huggingface.co/datasets/alice/dataset")
 
-    _capture_session_metadata(session_dir, build_dir)
+    wiring.build_publishing().session.capture_metadata(session_dir, build_dir)
 
     captured = json.loads((session_dir / "metadata.json").read_text(encoding="utf-8"))
     assert captured["homepage"] == "https://huggingface.co/datasets/alice/dataset"
@@ -835,7 +820,7 @@ def test_capture_session_metadata_pulls_forward_a_repos_own_update(tmp_path):
 def test_capture_session_metadata_is_a_no_op_for_gbif(tmp_path):
     """GBIF's own build_dir is never populated (see _upload_one) — no
     metadata.json to pull forward, and this must not raise."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _capture_session_metadata
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -843,7 +828,7 @@ def test_capture_session_metadata_is_a_no_op_for_gbif(tmp_path):
     empty_build_dir = tmp_path / "gbif-build"
     empty_build_dir.mkdir()
 
-    _capture_session_metadata(session_dir, empty_build_dir)  # must not raise
+    wiring.build_publishing().session.capture_metadata(session_dir, empty_build_dir)  # must not raise
 
     assert json.loads((session_dir / "metadata.json").read_text(encoding="utf-8"))["title"] == "T"
 
@@ -851,7 +836,7 @@ def test_capture_session_metadata_is_a_no_op_for_gbif(tmp_path):
 # ── HFH's own hfh_record.json (_read_hfh_version) ────────────────────────
 
 def test_read_hfh_version_prefers_the_record_file_over_metadata_json(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _read_hfh_version
+    from wildintel_publisher.entrypoints import wiring
 
     build_dir = tmp_path / "build"
     _write_product_files(build_dir)  # metadata.json's own version: "1.0"
@@ -859,31 +844,31 @@ def test_read_hfh_version_prefers_the_record_file_over_metadata_json(tmp_path):
         json.dumps({"repo_id": "alice/dataset", "version": "2.0", "tagged": False}), encoding="utf-8",
     )
 
-    assert _read_hfh_version(build_dir) == "2.0"
+    assert wiring.build_publishing().session.read_hfh_version(build_dir) == "2.0"
 
 
 def test_read_hfh_version_falls_back_to_the_session_once_build_dir_is_gone(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _read_hfh_version
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
     (session_dir / "metadata.json").write_text(
         json.dumps({"version": "1.0", "repos": {"hfh": {"version": "9.9"}}}), encoding="utf-8",
     )
-    assert _read_hfh_version(tmp_path / "hfh-build-gone", session_dir) == "9.9"
+    assert wiring.build_publishing().session.read_hfh_version(tmp_path / "hfh-build-gone", session_dir) == "9.9"
 
     (session_dir / "metadata.json").write_text(json.dumps({"version": "2.0", "repos": {}}), encoding="utf-8")
-    assert _read_hfh_version(tmp_path / "hfh-build-gone", session_dir) == "2.0"
+    assert wiring.build_publishing().session.read_hfh_version(tmp_path / "hfh-build-gone", session_dir) == "2.0"
 
 
 def test_read_hfh_version_falls_back_to_metadata_json_when_record_missing(tmp_path):
     """A session started before hfh_record.json existed, resumed now."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _read_hfh_version
+    from wildintel_publisher.entrypoints import wiring
 
     build_dir = tmp_path / "build"
     _write_product_files(build_dir)  # metadata.json's own version: "1.0"
 
-    assert _read_hfh_version(build_dir) == "1.0"
+    assert wiring.build_publishing().session.read_hfh_version(build_dir) == "1.0"
 
 
 def test_publish_all_hfh_lock_phase_tags_with_the_record_files_own_version(tmp_path):
@@ -925,13 +910,13 @@ def test_publish_all_hfh_lock_phase_tags_with_the_record_files_own_version(tmp_p
 
 
 def test_extract_chain_input_prepared_reads_core_files_and_metadata_from_the_same_dir(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _extract_chain_input
+    from wildintel_publisher.entrypoints import wiring
 
     build_dir = tmp_path / "build"
     _write_product_files(build_dir)
     chain_dir = tmp_path / "chain"
 
-    result = asyncio.run(_extract_chain_input(build_dir, chain_dir, metadata_source=build_dir))
+    result = asyncio.run(wiring.build_publishing()._extract_chain_input(build_dir, chain_dir))
 
     assert result == chain_dir
     assert (chain_dir / "metadata.json").is_file()
@@ -940,13 +925,13 @@ def test_extract_chain_input_prepared_reads_core_files_and_metadata_from_the_sam
 
 
 def test_download_repo_copy_hfh_uses_repo_id_and_token(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _download_repo_copy
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
     target_dir = tmp_path / "downloaded"
     with patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.download_repo") as mock_download:
-        asyncio.run(_download_repo_copy(
+        asyncio.run(wiring.build_publishing()._download_repo_copy(
             {"repo": "hfh", "repo_id": "alice/dataset", "token": "hf_x"},
             session_dir=session_dir, build_dir=tmp_path / "unused-build", target_dir=target_dir,
         ))
@@ -954,7 +939,7 @@ def test_download_repo_copy_hfh_uses_repo_id_and_token(tmp_path):
 
 
 def test_download_repo_copy_zenodo_reads_the_deposition_id_from_its_own_record_file(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _download_repo_copy
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -964,7 +949,7 @@ def test_download_repo_copy_zenodo_reads_the_deposition_id_from_its_own_record_f
     target_dir = tmp_path / "downloaded"
 
     with patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.download_files") as mock_download:
-        asyncio.run(_download_repo_copy(
+        asyncio.run(wiring.build_publishing()._download_repo_copy(
             {"repo": "zenodo", "environment": "sandbox", "token": "zen_x"},
             session_dir=session_dir, build_dir=build_dir, target_dir=target_dir,
         ))
@@ -976,7 +961,7 @@ def test_download_repo_copy_zenodo_falls_back_to_the_session_metadata_record_whe
     build_dir no longer has zenodo_record.json (already folded into the
     session's own metadata.json earlier), the chain/checksums fallback
     still finds the same deposition_id there instead of failing."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _download_repo_copy
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -988,7 +973,7 @@ def test_download_repo_copy_zenodo_falls_back_to_the_session_metadata_record_whe
     target_dir = tmp_path / "downloaded"
 
     with patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.download_files") as mock_download:
-        asyncio.run(_download_repo_copy(
+        asyncio.run(wiring.build_publishing()._download_repo_copy(
             {"repo": "zenodo", "environment": "sandbox", "token": "zen_x"},
             session_dir=session_dir, build_dir=build_dir, target_dir=target_dir,
         ))
@@ -999,7 +984,7 @@ def test_download_repo_copy_b2share_uses_the_draft_aware_call_not_the_published_
     """Unlike Zenodo/HFH, a still-draft B2SHARE record 404s on the
     published-record endpoint — this must go through
     download_draft_files_from_b2share (see _download_repo_copy's own docstring)."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _download_repo_copy
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -1009,7 +994,7 @@ def test_download_repo_copy_b2share_uses_the_draft_aware_call_not_the_published_
     target_dir = tmp_path / "downloaded"
 
     with patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.download_draft_files") as mock_draft:
-        asyncio.run(_download_repo_copy(
+        asyncio.run(wiring.build_publishing()._download_repo_copy(
             {"repo": "b2share", "environment": "sandbox", "token": "b2_x"},
             session_dir=session_dir, build_dir=build_dir, target_dir=target_dir,
         ))
@@ -1030,10 +1015,10 @@ def _write_yolo_input(directory: Path, product_type: str = "yolo") -> Path:
 
 
 def test_finalize_one_without_an_output_dir_copies_and_hands_on_nothing(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _finalize_one
+    from wildintel_publisher.entrypoints import wiring
 
     with patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.copy_prepared_output") as copy:
-        result = asyncio.run(_finalize_one(
+        result = asyncio.run(wiring.build_publishing()._finalize_one(
             {"repo": "zenodo", "output_dir": None, "output_mode": "prepared"},
             session_dir=tmp_path / "session", build_dir=tmp_path / "build", previous_output_dir="/prev", dry_run=False,
         ))
@@ -1094,7 +1079,7 @@ def test_publishing_a_yolo_dataset_to_zenodo_alone_writes_no_output_and_still_re
 # ── folding each repo's own record into the session's own metadata.json ──
 
 def test_capture_repo_record_folds_the_record_into_session_metadata(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _capture_repo_record
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -1103,7 +1088,7 @@ def test_capture_repo_record_folds_the_record_into_session_metadata(tmp_path):
     build_dir.mkdir()
     (build_dir / "zenodo_record.json").write_text(json.dumps({"deposition_id": 555, "doi": "10.5281/zenodo.1"}), encoding="utf-8")
 
-    _capture_repo_record(session_dir, "zenodo", build_dir)
+    wiring.build_publishing().session.capture_record(session_dir, "zenodo", build_dir)
 
     meta = json.loads((session_dir / "metadata.json").read_text(encoding="utf-8"))
     assert meta["title"] == "T"  # untouched
@@ -1113,7 +1098,7 @@ def test_capture_repo_record_folds_the_record_into_session_metadata(tmp_path):
 def test_capture_repo_record_also_folds_hfhs_own_record(tmp_path):
     """HFH's record is folded in too — _read_hfh_version reads its
     "version" back from there once build_dir is gone."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _capture_repo_record
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -1122,7 +1107,7 @@ def test_capture_repo_record_also_folds_hfhs_own_record(tmp_path):
     build_dir.mkdir()
     (build_dir / "hfh_record.json").write_text(json.dumps({"repo_id": "alice/dataset", "version": "9.9"}), encoding="utf-8")
 
-    _capture_repo_record(session_dir, "hfh", build_dir)
+    wiring.build_publishing().session.capture_record(session_dir, "hfh", build_dir)
 
     meta = json.loads((session_dir / "metadata.json").read_text(encoding="utf-8"))
     assert meta["repos"]["hfh"] == {"repo_id": "alice/dataset", "version": "9.9"}
@@ -1130,7 +1115,7 @@ def test_capture_repo_record_also_folds_hfhs_own_record(tmp_path):
 
 def test_capture_repo_record_is_a_no_op_for_gbif(tmp_path):
     """GBIF registers straight into its own output_dir, never build_dir."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _capture_repo_record
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -1138,7 +1123,7 @@ def test_capture_repo_record_is_a_no_op_for_gbif(tmp_path):
     build_dir = tmp_path / "gbif-build"
     build_dir.mkdir()
 
-    _capture_repo_record(session_dir, "gbif", build_dir)  # must not raise
+    wiring.build_publishing().session.capture_record(session_dir, "gbif", build_dir)  # must not raise
 
     meta = json.loads((session_dir / "metadata.json").read_text(encoding="utf-8"))
     assert "repos" not in meta
@@ -1147,7 +1132,7 @@ def test_capture_repo_record_is_a_no_op_for_gbif(tmp_path):
 def test_capture_session_metadata_keeps_the_captured_repo_records(tmp_path):
     """A later repo's own metadata.json never has "repos" — overwriting the
     session copy with it must not drop the records captured so far."""
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _capture_session_metadata
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -1158,14 +1143,14 @@ def test_capture_session_metadata_keeps_the_captured_repo_records(tmp_path):
     build_dir.mkdir()
     (build_dir / "metadata.json").write_text(json.dumps({"title": "new"}), encoding="utf-8")
 
-    _capture_session_metadata(session_dir, build_dir)
+    wiring.build_publishing().session.capture_metadata(session_dir, build_dir)
 
     meta = json.loads((session_dir / "metadata.json").read_text(encoding="utf-8"))
     assert meta == {"title": "new", "repos": {"zenodo": {"deposition_id": 1}}}
 
 
 def test_read_repo_record_falls_back_to_session_metadata(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _read_repo_record
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -1175,13 +1160,13 @@ def test_read_repo_record_falls_back_to_session_metadata(tmp_path):
     build_dir = tmp_path / "build"
     build_dir.mkdir()  # no b2share_record.json here
 
-    record = _read_repo_record(session_dir, "b2share", build_dir)
+    record = wiring.build_publishing().session.read_record(session_dir, "b2share", build_dir)
 
     assert record == {"record_id": "rec-9"}
 
 
 def test_read_repo_record_raises_when_found_nowhere(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _read_repo_record
+    from wildintel_publisher.entrypoints import wiring
 
     session_dir = tmp_path / "session"
     session_dir.mkdir()
@@ -1190,7 +1175,7 @@ def test_read_repo_record_raises_when_found_nowhere(tmp_path):
     build_dir.mkdir()
 
     with pytest.raises(RuntimeError):
-        _read_repo_record(session_dir, "zenodo", build_dir)
+        wiring.build_publishing().session.read_record(session_dir, "zenodo", build_dir)
 
 
 def test_publish_all_passthrough_output_mode_forwards_the_original_input_to_gbif_unchanged(tmp_path):
@@ -1568,12 +1553,12 @@ def test_publish_all_dry_run_never_touches_a_real_repo_but_still_populates_dois(
 def test_publish_all_stop_ends_the_run_before_the_next_repo_and_before_anything_is_released(tmp_path):
     """Stop doesn't interrupt the repo being sent, but nothing after it starts: the next repo is never prepared and no
     lock/release happens — the task ends "cancelled", with the session left on disk to resume."""
-    from wildintel_publisher.modules.publishing.infrastructure import publish_orchestrator
+    from wildintel_publisher.entrypoints import wiring
 
     def fake_prepare_zenodo(*, input_dir, output_dir, **kwargs):
         _write_product_files(output_dir)
         # The user presses Stop while Zenodo is being prepared.
-        assert publish_orchestrator.cancel_publish_task(list(publish_orchestrator._publish_tasks)[-1])
+        assert wiring.build_publishing().cancel(list(wiring.publishing._publish_tasks)[-1])
 
     with ExitStack() as stack:
         stack.enter_context(patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare_zenodo))
@@ -2491,22 +2476,22 @@ def _write_metadata(directory: Path, product_type: str) -> Path:
 
 @pytest.mark.parametrize("product_type", ["yolo", "software"])
 def test_default_primary_doi_prefers_zenodo_then_b2share_outside_camtrapdp(tmp_path, product_type):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _default_primary_doi_source
+    from wildintel_publisher.entrypoints import wiring
 
     input_dir = _write_metadata(tmp_path / "input", product_type)
-    assert _default_primary_doi_source(input_dir, [{"repo": "hfh"}, {"repo": "b2share"}, {"repo": "zenodo"}]) == "zenodo"
-    assert _default_primary_doi_source(input_dir, [{"repo": "hfh"}, {"repo": "b2share"}]) == "b2share"
-    assert _default_primary_doi_source(input_dir, [{"repo": "hfh"}]) is None
+    assert wiring.build_publishing()._default_primary_doi_source(input_dir, [{"repo": "hfh"}, {"repo": "b2share"}, {"repo": "zenodo"}]) == "zenodo"
+    assert wiring.build_publishing()._default_primary_doi_source(input_dir, [{"repo": "hfh"}, {"repo": "b2share"}]) == "b2share"
+    assert wiring.build_publishing()._default_primary_doi_source(input_dir, [{"repo": "hfh"}]) is None
 
 
 def test_default_primary_doi_leaves_camtrapdp_to_the_wizard(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _default_primary_doi_source
+    from wildintel_publisher.entrypoints import wiring
 
     input_dir = _write_metadata(tmp_path / "input", "camtrapdp")
-    assert _default_primary_doi_source(input_dir, [{"repo": "hfh"}, {"repo": "zenodo"}, {"repo": "b2share"}]) is None
+    assert wiring.build_publishing()._default_primary_doi_source(input_dir, [{"repo": "hfh"}, {"repo": "zenodo"}, {"repo": "b2share"}]) is None
 
 
 def test_default_primary_doi_is_none_without_metadata(tmp_path):
-    from wildintel_publisher.modules.publishing.infrastructure.publish_orchestrator import _default_primary_doi_source
+    from wildintel_publisher.entrypoints import wiring
 
-    assert _default_primary_doi_source(tmp_path / "missing", [{"repo": "zenodo"}]) is None
+    assert wiring.build_publishing()._default_primary_doi_source(tmp_path / "missing", [{"repo": "zenodo"}]) is None

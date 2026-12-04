@@ -128,7 +128,7 @@ class CamtrapDPAdapter:
         # cleanup_self_contained_sources) — pull them back out of that zip
         # instead, so this repo's own "prepared" output (output_mode='prepared')
         # and whatever repo comes next in the publish order (see
-        # services.publish_orchestrator's chaining) still get something usable.
+        # PublishingService's chaining) still get something usable.
         zip_path = next(output_dir.glob("*.zip"), None)
         if zip_path is None:
             return

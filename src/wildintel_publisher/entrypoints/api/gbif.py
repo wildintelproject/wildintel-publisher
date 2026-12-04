@@ -4,7 +4,7 @@ No server-side session: every endpoint resolves credentials fresh per call,
 falling back to settings.toml (see GBIFService). Unlike HFH/
 Zenodo/B2SHARE there's no /publish endpoint here — GBIF never uploads
 anything of its own, so registering a dataset only ever happens as part of
-a multi-repo publish (see publish_orchestrator and api/publish.py),
+a multi-repo publish (see PublishingService and api/publish.py),
 not standalone."""
 from __future__ import annotations
 

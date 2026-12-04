@@ -1142,7 +1142,7 @@ class YoloAdapter:
         # common.cleanup_self_contained_sources) — pull them back out of that
         # zip instead, so this repo's own "prepared" output
         # (output_mode='prepared') and whatever repo comes next in the
-        # publish order (see services.publish_orchestrator's chaining) still
+        # publish order (see PublishingService's chaining) still
         # get something usable.
         for zip_path in sorted(output_dir.glob("*.zip")):
             with zipfile.ZipFile(zip_path) as zf:

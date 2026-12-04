@@ -9,10 +9,10 @@ Camtrap DP-only — a YOLO dataset has no datapackage.json to download).
 from __future__ import annotations
 
 import platform
-import re
 import subprocess
 from pathlib import Path
 
+from wildintel_publisher.modules.products.domain.homepage import hfh_repo_id_of
 from wildintel_publisher.modules.products.infrastructure import common, product
 from wildintel_publisher.modules.products.infrastructure.common import DATAPACKAGE_FILENAME
 
@@ -20,7 +20,6 @@ from wildintel_publisher.modules.products.infrastructure.common import DATAPACKA
 # has set it (mirror mode only — see product.write_homepage): lets the
 # Zenodo/B2SHARE forms detect an already-published HuggingFace Hub repo
 # straight from the input product instead of asking the user to retype it.
-_HFH_HOMEPAGE_PATTERN = re.compile(r"^https://huggingface\.co/datasets/([^/]+/[^/]+)/?$")
 
 
 def datapackage_path(output_dir: Path) -> Path:
@@ -102,10 +101,7 @@ def detect_hfh_repo_id(homepage: str | None) -> str | None:
         never mirror-published to HFH (link mode doesn't set it either,
         since the media doesn't actually live there).
     """
-    if not homepage:
-        return None
-    match = _HFH_HOMEPAGE_PATTERN.match(homepage)
-    return match.group(1) if match else None
+    return hfh_repo_id_of(homepage)
 
 
 def read_summary(input_dir: Path) -> dict:

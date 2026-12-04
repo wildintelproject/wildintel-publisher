@@ -113,8 +113,11 @@ class FileProductExport(ProductExport):
             citation_path, value=value, kind=kind, url=url, description=description, allow_as_primary=allow_as_primary,
         )
 
-    def set_readme_citation_url(self, readme_path: Path, url: str) -> None:
-        common.patch_readme_citation_url(readme_path, url)
+    def set_readme_citation_url(self, readme_path: Path, url: str) -> bool:
+        return common.patch_readme_citation_url(readme_path, url)
+
+    def update_checksums(self, checksums_path: Path, changed: dict[str, Path]) -> bool:
+        return common.update_checksums_entries(checksums_path, changed)
 
     def citation_versions(self, urls: dict[str, str]) -> dict[str, str]:
         return common.citation_versions(urls)
