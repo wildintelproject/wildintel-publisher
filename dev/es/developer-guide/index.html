@@ -1186,6 +1186,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#docstrings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Docstrings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#running-the-web-app-locally" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1919,6 +1930,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#docstrings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Docstrings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#running-the-web-app-locally" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2146,22 +2168,23 @@ step afterwards.</p>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>│   ├── reports/             ← domain/ · application/ · infrastructure/
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>│   ├── products/            ← product types and their adapters (Camtrap DP, YOLO, software)
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>│   ├── sources/             ← where products come from: TRAPPER, archives, git
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>│   ├── hfh/ zenodo/ b2share/ gbif/ s3/  ← one module per external service
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>│   ├── publishing/          ← multi-repository sequencing, DOIs, previous versions
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>│   ├── sessions/            ← the wizard&#39;s sessions (domain/ · application/ · infrastructure/)
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>│   └── settings/            ← settings.toml (Dynaconf + Pydantic; domain/ · application/ · infrastructure/)
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>├── shared/                  ← the app&#39;s folders, logging, the system&#39;s folder dialog, safe zip extraction
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>├── entrypoints/
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>│   ├── api/                 ← FastAPI routers and request models
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>│   ├── cli/                 ← the command-line app (Typer): app.py and its commands
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>│   └── wiring/              ← where the modules are put together (Dishka)
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>│   ├── config.py            ← the settings, for the entry points
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>├── web/                     ← the FastAPI app, the executable&#39;s entry point, server settings
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>└── wpcli.py                 ← project management (`wpcli`): dev, tests, docs, packages
-<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
-<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>frontend/src/                ← the web app&#39;s wizard UI (React + Vite)
-<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>templates/                   ← Jinja templates for the READMEs / CITATION.cff / LICENSE
-<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>tests/                       ← unit/, integration/ (CLI), web/ (backend)
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>│   ├── repositories/        ← where a product is published: hfh/ zenodo/ b2share/ gbif/, a module each
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>│   ├── s3/                  ← the public images in S3-compatible storage
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>│   ├── publishing/          ← multi-repository sequencing, DOIs, previous versions
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>│   ├── sessions/            ← the wizard&#39;s sessions (domain/ · application/ · infrastructure/)
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>│   └── settings/            ← settings.toml (Dynaconf + Pydantic; domain/ · application/ · infrastructure/)
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>├── shared/                  ← the app&#39;s folders, logging, the system&#39;s folder dialog, safe zip extraction
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>├── entrypoints/
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>│   ├── api/                 ← FastAPI routers and request models
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>│   ├── cli/                 ← the command-line app (Typer): app.py and its commands
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>│   └── wiring/              ← where the modules are put together (Dishka)
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>│   ├── config.py            ← the settings, for the entry points
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>├── web/                     ← the FastAPI app, the executable&#39;s entry point, server settings
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>└── wpcli.py                 ← project management (`wpcli`): dev, tests, docs, packages
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>frontend/src/                ← the web app&#39;s wizard UI (React + Vite)
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>templates/                   ← Jinja templates for the READMEs / CITATION.cff / LICENSE
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>tests/                       ← unit/, integration/ (CLI), web/ (backend)
 </code></pre></div>
 <p>The CLI and the web app drive the same modules: a product type or repository integration written in a module is available
 to both, and the web side only adds a router, a request model and a UI form.</p>
@@ -2183,6 +2206,82 @@ modules: no two may reach each other in a ring (the versions of a product are co
 <p><strong>Errors.</strong> What the app refuses or cannot do is raised as one of the classes of <code>shared/errors.py</code>, with a message for
 the person. A router raises an <code>HTTPException</code> <em>from</em> it, and <code>entrypoints/api/problems.py</code> answers it as a problem
 detail (see <a href="../errors/">API errors</a>); a new class needs its kind there and its entry in that page.</p>
+<p><strong>The modules.</strong> Each one says what it does, its contract and how it is used in a README beside it:</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/sources/README.md"><code>sources</code></a></td>
+<td>Where products come from: TRAPPER, Agouti, archives, folders, git</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/products/README.md"><code>products</code></a></td>
+<td>Product types, their metadata and their exports</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/repositories/hfh/README.md"><code>repositories/hfh</code></a></td>
+<td>Hugging Face Hub</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/repositories/zenodo/README.md"><code>repositories/zenodo</code></a></td>
+<td>Zenodo</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/repositories/b2share/README.md"><code>repositories/b2share</code></a></td>
+<td>B2SHARE</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/repositories/gbif/README.md"><code>repositories/gbif</code></a></td>
+<td>GBIF</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/s3/README.md"><code>s3</code></a></td>
+<td>The public images in S3-compatible storage</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/publishing/README.md"><code>publishing</code></a></td>
+<td>Publishing to several repositories</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/sessions/README.md"><code>sessions</code></a></td>
+<td>The sessions of the wizard</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/reports/README.md"><code>reports</code></a></td>
+<td>The reports kept of each run</td>
+</tr>
+<tr>
+<td><a href="https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/settings/README.md"><code>settings</code></a></td>
+<td>settings.toml</td>
+</tr>
+</tbody>
+</table>
+<p><code>tests/unit/app/test_module_docs.py</code> fails for a module with no README, for an operation of its contract the README does
+not name, and for a README this table does not link.</p>
+<hr />
+<h2 id="docstrings">Docstrings</h2>
+<p>The convention is that of <a href="https://github.com/wildintelproject/wildintel-uploader">wildintel-uploader</a>, in English:</p>
+<ul>
+<li>Every function and class says what it does in its first line, then <code>Args:</code>, <code>Returns:</code>, <code>Raises:</code> and <code>Examples:</code>
+  (Google style), without the types the annotations already say.</li>
+<li>A contract is documented whole in its <code>domain/ports.py</code>. What implements it says <code>See</code>Port.method<code>.</code> and only what
+  it adds.</li>
+<li>A route of the web API and a command keep their first lines for the person, as the OpenAPI and the help of the command
+  show them. What is only for the code goes after a form feed (<code>\f</code>). The options of a command are told in their <code>help=</code>.</li>
+<li>The examples of plain Python are doctests (<code>&gt;&gt;&gt;</code>) and they are run: <code>tests/unit/&lt;module&gt;/test_&lt;module&gt;_examples.py</code>,
+  <code>tests/unit/shared/test_shared_examples.py</code> for <code>shared/</code> and <code>tests/unit/app/test_entrypoints_examples.py</code> for the entry
+  points. A new module with examples is added to the list of its test. What touches the disk or a service has an
+  <code>Example::</code> block, which is only read.</li>
+<li>In <code>domain/</code> and <code>application/</code>, <code>tests/unit/app/test_architecture.py</code> reads the docstrings too: do not name there what
+  does input or output (<code>httpx.</code>, <code>os.</code>, <code>open(</code>…).</li>
+</ul>
+<p>After changing the docstring of a route or of an answer, make the OpenAPI and the frontend's types again (see
+<a href="#the-types-of-the-apis-answers">The types of the API's answers</a>).</p>
 <hr />
 <h2 id="running-the-web-app-locally">Running the web app locally</h2>
 <p>From the repository's root (requires Node.js v18+ for the frontend):</p>
@@ -2318,7 +2417,8 @@ type does not require touching <code>hfh.py</code>, <code>zenodo.py</code>, or <
 </ul>
 <hr />
 <h2 id="adding-a-new-repository-integration">Adding a new repository integration</h2>
-<p>A <strong>repository integration</strong> (<code>modules/hfh</code>, <code>modules/zenodo</code>, <code>modules/b2share</code>) is one module per external service.
+<p>A <strong>repository integration</strong> (<code>modules/repositories/hfh</code>, <code>modules/repositories/zenodo</code>, <code>modules/repositories/b2share</code>) is one module per external service, in
+<code>modules/repositories/</code>: a folder that only groups them, so each one is still a module of its own.
 Each has its contract (<code>HFHService</code>, <code>ZenodoService</code>, <code>B2ShareService</code>) with the same shape of steps — <code>prepare</code>,
 <code>upload</code>, <code>release</code> — so the CLI and the publication to several repositories drive them alike.</p>
 <h3 id="conventions-every-repository-module-follows">Conventions every repository module follows</h3>
@@ -2362,8 +2462,8 @@ Zenodo's, else B2SHARE's; see <code>default_primary_doi_source</code>; the wizar
 </ul>
 <h3 id="wiring-it-up">Wiring it up</h3>
 <ul>
-<li><strong>Module</strong>: <code>modules/&lt;repo&gt;/</code> with <code>domain/</code> (rules and <code>ports.py</code>), <code>application/</code> (use cases), <code>infrastructure/</code>
-  (the adapter of its API) and a README listing the contract's operations; follow <code>modules/zenodo</code>.</li>
+<li><strong>Module</strong>: <code>modules/repositories/&lt;repo&gt;/</code> with <code>domain/</code> (rules and <code>ports.py</code>), <code>application/</code> (use cases), <code>infrastructure/</code>
+  (the adapter of its API) and a README listing the contract's operations; follow <code>modules/repositories/zenodo</code>.</li>
 <li><strong>Wiring</strong>: <code>entrypoints/wiring/&lt;repo&gt;.py</code>, added to the container.</li>
 <li><strong>CLI</strong>: <code>entrypoints/cli/&lt;repo&gt;.py</code>, registered in <code>entrypoints/cli/app.py</code>.</li>
 <li><strong>Web app</strong>: <code>entrypoints/api/&lt;repo&gt;.py</code>; add the repository to the steps of

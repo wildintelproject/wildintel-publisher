@@ -1882,8 +1882,14 @@ here?" page for exactly what ends up stored.</p>
    <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">.\</span><span class="n">wildintel-publisher-web-X</span><span class="p">.</span><span class="n">Y</span><span class="p">.</span><span class="n">Z-windows-x64</span><span class="p">.</span><span class="n">exe</span>
 </code></pre></div></p>
 <p>It starts a local server and opens your default browser automatically (falling back to
-the next free port if its default one is busy) — no separate step needed. If everything
-went well, a screen similar to the following should appear:</p>
+the next free port if its default one is busy) — no separate step needed.</p>
+<div class="admonition note">
+<p class="admonition-title">Only the browser the app opens</p>
+<p>Each time it starts, the app makes a new access token and opens the browser with it, so only that browser can use
+it. If you close it, open the address the app printed in its terminal, or start the app again: a bookmark of an
+earlier run does not work.</p>
+</div>
+<p>If everything went well, a screen similar to the following should appear:</p>
 <p><img alt="The welcome screen" src="../../img/web/welcome.png" /></p>
 <hr />
 <h2 id="before-you-start">Before you start</h2>

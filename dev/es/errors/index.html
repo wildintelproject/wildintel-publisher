@@ -1170,6 +1170,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#already-running" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        already-running
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#invalid-value" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1295,6 +1306,39 @@
     <span class="md-ellipsis">
       
         server-error
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wrong-host" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        wrong-host
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wrong-origin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        wrong-origin
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-opened-by-the-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        not-opened-by-the-app
       
     </span>
   </a>
@@ -1918,6 +1962,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#already-running" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        already-running
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#invalid-value" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2049,6 +2104,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#wrong-host" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        wrong-host
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wrong-origin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        wrong-origin
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-opened-by-the-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        not-opened-by-the-app
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2092,6 +2180,8 @@
 <p>A step is missing before this one: there is nothing prepared, uploaded or kept to go on from.</p>
 <h2 id="already-published">already-published</h2>
 <p>What is already published cannot be changed.</p>
+<h2 id="already-running">already-running</h2>
+<p>The publication asked to start or resume is going on already. Wait for it to finish, or stop it.</p>
 <h2 id="invalid-value">invalid-value</h2>
 <p>A value or an address given is not valid.</p>
 <h2 id="not-configured">not-configured</h2>
@@ -2116,6 +2206,14 @@
 <p>The request does not match what the address takes. <code>errors</code> says which fields are wrong.</p>
 <h2 id="server-error">server-error</h2>
 <p>The app failed. Its log says what happened.</p>
+<h2 id="wrong-host">wrong-host</h2>
+<p>The request names another computer in its <code>Host</code> header. The app answers only to <code>127.0.0.1</code>, <code>localhost</code> and <code>[::1]</code>; another name can be
+added with the <code>WILDINTEL_PUBLISHER_WEB_ALLOWED_HOSTS</code> variable.</p>
+<h2 id="wrong-origin">wrong-origin</h2>
+<p>A request that may change something comes from a page that is not the app's.</p>
+<h2 id="not-opened-by-the-app">not-opened-by-the-app</h2>
+<p>The page was not opened by the app, or the app has been started again since. Close it and open the app again, or open the address the app
+printed when it started.</p>
 
 
 
