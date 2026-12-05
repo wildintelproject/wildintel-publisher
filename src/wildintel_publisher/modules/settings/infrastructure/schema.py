@@ -590,6 +590,20 @@ class S3Settings(BaseModel):
         default_factory=lambda: [S3Remote()],
         description="Saved S3-compatible remotes the wizard's image upload step chooses between. (S3.remotes)",
     )
+
+    @field_validator("remotes")
+    @classmethod
+    def _each_with_an_id_of_its_own(cls, remotes: list[S3Remote]) -> list[S3Remote]:
+        """A remote copied by hand in the file keeps the id of the original, and the two would then share their saved
+        keys. The copies get a suffix, the same one every time the file is read."""
+        taken: set[str] = set()
+        for remote in remotes:
+            wanted, n = remote.id, 1
+            while remote.id in taken:
+                n += 1
+                remote.id = f"{wanted}-{n}"
+            taken.add(remote.id)
+        return remotes
     retry_attempts: int = Field(
         default=3,
         description=(

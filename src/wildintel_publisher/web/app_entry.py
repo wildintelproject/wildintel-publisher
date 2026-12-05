@@ -10,6 +10,7 @@ import webbrowser
 import uvicorn
 
 PORT_SCAN_SPAN = 100  # nº de puertos a probar a partir de settings.port si está ocupado
+BROWSER_WAIT_SECONDS = 60
 
 
 def _find_free_port(start: int, end: int) -> int:
@@ -26,8 +27,21 @@ def _find_free_port(start: int, end: int) -> int:
     raise RuntimeError(f"No hay ningún puerto libre entre {start} y {end}")
 
 
+def _wait_until_listening(port: int, timeout: float = BROWSER_WAIT_SECONDS) -> bool:
+    """Whether something answers on the port before the time is up."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=1):
+                return True
+        except OSError:
+            time.sleep(0.2)
+    return False
+
+
 def _open_browser(port: int) -> None:
-    time.sleep(1.8)
+    # Not after a fixed time: a first start may take long, and the browser would show a connection error.
+    _wait_until_listening(port)
     webbrowser.open(f"http://127.0.0.1:{port}")
 
 

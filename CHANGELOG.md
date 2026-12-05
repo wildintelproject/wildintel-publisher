@@ -231,6 +231,8 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- S3 remotes copied by hand in `settings.toml` with the same `id` no longer share their keys.
+- Web app: the browser opens once the server answers, not after a fixed wait.
 - Finding a previous version works for a Hugging Face dataset without `CITATION.cff`, and with no environment
   configured for Zenodo or B2SHARE.
 - A publish can no longer leave `metadata.json` or a record half written, and a damaged session says it cannot be
