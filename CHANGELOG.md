@@ -239,6 +239,13 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- Web: a publication that is going can no longer be started or resumed again, which ran two on the same files
+  (the API answers 409).
+- Web: a publication whose session cannot be prepared (a full disk) now ends with its error, instead of showing as
+  running for ever.
+- CLI/Web: the highest version of a published dataset no longer depends on the order of its tags; a pre-release goes
+  before its release (`1.0-beta` < `1.0`) and a tag that is not a version before every version.
+- Web: an upload of images to S3 that the server fails is tried again, as it was meant to; refused keys are not.
 - The web API rejects an environment that is not `sandbox` or `production`. One saved by mistake left
   `settings.toml` unreadable.
 - S3 remotes copied by hand in `settings.toml` with the same `id` no longer share their keys.

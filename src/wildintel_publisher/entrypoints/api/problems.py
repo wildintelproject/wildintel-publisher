@@ -63,6 +63,7 @@ KINDS: dict[type[BaseException], Kind] = {
     errors.NotAccepted: Kind("not-accepted", "The repository does not take this product"),
     errors.NotPrepared: Kind("not-prepared", "A step is missing"),
     errors.AlreadyPublished: Kind("already-published", "It is already published"),
+    errors.AlreadyRunning: Kind("already-running", "It is already running"),
     errors.InvalidRequest: Kind("invalid-value", "A value is not valid"),
     errors.InvalidValue: Kind("invalid-value", "A value is not valid"),
     errors.NotConfigured: Kind("not-configured", "The settings lack something"),

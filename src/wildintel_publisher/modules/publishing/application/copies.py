@@ -147,7 +147,7 @@ class Copies:
         if record_filename:
             try:
                 record = self._session.read_record(session_dir, repo, build_dir)
-            except RuntimeError:
+            except NotPrepared:
                 record = None
             if record is not None:
                 self._files.write_json(folder / record_filename, record)

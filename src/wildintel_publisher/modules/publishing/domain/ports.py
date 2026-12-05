@@ -50,6 +50,9 @@ class PublishingService(ABC):
 
         Returns:
             The id of the run.
+
+        Raises:
+            AlreadyRunning: the run of that session is going.
         """
 
     @abstractmethod
@@ -64,6 +67,7 @@ class PublishingService(ABC):
             The id of the same run.
 
         Raises:
+            AlreadyRunning: the run is going.
             NotPrepared: there is no such run, or its session cannot be resumed.
             InvalidRequest: the repositories are not the same ones, in the same order.
         """

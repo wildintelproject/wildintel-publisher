@@ -36,6 +36,10 @@ A step is missing before this one: there is nothing prepared, uploaded or kept t
 
 What is already published cannot be changed.
 
+## already-running
+
+The publication asked to start or resume is going on already. Wait for it to finish, or stop it.
+
 ## invalid-value
 
 A value or an address given is not valid.

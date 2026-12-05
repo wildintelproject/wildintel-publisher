@@ -16,7 +16,7 @@ from wildintel_publisher.modules.publishing.infrastructure.api_schemas import (
 from wildintel_publisher.modules.publishing.domain.ports import PublishingService
 from wildintel_publisher.modules.publishing.domain.previous import PreviousVersion
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
-from wildintel_publisher.shared.errors import InvalidRequest
+from wildintel_publisher.shared.errors import AlreadyRunning, InvalidRequest
 from wildintel_publisher.modules.publishing.infrastructure.api_schemas import (
     PublicationStateAnswer,
     PublishSessionAnswer,
@@ -86,11 +86,14 @@ async def start(req: PublishAllRequest, publishing: FromDishka[PublishingService
         publishing, req.repos, version=req.version, timeout=req.timeout, dry_run=req.dry_run, input_dir=Path(req.input_dir),
     )
 
-    task_id = publishing.start(
-        input_dir=Path(req.input_dir), repos=resolved_repos, primary_doi_source=req.primary_doi_source,
-        dry_run=req.dry_run, media_dir=Path(req.media_dir) if req.media_dir else None,
-        task_id=req.session_task_id,
-    )
+    try:
+        task_id = publishing.start(
+            input_dir=Path(req.input_dir), repos=resolved_repos, primary_doi_source=req.primary_doi_source,
+            dry_run=req.dry_run, media_dir=Path(req.media_dir) if req.media_dir else None,
+            task_id=req.session_task_id,
+        )
+    except AlreadyRunning as exc:
+        raise HTTPException(409, str(exc)) from exc
     return {"task_id": task_id}
 
 
@@ -125,7 +128,7 @@ async def resume(task_id: str, req: ResumePublishRequest, publishing: FromDishka
         The id of the task.
 
     Raises:
-        HTTPException: 400 if it cannot be resumed so.
+        HTTPException: 400 if it cannot be resumed so, 409 if it is running.
     """
     manifest_input_dir = (sessions_service.read_manifest(task_id) or {}).get("input_dir")
     resolved_repos = _prepare(
@@ -134,6 +137,8 @@ async def resume(task_id: str, req: ResumePublishRequest, publishing: FromDishka
     )
     try:
         resumed_task_id = publishing.resume(task_id, resolved_repos)
+    except AlreadyRunning as exc:
+        raise HTTPException(409, str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(400, str(exc)) from exc
     return {"task_id": resumed_task_id}

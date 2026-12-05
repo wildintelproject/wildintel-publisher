@@ -40,7 +40,7 @@ from wildintel_publisher.modules.reports.domain.ports import ReportsService
 from wildintel_publisher.modules.sessions.domain.manifest import scrub_secrets
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
 from wildintel_publisher.modules.repositories.zenodo.domain.ports import ZenodoService
-from wildintel_publisher.shared.errors import InvalidRequest, NotPrepared
+from wildintel_publisher.shared.errors import AlreadyRunning, InvalidRequest, NotPrepared
 
 logger = logging.getLogger(__name__)
 
@@ -179,6 +179,20 @@ class PublishingUseCases(PublishingService):
             return None
         return default_primary_doi_source(product_type, repos)
 
+    def _refuse_if_running(self, task_id: str) -> None:
+        """Stops a run from being started twice: both would work on the same files and session.
+
+        It only knows of the runs of this process. Nothing is awaited between asking and marking the run as going.
+
+        Args:
+            task_id: The run, and its session.
+
+        Raises:
+            AlreadyRunning: it is going.
+        """
+        if self._tasks.get(task_id, {}).get("status") == "running":
+            raise AlreadyRunning("This publication is already running — wait for it to finish, or stop it first.")
+
     def _launch(self, task_id: str, **run: Any) -> None:
         """Starts a run in the background, with the settings as they are now.
 
@@ -196,6 +210,7 @@ class PublishingUseCases(PublishingService):
     ) -> str:
         """See ``PublishingService.start``."""
         task_id = task_id or self._sessions.new_task_id()
+        self._refuse_if_running(task_id)
         primary_doi_source = primary_doi_source or self._default_primary_doi_source(input_dir, repos)
         self._tasks[task_id] = {
             "status": "running", "dry_run": dry_run, "repos": {cfg["repo"]: initial_repo_status() for cfg in repos},
@@ -211,6 +226,7 @@ class PublishingUseCases(PublishingService):
 
         What was going when the process died is done again, taking what is on disk and at the remote.
         """
+        self._refuse_if_running(task_id)
         manifest = self._sessions.read_manifest(task_id)
         if manifest is None or "repos" not in manifest:
             # No session, or one that never got to publishing.
@@ -287,6 +303,19 @@ class PublishingUseCases(PublishingService):
         for repo, path in manifest.get("input_dirs", {}).items():
             job.input_dirs[repo] = Path(path)
 
+    def _persist_end(self, job: Job | None) -> None:
+        """Writes how a run that did not succeed ended; failing to is logged and does not hide why it ended.
+
+        Args:
+            job: The run, or None if it ended before it could be written.
+        """
+        if job is None:
+            return
+        try:
+            job.persist()
+        except Exception:
+            logger.warning("Could not write the session of the publication", exc_info=True)
+
     async def _run(
         self,
         task_id: str, *, input_dir: Path, repos: list[dict], primary_doi_source: str | None,
@@ -305,22 +334,27 @@ class PublishingUseCases(PublishingService):
             resume: Whether it goes on from before.
         """
         task = self._tasks[task_id]
-        session_dir = self._sessions.session_dir(task_id)
-        self._files.make_folder(session_dir)
-        self.session.seed_metadata(session_dir, input_dir)
-        # A session made by an earlier fetch or preprocessing began before this.
-        created_at = task.get("created_at") or (self._sessions.read_manifest(task_id) or {}).get("created_at") \
-            or datetime.now(timezone.utc).isoformat()
-        task["created_at"] = created_at
-        job = Job(
-            task=task, repos=repos, input_dir=input_dir, session_dir=session_dir,
-            primary_doi_source=primary_doi_source, dry_run=dry_run,
-        )
-        job.persist = lambda: self._write_session_manifest(task_id, job, media_dir=media_dir, created_at=created_at)
-        if resume:
-            self._restore_folders(task_id, job)
-
+        session_dir: Path | None = None
+        job: Job | None = None
         try:
+            # Preparing the session is inside too: a disk that fails here must end the run, not leave it "running".
+            session_dir = self._sessions.session_dir(task_id)
+            self._files.make_folder(session_dir)
+            self.session.seed_metadata(session_dir, input_dir)
+            # A session made by an earlier fetch or preprocessing began before this.
+            created_at = task.get("created_at") or (self._sessions.read_manifest(task_id) or {}).get("created_at") \
+                or datetime.now(timezone.utc).isoformat()
+            task["created_at"] = created_at
+            ready = Job(
+                task=task, repos=repos, input_dir=input_dir, session_dir=session_dir,
+                primary_doi_source=primary_doi_source, dry_run=dry_run,
+            )
+            ready.persist = lambda: self._write_session_manifest(task_id, ready, media_dir=media_dir, created_at=created_at)
+            if resume:
+                self._restore_folders(task_id, ready)
+            # Only now may it be written: before its folders are restored, it would overwrite those the session has.
+            job = ready
+
             # Zenodo and B2SHARE link to the Hugging Face dataset of the same run, which is how looking for a previous
             # version finds it from them.
             hfh_repo_in_run = next((c.get("repo_id") for c in repos if c["repo"] == "hfh"), None)
@@ -338,7 +372,7 @@ class PublishingUseCases(PublishingService):
             for status in task["repos"].values():
                 if status["status"] == "running":
                     status["status"] = "pending"
-            job.persist()
+            self._persist_end(job)
         except Exception as exc:
             task["status"] = "error"
             task["error"] = str(exc)
@@ -346,12 +380,12 @@ class PublishingUseCases(PublishingService):
                 if status["status"] == "running":
                     status["status"] = "error"
                     status["error"] = str(exc)
-            job.persist()
+            self._persist_end(job)
         finally:
             if task["status"] in ("done", "error", "cancelled"):
                 task["finished_at"] = datetime.now(timezone.utc).isoformat()
             if task["status"] in ("done", "error"):
                 self.keep_report(task, input_dir=input_dir, dry_run=dry_run)
             # Only a run that succeeds removes its session.
-            if task["status"] == "done":
+            if task["status"] == "done" and session_dir is not None:
                 self._files.remove_tree(session_dir)
