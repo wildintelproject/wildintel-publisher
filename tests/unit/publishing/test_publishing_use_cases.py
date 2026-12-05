@@ -276,3 +276,22 @@ def test_a_resume_that_cannot_restore_its_folders_does_not_overwrite_them():
 
     assert world.publishing.status(task_id)["status"] == "error"
     assert world.sessions.read_manifest(task_id)["build_dirs"] == kept["build_dirs"]
+
+
+def test_a_run_that_is_going_is_not_discarded():
+    world = World()
+    discarded = []
+    world.sessions.discard_session = discarded.append
+
+    async def run():
+        task_id = world.publishing.start(input_dir=INPUT, repos=repos(ZENODO), primary_doi_source=None)
+        with pytest.raises(AlreadyRunning):
+            world.publishing.discard_session(task_id)
+        assert discarded == []
+        await asyncio.gather(*world.running)
+        return task_id
+
+    task_id = asyncio.run(run())
+    world.publishing.discard_session(task_id)
+
+    assert discarded == [task_id]

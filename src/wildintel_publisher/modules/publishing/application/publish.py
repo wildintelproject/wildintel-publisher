@@ -129,6 +129,7 @@ class PublishingUseCases(PublishingService):
 
     def discard_session(self, task_id: str) -> None:
         """See ``PublishingService.discard_session``."""
+        self._refuse_if_running(task_id)
         self._sessions.discard_session(task_id)
 
     def collect_identifiers(self, outputs: dict[str, Path]) -> list[RepoIdentifier]:
@@ -180,7 +181,7 @@ class PublishingUseCases(PublishingService):
         return default_primary_doi_source(product_type, repos)
 
     def _refuse_if_running(self, task_id: str) -> None:
-        """Stops a run from being started twice: both would work on the same files and session.
+        """Stops a run that is going from being started again or discarded: its files and session are in use.
 
         It only knows of the runs of this process. Nothing is awaited between asking and marking the run as going.
 

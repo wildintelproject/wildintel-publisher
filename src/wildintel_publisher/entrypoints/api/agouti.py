@@ -10,6 +10,7 @@ from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
     AgoutiProjectsAnswer,
 )
 from wildintel_publisher.shared.answers import FetchStatusAnswer, TaskAnswer
+from wildintel_publisher.shared.errors import AlreadyRunning
 
 router = APIRouter(prefix="/api/agouti", tags=["agouti"], route_class=DishkaSyncRoute)
 
@@ -126,10 +127,12 @@ async def resume_download(task_id: str, req: AgoutiCredentials, agouti: FromDish
         The id of the task.
 
     Raises:
-        HTTPException: 400 if the session is not an interrupted one of this source.
+        HTTPException: 400 if the session is not an interrupted one of this source, 409 if it is running.
     """
     connection = _resolve(agouti, req)
     try:
         return {"task_id": agouti.resume_download(task_id, connection)}
+    except AlreadyRunning as exc:
+        raise HTTPException(409, str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(400, str(exc)) from exc

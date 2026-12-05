@@ -17,6 +17,7 @@ from wildintel_publisher.shared.answers import (
     LocalSourceAnswer,
     TaskAnswer,
 )
+from wildintel_publisher.shared.errors import AlreadyRunning
 
 router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"], route_class=DishkaSyncRoute)
 
@@ -90,10 +91,12 @@ async def resume_fetch_archive(task_id: str, sources: FromDishka[CamtrapSourceSe
         The id of the task.
 
     Raises:
-        HTTPException: 400 if the session is not an interrupted one of this source.
+        HTTPException: 400 if the session is not an interrupted one of this source, 409 if it is running.
     """
     try:
         resumed_task_id = sources.resume_fetch(task_id)
+    except AlreadyRunning as exc:
+        raise HTTPException(409, str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(400, str(exc)) from exc
     return {"task_id": resumed_task_id}

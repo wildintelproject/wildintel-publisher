@@ -38,7 +38,8 @@ What is already published cannot be changed.
 
 ## already-running
 
-The publication asked to start or resume is going on already. Wait for it to finish, or stop it.
+The publication or download asked to start, resume or discard is going on already. Wait for it to finish; a publication
+can also be stopped.
 
 ## invalid-value
 

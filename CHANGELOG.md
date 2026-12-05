@@ -241,6 +241,9 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 ### Fixed
 - Web: a publication that is going can no longer be started or resumed again, which ran two on the same files
   (the API answers 409).
+- Web: a session whose download or publication is going can no longer be discarded, which deleted its folder while it
+  was in use.
+- Web: a download that is going can no longer be resumed, which started a second one into the same folder.
 - Web: a publication whose session cannot be prepared (a full disk) now ends with its error, instead of showing as
   running for ever.
 - CLI/Web: the highest version of a published dataset no longer depends on the order of its tags; a pre-release goes

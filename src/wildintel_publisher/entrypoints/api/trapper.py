@@ -28,6 +28,7 @@ from wildintel_publisher.shared.answers import (
     FetchStatusAnswer,
     TaskAnswer,
 )
+from wildintel_publisher.shared.errors import AlreadyRunning
 
 router = APIRouter(prefix="/api/trapper", tags=["trapper"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
@@ -257,11 +258,13 @@ async def resume_download(task_id: str, req: TrapperCredentials, trapper: FromDi
         The id of the task.
 
     Raises:
-        HTTPException: 400 if the session is not an interrupted one of this source.
+        HTTPException: 400 if the session is not an interrupted one of this source, 409 if it is running.
     """
     _url, username, password = _resolve(trapper, req)
     try:
         resumed_task_id = trapper.resume_download(task_id, username=username, password=password)
+    except AlreadyRunning as exc:
+        raise HTTPException(409, str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(400, str(exc)) from exc
     return {"task_id": resumed_task_id}
