@@ -20,18 +20,27 @@ from wildintel_publisher.modules.gbif.infrastructure.api_schemas import (
     GBIFValidateArchiveRequest,
 )
 from wildintel_publisher.modules.gbif.domain.ports import GBIFService
+from wildintel_publisher.modules.gbif.infrastructure.api_schemas import (
+    GBIFConfigAnswer,
+    GBIFInstallationAnswer,
+    GBIFSyncDoiAnswer,
+)
+from wildintel_publisher.shared.answers import (
+    OkAnswer,
+    PublishedItemAnswer,
+)
 
 router = APIRouter(prefix="/api/gbif", tags=["gbif"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
 
 
-@router.get("/config")
+@router.get("/config", response_model=GBIFConfigAnswer, response_model_exclude_unset=True)
 def get_config(gbif: FromDishka[GBIFService]) -> dict:
     """Current GBIF defaults from settings.toml (no credential values)."""
     return gbif.connection_defaults()
 
 
-@router.post("/test-credentials")
+@router.post("/test-credentials", response_model=OkAnswer, response_model_exclude_unset=True)
 def test_credentials(req: GBIFTestCredentialsRequest, gbif: FromDishka[GBIFService]) -> dict:
     """Verify GBIF Registry API credentials, and save them (with
     environment, if given) to settings.toml once verified — so they don't
@@ -55,7 +64,7 @@ def test_credentials(req: GBIFTestCredentialsRequest, gbif: FromDishka[GBIFServi
     return result
 
 
-@router.post("/validate-archive")
+@router.post("/validate-archive", response_model=OkAnswer, response_model_exclude_unset=True)
 def validate_archive(req: GBIFValidateArchiveRequest, gbif: FromDishka[GBIFService]) -> dict:
     """Downloads req.archive_url, checks it's a zip, and validates the
     extracted Camtrap DP against the official schema — catches upfront the
@@ -68,14 +77,14 @@ def validate_archive(req: GBIFValidateArchiveRequest, gbif: FromDishka[GBIFServi
         raise HTTPException(400, str(exc)) from exc
 
 
-@router.get("/installations")
+@router.get("/installations", response_model=list[GBIFInstallationAnswer], response_model_exclude_unset=True)
 def installations(gbif: FromDishka[GBIFService]) -> list[dict]:
     """wildintel_publisher.web.settings.toml's own GBIF.installations, offered as the selectable
     options for GBIFPublishForm's own "Installation UUID" dropdown."""
     return gbif.list_installations()
 
 
-@router.post("/organization-datasets")
+@router.post("/organization-datasets", response_model=list[PublishedItemAnswer], response_model_exclude_unset=True)
 def organization_datasets(req: GBIFOrganizationDatasetsRequest, gbif: FromDishka[GBIFService]) -> list[dict]:
     """Datasets already published by req.organization_key on req.environment
     (sandbox/production) — GBIFPublishForm's own "search existing datasets"
@@ -88,7 +97,7 @@ def organization_datasets(req: GBIFOrganizationDatasetsRequest, gbif: FromDishka
         raise HTTPException(400, str(exc)) from exc
 
 
-@router.post("/sync-doi")
+@router.post("/sync-doi", response_model=GBIFSyncDoiAnswer, response_model_exclude_unset=True)
 def sync_doi(req: GBIFSyncDoiRequest, gbif: FromDishka[GBIFService], hfh: FromDishka[HFHService]) -> dict:
     """Reflects the DOI GBIF assigned to the dataset (if any) in the HFH
     export's CITATION.cff, and re-uploads it (plus checksums-sha256.txt) to

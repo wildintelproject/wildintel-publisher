@@ -16,18 +16,28 @@ from wildintel_publisher.modules.hfh.infrastructure.api_schemas import (
 from wildintel_publisher.modules.hfh.domain.ports import HFHService
 from wildintel_publisher.modules.hfh.domain.repository import DEFAULT_VERSION
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
+from wildintel_publisher.modules.hfh.infrastructure.api_schemas import (
+    HFHConfigAnswer,
+    HFHRepoExistsAnswer,
+    HFHTokenAnswer,
+)
+from wildintel_publisher.shared.answers import (
+    PublishedItemAnswer,
+    TaskAnswer,
+    TaskStatusAnswer,
+)
 
 router = APIRouter(prefix="/api/hfh", tags=["hfh"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
 
 
-@router.get("/config")
+@router.get("/config", response_model=HFHConfigAnswer, response_model_exclude_unset=True)
 def get_config(hfh: FromDishka[HFHService]) -> dict:
     """Current HFH defaults from settings.toml (no token value)."""
     return hfh.connection_defaults()
 
 
-@router.get("/datasets")
+@router.get("/datasets", response_model=list[PublishedItemAnswer], response_model_exclude_unset=True)
 def my_datasets(hfh: FromDishka[HFHService]) -> list[dict]:
     """The saved token's own datasets (its user's and its organizations')
     — for the wizard's "new version" picker."""
@@ -41,7 +51,7 @@ def my_datasets(hfh: FromDishka[HFHService]) -> list[dict]:
         raise HTTPException(401, "Incorrect or expired HuggingFace Hub token.") from exc
 
 
-@router.get("/repo-exists")
+@router.get("/repo-exists", response_model=HFHRepoExistsAnswer, response_model_exclude_unset=True)
 def repo_exists(repo_id: str, hfh: FromDishka[HFHService]) -> dict:
     """Whether a Hugging Face Hub dataset already exists — for the wizard
     to warn when a "new dataset" would actually publish on top of an
@@ -54,7 +64,7 @@ def repo_exists(repo_id: str, hfh: FromDishka[HFHService]) -> dict:
     return {"exists": hfh.repo_exists(repo_id, token)}
 
 
-@router.post("/test-token")
+@router.post("/test-token", response_model=HFHTokenAnswer, response_model_exclude_unset=True)
 def test_token(req: HFHTestTokenRequest, hfh: FromDishka[HFHService]) -> dict:
     """Verify a HuggingFace Hub token, and save it (with repo_id, if given)
     to settings.toml once verified — so it doesn't need to be retyped."""
@@ -80,7 +90,7 @@ def test_token(req: HFHTestTokenRequest, hfh: FromDishka[HFHService]) -> dict:
     return result
 
 
-@router.post("/publish")
+@router.post("/publish", response_model=TaskAnswer, response_model_exclude_unset=True)
 async def publish(req: HFHPublishRequest, hfh: FromDishka[HFHService]) -> dict:
     """Start prepare -> upload -> release as a background task.
     Returns a task_id; poll GET /api/hfh/publish/{task_id} for status."""
@@ -108,7 +118,7 @@ async def publish(req: HFHPublishRequest, hfh: FromDishka[HFHService]) -> dict:
     return {"task_id": task_id}
 
 
-@router.get("/publish/{task_id}")
+@router.get("/publish/{task_id}", response_model=TaskStatusAnswer, response_model_exclude_unset=True)
 def publish_status(task_id: str, hfh: FromDishka[HFHService]) -> dict:
     """Poll the status of a HuggingFace Hub publish task."""
     status = hfh.publish_status(task_id)

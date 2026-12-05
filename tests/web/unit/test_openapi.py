@@ -43,3 +43,37 @@ def test_a_report_kept_with_less_and_more_than_the_schema_is_answered_as_it_is()
     kept = {"id": "x", "title": "Old", "added_later": 1}
 
     assert ReportAnswer.model_validate(kept).model_dump(exclude_unset=True) == kept
+
+
+def test_every_route_says_what_it_answers_or_answers_a_file():
+    import ast
+    from pathlib import Path
+
+    import wildintel_publisher.entrypoints.api as api
+
+    silent = []
+    for path in Path(api.__file__).parent.glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            returns = ast.unparse(node.returns) if node.returns else ""
+            for d in node.decorator_list:
+                if not (isinstance(d, ast.Call) and ast.unparse(d.func).startswith("router.")):
+                    continue
+                model = {k.arg: ast.unparse(k.value) for k in d.keywords}.get("response_model")
+                # A file, or a dataclass of the domain, which FastAPI reads from the annotation.
+                if model in (None, "None") and returns not in ("Response", "FileResponse", "PreviousVersion"):
+                    silent.append(f"{path.name}:{node.name}")
+    assert not silent, f"Declare response_model for: {silent}"
+
+
+def test_opening_a_folder_answers_that_it_did(tmp_path, monkeypatch):
+    from wildintel_publisher.shared import native_dialog
+    from wildintel_publisher.web.main import app
+
+    monkeypatch.setattr(native_dialog, "open_directory", lambda path: None)
+
+    response = TestClient(app).post("/api/fs/open-directory", json={"path": str(tmp_path)})
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {"opened": True}

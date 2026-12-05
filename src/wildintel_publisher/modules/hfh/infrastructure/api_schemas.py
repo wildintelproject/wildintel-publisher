@@ -5,6 +5,8 @@ from pydantic import BaseModel
 
 from wildintel_publisher.shared.output_mode import OutputMode
 
+from wildintel_publisher.shared.answers import ExactAnswer
+
 
 class HFHTestTokenRequest(BaseModel):
     # Blank means "use what's already saved in settings.toml" — see
@@ -29,3 +31,21 @@ class HFHPublishRequest(BaseModel):
     # filePath to point to them. link: leaves media.csv untouched.
     mirror_images: bool = True
     output_mode: OutputMode = "prepared"
+
+
+class HFHConfigAnswer(ExactAnswer):
+    username: str | None
+    output_dir: str
+    version: str
+    timeout: int
+    has_token: bool
+
+
+class HFHRepoExistsAnswer(ExactAnswer):
+    exists: bool
+
+
+class HFHTokenAnswer(ExactAnswer):
+    ok: bool
+    username: str | None
+    version_conflict: bool

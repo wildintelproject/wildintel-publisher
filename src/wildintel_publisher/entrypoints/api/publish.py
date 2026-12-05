@@ -17,6 +17,14 @@ from wildintel_publisher.modules.publishing.domain.ports import PublishingServic
 from wildintel_publisher.modules.publishing.domain.previous import PreviousVersion
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
 from wildintel_publisher.shared.errors import InvalidRequest
+from wildintel_publisher.modules.publishing.infrastructure.api_schemas import (
+    PublicationStateAnswer,
+    PublishSessionAnswer,
+    PublishStatusAnswer,
+)
+from wildintel_publisher.shared.answers import (
+    TaskAnswer,
+)
 
 router = APIRouter(prefix="/api/publish", tags=["publish"], route_class=DishkaSyncRoute)
 
@@ -34,7 +42,7 @@ def _prepare(
         raise HTTPException(400, str(exc)) from exc
 
 
-@router.post("/start")
+@router.post("/start", response_model=TaskAnswer, response_model_exclude_unset=True)
 async def start(req: PublishAllRequest, publishing: FromDishka[PublishingService], sessions_service: FromDishka[SessionsService]) -> dict:
     """Starts the whole multi-repo publish as one background task. Returns
     a task_id; poll GET /api/publish/{task_id} for a per-repo status dict."""
@@ -58,7 +66,7 @@ async def start(req: PublishAllRequest, publishing: FromDishka[PublishingService
     return {"task_id": task_id}
 
 
-@router.get("/sessions")
+@router.get("/sessions", response_model=list[PublishSessionAnswer], response_model_exclude_unset=True)
 def sessions(publishing: FromDishka[PublishingService]) -> list[dict]:
     """Publish sessions an earlier interrupted run left on disk — offered by
     the web app on startup so the user can resume (or discard) instead of
@@ -67,7 +75,7 @@ def sessions(publishing: FromDishka[PublishingService]) -> list[dict]:
     return publishing.unfinished_sessions()
 
 
-@router.post("/sessions/{task_id}/resume")
+@router.post("/sessions/{task_id}/resume", response_model=TaskAnswer, response_model_exclude_unset=True)
 async def resume(task_id: str, req: ResumePublishRequest, publishing: FromDishka[PublishingService], sessions_service: FromDishka[SessionsService]) -> dict:
     """Resumes an interrupted session — same repos/order as the original
     run, with freshly-supplied credentials (never persisted, so always
@@ -86,14 +94,14 @@ async def resume(task_id: str, req: ResumePublishRequest, publishing: FromDishka
     return {"task_id": resumed_task_id}
 
 
-@router.delete("/sessions/{task_id}")
+@router.delete("/sessions/{task_id}", response_model=PublicationStateAnswer, response_model_exclude_unset=True)
 def discard(task_id: str, publishing: FromDishka[PublishingService]) -> dict:
     """Permanently discards an interrupted session instead of resuming it."""
     publishing.discard_session(task_id)
     return {"status": "discarded"}
 
 
-@router.post("/{task_id}/cancel")
+@router.post("/{task_id}/cancel", response_model=PublicationStateAnswer, response_model_exclude_unset=True)
 def cancel(task_id: str, publishing: FromDishka[PublishingService]) -> dict:
     """Stop button: the run ends before the next repository starts (see PublishingService.cancel)."""
     if not publishing.cancel(task_id):
@@ -101,7 +109,7 @@ def cancel(task_id: str, publishing: FromDishka[PublishingService]) -> dict:
     return {"status": "cancelling"}
 
 
-@router.get("/{task_id}")
+@router.get("/{task_id}", response_model=PublishStatusAnswer, response_model_exclude_unset=True)
 def status(task_id: str, publishing: FromDishka[PublishingService]) -> dict:
     """Poll the status of a multi-repo publish task — {"status", "repos":
     {repo: {"status", "stage", "error", "repo_url", "doi", "pid",

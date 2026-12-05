@@ -1751,6 +1751,29 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** B2ShareConfigAnswer */
+        B2ShareConfigAnswer: {
+            /** Community Id */
+            community_id: string | null;
+            /** Community Id By Environment */
+            community_id_by_environment: {
+                [key: string]: string | null;
+            };
+            /** Environment */
+            environment: string;
+            /** Has Token */
+            has_token: boolean;
+            /** Has Token By Environment */
+            has_token_by_environment: {
+                [key: string]: boolean;
+            };
+            /** Output Dir */
+            output_dir: string;
+            /** Timeout */
+            timeout: number;
+            /** Version */
+            version: string;
+        };
         /** B2SharePublishRequest */
         B2SharePublishRequest: {
             /** Community Id */
@@ -1855,6 +1878,13 @@ export interface components {
              * @description B2SHARE sandbox access token (trng-b2share.eudat.eu — a separate account from production's), generated from your profile there. Used when environment=sandbox. The B2SHARE_TOKEN environment variable, if set, takes priority over this value. (B2SHARE.sandbox_token)
              */
             sandbox_token?: string | null;
+        };
+        /** B2ShareSyncPidAnswer */
+        B2ShareSyncPidAnswer: {
+            /** Pid */
+            pid: string | null;
+            /** Repo Url */
+            repo_url: string;
         };
         /** B2ShareSyncPidRequest */
         B2ShareSyncPidRequest: {
@@ -2161,6 +2191,31 @@ export interface components {
             /** Version */
             version?: string | null;
         };
+        /** GBIFConfigAnswer */
+        GBIFConfigAnswer: {
+            /** Environment */
+            environment: string;
+            /** Has Credentials */
+            has_credentials: boolean;
+            /** Has Credentials By Environment */
+            has_credentials_by_environment: {
+                [key: string]: boolean;
+            };
+            /** Installation Key */
+            installation_key: string | null;
+            /** Keys By Environment */
+            keys_by_environment: {
+                [key: string]: {
+                    [key: string]: string | null;
+                };
+            };
+            /** Output Dir */
+            output_dir: string;
+            /** Publishing Organization Key */
+            publishing_organization_key: string | null;
+            /** Registry Language */
+            registry_language: string;
+        };
         /**
          * GBIFInstallation
          * @description Una instalación GBIF ya registrada y seleccionable — a diferencia de
@@ -2188,6 +2243,15 @@ export interface components {
              * @description Nombre legible de la instalación, solo para el desplegable del wizard.
              */
             title: string;
+        };
+        /** GBIFInstallationAnswer */
+        GBIFInstallationAnswer: {
+            /** Key */
+            key?: unknown;
+            /** Title */
+            title?: unknown;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * GBIFOrganizationDatasetsRequest
@@ -2280,6 +2344,13 @@ export interface components {
              */
             sandbox_username?: string | null;
         };
+        /** GBIFSyncDoiAnswer */
+        GBIFSyncDoiAnswer: {
+            /** Doi */
+            doi: string | null;
+            /** Repo Url */
+            repo_url: string;
+        };
         /** GBIFSyncDoiRequest */
         GBIFSyncDoiRequest: {
             /** Gbif Output Dir */
@@ -2360,6 +2431,19 @@ export interface components {
             /** Session Task Id */
             session_task_id?: string | null;
         };
+        /** HFHConfigAnswer */
+        HFHConfigAnswer: {
+            /** Has Token */
+            has_token: boolean;
+            /** Output Dir */
+            output_dir: string;
+            /** Timeout */
+            timeout: number;
+            /** Username */
+            username: string | null;
+            /** Version */
+            version: string;
+        };
         /** HFHPublishRequest */
         HFHPublishRequest: {
             /** Input Dir */
@@ -2390,6 +2474,11 @@ export interface components {
             token?: string | null;
             /** Version */
             version?: string | null;
+        };
+        /** HFHRepoExistsAnswer */
+        HFHRepoExistsAnswer: {
+            /** Exists */
+            exists: boolean;
         };
         /**
          * HFHSettings
@@ -2437,6 +2526,15 @@ export interface components {
             token?: string | null;
             /** Version */
             version?: string | null;
+        };
+        /** HFHTokenAnswer */
+        HFHTokenAnswer: {
+            /** Ok */
+            ok: boolean;
+            /** Username */
+            username: string | null;
+            /** Version Conflict */
+            version_conflict: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2678,6 +2776,11 @@ export interface components {
              */
             organizations?: components["schemas"]["Organization"][];
         };
+        /** PublicationStateAnswer */
+        PublicationStateAnswer: {
+            /** Status */
+            status: string;
+        };
         /**
          * PublishAllRequest
          * @description Publishes the same product to every repo in `repos`, in order:
@@ -2705,6 +2808,51 @@ export interface components {
             timeout?: number | null;
             /** Version */
             version?: string | null;
+        };
+        /**
+         * PublishSessionAnswer
+         * @description A publication that was left unfinished, as its record says.
+         */
+        PublishSessionAnswer: {
+            /** Task Id */
+            task_id?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * PublishStatusAnswer
+         * @description Where a publication stands, and each of its repositories.
+         */
+        PublishStatusAnswer: {
+            /** Dry Run */
+            dry_run?: boolean | null;
+            /** Repos */
+            repos?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            } | null;
+            /** Status */
+            status: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * PublishedItemAnswer
+         * @description Something already published in a repository, to choose the one a new version is of. `id` is as the repository
+         *     gives it.
+         */
+        PublishedItemAnswer: {
+            /** Id */
+            id?: unknown;
+            /** Published */
+            published?: unknown;
+            /** Title */
+            title?: unknown;
+            /** Version */
+            version?: unknown;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * RepoPublishConfig
@@ -3212,6 +3360,24 @@ export interface components {
             /** Task Id */
             task_id: string;
         };
+        /**
+         * TaskStatusAnswer
+         * @description Where a background publication stands. What each repository adds as it goes is passed on.
+         */
+        TaskStatusAnswer: {
+            /** Error */
+            error?: string | null;
+            /** Output Dir */
+            output_dir?: string | null;
+            /** Repo Url */
+            repo_url?: string | null;
+            /** Stage */
+            stage?: string | null;
+            /** Status */
+            status: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** TrapperConfigAnswer */
         TrapperConfigAnswer: {
             /** Base Url */
@@ -3425,6 +3591,29 @@ export interface components {
             /** Input Dir */
             input_dir: string;
         };
+        /** ZenodoConfigAnswer */
+        ZenodoConfigAnswer: {
+            /** Communities */
+            communities: string | null;
+            /** Communities By Environment */
+            communities_by_environment: {
+                [key: string]: string | null;
+            };
+            /** Environment */
+            environment: string;
+            /** Has Token */
+            has_token: boolean;
+            /** Has Token By Environment */
+            has_token_by_environment: {
+                [key: string]: boolean;
+            };
+            /** Output Dir */
+            output_dir: string;
+            /** Timeout */
+            timeout: number;
+            /** Version */
+            version: string;
+        };
         /**
          * ZenodoDepositionsRequest
          * @description See services.zenodo.search_my_depositions — ZenodoPublishForm's own
@@ -3526,6 +3715,13 @@ export interface components {
              */
             sandbox_token?: string | null;
         };
+        /** ZenodoSyncDoiAnswer */
+        ZenodoSyncDoiAnswer: {
+            /** Doi */
+            doi: string | null;
+            /** Repo Url */
+            repo_url: string;
+        };
         /** ZenodoSyncDoiRequest */
         ZenodoSyncDoiRequest: {
             /** Deposition Id */
@@ -3573,9 +3769,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["B2ShareConfigAnswer"];
                 };
             };
         };
@@ -3599,9 +3793,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -3632,9 +3824,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskStatusAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -3667,9 +3857,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["PublishedItemAnswer"][];
                 };
             };
             /** @description Validation Error */
@@ -3702,9 +3890,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["B2ShareSyncPidAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -3737,9 +3923,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["OkAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4218,9 +4402,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["GBIFConfigAnswer"];
                 };
             };
         };
@@ -4240,9 +4422,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["GBIFInstallationAnswer"][];
                 };
             };
         };
@@ -4266,9 +4446,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["PublishedItemAnswer"][];
                 };
             };
             /** @description Validation Error */
@@ -4301,9 +4479,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["GBIFSyncDoiAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4336,9 +4512,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["OkAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4371,9 +4545,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["OkAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4422,9 +4594,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["HFHConfigAnswer"];
                 };
             };
         };
@@ -4444,9 +4614,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["PublishedItemAnswer"][];
                 };
             };
         };
@@ -4470,9 +4638,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4503,9 +4669,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskStatusAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4536,9 +4700,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["HFHRepoExistsAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4571,9 +4733,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["HFHTokenAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4675,9 +4835,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["PublishSessionAnswer"][];
                 };
             };
         };
@@ -4699,9 +4857,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublicationStateAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4736,9 +4892,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4771,9 +4925,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4804,9 +4956,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublishStatusAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4837,9 +4987,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublicationStateAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5921,9 +6069,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ZenodoConfigAnswer"];
                 };
             };
         };
@@ -5947,9 +6093,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["PublishedItemAnswer"][];
                 };
             };
             /** @description Validation Error */
@@ -5982,9 +6126,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -6015,9 +6157,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskStatusAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -6050,9 +6190,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ZenodoSyncDoiAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -6085,9 +6223,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["OkAnswer"];
                 };
             };
             /** @description Validation Error */

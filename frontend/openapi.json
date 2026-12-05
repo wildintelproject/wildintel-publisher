@@ -53,6 +53,75 @@
         "title": "AuthorAnswer",
         "type": "object"
       },
+      "B2ShareConfigAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "community_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community Id"
+          },
+          "community_id_by_environment": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Community Id By Environment",
+            "type": "object"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "has_token": {
+            "title": "Has Token",
+            "type": "boolean"
+          },
+          "has_token_by_environment": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Has Token By Environment",
+            "type": "object"
+          },
+          "output_dir": {
+            "title": "Output Dir",
+            "type": "string"
+          },
+          "timeout": {
+            "title": "Timeout",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "community_id",
+          "community_id_by_environment",
+          "output_dir",
+          "version",
+          "timeout",
+          "has_token",
+          "has_token_by_environment"
+        ],
+        "title": "B2ShareConfigAnswer",
+        "type": "object"
+      },
       "B2SharePublishRequest": {
         "properties": {
           "community_id": {
@@ -314,6 +383,32 @@
           }
         },
         "title": "B2ShareSettings",
+        "type": "object"
+      },
+      "B2ShareSyncPidAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "pid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pid"
+          },
+          "repo_url": {
+            "title": "Repo Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pid",
+          "repo_url"
+        ],
+        "title": "B2ShareSyncPidAnswer",
         "type": "object"
       },
       "B2ShareSyncPidRequest": {
@@ -1152,6 +1247,85 @@
         "title": "FoundRecord",
         "type": "object"
       },
+      "GBIFConfigAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "has_credentials": {
+            "title": "Has Credentials",
+            "type": "boolean"
+          },
+          "has_credentials_by_environment": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Has Credentials By Environment",
+            "type": "object"
+          },
+          "installation_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installation Key"
+          },
+          "keys_by_environment": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "title": "Keys By Environment",
+            "type": "object"
+          },
+          "output_dir": {
+            "title": "Output Dir",
+            "type": "string"
+          },
+          "publishing_organization_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publishing Organization Key"
+          },
+          "registry_language": {
+            "title": "Registry Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "publishing_organization_key",
+          "installation_key",
+          "keys_by_environment",
+          "registry_language",
+          "output_dir",
+          "has_credentials",
+          "has_credentials_by_environment"
+        ],
+        "title": "GBIFConfigAnswer",
+        "type": "object"
+      },
       "GBIFInstallation": {
         "description": "Una instalación GBIF ya registrada y seleccionable — a diferencia de\nPRODUCT.organizations (una organización real-world, compartida con el\neditor de publisher/rightsHolder del wizard), una instalación es un\nconcepto exclusivo de GBIF (el sistema/software que sirve los datos —\nen este caso, esta misma app actuando de fuente) sin ningún equivalente\nen los productos, así que vive aquí, no ahí. sandbox/production son\nRegistries independientes con su propio UUID cada uno para la MISMA\ninstalación real — nunca se derivan el uno del otro.",
         "properties": {
@@ -1189,6 +1363,19 @@
           "title"
         ],
         "title": "GBIFInstallation",
+        "type": "object"
+      },
+      "GBIFInstallationAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "key": {
+            "title": "Key"
+          },
+          "title": {
+            "title": "Title"
+          }
+        },
+        "title": "GBIFInstallationAnswer",
         "type": "object"
       },
       "GBIFOrganizationDatasetsRequest": {
@@ -1357,6 +1544,32 @@
           }
         },
         "title": "GBIFSettings",
+        "type": "object"
+      },
+      "GBIFSyncDoiAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          },
+          "repo_url": {
+            "title": "Repo Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "doi",
+          "repo_url"
+        ],
+        "title": "GBIFSyncDoiAnswer",
         "type": "object"
       },
       "GBIFSyncDoiRequest": {
@@ -1546,6 +1759,47 @@
         "title": "GenerateMetadataRequest",
         "type": "object"
       },
+      "HFHConfigAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "has_token": {
+            "title": "Has Token",
+            "type": "boolean"
+          },
+          "output_dir": {
+            "title": "Output Dir",
+            "type": "string"
+          },
+          "timeout": {
+            "title": "Timeout",
+            "type": "integer"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "output_dir",
+          "version",
+          "timeout",
+          "has_token"
+        ],
+        "title": "HFHConfigAnswer",
+        "type": "object"
+      },
       "HFHPublishRequest": {
         "properties": {
           "input_dir": {
@@ -1631,6 +1885,20 @@
           "input_dir"
         ],
         "title": "HFHPublishRequest",
+        "type": "object"
+      },
+      "HFHRepoExistsAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "exists": {
+            "title": "Exists",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "exists"
+        ],
+        "title": "HFHRepoExistsAnswer",
         "type": "object"
       },
       "HFHSettings": {
@@ -1740,6 +2008,37 @@
           }
         },
         "title": "HFHTestTokenRequest",
+        "type": "object"
+      },
+      "HFHTokenAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "version_conflict": {
+            "title": "Version Conflict",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "username",
+          "version_conflict"
+        ],
+        "title": "HFHTokenAnswer",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -2333,6 +2632,20 @@
         "title": "ProductSettings",
         "type": "object"
       },
+      "PublicationStateAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "PublicationStateAnswer",
+        "type": "object"
+      },
       "PublishAllRequest": {
         "description": "Publishes the same product to every repo in `repos`, in order:\nprepare+upload for ALL of them first, THEN a generic cross-repo DOI\npopulate pass (see PublishingService.populate), and only THEN release/lock\nALL of them — see PublishingService for the full flow.",
         "properties": {
@@ -2417,6 +2730,86 @@
           "repos"
         ],
         "title": "PublishAllRequest",
+        "type": "object"
+      },
+      "PublishSessionAnswer": {
+        "additionalProperties": true,
+        "description": "A publication that was left unfinished, as its record says.",
+        "properties": {
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          }
+        },
+        "title": "PublishSessionAnswer",
+        "type": "object"
+      },
+      "PublishStatusAnswer": {
+        "additionalProperties": true,
+        "description": "Where a publication stands, and each of its repositories.",
+        "properties": {
+          "dry_run": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dry Run"
+          },
+          "repos": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repos"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "PublishStatusAnswer",
+        "type": "object"
+      },
+      "PublishedItemAnswer": {
+        "additionalProperties": true,
+        "description": "Something already published in a repository, to choose the one a new version is of. `id` is as the repository\ngives it.",
+        "properties": {
+          "id": {
+            "title": "Id"
+          },
+          "published": {
+            "title": "Published"
+          },
+          "title": {
+            "title": "Title"
+          },
+          "version": {
+            "title": "Version"
+          }
+        },
+        "title": "PublishedItemAnswer",
         "type": "object"
       },
       "RepoPublishConfig": {
@@ -3741,6 +4134,65 @@
         "title": "TaskAnswer",
         "type": "object"
       },
+      "TaskStatusAnswer": {
+        "additionalProperties": true,
+        "description": "Where a background publication stands. What each repository adds as it goes is passed on.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "output_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Dir"
+          },
+          "repo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repo Url"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "TaskStatusAnswer",
+        "type": "object"
+      },
       "TrapperConfigAnswer": {
         "additionalProperties": false,
         "properties": {
@@ -4442,6 +4894,75 @@
         "title": "YoloStructureCheckRequest",
         "type": "object"
       },
+      "ZenodoConfigAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "communities": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Communities"
+          },
+          "communities_by_environment": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Communities By Environment",
+            "type": "object"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "has_token": {
+            "title": "Has Token",
+            "type": "boolean"
+          },
+          "has_token_by_environment": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Has Token By Environment",
+            "type": "object"
+          },
+          "output_dir": {
+            "title": "Output Dir",
+            "type": "string"
+          },
+          "timeout": {
+            "title": "Timeout",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "environment",
+          "communities",
+          "communities_by_environment",
+          "output_dir",
+          "version",
+          "timeout",
+          "has_token",
+          "has_token_by_environment"
+        ],
+        "title": "ZenodoConfigAnswer",
+        "type": "object"
+      },
       "ZenodoDepositionsRequest": {
         "description": "See services.zenodo.search_my_depositions — ZenodoPublishForm's own\n\"Search existing depositions\" button, so the user can pick an\nexisting_deposition_id instead of typing/tracking a numeric id by hand.\nUnlike GBIF's public Registry search (scoped by organization_key),\nZenodo's deposit API is always scoped to the caller's own token.",
         "properties": {
@@ -4705,6 +5226,32 @@
         "title": "ZenodoSettings",
         "type": "object"
       },
+      "ZenodoSyncDoiAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          },
+          "repo_url": {
+            "title": "Repo Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "doi",
+          "repo_url"
+        ],
+        "title": "ZenodoSyncDoiAnswer",
+        "type": "object"
+      },
       "ZenodoSyncDoiRequest": {
         "properties": {
           "deposition_id": {
@@ -4803,9 +5350,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Config Api B2Share Config Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/B2ShareConfigAnswer"
                 }
               }
             },
@@ -4837,9 +5382,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Publish Api B2Share Publish Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TaskAnswer"
                 }
               }
             },
@@ -4882,9 +5425,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Publish Status Api B2Share Publish  Task Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TaskStatusAnswer"
                 }
               }
             },
@@ -4927,8 +5468,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/PublishedItemAnswer"
                   },
                   "title": "Response Records Api B2Share Records Post",
                   "type": "array"
@@ -4973,9 +5513,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Sync Pid Api B2Share Sync Pid Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/B2ShareSyncPidAnswer"
                 }
               }
             },
@@ -5017,9 +5555,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Test Token Api B2Share Test Token Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/OkAnswer"
                 }
               }
             },
@@ -5644,9 +6180,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Config Api Gbif Config Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/GBIFConfigAnswer"
                 }
               }
             },
@@ -5669,8 +6203,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/GBIFInstallationAnswer"
                   },
                   "title": "Response Installations Api Gbif Installations Get",
                   "type": "array"
@@ -5706,8 +6239,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/PublishedItemAnswer"
                   },
                   "title": "Response Organization Datasets Api Gbif Organization Datasets Post",
                   "type": "array"
@@ -5752,9 +6284,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Sync Doi Api Gbif Sync Doi Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/GBIFSyncDoiAnswer"
                 }
               }
             },
@@ -5796,9 +6326,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Test Credentials Api Gbif Test Credentials Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/OkAnswer"
                 }
               }
             },
@@ -5840,9 +6368,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Validate Archive Api Gbif Validate Archive Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/OkAnswer"
                 }
               }
             },
@@ -5895,9 +6421,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Config Api Hfh Config Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/HFHConfigAnswer"
                 }
               }
             },
@@ -5920,8 +6444,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/PublishedItemAnswer"
                   },
                   "title": "Response My Datasets Api Hfh Datasets Get",
                   "type": "array"
@@ -5956,9 +6479,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Publish Api Hfh Publish Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TaskAnswer"
                 }
               }
             },
@@ -6001,9 +6522,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Publish Status Api Hfh Publish  Task Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TaskStatusAnswer"
                 }
               }
             },
@@ -6046,9 +6565,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Repo Exists Api Hfh Repo Exists Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/HFHRepoExistsAnswer"
                 }
               }
             },
@@ -6090,9 +6607,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Test Token Api Hfh Test Token Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/HFHTokenAnswer"
                 }
               }
             },
@@ -6219,8 +6734,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/PublishSessionAnswer"
                   },
                   "title": "Response Sessions Api Publish Sessions Get",
                   "type": "array"
@@ -6256,9 +6770,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Discard Api Publish Sessions  Task Id  Delete",
-                  "type": "object"
+                  "$ref": "#/components/schemas/PublicationStateAnswer"
                 }
               }
             },
@@ -6311,9 +6823,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Resume Api Publish Sessions  Task Id  Resume Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TaskAnswer"
                 }
               }
             },
@@ -6355,9 +6865,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Start Api Publish Start Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TaskAnswer"
                 }
               }
             },
@@ -6400,9 +6908,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Status Api Publish  Task Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/PublishStatusAnswer"
                 }
               }
             },
@@ -6445,9 +6951,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Cancel Api Publish  Task Id  Cancel Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/PublicationStateAnswer"
                 }
               }
             },
@@ -7841,9 +8345,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Config Api Zenodo Config Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ZenodoConfigAnswer"
                 }
               }
             },
@@ -7876,8 +8378,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/PublishedItemAnswer"
                   },
                   "title": "Response Depositions Api Zenodo Depositions Post",
                   "type": "array"
@@ -7922,9 +8423,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Publish Api Zenodo Publish Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TaskAnswer"
                 }
               }
             },
@@ -7967,9 +8466,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Publish Status Api Zenodo Publish  Task Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TaskStatusAnswer"
                 }
               }
             },
@@ -8011,9 +8508,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Sync Doi Api Zenodo Sync Doi Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ZenodoSyncDoiAnswer"
                 }
               }
             },
@@ -8055,9 +8550,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Test Token Api Zenodo Test Token Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/OkAnswer"
                 }
               }
             },

@@ -6,6 +6,8 @@ from pydantic import BaseModel
 from wildintel_publisher.shared.output_mode import OutputMode
 from wildintel_publisher.shared.environment import Environment
 
+from wildintel_publisher.shared.answers import ExactAnswer
+
 
 class B2ShareTestTokenRequest(BaseModel):
     # Blank means "use what's already saved in settings.toml" — see
@@ -53,3 +55,19 @@ class B2ShareRecordsRequest(BaseModel):
     # B2ShareService.resolve_token.
     token: Optional[str] = None
     query: Optional[str] = None
+
+
+class B2ShareConfigAnswer(ExactAnswer):
+    environment: str
+    community_id: str | None
+    community_id_by_environment: dict[str, str | None]
+    output_dir: str
+    version: str
+    timeout: int
+    has_token: bool
+    has_token_by_environment: dict[str, bool]
+
+
+class B2ShareSyncPidAnswer(ExactAnswer):
+    pid: str | None
+    repo_url: str

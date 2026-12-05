@@ -1,5 +1,7 @@
 """What the schemas of the answers of the web API are made of: they are what the OpenAPI shows, and what the frontend's
 types are generated from."""
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict
 
 
@@ -41,3 +43,23 @@ class LocalSourceAnswer(ExactAnswer):
     sourceDir: str
     taskId: str
     error: str | None
+
+
+class TaskStatusAnswer(Answer):
+    """Where a background publication stands. What each repository adds as it goes is passed on."""
+
+    status: str
+    stage: str | None = None
+    error: str | None = None
+    repo_url: str | None = None
+    output_dir: str | None = None
+
+
+class PublishedItemAnswer(Answer):
+    """Something already published in a repository, to choose the one a new version is of. `id` is as the repository
+    gives it."""
+
+    id: Any = None
+    title: Any = None
+    version: Any = None
+    published: Any = None

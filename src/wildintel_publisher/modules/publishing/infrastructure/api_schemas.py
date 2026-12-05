@@ -5,6 +5,8 @@ from pydantic import BaseModel, Field
 
 from wildintel_publisher.shared.output_mode import OutputMode
 
+from wildintel_publisher.shared.answers import Answer, ExactAnswer
+
 
 class RepoPublishConfig(BaseModel):
     """One repo's worth of already-collected configuration — the wizard
@@ -134,3 +136,21 @@ class PreviousVersionRequest(BaseModel):
     # A repo_id ("owner/name") for Hugging Face Hub; a record id for Zenodo/B2SHARE; a dataset key (UUID) for GBIF — or,
     # for any of them, its URL or DOI.
     identifier: str = Field(min_length=1)
+
+
+class PublishSessionAnswer(Answer):
+    """A publication that was left unfinished, as its record says."""
+
+    task_id: str | None = None
+
+
+class PublicationStateAnswer(ExactAnswer):
+    status: str
+
+
+class PublishStatusAnswer(Answer):
+    """Where a publication stands, and each of its repositories."""
+
+    status: str
+    dry_run: bool | None = None
+    repos: dict[str, dict] | None = None

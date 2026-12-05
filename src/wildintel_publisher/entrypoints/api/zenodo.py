@@ -18,18 +18,28 @@ from wildintel_publisher.modules.zenodo.infrastructure.api_schemas import (
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
 from wildintel_publisher.modules.zenodo.domain.deposit import DEFAULT_VERSION
 from wildintel_publisher.modules.zenodo.domain.ports import ZenodoService
+from wildintel_publisher.modules.zenodo.infrastructure.api_schemas import (
+    ZenodoConfigAnswer,
+    ZenodoSyncDoiAnswer,
+)
+from wildintel_publisher.shared.answers import (
+    OkAnswer,
+    PublishedItemAnswer,
+    TaskAnswer,
+    TaskStatusAnswer,
+)
 
 router = APIRouter(prefix="/api/zenodo", tags=["zenodo"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
 
 
-@router.get("/config")
+@router.get("/config", response_model=ZenodoConfigAnswer, response_model_exclude_unset=True)
 def get_config(zenodo: FromDishka[ZenodoService]) -> dict:
     """Current ZENODO defaults from settings.toml (no token value)."""
     return zenodo.connection_defaults()
 
 
-@router.post("/test-token")
+@router.post("/test-token", response_model=OkAnswer, response_model_exclude_unset=True)
 def test_token(req: ZenodoTestTokenRequest, zenodo: FromDishka[ZenodoService]) -> dict:
     """Verify a Zenodo token, and save it (with environment, if given) to
     settings.toml once verified — so it doesn't need to be retyped."""
@@ -52,7 +62,7 @@ def test_token(req: ZenodoTestTokenRequest, zenodo: FromDishka[ZenodoService]) -
     return result
 
 
-@router.post("/publish")
+@router.post("/publish", response_model=TaskAnswer, response_model_exclude_unset=True)
 async def publish(req: ZenodoPublishRequest, zenodo: FromDishka[ZenodoService]) -> dict:
     """Start prepare -> upload -> release as a background task.
     Returns a task_id; poll GET /api/zenodo/publish/{task_id} for status."""
@@ -85,7 +95,7 @@ async def publish(req: ZenodoPublishRequest, zenodo: FromDishka[ZenodoService]) 
     return {"task_id": task_id}
 
 
-@router.get("/publish/{task_id}")
+@router.get("/publish/{task_id}", response_model=TaskStatusAnswer, response_model_exclude_unset=True)
 def publish_status(task_id: str, zenodo: FromDishka[ZenodoService]) -> dict:
     """Poll the status of a Zenodo publish task."""
     status = zenodo.publish_status(task_id)
@@ -94,7 +104,7 @@ def publish_status(task_id: str, zenodo: FromDishka[ZenodoService]) -> dict:
     return status
 
 
-@router.post("/depositions")
+@router.post("/depositions", response_model=list[PublishedItemAnswer], response_model_exclude_unset=True)
 def depositions(req: ZenodoDepositionsRequest, zenodo: FromDishka[ZenodoService]) -> list[dict]:
     """Published depositions belonging to the caller's own token, on
     req.environment (sandbox/production) — ZenodoPublishForm's own "Search
@@ -112,7 +122,7 @@ def depositions(req: ZenodoDepositionsRequest, zenodo: FromDishka[ZenodoService]
         raise HTTPException(400, str(exc)) from exc
 
 
-@router.post("/sync-doi")
+@router.post("/sync-doi", response_model=ZenodoSyncDoiAnswer, response_model_exclude_unset=True)
 def sync_doi(req: ZenodoSyncDoiRequest, zenodo: FromDishka[ZenodoService], hfh: FromDishka[HFHService]) -> dict:
     """Reflects the already-published Zenodo DOI in the HFH export's
     CITATION.cff, and re-uploads it (plus checksums-sha256.txt) to the
