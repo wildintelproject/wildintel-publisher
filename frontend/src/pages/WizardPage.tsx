@@ -1336,6 +1336,8 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
   usePageTrail({ title: stepLabels[barStep] ?? 'Publish', parents: ['Publish'], icon: TRAIL_ICONS.publish, active })
   const productLabel = PRODUCT_OPTIONS.find((o) => o.value === productType)?.title
   const folderName = (localSelection?.sourcePath ?? download.sourcePath ?? '').split(/[\\/]/).filter(Boolean).pop()
+  // The S3 question belongs to the first of the two metadata steps: it is answered there, where it is seen.
+  const s3Answered = productType !== 'camtrapdp' || s3Wanted === false || (s3Wanted === true && Boolean(s3Config.remoteId))
   const metadataContinueDisabled = preprocessing
     || (productType === 'camtrapdp' && (!dpNameValid || !dpVersionValid || organizationOptions.length === 0))
     || (productType === 'yolo' && (!yoloDataset || !yoloMetadataValid(yoloMetadata) || organizationOptions.length === 0))
@@ -1343,7 +1345,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
     || (productType === 'yolo' && (!yoloMetadata.title?.trim() || !yoloMetadata.description?.trim()))
     || (productType === 'yolo' && !isNewerVersion(yoloMetadata.version, previousVersion))
     || (productType === 'camtrapdp' && previousVersion !== null && !isNewerVersion(dpVersion, previousVersion))
-    || (productType === 'camtrapdp' && (s3Wanted === null || (s3Wanted === true && !s3Config.remoteId)))
+    || !s3Answered
   // Camtrap DP and YOLO: the metadata step is two steps of its own — what is published, then its metadata.
   const metadataSteps = productType === 'camtrapdp' || productType === 'yolo'
   const publicationSummary = publication?.kind === 'version'
@@ -1618,7 +1620,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
                   <div className="flex items-center justify-between gap-3 mt-4">
                     <button type="button" className={btnOutline} onClick={() => setStep(1)}><span aria-hidden="true">← </span>Back</button>
                     <button type="button" aria-label={isVersion ? 'Continue to find the previous publication' : 'Continue to review the metadata'}
-                            className={btnPrimary} disabled={!publication} onClick={() => goToPart(isVersion ? 'find' : 'review')}>
+                            className={btnPrimary} disabled={!publication || !s3Answered} onClick={() => goToPart(isVersion ? 'find' : 'review')}>
                       Continue<span aria-hidden="true"> →</span>
                     </button>
                   </div>

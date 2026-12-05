@@ -231,6 +231,8 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- Web (Camtrap DP): the question about uploading the images to S3 must be answered before leaving its step. It could
+  be skipped, which left Continue disabled on the next step with nothing saying why.
 - Web: downloading the log from the settings no longer fails because the app writes in it while it is being sent.
 - Before extracting a downloaded zip, the app checks that its contents fit on the disk, instead of filling it up.
 - A publish stops if `metadata.json` is there but cannot be read, instead of going on without checking that the

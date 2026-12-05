@@ -1859,15 +1859,14 @@ describe('WizardPage publish order', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
 
-    // Continue stays disabled until the S3 question itself is answered,
-    // even once the publication kind is chosen — same gate as the missing-
-    // metadata/version checks right alongside it.
+    // The step that asks about S3 does not go on until it is answered, even once the publication kind is chosen.
     await userEvent.click(await screen.findByRole('radio', { name: /^new dataset/i }))
-    await continueToReviewMetadata()
-    expect(screen.getByRole('button', { name: /^continue$/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Continue to review the metadata' })).toBeDisabled()
 
     await userEvent.click(screen.getByRole('radio', { name: /^yes —/i }))
     await waitFor(() => expect(mockedApi.s3GetConfig).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continue to review the metadata' })).toBeEnabled())
+    await continueToReviewMetadata()
     // The only saved remote is pre-selected.
     await waitFor(() => expect(screen.getByLabelText('Remote')).toHaveValue('r1'))
     await userEvent.click(screen.getByRole('button', { name: /test connection/i }))
