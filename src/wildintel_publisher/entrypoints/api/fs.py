@@ -9,12 +9,17 @@ from wildintel_publisher.modules.products.infrastructure.api_schemas import (
     PickDirectoryRequest,
 )
 from wildintel_publisher.shared import folder_browser, native_dialog
+from wildintel_publisher.entrypoints.api.api_schemas import (
+    BrowseAnswer,
+    OpenDirectoryAnswer,
+    PickDirectoryAnswer,
+)
 
 router = APIRouter(prefix="/api/fs", tags=["fs"])
 logger = logging.getLogger(__name__)
 
 
-@router.get("/browse")
+@router.get("/browse", response_model=BrowseAnswer, response_model_exclude_unset=True)
 def browse(path: str = "") -> dict:
     """Subdirectories of `path`, for the directory picker.
 
@@ -30,7 +35,7 @@ def browse(path: str = "") -> dict:
         raise HTTPException(403, "Permission denied.") from exc
 
 
-@router.post("/pick-directory")
+@router.post("/pick-directory", response_model=PickDirectoryAnswer, response_model_exclude_unset=True)
 def pick_directory(req: PickDirectoryRequest) -> dict:
     """Opens the operating system's own folder dialog (see
     services.native_dialog) and returns the chosen path — {"path": null}
@@ -43,7 +48,7 @@ def pick_directory(req: PickDirectoryRequest) -> dict:
     return {"path": path}
 
 
-@router.post("/open-directory")
+@router.post("/open-directory", response_model=OpenDirectoryAnswer, response_model_exclude_unset=True)
 def open_directory(req: OpenDirectoryRequest) -> dict:
     """Shows a folder in this machine's file manager. 404 if it isn't a folder; 501 when there is no way to open one here."""
     folder = folder_browser.existing_folder(req.path)

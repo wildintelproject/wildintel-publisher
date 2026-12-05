@@ -1,3 +1,7 @@
+import type { components } from './api.generated'
+
+type Schemas = components['schemas']
+
 export type ProductType = 'camtrapdp' | 'yolo' | 'software' | 'ai_model' | 'ebv' | 'image_gallery'
 
 export interface ResearchProject {
@@ -49,14 +53,7 @@ export interface ProductPublisher {
 
 /** GET /api/version — whether a newer release of the web app exists. `error`
  * is set when that couldn't be found out (offline...), distinct from "up to date". */
-export interface VersionCheck {
-  current: string
-  latest: string | null
-  update_available: boolean
-  release_url: string | null
-  download_url: string | null
-  error: string | null
-}
+export type VersionCheck = Schemas['VersionCheckAnswer']
 
 /** One settings file the app can run on (see the backend's core.config.ConfigInfo). */
 export interface ConfigInfo {
@@ -355,17 +352,10 @@ export function missingRequiredFields(summary: DatapackageSummary): RequiredSumm
   return missing
 }
 
-export interface BrowseEntry {
-  name: string
-  path: string
-}
+export type BrowseEntry = Schemas['FolderEntry']
 
 /** Result of browsing one directory with the local directory picker. */
-export interface BrowseResult {
-  current: string
-  parent: string | null
-  dirs: BrowseEntry[]
-}
+export type BrowseResult = Schemas['BrowseAnswer']
 
 /** What a publish task's final output_dir is (used to chain the next repo's
  * inputDir when publishing to more than one repository):

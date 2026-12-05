@@ -6,6 +6,11 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException, Response
 
 from wildintel_publisher.modules.reports.domain.ports import BadFormat, ReportError, ReportsService
+from wildintel_publisher.modules.reports.infrastructure.api_schemas import (
+    DeletedReportAnswer,
+    ReportAnswer,
+    ReportSummaryAnswer,
+)
 
 router = APIRouter(prefix="/api/reports", tags=["reports"], route_class=DishkaSyncRoute)
 Reports = FromDishka[ReportsService]
@@ -22,13 +27,13 @@ def _http(call: Callable[[], T]) -> T:
         raise HTTPException(400, str(exc)) from exc
 
 
-@router.get("")
+@router.get("", response_model=list[ReportSummaryAnswer], response_model_exclude_unset=True)
 def list_reports(reports: Reports) -> list[dict]:
     """What each report says of itself, newest first."""
     return reports.list()
 
 
-@router.get("/{report_id}")
+@router.get("/{report_id}", response_model=ReportAnswer, response_model_exclude_unset=True)
 def get_report(report_id: str, reports: Reports) -> dict:
     return _http(lambda: reports.read(report_id))
 
@@ -40,7 +45,7 @@ def download_report(report_id: str, reports: Reports, format: str = "json") -> R
     return Response(body, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{report_id}.{format}"'})
 
 
-@router.delete("/{report_id}")
+@router.delete("/{report_id}", response_model=DeletedReportAnswer, response_model_exclude_unset=True)
 def delete_report(report_id: str, reports: Reports) -> dict:
     _http(lambda: reports.delete(report_id))
     return {"status": "ok"}

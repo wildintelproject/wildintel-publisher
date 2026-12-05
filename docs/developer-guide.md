@@ -264,3 +264,17 @@ Zenodo's, else B2SHARE's; see `default_primary_doi_source`; the wizard asks only
 - Unit tests mocking the repository's HTTP API (see `tests/unit/test_zenodo_service.py`/
   `test_b2share_service.py`), plus integration-style CLI tests (see
   `tests/integration/test_hfh_cli.py`).
+
+## The types of the API's answers
+
+A route declares what it answers (`response_model=XAnswer, response_model_exclude_unset=True`), with the schema in its
+module's `infrastructure/api_schemas.py`, or in `entrypoints/api/api_schemas.py` for those of no module. The schema is an
+`ExactAnswer` (a key it does not say is refused) or an `Answer` (passed on), from `shared/answers.py`. Not every route
+declares it yet.
+
+After changing one, make the OpenAPI and the frontend's types again; a test and the CI fail if they are out of date:
+
+```bash
+uv run python -m wildintel_publisher.web.openapi
+cd frontend && npm run api:types
+```
