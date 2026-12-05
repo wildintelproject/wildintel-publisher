@@ -25,7 +25,7 @@ from wildintel_publisher.entrypoints.config import (
     settings,
 )
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
-from wildintel_publisher.modules.zenodo.domain.deposit import DEFAULT_MIN_IMAGE_EDGE, DEFAULT_VERSION
+from wildintel_publisher.modules.repositories.zenodo.domain.deposit import DEFAULT_MIN_IMAGE_EDGE, DEFAULT_VERSION
 
 console = Console()
 app     = typer.Typer(help="Commands related to Zenodo (metadata only, no images).")

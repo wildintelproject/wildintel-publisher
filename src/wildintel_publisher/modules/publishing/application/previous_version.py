@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from typing import Optional
 
-from wildintel_publisher.modules.b2share.domain import record as b2share
-from wildintel_publisher.modules.gbif.domain import registry as gbif
+from wildintel_publisher.modules.repositories.b2share.domain import record as b2share
+from wildintel_publisher.modules.repositories.gbif.domain import registry as gbif
 from wildintel_publisher.modules.publishing.domain.ports import PublishedRepositories, PublishingConfig
 from wildintel_publisher.modules.publishing.domain.previous import (
     CITATION_FILENAME,
@@ -22,7 +22,7 @@ from wildintel_publisher.modules.publishing.domain.previous import (
     other_environment,
 )
 from wildintel_publisher.modules.products.domain.versions import highest_version
-from wildintel_publisher.modules.zenodo.domain import deposit as zenodo
+from wildintel_publisher.modules.repositories.zenodo.domain import deposit as zenodo
 from wildintel_publisher.shared.errors import RepositoryError
 
 

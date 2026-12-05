@@ -61,7 +61,8 @@ src/wildintel_publisher/
 │   ├── reports/             ← domain/ · application/ · infrastructure/
 │   ├── products/            ← product types and their adapters (Camtrap DP, YOLO, software)
 │   ├── sources/             ← where products come from: TRAPPER, archives, git
-│   ├── hfh/ zenodo/ b2share/ gbif/ s3/  ← one module per external service
+│   ├── repositories/        ← where a product is published: hfh/ zenodo/ b2share/ gbif/, a module each
+│   ├── s3/                  ← the public images in S3-compatible storage
 │   ├── publishing/          ← multi-repository sequencing, DOIs, previous versions
 │   ├── sessions/            ← the wizard's sessions (domain/ · application/ · infrastructure/)
 │   └── settings/            ← settings.toml (Dynaconf + Pydantic; domain/ · application/ · infrastructure/)
@@ -200,7 +201,8 @@ type does not require touching `hfh.py`, `zenodo.py`, or `b2share.py` at all.
 
 ## Adding a new repository integration
 
-A **repository integration** (`modules/hfh`, `modules/zenodo`, `modules/b2share`) is one module per external service.
+A **repository integration** (`modules/repositories/hfh`, `modules/repositories/zenodo`, `modules/repositories/b2share`) is one module per external service, in
+`modules/repositories/`: a folder that only groups them, so each one is still a module of its own.
 Each has its contract (`HFHService`, `ZenodoService`, `B2ShareService`) with the same shape of steps — `prepare`,
 `upload`, `release` — so the CLI and the publication to several repositories drive them alike.
 
@@ -247,8 +249,8 @@ Zenodo's, else B2SHARE's; see `default_primary_doi_source`; the wizard asks only
 
 ### Wiring it up
 
-- **Module**: `modules/<repo>/` with `domain/` (rules and `ports.py`), `application/` (use cases), `infrastructure/`
-  (the adapter of its API) and a README listing the contract's operations; follow `modules/zenodo`.
+- **Module**: `modules/repositories/<repo>/` with `domain/` (rules and `ports.py`), `application/` (use cases), `infrastructure/`
+  (the adapter of its API) and a README listing the contract's operations; follow `modules/repositories/zenodo`.
 - **Wiring**: `entrypoints/wiring/<repo>.py`, added to the container.
 - **CLI**: `entrypoints/cli/<repo>.py`, registered in `entrypoints/cli/app.py`.
 - **Web app**: `entrypoints/api/<repo>.py`; add the repository to the steps of

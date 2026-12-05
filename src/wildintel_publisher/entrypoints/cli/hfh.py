@@ -25,7 +25,7 @@ from wildintel_publisher.entrypoints.config import (
     get_trapper_output_dir,
     settings,
 )
-from wildintel_publisher.modules.hfh.domain.repository import DEFAULT_VERSION
+from wildintel_publisher.modules.repositories.hfh.domain.repository import DEFAULT_VERSION
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
 
 console = Console()

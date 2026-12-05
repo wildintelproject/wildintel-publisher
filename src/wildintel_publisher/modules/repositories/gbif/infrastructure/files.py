@@ -10,8 +10,8 @@ from typing import Optional
 import httpx
 from huggingface_hub import upload_file
 
-from wildintel_publisher.modules.gbif.domain.ports import ArchiveInspector, GBIFRecords, HubFiles
-from wildintel_publisher.modules.gbif.domain.registry import RECORD_FILENAME
+from wildintel_publisher.modules.repositories.gbif.domain.ports import ArchiveInspector, GBIFRecords, HubFiles
+from wildintel_publisher.modules.repositories.gbif.domain.registry import RECORD_FILENAME
 from wildintel_publisher.modules.products.domain.ports import CamtrapArchive
 from wildintel_publisher.shared.errors import InvalidProduct, SourceError
 

@@ -8,17 +8,17 @@ from pathlib import Path
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.modules.hfh.domain.ports import HFHService
-from wildintel_publisher.modules.zenodo.infrastructure.api_schemas import (
+from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
+from wildintel_publisher.modules.repositories.zenodo.infrastructure.api_schemas import (
     ZenodoDepositionsRequest,
     ZenodoPublishRequest,
     ZenodoSyncDoiRequest,
     ZenodoTestTokenRequest,
 )
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
-from wildintel_publisher.modules.zenodo.domain.deposit import DEFAULT_VERSION
-from wildintel_publisher.modules.zenodo.domain.ports import ZenodoService
-from wildintel_publisher.modules.zenodo.infrastructure.api_schemas import (
+from wildintel_publisher.modules.repositories.zenodo.domain.deposit import DEFAULT_VERSION
+from wildintel_publisher.modules.repositories.zenodo.domain.ports import ZenodoService
+from wildintel_publisher.modules.repositories.zenodo.infrastructure.api_schemas import (
     ZenodoConfigAnswer,
     ZenodoSyncDoiAnswer,
 )

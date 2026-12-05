@@ -7,8 +7,8 @@ from urllib.parse import quote
 
 import httpx
 
-from wildintel_publisher.modules.b2share.domain.ports import B2ShareApi
-from wildintel_publisher.modules.b2share.domain.record import SEARCH_MAX_PAGES, SEARCH_PAGE_SIZE, api_base_url
+from wildintel_publisher.modules.repositories.b2share.domain.ports import B2ShareApi
+from wildintel_publisher.modules.repositories.b2share.domain.record import SEARCH_MAX_PAGES, SEARCH_PAGE_SIZE, api_base_url
 from wildintel_publisher.shared.errors import RepositoryError
 
 

@@ -8,7 +8,7 @@ import httpx
 from huggingface_hub import HfApi, create_repo, hf_hub_download, snapshot_download, upload_file, upload_folder, whoami
 from huggingface_hub.utils import EntryNotFoundError, HfHubHTTPError, RepositoryNotFoundError
 
-from wildintel_publisher.modules.hfh.domain.ports import Hub
+from wildintel_publisher.modules.repositories.hfh.domain.ports import Hub
 from wildintel_publisher.shared.errors import AlreadyPublished, RepositoryError
 
 

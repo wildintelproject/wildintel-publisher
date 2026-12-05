@@ -6,10 +6,10 @@ import random
 import re
 import uuid
 
-from wildintel_publisher.modules.b2share.domain import record as b2share
-from wildintel_publisher.modules.hfh.domain import repository as hfh
+from wildintel_publisher.modules.repositories.b2share.domain import record as b2share
+from wildintel_publisher.modules.repositories.hfh.domain import repository as hfh
 from wildintel_publisher.modules.products.domain.envelope import CAMTRAPDP, SOFTWARE
-from wildintel_publisher.modules.zenodo.domain import deposit as zenodo
+from wildintel_publisher.modules.repositories.zenodo.domain import deposit as zenodo
 from wildintel_publisher.shared.errors import InvalidRequest, NotAccepted
 
 DEFAULT_TIMEOUT = 60

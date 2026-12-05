@@ -7,8 +7,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from wildintel_publisher.modules.b2share.domain.ports import B2ShareApi, B2ShareConfig, B2ShareService, RecordLimits
-from wildintel_publisher.modules.b2share.domain.record import (
+from wildintel_publisher.modules.repositories.b2share.domain.ports import B2ShareApi, B2ShareConfig, B2ShareService, RecordLimits
+from wildintel_publisher.modules.repositories.b2share.domain.record import (
     CITATION_FILENAME,
     CITATION_MESSAGE,
     DEFAULT_MAX_ZIP_BYTES,
@@ -32,7 +32,7 @@ from wildintel_publisher.modules.b2share.domain.record import (
     record_summary,
     zip_filename,
 )
-from wildintel_publisher.modules.hfh.domain.ports import HFHService
+from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
 from wildintel_publisher.modules.products.domain.citation import format_apa_citation
 from wildintel_publisher.modules.products.domain.envelope import (
     BOOKKEEPING_FILENAMES,

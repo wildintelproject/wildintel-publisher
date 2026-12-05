@@ -9,14 +9,14 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 from huggingface_hub.errors import HfHubHTTPError
 
-from wildintel_publisher.modules.hfh.infrastructure.api_schemas import (
+from wildintel_publisher.modules.repositories.hfh.infrastructure.api_schemas import (
     HFHPublishRequest,
     HFHTestTokenRequest,
 )
-from wildintel_publisher.modules.hfh.domain.ports import HFHService
-from wildintel_publisher.modules.hfh.domain.repository import DEFAULT_VERSION
+from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
+from wildintel_publisher.modules.repositories.hfh.domain.repository import DEFAULT_VERSION
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
-from wildintel_publisher.modules.hfh.infrastructure.api_schemas import (
+from wildintel_publisher.modules.repositories.hfh.infrastructure.api_schemas import (
     HFHConfigAnswer,
     HFHRepoExistsAnswer,
     HFHTokenAnswer,

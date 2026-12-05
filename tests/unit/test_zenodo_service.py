@@ -4,7 +4,7 @@ DOI-patching (production vs sandbox)."""
 import yaml
 
 from wildintel_publisher.entrypoints import wiring
-from wildintel_publisher.modules.zenodo.domain.deposit import (
+from wildintel_publisher.modules.repositories.zenodo.domain.deposit import (
     SANDBOX_DOI_DESCRIPTION,
     build_zenodo_metadata,
     extract_reserved_doi,

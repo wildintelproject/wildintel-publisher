@@ -616,7 +616,7 @@ def test_b2share_prepare_software_reference_mode_copies_no_source_and_cites_the_
 def test_b2share_search_my_records_walks_every_page(monkeypatch):
     from wildintel_publisher.entrypoints import wiring
 
-    monkeypatch.setattr("wildintel_publisher.modules.b2share.infrastructure.b2share_api.SEARCH_PAGE_SIZE", 2)
+    monkeypatch.setattr("wildintel_publisher.modules.repositories.b2share.infrastructure.b2share_api.SEARCH_PAGE_SIZE", 2)
     pages = {
         1: [{"id": "a", "metadata": {"version": "1"}}, {"id": "b", "metadata": {"version": "1"}}],
         2: [{"id": "c", "metadata": {"version": "1"}}, {"id": "d", "metadata": {"version": "1"}}],
@@ -643,7 +643,7 @@ def test_b2share_release_uses_the_token_of_the_records_own_environment(tmp_path)
 
     with (
         patch("wildintel_publisher.entrypoints.cli.b2share._require_token", return_value="prodtok") as mock_token,
-        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.release") as mock_release,
+        patch("wildintel_publisher.modules.repositories.b2share.application.use_cases.B2ShareUseCases.release") as mock_release,
     ):
         result = runner.invoke(app, ["b2share", "release", "--output-dir", str(tmp_path)])
 

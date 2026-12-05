@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from wildintel_publisher.modules.hfh.domain import repository as hfh
+from wildintel_publisher.modules.repositories.hfh.domain import repository as hfh
 from wildintel_publisher.modules.products.domain.envelope import CHECKSUM_FILENAME, METADATA_FILENAME
 from wildintel_publisher.modules.products.domain.ports import ProductExport
 from wildintel_publisher.modules.publishing.domain.plan import CAPTURED_RECORD_FILENAMES, RECORD_FILENAME_BY_REPO

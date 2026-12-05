@@ -34,7 +34,7 @@ from wildintel_publisher.entrypoints.config import (
     get_trapper_output_dir,
     settings,
 )
-from wildintel_publisher.modules.b2share.domain.record import DEFAULT_MIN_IMAGE_EDGE, DEFAULT_VERSION
+from wildintel_publisher.modules.repositories.b2share.domain.record import DEFAULT_MIN_IMAGE_EDGE, DEFAULT_VERSION
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
 
 console = Console()

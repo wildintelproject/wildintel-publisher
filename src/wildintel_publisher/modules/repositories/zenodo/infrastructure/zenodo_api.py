@@ -6,8 +6,8 @@ from typing import Optional
 
 import httpx
 
-from wildintel_publisher.modules.zenodo.domain.deposit import SEARCH_MAX_PAGES, SEARCH_PAGE_SIZE, api_base_url
-from wildintel_publisher.modules.zenodo.domain.ports import ZenodoApi
+from wildintel_publisher.modules.repositories.zenodo.domain.deposit import SEARCH_MAX_PAGES, SEARCH_PAGE_SIZE, api_base_url
+from wildintel_publisher.modules.repositories.zenodo.domain.ports import ZenodoApi
 from wildintel_publisher.shared.errors import RepositoryError
 
 

@@ -12,10 +12,10 @@ from rich.console import Console
 
 from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
 from wildintel_publisher.entrypoints import config
-from wildintel_publisher.modules.hfh.application.use_cases import HFHUseCases
-from wildintel_publisher.modules.hfh.domain.ports import HFHConfig, HFHService
-from wildintel_publisher.modules.hfh.infrastructure.export_files import DiskExportFiles
-from wildintel_publisher.modules.hfh.infrastructure.hub import HuggingFaceHub
+from wildintel_publisher.modules.repositories.hfh.application.use_cases import HFHUseCases
+from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHConfig, HFHService
+from wildintel_publisher.modules.repositories.hfh.infrastructure.export_files import DiskExportFiles
+from wildintel_publisher.modules.repositories.hfh.infrastructure.hub import HuggingFaceHub
 from wildintel_publisher.modules.products.domain.ports import CitationTexts
 
 TOKEN_ENV_VAR = "HF_TOKEN"

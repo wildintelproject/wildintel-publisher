@@ -24,11 +24,11 @@ def _mocked_hfh_apis():
     fake_api.dataset_info.return_value = MagicMock(private=True)
     fake_public_response = MagicMock(status_code=200)
     return [
-        patch("wildintel_publisher.modules.hfh.infrastructure.hub.whoami", return_value={"name": "tester"}),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hub.HfApi", return_value=fake_api),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hub.create_repo"),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_folder"),
-        patch("wildintel_publisher.modules.hfh.infrastructure.hub.HuggingFaceHub.repo_exists", return_value=False),
+        patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.whoami", return_value={"name": "tester"}),
+        patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.HfApi", return_value=fake_api),
+        patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.create_repo"),
+        patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.upload_folder"),
+        patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.HuggingFaceHub.repo_exists", return_value=False),
         patch("httpx.head", return_value=fake_public_response),
         patch("httpx.get", return_value=fake_public_response),
     ]

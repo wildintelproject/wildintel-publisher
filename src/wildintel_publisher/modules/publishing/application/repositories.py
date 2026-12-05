@@ -11,11 +11,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from wildintel_publisher.modules.b2share.domain import record as b2share_record
-from wildintel_publisher.modules.b2share.domain.ports import B2ShareService
-from wildintel_publisher.modules.gbif.domain.ports import GBIFService
-from wildintel_publisher.modules.hfh.domain import repository as hfh_repository
-from wildintel_publisher.modules.hfh.domain.ports import HFHService
+from wildintel_publisher.modules.repositories.b2share.domain import record as b2share_record
+from wildintel_publisher.modules.repositories.b2share.domain.ports import B2ShareService
+from wildintel_publisher.modules.repositories.gbif.domain.ports import GBIFService
+from wildintel_publisher.modules.repositories.hfh.domain import repository as hfh_repository
+from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
 from wildintel_publisher.modules.products.domain.envelope import CAMTRAPDP
 from wildintel_publisher.modules.products.domain.homepage import hfh_repo_id_of
 from wildintel_publisher.modules.products.domain.ports import ProductExport
@@ -28,8 +28,8 @@ from wildintel_publisher.modules.publishing.domain.plan import (
     dry_run_zenodo_record,
 )
 from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
-from wildintel_publisher.modules.zenodo.domain import deposit as zenodo_deposit
-from wildintel_publisher.modules.zenodo.domain.ports import ZenodoService
+from wildintel_publisher.modules.repositories.zenodo.domain import deposit as zenodo_deposit
+from wildintel_publisher.modules.repositories.zenodo.domain.ports import ZenodoService
 from wildintel_publisher.shared.errors import NotAccepted
 
 

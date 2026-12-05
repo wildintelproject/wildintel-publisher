@@ -14,9 +14,9 @@ from wildintel_publisher.modules.products.infrastructure.export_build import Fil
 from wildintel_publisher.modules.products.infrastructure.record_files import DiskRecordFiles
 from wildintel_publisher.entrypoints import config
 from wildintel_publisher.entrypoints.wiring.hfh import build_hfh
-from wildintel_publisher.modules.b2share.application.use_cases import B2ShareUseCases
-from wildintel_publisher.modules.b2share.domain.ports import RecordLimits, B2ShareConfig, B2ShareService
-from wildintel_publisher.modules.b2share.infrastructure.b2share_api import HttpB2ShareApi
+from wildintel_publisher.modules.repositories.b2share.application.use_cases import B2ShareUseCases
+from wildintel_publisher.modules.repositories.b2share.domain.ports import RecordLimits, B2ShareConfig, B2ShareService
+from wildintel_publisher.modules.repositories.b2share.infrastructure.b2share_api import HttpB2ShareApi
 from wildintel_publisher.shared.environment import Environment
 
 TOKEN_ENV_VAR = "B2SHARE_TOKEN"

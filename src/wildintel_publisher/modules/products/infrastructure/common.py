@@ -1,5 +1,5 @@
 """Utilidades compartidas por los distintos servicios de publicación
-(wildintel_publisher.modules.hfh.infrastructure.hfh, .zenodo y .b2share) — hashing,
+(wildintel_publisher.modules.repositories.hfh.infrastructure.hfh, .zenodo y .b2share) — hashing,
 renderizado de plantillas, y todo lo relacionado con leer/validar/filtrar el
 propio camtrapdp (datapackage.json + CSVs) o descargar sus imágenes, que no
 depende de a qué repositorio se vaya a publicar después.
@@ -1189,7 +1189,7 @@ def write_local_zip(
     cada record a 100 ficheros — un fichero por imagen suelta lo agotaría en
     cualquier dataset mediano). Al ser ya autocontenido, en este caso el zip
     queda además listo para usarse como GBIF's --archive-url (ver
-    modules.gbif/write_remote_zip, cuyas mismas dos correcciones se aplican
+    modules.repositories.gbif/write_remote_zip, cuyas mismas dos correcciones se aplican
     aquí):
       - Los cuatro ficheros y la carpeta de imágenes se anidan dentro de una
         única carpeta raíz (el propio nombre del zip) — GBIF exige
@@ -1247,7 +1247,7 @@ def write_local_zip(
 def write_remote_zip(output_dir: Path, *, zip_filename: str = REMOTE_ZIP_FILENAME) -> Path:
     """Packs the four core Camtrap DP files (datapackage.json/deployments.csv/
     media.csv/observations.csv), AS-IS, into a zip — meant to be registered
-    as GBIF's --archive-url (see modules.gbif). GBIF's CAMTRAP_DP crawler
+    as GBIF's --archive-url (see modules.repositories.gbif). GBIF's CAMTRAP_DP crawler
     downloads that URL and decompresses it, so it must be a real zip archive
     — unlike write_local_zip's own zip, whose media.csv is deliberately
     rewritten to local-relative images/ paths (meaningful only alongside a

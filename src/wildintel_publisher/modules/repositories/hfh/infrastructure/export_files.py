@@ -10,7 +10,7 @@ from typing import Iterator
 
 import yaml
 
-from wildintel_publisher.modules.hfh.domain.ports import ExportFiles
+from wildintel_publisher.modules.repositories.hfh.domain.ports import ExportFiles
 
 
 class DiskExportFiles(ExportFiles):

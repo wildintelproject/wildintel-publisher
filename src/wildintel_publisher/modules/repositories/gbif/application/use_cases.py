@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
-from wildintel_publisher.modules.gbif.domain.ports import (
+from wildintel_publisher.modules.repositories.gbif.domain.ports import (
     ArchiveInspector,
     GBIFConfig,
     GBIFRecords,
@@ -13,7 +13,7 @@ from wildintel_publisher.modules.gbif.domain.ports import (
     GBIFService,
     HubFiles,
 )
-from wildintel_publisher.modules.gbif.domain.registry import (
+from wildintel_publisher.modules.repositories.gbif.domain.registry import (
     DATASET_PAGE_URL_TEMPLATES,
     ENDPOINT_TYPE,
     ENVIRONMENTS,

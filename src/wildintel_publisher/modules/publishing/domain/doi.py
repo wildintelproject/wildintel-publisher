@@ -3,9 +3,9 @@ from __future__ import annotations
 
 from typing import NamedTuple, Optional
 
-from wildintel_publisher.modules.b2share.domain import record as b2share
-from wildintel_publisher.modules.hfh.domain import repository as hfh
-from wildintel_publisher.modules.zenodo.domain import deposit as zenodo
+from wildintel_publisher.modules.repositories.b2share.domain import record as b2share
+from wildintel_publisher.modules.repositories.hfh.domain import repository as hfh
+from wildintel_publisher.modules.repositories.zenodo.domain import deposit as zenodo
 
 REPO_RULES = {"hfh": hfh, "zenodo": zenodo, "b2share": b2share}
 REPO_LABELS = {"hfh": "Hugging Face Hub", "zenodo": "Zenodo", "b2share": "B2SHARE (EUDAT)"}

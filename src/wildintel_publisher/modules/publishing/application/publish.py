@@ -18,9 +18,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-from wildintel_publisher.modules.b2share.domain.ports import B2ShareService
-from wildintel_publisher.modules.gbif.domain.ports import GBIFService
-from wildintel_publisher.modules.hfh.domain.ports import HFHService
+from wildintel_publisher.modules.repositories.b2share.domain.ports import B2ShareService
+from wildintel_publisher.modules.repositories.gbif.domain.ports import GBIFService
+from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
 from wildintel_publisher.modules.products.domain.ports import ProductExport
 from wildintel_publisher.modules.publishing.application.closing import Closing
 from wildintel_publisher.modules.publishing.application.configuration import RepositoryConfiguration
@@ -39,7 +39,7 @@ from wildintel_publisher.modules.publishing.domain.previous import PreviousVersi
 from wildintel_publisher.modules.reports.domain.ports import ReportsService
 from wildintel_publisher.modules.sessions.domain.manifest import scrub_secrets
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
-from wildintel_publisher.modules.zenodo.domain.ports import ZenodoService
+from wildintel_publisher.modules.repositories.zenodo.domain.ports import ZenodoService
 from wildintel_publisher.shared.errors import InvalidRequest, NotPrepared
 
 logger = logging.getLogger(__name__)

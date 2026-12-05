@@ -14,9 +14,9 @@ from wildintel_publisher.modules.products.infrastructure.export_build import Fil
 from wildintel_publisher.modules.products.infrastructure.record_files import DiskRecordFiles
 from wildintel_publisher.entrypoints import config
 from wildintel_publisher.entrypoints.wiring.hfh import build_hfh
-from wildintel_publisher.modules.zenodo.application.use_cases import ZenodoUseCases
-from wildintel_publisher.modules.zenodo.domain.ports import RecordLimits, ZenodoConfig, ZenodoService
-from wildintel_publisher.modules.zenodo.infrastructure.zenodo_api import HttpZenodoApi
+from wildintel_publisher.modules.repositories.zenodo.application.use_cases import ZenodoUseCases
+from wildintel_publisher.modules.repositories.zenodo.domain.ports import RecordLimits, ZenodoConfig, ZenodoService
+from wildintel_publisher.modules.repositories.zenodo.infrastructure.zenodo_api import HttpZenodoApi
 from wildintel_publisher.shared.environment import Environment
 
 TOKEN_ENV_VAR = "ZENODO_TOKEN"

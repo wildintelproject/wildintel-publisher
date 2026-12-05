@@ -10,10 +10,10 @@ from rich.console import Console
 
 from wildintel_publisher.modules.products.infrastructure.export_files import FileExportCitation, ZipCamtrapArchive
 from wildintel_publisher.entrypoints import config
-from wildintel_publisher.modules.gbif.application.use_cases import GBIFUseCases
-from wildintel_publisher.modules.gbif.domain.ports import GBIFConfig, GBIFService
-from wildintel_publisher.modules.gbif.infrastructure.files import DownloadedArchive, HuggingFaceFiles, JsonRecords
-from wildintel_publisher.modules.gbif.infrastructure.registry_api import HttpGBIFRegistry
+from wildintel_publisher.modules.repositories.gbif.application.use_cases import GBIFUseCases
+from wildintel_publisher.modules.repositories.gbif.domain.ports import GBIFConfig, GBIFService
+from wildintel_publisher.modules.repositories.gbif.infrastructure.files import DownloadedArchive, HuggingFaceFiles, JsonRecords
+from wildintel_publisher.modules.repositories.gbif.infrastructure.registry_api import HttpGBIFRegistry
 from wildintel_publisher.shared.environment import Environment
 
 USERNAME_ENV_VAR = "GBIF_USERNAME"

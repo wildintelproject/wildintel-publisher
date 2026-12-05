@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from wildintel_publisher.modules.hfh.domain.ports import HFHService
+from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
 from wildintel_publisher.modules.products.domain.citation import format_apa_citation, format_copyright
 from wildintel_publisher.modules.products.domain.envelope import (
     BOOKKEEPING_FILENAMES,
@@ -17,7 +17,7 @@ from wildintel_publisher.modules.products.domain.envelope import (
 )
 from wildintel_publisher.modules.products.domain.limits import gb_to_bytes
 from wildintel_publisher.modules.products.domain.ports import ProductExport, RecordFiles
-from wildintel_publisher.modules.zenodo.domain.deposit import (
+from wildintel_publisher.modules.repositories.zenodo.domain.deposit import (
     CITATION_FILENAME,
     CITATION_MESSAGE,
     DEFAULT_MAX_ZIP_BYTES,
@@ -40,7 +40,7 @@ from wildintel_publisher.modules.zenodo.domain.deposit import (
     is_already_published,
     zip_filename,
 )
-from wildintel_publisher.modules.zenodo.domain.ports import (
+from wildintel_publisher.modules.repositories.zenodo.domain.ports import (
     RecordLimits,
     ZenodoApi,
     ZenodoConfig,

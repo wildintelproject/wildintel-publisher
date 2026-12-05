@@ -3,13 +3,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from wildintel_publisher.modules.b2share.domain.ports import B2ShareService
-from wildintel_publisher.modules.gbif.domain.ports import GBIFService
-from wildintel_publisher.modules.hfh.domain.ports import HFHService
+from wildintel_publisher.modules.repositories.b2share.domain.ports import B2ShareService
+from wildintel_publisher.modules.repositories.gbif.domain.ports import GBIFService
+from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
 from wildintel_publisher.modules.products.domain.envelope import YOLO
 from wildintel_publisher.modules.products.domain.ports import ProductExport
 from wildintel_publisher.modules.publishing.domain.ports import PublishingConfig
-from wildintel_publisher.modules.zenodo.domain.ports import ZenodoService
+from wildintel_publisher.modules.repositories.zenodo.domain.ports import ZenodoService
 from wildintel_publisher.shared.errors import InvalidValue
 
 

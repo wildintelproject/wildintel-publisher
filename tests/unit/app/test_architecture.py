@@ -20,6 +20,8 @@ SRC = Path(__file__).resolve().parents[3] / "src" / PACKAGE
 FRAMEWORKS = ("boto3", "dishka", "dynaconf", "fastapi", "frictionless", "httpx", "huggingface_hub", "jinja2", "PIL", "pydantic",
               "rich", "starlette", "tenacity", "typer", "yaml")
 PENDING: set[str] = set()
+# Folders of modules/ that only group modules: each module inside is a module of its own, known by its own name.
+GROUPS = {"repositories"}
 
 
 def _module_of(path: Path) -> str:
@@ -48,19 +50,50 @@ def _imports(path: Path) -> set[str]:
     return names
 
 
+def _glob(pattern: str) -> set[Path]:
+    """The files that match, looking for a module in the groups too."""
+    patterns = [pattern]
+    if pattern.startswith("modules/*/"):
+        patterns += [pattern.replace("modules/", f"modules/{group}/", 1) for group in GROUPS]
+    return {p for each in patterns for p in SRC.glob(each)}
+
+
 def _files(pattern: str) -> list[Path]:
     """The files that match, but for the infrastructure of the modules still pending."""
-    return sorted(p for p in SRC.glob(pattern) if not _is_pending(p))
+    return sorted(p for p in _glob(pattern) if not _is_pending(p))
+
+
+def _modules() -> list[Path]:
+    """The folder of each module."""
+    top = [p for p in SRC.glob("modules/*") if p.is_dir() and p.name not in {"__pycache__", *GROUPS}]
+    grouped = [p for group in GROUPS for p in SRC.glob(f"modules/{group}/*") if p.is_dir() and p.name != "__pycache__"]
+    return sorted(top + grouped, key=lambda p: p.name)
+
+
+def _in_modules(path: Path) -> tuple[str, ...]:
+    """The parts of a file of modules/ from its module on."""
+    parts = path.relative_to(SRC / "modules").parts
+    return parts[1:] if parts[0] in GROUPS else parts
 
 
 def _is_pending(path: Path) -> bool:
-    parts = path.relative_to(SRC).parts
-    return parts[0] == "modules" and len(parts) > 3 and parts[1] in PENDING and parts[2] == "infrastructure"
+    if path.relative_to(SRC).parts[0] != "modules":
+        return False
+    parts = _in_modules(path)
+    return len(parts) > 2 and parts[0] in PENDING and parts[1] == "infrastructure"
+
+
+def _module_parts(name: str) -> list[str]:
+    """The parts of an import of modules/ from its module on; none for anything else."""
+    parts = name.split(".")
+    if parts[:2] != [PACKAGE, "modules"]:
+        return []
+    return parts[3:] if parts[2:3] and parts[2] in GROUPS else parts[2:]
 
 
 def _module_name(name: str) -> str | None:
-    parts = name.split(".")
-    return parts[2] if len(parts) > 2 and parts[:2] == [PACKAGE, "modules"] else None
+    parts = _module_parts(name)
+    return parts[0] if parts else None
 
 
 def _name(path: Path) -> str:
@@ -98,9 +131,8 @@ def test_the_domain_and_the_use_cases_touch_no_file_process_or_network(path: Pat
 
 @pytest.mark.parametrize("path", _files("modules/*/**/*.py"), ids=_name)
 def test_a_module_uses_another_only_through_its_domain(path: Path):
-    own = path.relative_to(SRC / "modules").parts[0]
-    wrong = {i for i in _imports(path) if i.startswith(f"{PACKAGE}.modules.") and i.split(".")[2] != own
-             and (len(i.split(".")) < 4 or i.split(".")[3] != "domain")}
+    own = _in_modules(path)[0]
+    wrong = {i for i in _imports(path) if _module_name(i) not in (None, own) and _module_parts(i)[1:2] != ["domain"]}
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
 
 
@@ -118,7 +150,7 @@ def test_the_entry_points_take_of_a_module_its_contract_and_its_api_schemas_only
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
 
 
-@pytest.mark.parametrize("module", sorted(p for p in SRC.glob("modules/*") if p.is_dir() and p.name not in {"__pycache__", *PENDING}), ids=lambda p: p.name)
+@pytest.mark.parametrize("module", [p for p in _modules() if p.name not in PENDING], ids=lambda p: p.name)
 def test_each_module_says_in_its_readme_every_operation_of_its_contract(module: Path):
     readme = (module / "README.md").read_text(encoding="utf-8")
     ports = ast.parse((module / "domain" / "ports.py").read_text(encoding="utf-8"))
@@ -131,9 +163,15 @@ def test_the_package_has_the_folders_of_the_architecture_and_no_other():
     assert {p.name for p in SRC.iterdir() if p.is_dir() and p.name != "__pycache__"} == {"entrypoints", "modules", "shared", "web"}
 
 
+def test_a_group_of_modules_holds_modules_only():
+    """What a group had of its own would be of no module, and no rule between modules would hold it."""
+    loose = [str(p.relative_to(SRC)) for group in GROUPS for p in SRC.glob(f"modules/{group}/*.py") if p.name != "__init__.py"]
+    assert not loose, f"{loose} belong to no module"
+
+
 def test_a_separated_module_has_its_three_layers():
     """A module leaves PENDING only with its domain, its use cases and its adapters."""
-    modules = {p for p in SRC.glob("modules/*") if p.is_dir() and p.name != "__pycache__"}
+    modules = set(_modules())
     assert PENDING <= {p.name for p in modules}
     layers = ("domain", "application", "infrastructure")
     assert not [p.name for p in modules if p.name not in PENDING and not all((p / layer).is_dir() for layer in layers)]
@@ -150,7 +188,7 @@ def test_the_shared_kernel_needs_no_module_and_no_entry_point(path: Path):
 
 def test_no_module_has_plugs():
     """No module's adapters are functions waiting to be given what they need: they are classes, given it when they are made."""
-    assert sorted(SRC.glob("modules/*/infrastructure/plugs.py")) == [] and not (SRC / "shared" / "plugs.py").exists()
+    assert not _glob("modules/*/infrastructure/plugs.py") and not (SRC / "shared" / "plugs.py").exists()
 
 
 @pytest.mark.parametrize("path", sorted(SRC.rglob("*.py")), ids=lambda p: str(p.relative_to(SRC)))
@@ -195,7 +233,7 @@ def test_a_port_a_class_of_the_app_implements_is_an_abc_and_a_protocol_is_only_a
     used. A Protocol is for a narrow view of what was not written for that port — a module (StoredSettings: entrypoints.config), a Pydantic model
     (DeploymentRecord), a part of another contract (ImageDates, DeploymentSealer) —, met by its shape (#248)."""
     protocols = {}
-    for path in [*SRC.glob("modules/*/domain/**/*.py"), *SRC.glob("shared/*.py")]:
+    for path in [*_glob("modules/*/domain/**/*.py"), *SRC.glob("shared/*.py")]:
         for node in ast.parse(path.read_text(encoding="utf-8")).body:
             if isinstance(node, ast.ClassDef) and any(ast.unparse(b) == "Protocol" for b in node.bases):
                 protocols[node.name] = path
@@ -251,10 +289,10 @@ CONTRACT = {"ports", "models", "errors", "settings"}
 
 @pytest.mark.parametrize("path", _files("modules/*/**/*.py"), ids=_name)
 def test_a_module_takes_of_another_only_what_that_one_offers(path: Path):
-    own = path.relative_to(SRC / "modules").parts[0]
-    taken = [i.split(".") for i in _imports(path) if _module_name(i) not in (None, own)]
-    wrong = sorted(".".join(p[2:5]) for p in taken
-                   if len(p) >= 5 and p[3] == "domain" and p[4] not in CONTRACT and p[4] not in PUBLISHED.get(p[2], {}))
+    own = _in_modules(path)[0]
+    taken = [_module_parts(i) for i in _imports(path) if _module_name(i) not in (None, own)]
+    wrong = sorted(".".join(p[:3]) for p in taken
+                   if len(p) >= 3 and p[1] == "domain" and p[2] not in CONTRACT and p[2] not in PUBLISHED.get(p[0], {}))
     assert not wrong, f"{_name(path)} takes {wrong}: what a module has of its own is not offered"
 
 
@@ -288,7 +326,7 @@ def test_the_modules_do_not_reach_each_other_in_a_ring():
     """A module may use another, but the way must not come back: if it does, they are one module badly split."""
     graph: dict[str, set[str]] = {}
     for path in _files("modules/*/**/*.py"):
-        own = path.relative_to(SRC / "modules").parts[0]
+        own = _in_modules(path)[0]
         graph.setdefault(own, set()).update(m for m in map(_module_name, _imports(path)) if m and m != own)
 
     def reaches(start: str) -> set[str]:

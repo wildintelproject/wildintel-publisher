@@ -38,7 +38,7 @@ class RepoPublishConfig(BaseModel):
     community_id: Optional[str] = None  # b2share
     # zenodo-only — numeric id of an already-published Zenodo deposition to
     # create a proper linked NEW VERSION of (see
-    # wildintel_publisher.modules.zenodo.infrastructure.ZenodoService.upload's own docstring),
+    # wildintel_publisher.modules.repositories.zenodo.infrastructure.ZenodoService.upload's own docstring),
     # instead of an unrelated fresh deposition. Only consulted the first
     # time (no zenodo_record.json yet under this repo's own output_dir).
     # None (the default) creates a brand new deposition, same as before this
@@ -46,7 +46,7 @@ class RepoPublishConfig(BaseModel):
     existing_deposition_id: Optional[str] = None
     # b2share-only — id of an already-published B2SHARE record to create a
     # proper linked NEW VERSION of (see
-    # wildintel_publisher.modules.b2share.infrastructure.B2ShareService.upload's own
+    # wildintel_publisher.modules.repositories.b2share.infrastructure.B2ShareService.upload's own
     # docstring), instead of an unrelated fresh draft. Only consulted the
     # first time (no b2share_record.json yet under this repo's own
     # output_dir). None (the default) creates a brand new draft, same as

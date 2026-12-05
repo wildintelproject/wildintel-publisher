@@ -1,7 +1,7 @@
 """The examples in the docstrings of Hugging Face Hub hold: what the repository of a dataset holds."""
 import doctest
 
-from wildintel_publisher.modules.hfh.domain import repository
+from wildintel_publisher.modules.repositories.hfh.domain import repository
 
 
 def test_the_examples_hold():

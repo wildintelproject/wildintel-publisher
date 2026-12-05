@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from wildintel_publisher.modules.gbif.domain.ports import GBIFService
+from wildintel_publisher.modules.repositories.gbif.domain.ports import GBIFService
 from wildintel_publisher.modules.publishing.application.copies import Copies
 from wildintel_publisher.modules.publishing.application.doi import DoiCrossing
 from wildintel_publisher.modules.publishing.application.job import Job

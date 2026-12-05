@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import httpx
 
-from wildintel_publisher.modules.gbif.domain.ports import GBIFRegistry
-from wildintel_publisher.modules.gbif.domain.registry import REGISTRY_BASE_URLS
+from wildintel_publisher.modules.repositories.gbif.domain.ports import GBIFRegistry
+from wildintel_publisher.modules.repositories.gbif.domain.registry import REGISTRY_BASE_URLS
 from wildintel_publisher.shared.errors import RepositoryError
 
 PAGE_SIZE = 100

@@ -8,8 +8,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Optional, TypeVar
 
-from wildintel_publisher.modules.hfh.domain.ports import ExportFiles, HFHConfig, HFHService, Hub
-from wildintel_publisher.modules.hfh.domain.repository import (
+from wildintel_publisher.modules.repositories.hfh.domain.ports import ExportFiles, HFHConfig, HFHService, Hub
+from wildintel_publisher.modules.repositories.hfh.domain.repository import (
     CHECKSUM_FILENAME,
     CITATION_FILENAME,
     DEFAULT_VERSION,
