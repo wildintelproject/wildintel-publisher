@@ -6,6 +6,7 @@ from pathlib import Path
 import httpx
 import yaml
 from huggingface_hub import HfApi, hf_hub_download
+from huggingface_hub.errors import EntryNotFoundError
 
 from wildintel_publisher.modules.publishing.domain.ports import PublishedRepositories
 from wildintel_publisher.modules.publishing.domain.previous import CITATION_FILENAME, Citation
@@ -34,7 +35,10 @@ class HttpPublishedRepositories(PublishedRepositories):
         return [tag.name for tag in HfApi(token=token).list_repo_refs(repo_id, repo_type="dataset").tags]
 
     def hub_citation(self, repo_id: str, token: str | None) -> Citation:
-        path = hf_hub_download(repo_id, CITATION_FILENAME, repo_type="dataset", token=token)
+        try:
+            path = hf_hub_download(repo_id, CITATION_FILENAME, repo_type="dataset", token=token)
+        except EntryNotFoundError:
+            return Citation()  # as for a record without one
         return parse_citation(Path(path).read_text(encoding="utf-8"))
 
     def _get(self, url: str) -> httpx.Response:

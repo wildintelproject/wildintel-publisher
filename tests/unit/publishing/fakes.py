@@ -3,6 +3,7 @@ repositories."""
 from __future__ import annotations
 
 import copy
+import uuid
 from pathlib import Path
 
 from wildintel_publisher.modules.publishing.application.previous_version import PreviousVersionLookup
@@ -184,6 +185,9 @@ class FakeSessions:
 
     def __init__(self, files: MemoryFiles) -> None:
         self.files = files
+
+    def new_task_id(self):
+        return str(uuid.uuid4())
 
     def session_dir(self, task_id):
         return SESSIONS / task_id

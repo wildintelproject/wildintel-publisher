@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from wildintel_publisher.shared import atomic
 from wildintel_publisher.modules.sessions.domain.ports import KeptSessions
 
 MANIFEST_FILENAME = "session.json"
@@ -37,9 +38,7 @@ class SessionFiles(KeptSessions):
     def write(self, task_id: str, manifest: dict[str, Any]) -> None:
         folder = self.folder(task_id)
         folder.mkdir(parents=True, exist_ok=True)
-        tmp = folder / f"{MANIFEST_FILENAME}.tmp"
-        tmp.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(folder / MANIFEST_FILENAME)
+        atomic.write_text(folder / MANIFEST_FILENAME, json.dumps(manifest, indent=2, ensure_ascii=False))
 
     def remove(self, task_id: str) -> None:
         shutil.rmtree(self.folder(task_id), ignore_errors=True)

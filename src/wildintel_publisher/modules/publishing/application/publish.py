@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -168,7 +167,7 @@ class PublishingUseCases(PublishingService):
         media_dir: Path | None = None, task_id: str | None = None,
     ) -> str:
         """Starts a run in the background and gives its id."""
-        task_id = task_id or str(uuid.uuid4())
+        task_id = task_id or self._sessions.new_task_id()
         primary_doi_source = primary_doi_source or self._default_primary_doi_source(input_dir, repos)
         self._tasks[task_id] = {
             "status": "running", "dry_run": dry_run, "repos": {cfg["repo"]: initial_repo_status() for cfg in repos},
@@ -196,6 +195,9 @@ class PublishingUseCases(PublishingService):
                 f"This session was for repos {original} — got {[cfg['repo'] for cfg in repos]}. Resume "
                 "with the exact same repos, in the same order, as the original run."
             )
+        missing = [key for key in ("repo_status", "dry_run", "created_at", "input_dir") if key not in manifest]
+        if missing:
+            raise NotPrepared(f"The session of task {task_id!r} cannot be resumed: it lacks {', '.join(missing)}.")
         repo_status = manifest["repo_status"]
         for status in repo_status.values():
             if status["status"] == "running":

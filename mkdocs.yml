@@ -103,7 +103,7 @@ plugins:
   # renderiza cada página), así que 'docs serve'/'docs build' normales no
   # pagan ese coste.
   - with-pdf:
-      enabled_if_env: ENABLE_PDF_EXPORT
+      enabled: !ENV [ENABLE_PDF_EXPORT, false]
       output_path: pdf/wildintel-publisher.pdf
       cover_title: wildintel-publisher
       cover_subtitle: Fetches Camtrap DP/YOLO products and publishes them to HuggingFace Hub, Zenodo, and B2SHARE

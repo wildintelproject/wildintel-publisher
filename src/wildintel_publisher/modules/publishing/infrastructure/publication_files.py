@@ -5,6 +5,7 @@ import json
 import shutil
 from pathlib import Path
 
+from wildintel_publisher.shared import atomic
 from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
 
 
@@ -32,4 +33,4 @@ class DiskPublicationFiles(PublicationFiles):
         return json.loads(path.read_text(encoding="utf-8"))
 
     def write_json(self, path: Path, data: dict) -> None:
-        path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        atomic.write_text(path, json.dumps(data, indent=2, ensure_ascii=False))

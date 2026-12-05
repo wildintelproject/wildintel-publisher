@@ -107,7 +107,8 @@ class PreviousVersionLookup:
         """Follows the links from one identifier (see PublishingService.find_previous_version)."""
         settings = self._config.settings()
         default_env: dict[Repo, Optional[Environment]] = {
-            "hfh": None, "zenodo": settings.ZENODO.environment, "b2share": settings.B2SHARE.environment,
+            "hfh": None, "zenodo": settings.ZENODO.environment or "sandbox",
+            "b2share": settings.B2SHARE.environment or "sandbox",
             "gbif": settings.GBIF.environment or "sandbox",
         }
         start = repo

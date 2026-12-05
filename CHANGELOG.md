@@ -231,6 +231,10 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- Finding a previous version works for a Hugging Face dataset without `CITATION.cff`, and with no environment
+  configured for Zenodo or B2SHARE.
+- A publish can no longer leave `metadata.json` or a record half written, and a damaged session says it cannot be
+  resumed.
 - A zip with entries named to climb out of its folder is rejected instead of writing there.
 - Reports saved at the same moment no longer overwrite each other, and keep their order across a change of time.
 - Zenodo, B2SHARE and GBIF settings with no environment use the sandbox one instead of failing.
