@@ -231,6 +231,7 @@ class TrapperService(ABC):
             The id of the same session.
 
         Raises:
+            AlreadyRunning: it is running.
             NotPrepared: if the session is not an interrupted one of this source.
         """
 
@@ -369,6 +370,7 @@ class AgoutiService(ABC):
             The id of the same session.
 
         Raises:
+            AlreadyRunning: it is running.
             NotPrepared: if the session is not an interrupted one of this source.
         """
 
@@ -552,6 +554,7 @@ class CamtrapSourceService(ABC):
             The id of the same session.
 
         Raises:
+            AlreadyRunning: it is running.
             NotPrepared: if the session is not an interrupted one of this source.
         """
 
@@ -623,6 +626,7 @@ class SoftwareSourceService(ABC):
             The id of the same session.
 
         Raises:
+            AlreadyRunning: it is running.
             NotPrepared: if the session is not an interrupted one of this source.
         """
 

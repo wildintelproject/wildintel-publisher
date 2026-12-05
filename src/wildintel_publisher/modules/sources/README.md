@@ -32,7 +32,8 @@ serves). Agouti's saved key is only sent to the saved address, and not to where 
 - A missing credential (`MissingCredentials`), or one the source refuses (`BadCredentials`).
 - A source that can't give the product (`SourceError`).
 - What is not a zip, or not a valid Camtrap DP (`InvalidProduct`).
-- Resuming a session that is not an interrupted fetch of that source (`NotPrepared`).
+- Resuming a session that is not an interrupted fetch of that source (`NotPrepared`), or one that is running in this
+  process (`AlreadyRunning`).
 
 ## How it is made
 

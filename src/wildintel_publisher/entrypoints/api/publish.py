@@ -16,6 +16,7 @@ from wildintel_publisher.modules.publishing.infrastructure.api_schemas import (
 from wildintel_publisher.modules.publishing.domain.ports import PublishingService
 from wildintel_publisher.modules.publishing.domain.previous import PreviousVersion
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
+from wildintel_publisher.modules.sources.domain.ports import AgoutiService, CamtrapSourceService, SoftwareSourceService, TrapperService
 from wildintel_publisher.shared.errors import AlreadyRunning, InvalidRequest
 from wildintel_publisher.modules.publishing.infrastructure.api_schemas import (
     PublicationStateAnswer,
@@ -145,7 +146,11 @@ async def resume(task_id: str, req: ResumePublishRequest, publishing: FromDishka
 
 
 @router.delete("/sessions/{task_id}", response_model=PublicationStateAnswer, response_model_exclude_unset=True)
-def discard(task_id: str, publishing: FromDishka[PublishingService]) -> dict:
+def discard(
+    task_id: str, publishing: FromDishka[PublishingService], trapper: FromDishka[TrapperService],
+    agouti: FromDishka[AgoutiService], archives: FromDishka[CamtrapSourceService],
+    software: FromDishka[SoftwareSourceService],
+) -> dict:
     """Discards an interrupted publication for good.
 
     \f
@@ -153,11 +158,25 @@ def discard(task_id: str, publishing: FromDishka[PublishingService]) -> dict:
     Args:
         task_id: The run.
         publishing: Publishing.
+        trapper: Downloads from TRAPPER.
+        agouti: Downloads from Agouti.
+        archives: Fetches from an address.
+        software: Clones.
 
     Returns:
         That it was discarded.
+
+    Raises:
+        HTTPException: 409 if its fetch or publication is going.
     """
-    publishing.discard_session(task_id)
+    # A session may be of a fetch that has not reached publishing, whose folder must not be taken from under it either.
+    fetches = (trapper.download_status, agouti.download_status, archives.fetch_status, software.clone_status)
+    try:
+        if any((status(task_id) or {}).get("status") == "running" for status in fetches):
+            raise AlreadyRunning("This download is still running — wait for it to finish before discarding it.")
+        publishing.discard_session(task_id)
+    except AlreadyRunning as exc:
+        raise HTTPException(409, str(exc)) from exc
     return {"status": "discarded"}
 
 

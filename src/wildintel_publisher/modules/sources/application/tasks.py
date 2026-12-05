@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
-from wildintel_publisher.shared.errors import NotPrepared
+from wildintel_publisher.shared.errors import AlreadyRunning, NotPrepared
 
 
 class BackgroundFetches:
@@ -87,7 +87,13 @@ class BackgroundFetches:
             output_dir: Its folder.
             work: Fetches, and gives the folder of the source.
             record_start: Write it in the session now; not when it is resumed.
+
+        Raises:
+            AlreadyRunning: it is going: two would write into the same folder.
         """
+        # Nothing is awaited between asking and marking it as going.
+        if (self.status(task_id) or {}).get("status") == "running":
+            raise AlreadyRunning("This download is already running — wait for it to finish.")
         self._statuses[task_id] = {"status": "running", "path": None, "error": None}
         if record_start:
             self.record(task_id, self.fetch_record(params, output_dir), "running")

@@ -34,7 +34,7 @@ done but what publishes.
 
 ## What it refuses
 
-- Starting or resuming a run that is going already in this process (`AlreadyRunning`).
+- Starting, resuming or discarding a run that is going already in this process (`AlreadyRunning`).
 - GBIF listed before Hugging Face (`InvalidRequest`).
 - A type of product a repository does not take (`NotAccepted`).
 - A missing field (`InvalidValue`) or credential (`MissingCredentials`).

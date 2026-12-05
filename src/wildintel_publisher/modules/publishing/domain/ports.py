@@ -108,6 +108,9 @@ class PublishingService(ABC):
 
         Args:
             task_id: The run, and its session.
+
+        Raises:
+            AlreadyRunning: its publication is going.
         """
 
     @abstractmethod
