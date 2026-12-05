@@ -18,6 +18,13 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 
 ## Upcoming release
 
+### Security
+- Web: the local API answers only to this computer's names (`Host`), so that another site cannot reach it by DNS
+  rebinding, and takes what changes something only from the app's own pages (`Origin`).
+- Web: the app makes a token each time it starts and opens the browser with it; the API then answers only that browser,
+  as in wildintel-uploader. Open the app from its executable, or from the address it prints: a bookmark of an earlier run
+  no longer works.
+
 ### Changed
 - Web: the errors of the API are problem details ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)), as in
   wildintel-uploader: every error is answered as `application/problem+json` with its kind (`type`, an entry of the new

@@ -80,7 +80,10 @@ KINDS: dict[type[BaseException], Kind] = {
 # The kinds the entry points say themselves.
 INVALID_REQUEST = Kind("invalid-request", "The request is not valid")
 SERVER_ERROR = Kind("server-error", "The app failed")
-OWN_KINDS = (INVALID_REQUEST, SERVER_ERROR)
+WRONG_HOST = Kind("wrong-host", "Not an address of the app")
+WRONG_ORIGIN = Kind("wrong-origin", "Not a page of the app")
+NOT_OPENED_BY_THE_APP = Kind("not-opened-by-the-app", "Not opened by the app")
+OWN_KINDS = (INVALID_REQUEST, SERVER_ERROR, WRONG_HOST, WRONG_ORIGIN, NOT_OPENED_BY_THE_APP)
 
 
 def kind_of(exc: BaseException | None) -> Kind | None:
@@ -118,7 +121,16 @@ def problem(status: int, *, kind: Kind | None = None, detail: str | None = None,
     return {key: value for key, value in content.items() if value is not None}
 
 
-def _answer(content: dict[str, Any], headers: dict[str, str] | None = None) -> JSONResponse:
+def answer(content: dict[str, Any], headers: dict[str, str] | None = None) -> JSONResponse:
+    """The response that carries a problem.
+
+    Args:
+        content: The problem, as ``problem`` makes it.
+        headers: Other headers of the response.
+
+    Returns:
+        The response, with the status of the problem.
+    """
     return JSONResponse(content, status_code=content["status"], media_type=MEDIA_TYPE, headers=headers)
 
 
@@ -127,7 +139,7 @@ async def _http_exception(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
     detail = exc.detail if isinstance(exc.detail, str) or exc.detail is None else str(exc.detail)
     content = problem(exc.status_code, kind=kind_of(exc.__cause__), detail=detail, instance=request.url.path)
-    return _answer(content, headers=getattr(exc, "headers", None))
+    return answer(content, headers=getattr(exc, "headers", None))
 
 
 def _where(loc: tuple | list) -> str:
@@ -143,13 +155,13 @@ async def _invalid_request(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
     found = jsonable_encoder(exc.errors())
     detail = "; ".join(f"{_where(e.get('loc', ()))}: {e.get('msg', '')}" for e in found) or None
-    return _answer(problem(422, kind=INVALID_REQUEST, detail=detail, instance=request.url.path, errors=found))
+    return answer(problem(422, kind=INVALID_REQUEST, detail=detail, instance=request.url.path, errors=found))
 
 
 async def _unforeseen(request: Request, exc: Exception) -> JSONResponse:
     """What fails unforeseen: a 500. Its traceback goes to the log."""
     logger.error("%s %s failed: %s", request.method, request.url.path, exc, exc_info=exc)
-    return _answer(problem(
+    return answer(problem(
         500, kind=SERVER_ERROR, detail="Something went wrong. The log of the app says what.", instance=request.url.path,
     ))
 

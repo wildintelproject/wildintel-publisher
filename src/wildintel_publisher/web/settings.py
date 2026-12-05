@@ -51,9 +51,14 @@ class Settings(BaseSettings):
     # ── CORS ──────────────────────────────────────────────────────────────────
     cors_origins: list[str] = [
         "http://localhost:5174",
+        "http://127.0.0.1:5174",
         "http://localhost",
         "http://localhost:8767",
     ]
+
+    # ── Access ────────────────────────────────────────────────────────────────
+    # The names a request may say in its Host header (see web.access): this computer's, whatever the port.
+    allowed_hosts: list[str] = ["127.0.0.1", "localhost", "[::1]"]
 
     # ── Validators ────────────────────────────────────────────────────────────
     @field_validator("log_level")

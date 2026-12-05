@@ -1,6 +1,7 @@
 """Entry point when running as a bundled executable (PyInstaller): with no
 arguments, the web app; with any, the command-line app — one executable for
 both (`wildintel-publisher trapper --help`)."""
+import logging
 import socket
 import sys
 import threading
@@ -39,21 +40,27 @@ def _wait_until_listening(port: int, timeout: float = BROWSER_WAIT_SECONDS) -> b
     return False
 
 
-def _open_browser(port: int) -> None:
+def _open_browser(port: int, url: str) -> None:
     # Not after a fixed time: a first start may take long, and the browser would show a connection error.
     _wait_until_listening(port)
-    webbrowser.open(f"http://127.0.0.1:{port}")
+    webbrowser.open(url)
 
 
 def _serve() -> None:
     # Imported here: the web app sets up the log for itself — the
     # command-line app, its own way.
+    from wildintel_publisher.web import access
     from wildintel_publisher.web.main import app
     from wildintel_publisher.web.settings import settings
 
     port = _find_free_port(settings.port, settings.port + PORT_SCAN_SPAN - 1)
-    print(f"Servidor en http://127.0.0.1:{port}", flush=True)
-    threading.Thread(target=_open_browser, args=(port,), daemon=True).start()
+    # The API answers only the browser the app opens (see web.access): the token goes in the address it opens, once.
+    token = access.new_token()
+    access.use_token(token)
+    logging.getLogger("uvicorn.access").addFilter(access.HideToken())
+    url = f"http://127.0.0.1:{port}/?token={token}"
+    print(f"Servidor en http://127.0.0.1:{port} — ábrelo en {url}", flush=True)
+    threading.Thread(target=_open_browser, args=(port, url), daemon=True).start()
     # log_config=None: uvicorn's loggers go through the app's own handlers
     # (console + log file, see wildintel_publisher.shared.logging_setup), at its level.
     uvicorn.run(app, host="127.0.0.1", port=port, log_config=None, log_level=None)

@@ -46,8 +46,14 @@ The app is available for Windows, macOS, and Linux. Follow these steps:
    ```
 
 It starts a local server and opens your default browser automatically (falling back to
-the next free port if its default one is busy) — no separate step needed. If everything
-went well, a screen similar to the following should appear:
+the next free port if its default one is busy) — no separate step needed.
+
+!!! note "Only the browser the app opens"
+    Each time it starts, the app makes a new access token and opens the browser with it, so only that browser can use
+    it. If you close it, open the address the app printed in its terminal, or start the app again: a bookmark of an
+    earlier run does not work.
+
+If everything went well, a screen similar to the following should appear:
 
 ![The welcome screen](img/web/welcome.png)
 

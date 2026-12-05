@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.api import problems, reports
+from wildintel_publisher.web.access import LocalAccess
 from wildintel_publisher.web.settings import configure_logging, settings
 from wildintel_publisher.entrypoints.api import (
     agouti,
@@ -50,6 +51,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Added last, so it runs first: only this computer's names, only the app's own pages for what changes something and, when
+# the app was started with a token, only who has its cookie (see web.access).
+app.add_middleware(LocalAccess, allowed_hosts=settings.allowed_hosts, trusted_origins=settings.cors_origins)
 
 problems.install(app)  # every error is a problem detail (RFC 9457)
 

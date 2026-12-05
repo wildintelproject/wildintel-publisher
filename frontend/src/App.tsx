@@ -7,12 +7,15 @@ import SettingsPage from './pages/SettingsPage'
 import WelcomePage from './pages/WelcomePage'
 import WizardPage from './pages/WizardPage'
 import { api } from './api'
+import { ACCESS_REFUSED } from './access'
 import { OPEN_SETTINGS_EVENT } from './components/InstancePicker'
 import type { SessionSummary } from './types'
 
 export default function App() {
   const [currentVersion, setCurrentVersion] = useState<string | null>(null)
   const [backendDown, setBackendDown] = useState(false)
+  // The API refused this page: the app did not open it, or has been started again since.
+  const [accessRefused, setAccessRefused] = useState(false)
   const [started, setStarted] = useState(false)
   // Sessions an earlier interruption left on disk, at any phase — fetching
   // a source, preprocessing it, or publishing (see the backend's
@@ -30,6 +33,11 @@ export default function App() {
   const [welcomeOff, setWelcomeOff] = useState<boolean | null>(null)
   // Counts the runs that were left, so the next one starts from a clean wizard when it shows up in the same place.
   const [run, setRun] = useState(0)
+  useEffect(() => {
+    const refused = () => setAccessRefused(true)
+    window.addEventListener(ACCESS_REFUSED, refused)
+    return () => window.removeEventListener(ACCESS_REFUSED, refused)
+  }, [])
   // Read again when the settings are closed: the option may have been changed there.
   useEffect(() => {
     if (settingsOpen) return
@@ -92,6 +100,11 @@ export default function App() {
     <TrailProvider onHome={goHome}>
     <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       <Navbar version={currentVersion} onHome={goHome} settingsOpen={settingsOpen} onOpenSettings={() => setSettingsOpen(true)} />
+      {accessRefused && (
+        <div role="alert" className="bg-red-50 dark:bg-red-950 border-b border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm text-center py-2">
+          This page was not opened by the app. Close it and open the app again, or open the address it printed when it started.
+        </div>
+      )}
       {backendDown && (
         <div className="bg-red-50 dark:bg-red-950 border-b border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm text-center py-2">
           Backend not reachable — is the server running?

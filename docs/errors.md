@@ -83,3 +83,17 @@ The request does not match what the address takes. `errors` says which fields ar
 ## server-error
 
 The app failed. Its log says what happened.
+
+## wrong-host
+
+The request names another computer in its `Host` header. The app answers only to `127.0.0.1`, `localhost` and `[::1]`; another name can be
+added with the `WILDINTEL_PUBLISHER_WEB_ALLOWED_HOSTS` variable.
+
+## wrong-origin
+
+A request that may change something comes from a page that is not the app's.
+
+## not-opened-by-the-app
+
+The page was not opened by the app, or the app has been started again since. Close it and open the app again, or open the address the app
+printed when it started.
