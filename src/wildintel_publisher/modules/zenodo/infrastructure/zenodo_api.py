@@ -12,10 +12,28 @@ from wildintel_publisher.shared.errors import RepositoryError
 
 
 def _headers(token: str) -> dict:
+    """The headers of a call.
+
+    Args:
+        token: The Zenodo token.
+
+    Returns:
+        Them.
+    """
     return {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
 
 def _check_response(response: httpx.Response, expected: tuple, context: str) -> None:
+    """Checks the status of an answer.
+
+    Args:
+        response: The answer.
+        expected: The statuses that are fine.
+        context: What was being done.
+
+    Raises:
+        RepositoryError: It is another status.
+    """
     if response.status_code in expected:
         return
     try:
@@ -26,6 +44,15 @@ def _check_response(response: httpx.Response, expected: tuple, context: str) -> 
 
 
 def _iter_file(fh, chunk_size: int = 8 * 1024 * 1024):
+    """A file in pieces, to send it without reading it whole.
+
+    Args:
+        fh: The open file.
+        chunk_size: The size of each piece.
+
+    Returns:
+        A generator of them.
+    """
     while chunk := fh.read(chunk_size):
         yield chunk
 
@@ -34,15 +61,20 @@ def set_default_preview(
     api_base_url: str, token: str, deposition_id: int, filename: Optional[str],
     copyright_text: Optional[str] = None,
 ) -> None:
-    """Sets, on the draft, what only Zenodo's InvenioRDM API
-    (/records/{id}/draft) exposes — not the legacy /deposit/depositions one
-    this module otherwise uses (in today's Zenodo both share the same id):
-    files.default_preview (`filename`, if given) and the record's "copyright"
-    free text (`copyright_text`, if given — the legacy API drops it
-    silently). A full GET -> PUT round-trip, since that PUT replaces the whole
-    draft. Must run AFTER the last legacy metadata update:
-    update_deposition_metadata silently resets them (verified against
-    sandbox.zenodo.org)."""
+    """Sets, on a draft, what only Zenodo's InvenioRDM API exposes: the file previewed first and the copyright.
+
+    A full GET and PUT, since the PUT replaces the whole draft. It must run after the last change of metadata through the legacy API, which silently resets them (checked against sandbox.zenodo.org).
+
+    Args:
+        api_base_url: The address of the API.
+        token: The Zenodo token.
+        deposition_id: The deposition.
+        filename: The file; None for none.
+        copyright_text: The copyright, if any.
+
+    Raises:
+        RepositoryError: Zenodo answers with an error.
+    """
     url = f"{api_base_url}/records/{deposition_id}/draft"
     headers = {**_headers(token), "Accept": "application/vnd.inveniordm.v1+json"}
     response = httpx.get(url, headers=headers, timeout=60)
@@ -57,26 +89,40 @@ def set_default_preview(
 
 
 class HttpZenodoApi(ZenodoApi):
+    """``ZenodoApi`` on Zenodo's REST API: the legacy deposit API, and InvenioRDM's for what only it has."""
     def _depositions(self, environment: str, suffix: str = "") -> str:
+        """The address of a call on depositions.
+
+        Args:
+            environment: ``sandbox`` or ``production``.
+            suffix: What follows.
+
+        Returns:
+            The address.
+        """
         return f"{api_base_url(environment)}/deposit/depositions{suffix}"
 
     def token_status(self, environment: str, token: str) -> int:
         # Zenodo has no "who am I": listing one deposition stands for it.
+        """See ``ZenodoApi.token_status``."""
         return httpx.get(
             self._depositions(environment), headers={"Authorization": f"Bearer {token}"}, params={"size": 1}, timeout=15,
         ).status_code
 
     def create(self, environment: str, token: str) -> dict:
+        """See ``ZenodoApi.create``."""
         response = httpx.post(self._depositions(environment), headers=_headers(token), json={}, timeout=60)
         _check_response(response, (200, 201), "Create Zenodo deposition")
         return response.json()
 
     def get(self, environment: str, token: str, deposition_id) -> dict:
+        """See ``ZenodoApi.get``."""
         response = httpx.get(self._depositions(environment, f"/{deposition_id}"), headers=_headers(token), timeout=60)
         _check_response(response, (200,), "Fetch Zenodo deposition")
         return response.json()
 
     def update_metadata(self, environment: str, token: str, deposition_id, metadata: dict) -> dict:
+        """See ``ZenodoApi.update_metadata``."""
         response = httpx.put(
             self._depositions(environment, f"/{deposition_id}"), headers=_headers(token), json={"metadata": metadata},
             timeout=60,
@@ -86,6 +132,7 @@ class HttpZenodoApi(ZenodoApi):
 
     def upload_file(self, bucket_url: str, token: str, path: Path) -> None:
         # Streamed from disk (archives can be tens of GB) with its length; the write timeout is per chunk.
+        """See ``ZenodoApi.upload_file``."""
         headers = {
             "Authorization": f"Bearer {token}", "Content-Type": "application/octet-stream",
             "Content-Length": str(path.stat().st_size),
@@ -100,17 +147,18 @@ class HttpZenodoApi(ZenodoApi):
     def set_default_preview(
         self, environment: str, token: str, deposition_id, filename: str | None, copyright_text: str | None = None,
     ) -> None:
+        """See ``ZenodoApi.set_default_preview``."""
         set_default_preview(api_base_url(environment), token, deposition_id, filename, copyright_text=copyright_text)
 
     def publish(self, environment: str, token: str, deposition_id) -> None:
+        """See ``ZenodoApi.publish``."""
         response = httpx.post(
             self._depositions(environment, f"/{deposition_id}/actions/publish"), headers=_headers(token), timeout=60,
         )
         _check_response(response, (200, 201, 202), "Publish Zenodo deposition")
 
     def new_version(self, environment: str, token: str, deposition_id) -> dict:
-        """The answer of the action is the published deposition, now with a "latest_draft" link: the draft is fetched
-        from there."""
+        """See ``ZenodoApi.new_version``. The answer of the action is the published deposition, with a ``latest_draft`` link: the draft is fetched from there."""
         response = httpx.post(
             self._depositions(environment, f"/{deposition_id}/actions/newversion"), headers=_headers(token), timeout=60,
         )
@@ -123,12 +171,14 @@ class HttpZenodoApi(ZenodoApi):
         return draft.json()
 
     def delete_file(self, environment: str, token: str, deposition_id, file_id: str) -> None:
+        """See ``ZenodoApi.delete_file``."""
         response = httpx.delete(
             self._depositions(environment, f"/{deposition_id}/files/{file_id}"), headers=_headers(token), timeout=60,
         )
         _check_response(response, (204,), f"Delete inherited file {file_id!r} from Zenodo deposition {deposition_id}")
 
     def published(self, environment: str, token: str, query: Optional[str]) -> list[dict]:
+        """See ``ZenodoApi.published``."""
         params: dict = {"status": "published", "size": SEARCH_PAGE_SIZE}
         if query:
             params["q"] = query
@@ -145,6 +195,7 @@ class HttpZenodoApi(ZenodoApi):
         return found
 
     def download_files(self, token: str, deposition: dict, target_dir: Path) -> None:
+        """See ``ZenodoApi.download_files``."""
         target_dir.mkdir(parents=True, exist_ok=True)
         for info in deposition.get("files", []):
             name = info.get("filename") or info.get("key")

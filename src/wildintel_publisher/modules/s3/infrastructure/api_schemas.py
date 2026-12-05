@@ -11,6 +11,11 @@ class S3TestConnectionRequest(BaseModel):
     # that, the S3_ACCESS_KEY/S3_SECRET_KEY environment variables) — see
     # modules.s3.domain.objects.resolve_credentials. Lets the settings page test a
     # remote's form before it's saved.
+    """A bucket and its keys to be tried.
+
+    Blank credentials mean those saved for ``remote_id`` or, failing that, those of the environment (see
+    ``modules.s3.domain.objects.resolve_credentials``), so that the settings page can try a remote before it is saved.
+    """
     remote_id: Optional[str] = None
     endpoint_url: Optional[str] = None
     region: Optional[str] = None
@@ -21,12 +26,10 @@ class S3TestConnectionRequest(BaseModel):
 
 
 class S3UploadRequest(BaseModel):
-    """Starts the image download+upload step (see
-    S3Service.start_upload) against input_dir — the wizard
-    sends it right after the metadata step has been applied, before the user
-    chooses where to publish. The connection is the saved remote remote_id
-    (settings page); retries follow S3Settings.retry_attempts/
-    retry_wait_seconds."""
+    """Starts the download and upload of the images (see S3Service.start_upload) against input_dir — the wizard
+    sends it right after the metadata step has been applied, before the user chooses where to publish. The connection
+    is the saved remote remote_id (settings page); retries follow S3Settings.retry_attempts/retry_wait_seconds.
+    """
     input_dir: str
     remote_id: str
     # Where media.csv's locally-referenced (non-URL) filePath entries live,
@@ -40,6 +43,7 @@ class S3UploadRequest(BaseModel):
 
 
 class S3RemoteAnswer(ExactAnswer):
+    """A saved remote, without its keys."""
     id: str
     name: str
     endpoint_url: str | None
@@ -53,10 +57,12 @@ class S3RemoteAnswer(ExactAnswer):
 
 
 class S3ConfigAnswer(ExactAnswer):
+    """The saved remotes."""
     remotes: list[S3RemoteAnswer]
 
 
 class S3ConnectionAnswer(ExactAnswer):
+    """The result of trying a connection."""
     ok: bool
 
 

@@ -21,6 +21,14 @@ _RETRYABLE = (ClientError, EndpointConnectionError)
 
 
 def _client(connection: Connection):
+    """A boto3 client for a connection.
+
+    Args:
+        connection: The bucket and its keys.
+
+    Returns:
+        The S3 client.
+    """
     return boto3.client(
         "s3",
         endpoint_url=connection.endpoint_url or None,
@@ -34,8 +42,9 @@ def _client(connection: Connection):
 
 
 class BotoStore(ObjectStore):
+    """``ObjectStore`` with boto3."""
     def check_bucket(self, connection: Connection) -> None:
-        """One HeadBucket, not retried: a connection test is to fail fast and say why."""
+        """See ``ObjectStore.check_bucket``. One HeadBucket, not retried: a connection test is to fail fast and say why."""
         bucket = connection.bucket
         try:
             _client(connection).head_bucket(Bucket=bucket)
@@ -50,10 +59,17 @@ class BotoStore(ObjectStore):
             raise RepositoryError(f"Could not reach the S3 endpoint: {exc}") from exc
 
     def uploader(self, connection: Connection, retries: Retries) -> Callable[[Path, str], None]:
+        """See ``ObjectStore.uploader``. The type of each object comes from the name of its file, as its key has no extension."""
         client = _client(connection)
 
         def upload(path: Path, key: str) -> None:
             # The key has no extension, so the type comes from the file's name, or browsers would download the image.
+            """Uploads one file.
+
+            Args:
+                path: The file.
+                key: The key of the object.
+            """
             content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
             for attempt in tenacity.Retrying(
                 stop=tenacity.stop_after_attempt(max(1, retries.attempts)),

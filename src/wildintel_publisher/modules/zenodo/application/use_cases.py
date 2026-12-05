@@ -51,10 +51,22 @@ from wildintel_publisher.shared.environment import Environment
 
 
 class ZenodoUseCases(ZenodoService):
+    """The use cases of the publication on Zenodo, over its ports: ``ZenodoService``."""
     def __init__(
         self, config: ZenodoConfig, api: ZenodoApi, files: RecordFiles, export: ProductExport, hfh: HFHService,
         tasks: dict[str, dict[str, Any]], say: Callable[[str], None],
     ) -> None:
+        """Builds the use cases.
+
+        Args:
+            config: The settings and the environment.
+            api: Zenodo.
+            files: The files of a record.
+            export: What builds the export of a product.
+            hfh: Hugging Face Hub, to write the DOI there.
+            tasks: Where the status of the publications is kept: in memory, so gone on restart.
+            say: Tells the person what is being done.
+        """
         self._config, self._api, self._files, self._export = config, api, files, export
         self._hfh, self._say = hfh, say
         # In memory: one process, gone on restart. "output_dir" is what the next repository of a chain reads from.
@@ -64,9 +76,18 @@ class ZenodoUseCases(ZenodoService):
     # ── the connection ──
 
     def _token_of(self, environment: str | None) -> str | None:
+        """The token there is for an environment, that of the environment variable first.
+
+        Args:
+            environment: ``sandbox`` or ``production``.
+
+        Returns:
+            It, or None.
+        """
         return self._config.environment_token() or self._config.value("token", environment)
 
     def connection_defaults(self) -> dict:
+        """See ``ZenodoService.connection_defaults``."""
         return {
             "environment": self._config.environment(),
             "communities": self._config.value("communities"),
@@ -80,15 +101,18 @@ class ZenodoUseCases(ZenodoService):
         }
 
     def resolve_token(self, token: str | None, environment: str | None = None) -> str:
+        """See ``ZenodoService.resolve_token``."""
         resolved = token or self._token_of(environment)
         if not resolved:
             raise MissingCredentials("Missing Zenodo token — provide one, or save it in the configuration first.")
         return resolved
 
     def save_config(self, environment: Environment | None, communities: str | None, token: str | None) -> None:
+        """See ``ZenodoService.save_config``."""
         self._config.save(environment, communities, token)
 
     def test_token(self, token: str, environment: str) -> dict:
+        """See ``ZenodoService.test_token``."""
         status = self._api.token_status(environment, token)
         if status in (401, 403):
             raise BadCredentials(f"Incorrect or expired Zenodo token (HTTP {status}).")
@@ -97,6 +121,7 @@ class ZenodoUseCases(ZenodoService):
         return {"ok": True}
 
     def search_depositions(self, environment: str, token: str, query: str | None = None) -> list[dict]:
+        """See ``ZenodoService.search_depositions``."""
         depositions = self._api.published(environment, token, query)
         # Only records published before "version" was sent lack it: read from their CITATION.cff.
         versions = self._export.citation_versions({
@@ -106,6 +131,7 @@ class ZenodoUseCases(ZenodoService):
         return [deposition_summary(d, versions) for d in depositions]
 
     def download_files(self, *, environment: str, deposition_id: int, token: str, target_dir: Path) -> Path:
+        """See ``ZenodoService.download_files``."""
         self._api.download_files(token, self._api.get(environment, token, deposition_id), target_dir)
         return target_dir
 
@@ -118,17 +144,7 @@ class ZenodoUseCases(ZenodoService):
         min_image_edge: int = DEFAULT_MIN_IMAGE_EDGE, media_dir: Optional[Path] = None,
         media_cache_dir: Optional[Path] = None,
     ) -> Path:
-        """Three ways for the media: `self_contained` puts them in the record's zip (it wins over `hfh_repo_id`);
-        `hfh_repo_id` alone points them to that Hugging Face dataset; neither leaves the references as they came. None
-        means self-contained for a Camtrap DP without `hfh_repo_id`, and not for other types.
-
-        A self-contained Camtrap DP has its images shrunk (`fit_archive_size`, never below `min_image_edge`) if together
-        they threaten to pass `max_zip_bytes`; the zip is checked against it anyway.
-
-        Raises:
-            RuntimeError: no `input_dir` or metadata.json, an output folder with content and no `overwrite`, a product that
-            does not pass its validation, or a record over Zenodo's limits.
-        """
+        """See ``ZenodoService.prepare``."""
         if not self._files.is_directory(input_dir):
             raise NotPrepared(
                 f"{input_dir} does not exist — generate the package first with 'trapper download' "
@@ -218,7 +234,7 @@ class ZenodoUseCases(ZenodoService):
         authors: list, date_released: str, hfh_repo_id: Optional[str], homepage: Optional[str] = None,
         self_contained: bool, publisher: Optional[dict] = None, copyright_holders: Optional[list[str]] = None,
     ) -> Path:
-        """The body shared by the repositories for a type, with Zenodo's own format part."""
+        """See ``ZenodoService.write_readme``."""
         return self._export.write_readme(export_dir, product_type, {
             "dataset_name": title, "version": version, "description": description,
             "hfh_repo_id": hfh_repo_id or PLACEHOLDER_REPO_ID, "homepage": homepage, "self_contained": self_contained,
@@ -234,6 +250,17 @@ class ZenodoUseCases(ZenodoService):
         })
 
     def _record(self, output_dir: Path) -> dict:
+        """The local record of an upload.
+
+        Args:
+            output_dir: The folder of the record.
+
+        Returns:
+            It.
+
+        Raises:
+            NotPrepared: There is no zenodo_record.json.
+        """
         record = self._files.read_record(output_dir, RECORD_FILENAME)
         if record is None:
             raise NotPrepared(
@@ -242,20 +269,14 @@ class ZenodoUseCases(ZenodoService):
         return record
 
     def record_environment(self, output_dir: Path) -> str:
+        """See ``ZenodoService.record_environment``."""
         return self._record(output_dir)["environment"]
 
     def upload(
         self, output_dir: Path, *, token: str, environment: str, communities: Optional[str], hfh_repo_id: Optional[str],
         existing_deposition_id: Optional[str] = None,
     ) -> dict:
-        """Reuses the deposition of zenodo_record.json if there is one (files already there are not sent again, so an
-        interrupted upload resumes); else `existing_deposition_id` makes a linked new version of that published one, its
-        inherited files removed; else a new deposition. The metadata reserves the DOI, which goes into CITATION.cff and
-        README.md before they are uploaded (never into the README, nor as the main identifier, in the sandbox).
-
-        Raises:
-            RuntimeError: a call to Zenodo fails, or the deposition of the record is already published.
-        """
+        """See ``ZenodoService.upload``."""
         meta = self._export.metadata(output_dir)
         zenodo_metadata = build_zenodo_metadata(
             title=meta["title"], description=meta["description"], authors=meta["authors"],
@@ -334,7 +355,7 @@ class ZenodoUseCases(ZenodoService):
         return record
 
     def release(self, output_dir: Path, *, token: str) -> dict:
-        """Raises RuntimeError if there is no zenodo_record.json or the publication fails."""
+        """See ``ZenodoService.release``."""
         record = self._record(output_dir)
         environment, deposition_id = record["environment"], record["deposition_id"]
         deposition = self._api.get(environment, token, deposition_id)
@@ -362,8 +383,7 @@ class ZenodoUseCases(ZenodoService):
     # ── the DOI ──
 
     def cite_doi(self, citation_path: Path, *, doi: str, record_url: str, environment: str) -> None:
-        """In production as the main doi/url. A sandbox one goes in `identifiers`, marked as for testing only, with a
-        note, so that it is never taken for a citation."""
+        """See ``ZenodoService.cite_doi``."""
         if environment == "sandbox":
             changed = self._export.add_identifier(
                 citation_path, value=doi, kind="doi", url=None, description=SANDBOX_DOI_DESCRIPTION, allow_as_primary=False,
@@ -374,7 +394,7 @@ class ZenodoUseCases(ZenodoService):
             self._export.add_identifier(citation_path, value=doi, kind="doi", url=record_url, description="Zenodo DOI")
 
     def sync_doi(self, *, zenodo_output_dir: Path, hfh_output_dir: Path) -> str:
-        """Raises RuntimeError if the deposition is not published or the export has no CITATION.cff."""
+        """See ``ZenodoService.sync_doi``."""
         record = self._record(zenodo_output_dir)
         doi = record.get("doi")
         if not doi or not record.get("published"):
@@ -394,8 +414,7 @@ class ZenodoUseCases(ZenodoService):
         return doi
 
     def publish_doi_to_hfh(self, *, environment: str, deposition_id: int, token: str, hfh_repo_id: str, hfh_token: str) -> dict:
-        """The DOI is read from the deposition, not from a local folder: the last repository of a publication writes none,
-        and it may have been published from another computer."""
+        """See ``ZenodoService.publish_doi_to_hfh``."""
         deposition = self._api.get(environment, token, deposition_id)
         links = deposition.get("links", {})
         record = {
@@ -405,6 +424,14 @@ class ZenodoUseCases(ZenodoService):
         }
 
         def edit(hfh_dir: Path) -> str:
+            """Writes the DOI in the citation of the downloaded dataset.
+
+            Args:
+                hfh_dir: Where its files are.
+
+            Returns:
+                The DOI.
+            """
             with self._files.scratch_folder("zenodo-record-") as record_dir:
                 self._files.write_record(record_dir, RECORD_FILENAME, record)
                 return self.sync_doi(zenodo_output_dir=record_dir, hfh_output_dir=hfh_dir)
@@ -418,7 +445,7 @@ class ZenodoUseCases(ZenodoService):
     # ── after publishing, and in the background ──
 
     def copy_prepared_output(self, *, output_dir: Path, target_dir: Path) -> Path:
-        """zenodo_record.json goes too, for syncing the DOI later; the rest of the record stays in the build folder."""
+        """See ``ZenodoService.copy_prepared_output``."""
         self._export.copy_core(output_dir, target_dir, self._export.metadata(output_dir)["product_type"])
         self._files.copy_present([RECORD_FILENAME], output_dir, target_dir)
         return target_dir
@@ -427,8 +454,7 @@ class ZenodoUseCases(ZenodoService):
         self, *, input_dir: Path, output_dir: Path | None, version: str, timeout: int, mirror_images: bool,
         hfh_repo_id: str | None, environment: str, communities: str | None, token: str, output_mode: str = "prepared",
     ) -> str:
-        """Everything is built in a scratch folder; `output_dir` only gets what `copy_prepared_output` gives. In the final
-        status "output_dir" is that folder, or `input_dir` when `output_mode` is "passthrough"."""
+        """See ``ZenodoService.start_publish``."""
         output_dir = output_dir or self._config.output_dir()
         task_id = str(uuid.uuid4())
         self._tasks[task_id] = {
@@ -437,6 +463,7 @@ class ZenodoUseCases(ZenodoService):
         limits = self._config.limits()
 
         async def _run() -> None:
+            """Runs the publication, leaving how it ends in its status; it raises nothing."""
             try:
                 with self._files.scratch_folder("zenodo-build-") as build_dir:
                     await asyncio.to_thread(
@@ -468,4 +495,5 @@ class ZenodoUseCases(ZenodoService):
         return task_id
 
     def publish_status(self, task_id: str) -> dict[str, Any] | None:
+        """See ``ZenodoService.publish_status``."""
         return self._tasks.get(task_id)

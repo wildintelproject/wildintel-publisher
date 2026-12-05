@@ -47,10 +47,22 @@ from wildintel_publisher.shared.environment import Environment
 
 
 class B2ShareUseCases(B2ShareService):
+    """The use cases of the publication on B2SHARE, over its ports: ``B2ShareService``."""
     def __init__(
         self, config: B2ShareConfig, api: B2ShareApi, files: RecordFiles, export: ProductExport, hfh: HFHService,
         tasks: dict[str, dict[str, Any]], say: Callable[[str], None],
     ) -> None:
+        """Builds the use cases.
+
+        Args:
+            config: The settings and the environment.
+            api: B2SHARE.
+            files: The files of a record.
+            export: What builds the export of a product.
+            hfh: Hugging Face Hub, to write the PID there.
+            tasks: Where the status of the publications is kept: in memory, so gone on restart.
+            say: Tells the person what is being done.
+        """
         self._config, self._api, self._files, self._export = config, api, files, export
         self._hfh, self._say = hfh, say
         # In memory: one process, gone on restart. "output_dir" is what the next repository of a chain reads from.
@@ -60,9 +72,18 @@ class B2ShareUseCases(B2ShareService):
     # ── the connection ──
 
     def _token_of(self, environment: str | None) -> str | None:
+        """The token there is for an environment, that of the environment variable first.
+
+        Args:
+            environment: ``sandbox`` or ``production``.
+
+        Returns:
+            It, or None.
+        """
         return self._config.environment_token() or self._config.value("token", environment)
 
     def connection_defaults(self) -> dict:
+        """See ``B2ShareService.connection_defaults``."""
         return {
             "environment": self._config.environment(),
             "community_id": self._config.value("community_id"),
@@ -76,15 +97,18 @@ class B2ShareUseCases(B2ShareService):
         }
 
     def resolve_token(self, token: str | None, environment: str | None = None) -> str:
+        """See ``B2ShareService.resolve_token``."""
         resolved = token or self._token_of(environment)
         if not resolved:
             raise MissingCredentials("Missing B2SHARE token — provide one, or save it in the configuration first.")
         return resolved
 
     def save_config(self, environment: Environment | None, community_id: str | None, token: str | None) -> None:
+        """See ``B2ShareService.save_config``."""
         self._config.save(environment, community_id, token)
 
     def test_token(self, token: str, environment: str) -> dict:
+        """See ``B2ShareService.test_token``."""
         status = self._api.token_status(environment, token)
         if status in (401, 403):
             raise BadCredentials(f"Incorrect or expired B2SHARE token (HTTP {status}).")
@@ -93,6 +117,7 @@ class B2ShareUseCases(B2ShareService):
         return {"ok": True}
 
     def search_records(self, environment: str, token: str, query: str | None = None) -> list[dict]:
+        """See ``B2ShareService.search_records``."""
         found = self._api.published(environment, token, query)
         # One entry per dataset: every version of a record is listed, only the latest is kept.
         latest = [r for r in found if (r.get("versions") or {}).get("is_latest", True)]
@@ -103,7 +128,7 @@ class B2ShareUseCases(B2ShareService):
         return [record_summary(r, versions) for r in latest]
 
     def download_draft_files(self, *, environment: str, record_id: str, token: str, target_dir: Path) -> Path:
-        """Of a draft not yet published: the published address does not answer for it."""
+        """See ``B2ShareService.download_draft_files``."""
         record = self._api.get(environment, token, record_id, draft=True)
         self._api.download_draft_files(environment, token, record_id, draft_entries(record), target_dir)
         return target_dir
@@ -117,7 +142,7 @@ class B2ShareUseCases(B2ShareService):
         min_image_edge: int = DEFAULT_MIN_IMAGE_EDGE, media_dir: Optional[Path] = None,
         media_cache_dir: Optional[Path] = None,
     ) -> Path:
-        """The three ways for the media, the shrinking of images and the errors are those of ZenodoService.prepare."""
+        """See ``B2ShareService.prepare``."""
         if not self._files.is_directory(input_dir):
             raise NotPrepared(
                 f"{input_dir} does not exist — generate the package first with 'trapper download' "
@@ -210,7 +235,7 @@ class B2ShareUseCases(B2ShareService):
         license_id: str, authors: list, date_released: str, hfh_repo_id: Optional[str], homepage: Optional[str] = None,
         publisher: Optional[dict] = None, copyright_holders: Optional[list[str]] = None,
     ) -> Path:
-        """The body shared by the repositories for a type, with B2SHARE's own format part."""
+        """See ``B2ShareService.write_readme``."""
         return self._export.write_readme(export_dir, product_type, {
             "dataset_name": title, "version": version, "description": description,
             "hfh_repo_id": hfh_repo_id or PLACEHOLDER_REPO_ID, "homepage": homepage, "self_contained": self_contained,
@@ -226,6 +251,17 @@ class B2ShareUseCases(B2ShareService):
         })
 
     def _record(self, output_dir: Path) -> dict:
+        """The local record of an upload.
+
+        Args:
+            output_dir: The folder of the record.
+
+        Returns:
+            It.
+
+        Raises:
+            NotPrepared: There is no b2share_record.json.
+        """
         record = self._files.read_record(output_dir, RECORD_FILENAME)
         if record is None:
             raise NotPrepared(
@@ -234,20 +270,14 @@ class B2ShareUseCases(B2ShareService):
         return record
 
     def record_environment(self, output_dir: Path) -> str:
+        """See ``B2ShareService.record_environment``."""
         return self._record(output_dir)["environment"]
 
     def upload(
         self, output_dir: Path, *, token: str, environment: str, community_id: str, hfh_repo_id: Optional[str],
         existing_record_id: Optional[str] = None,
     ) -> dict:
-        """Reuses the draft of b2share_record.json if there is one (files already there are not sent again, so an
-        interrupted upload resumes); else `existing_record_id` makes a linked new version of that published record; else
-        a new draft, which asks to join the community. A DOI is reserved before uploading, so that CITATION.cff and
-        README.md carry it; if that fails, `release` gets it later.
-
-        Raises:
-            RuntimeError: a call to B2SHARE fails (other than reserving the DOI), or the record is already published.
-        """
+        """See ``B2ShareService.upload``."""
         meta = self._export.metadata(output_dir)
         body = build_b2share_metadata(
             title=meta["title"], description=meta["description"], authors=meta["authors"],
@@ -327,14 +357,26 @@ class B2ShareUseCases(B2ShareService):
 
     def _published_or_draft(self, environment: str, token: str, record_id: str) -> dict:
         # The published view does not exist until a moderator accepts the record.
+        """A record as published, or its draft: the published view does not exist until a moderator accepts it.
+
+        Args:
+            environment: ``sandbox`` or ``production``.
+            token: The B2SHARE token.
+            record_id: The record.
+
+        Returns:
+            The record.
+
+        Raises:
+            RepositoryError: Neither can be read.
+        """
         try:
             return self._api.get(environment, token, record_id)
         except RuntimeError:
             return self._api.get(environment, token, record_id, draft=True)
 
     def release(self, output_dir: Path, *, token: str) -> dict:
-        """The PID may not be there yet, pending a moderator: 'sync-pid' reads it later. Raises RuntimeError if there is
-        no b2share_record.json or the submission fails."""
+        """See ``B2ShareService.release``."""
         record = self._record(output_dir)
         environment, record_id = record["environment"], record["record_id"]
         if record.get("published"):
@@ -368,14 +410,14 @@ class B2ShareUseCases(B2ShareService):
     # ── the PID ──
 
     def cite_pid(self, citation_path: Path, *, pid: str, pid_kind: Optional[str], record_url: Optional[str]) -> None:
-        """The main doi/url if it is a DOI and there is none yet; else one more of `identifiers`."""
+        """See ``B2ShareService.cite_pid``."""
         self._export.add_identifier(
             citation_path, value=pid, kind=pid_kind or "other", url=build_pid_url(pid, pid_kind) or record_url,
             description=PID_DESCRIPTION,
         )
 
     def sync_pid(self, *, b2share_output_dir: Path, hfh_output_dir: Path) -> Optional[str]:
-        """Raises RuntimeError if there is no b2share_record.json or the export has no CITATION.cff."""
+        """See ``B2ShareService.sync_pid``."""
         record = self._record(b2share_output_dir)
         pid, kind = record.get("pid"), record.get("pid_kind")
         if not pid:
@@ -398,8 +440,7 @@ class B2ShareUseCases(B2ShareService):
         return pid
 
     def publish_pid_to_hfh(self, *, environment: str, record_id: str, token: str, hfh_repo_id: str, hfh_token: str) -> dict:
-        """The PID is read from the record itself, not from a local folder. "pid" is None while a moderator has not
-        approved it, and then nothing is uploaded."""
+        """See ``B2ShareService.publish_pid_to_hfh``."""
         remote = self._published_or_draft(environment, token, record_id)
         pid, kind = extract_pid(remote)
         record = {
@@ -408,6 +449,14 @@ class B2ShareUseCases(B2ShareService):
         }
 
         def edit(hfh_dir: Path) -> Optional[str]:
+            """Writes the PID in the citation of the downloaded dataset.
+
+            Args:
+                hfh_dir: Where its files are.
+
+            Returns:
+                The PID, or None.
+            """
             with self._files.scratch_folder("b2share-record-") as record_dir:
                 self._files.write_record(record_dir, RECORD_FILENAME, record)
                 return self.sync_pid(b2share_output_dir=record_dir, hfh_output_dir=hfh_dir)
@@ -421,7 +470,7 @@ class B2ShareUseCases(B2ShareService):
     # ── after publishing, and in the background ──
 
     def copy_prepared_output(self, *, output_dir: Path, target_dir: Path) -> Path:
-        """b2share_record.json goes too, for syncing the PID later; the rest of the record stays in the build folder."""
+        """See ``B2ShareService.copy_prepared_output``."""
         self._export.copy_core(output_dir, target_dir, self._export.metadata(output_dir)["product_type"])
         self._files.copy_present([RECORD_FILENAME], output_dir, target_dir)
         return target_dir
@@ -430,8 +479,7 @@ class B2ShareUseCases(B2ShareService):
         self, *, input_dir: Path, output_dir: Path | None, version: str, timeout: int, mirror_images: bool,
         hfh_repo_id: str | None, environment: str, community_id: str, token: str, output_mode: str = "prepared",
     ) -> str:
-        """Everything is built in a scratch folder; `output_dir` only gets what `copy_prepared_output` gives. In the final
-        status "output_dir" is that folder, or `input_dir` when `output_mode` is "passthrough"."""
+        """See ``B2ShareService.start_publish``."""
         output_dir = output_dir or self._config.output_dir()
         task_id = str(uuid.uuid4())
         self._tasks[task_id] = {
@@ -440,6 +488,7 @@ class B2ShareUseCases(B2ShareService):
         limits = self._config.limits()
 
         async def _run() -> None:
+            """Runs the publication, leaving how it ends in its status; it raises nothing."""
             try:
                 with self._files.scratch_folder("b2share-build-") as build_dir:
                     await asyncio.to_thread(
@@ -471,4 +520,5 @@ class B2ShareUseCases(B2ShareService):
         return task_id
 
     def publish_status(self, task_id: str) -> dict[str, Any] | None:
+        """See ``B2ShareService.publish_status``."""
         return self._tasks.get(task_id)

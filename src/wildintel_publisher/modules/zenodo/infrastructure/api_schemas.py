@@ -12,11 +12,19 @@ from wildintel_publisher.shared.answers import ExactAnswer
 class ZenodoTestTokenRequest(BaseModel):
     # Blank means "use what's already saved in settings.toml" — see
     # ZenodoService.resolve_token.
+    """A token to be tried.\f
+
+    Blank means the one already available (see ``ZenodoService.resolve_token``).
+    """
     token: Optional[str] = None
     environment: Optional[Environment] = None
 
 
 class ZenodoPublishRequest(BaseModel):
+    """A publication on Zenodo.\f
+
+    ``mirror_images`` bundles the images in the record; without it ``media.csv`` points to the images of ``hfh_repo_id``.
+    """
     input_dir: str
     output_dir: Optional[str] = None
     version: Optional[str] = None
@@ -37,6 +45,7 @@ class ZenodoPublishRequest(BaseModel):
 class ZenodoSyncDoiRequest(BaseModel):
     # The deposition whose DOI is synced — read from Zenodo itself, so no
     # local output folder is needed.
+    """The DOI of a deposition to be written in a dataset of Hugging Face Hub."""
     environment: Environment
     deposition_id: int
     # Blank means "use what's saved in settings.toml".
@@ -46,11 +55,7 @@ class ZenodoSyncDoiRequest(BaseModel):
 
 
 class ZenodoDepositionsRequest(BaseModel):
-    """See services.zenodo.search_my_depositions — ZenodoPublishForm's own
-    "Search existing depositions" button, so the user can pick an
-    existing_deposition_id instead of typing/tracking a numeric id by hand.
-    Unlike GBIF's public Registry search (scoped by organization_key),
-    Zenodo's deposit API is always scoped to the caller's own token."""
+    """A search of the published depositions of a token."""
     environment: Environment
     # Blank means "use what's already saved in settings.toml" — see
     # ZenodoService.resolve_token.
@@ -59,6 +64,7 @@ class ZenodoDepositionsRequest(BaseModel):
 
 
 class ZenodoConfigAnswer(ExactAnswer):
+    """The defaults of the settings, without the token."""
     environment: str
     communities: str | None
     communities_by_environment: dict[str, str | None]
@@ -70,5 +76,6 @@ class ZenodoConfigAnswer(ExactAnswer):
 
 
 class ZenodoSyncDoiAnswer(ExactAnswer):
+    """The DOI written, and the dataset it was written in."""
     doi: str | None
     repo_url: str

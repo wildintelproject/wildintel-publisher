@@ -30,19 +30,48 @@ from wildintel_publisher.shared.environment import Environment
 
 
 class GBIFUseCases(GBIFService):
+    """The use cases of the GBIF registration, over its ports: ``GBIFService``."""
     def __init__(
         self, config: GBIFConfig, registry: GBIFRegistry, records: GBIFRecords, archives: ArchiveInspector,
         citation: ExportCitation, hub: HubFiles, say: Callable[[str], None],
     ) -> None:
+        """Builds the use cases.
+
+        Args:
+            config: The settings.
+            registry: The Registry.
+            records: The records of the registrations.
+            archives: What looks inside an archive.
+            citation: The citation of an export.
+            hub: The files of Hugging Face Hub.
+            say: Tells the person what is being done.
+        """
         self._config, self._registry, self._records = config, registry, records
         self._archives, self._citation, self._hub, self._say = archives, citation, hub, say
 
     def _credentials_of(self, environment: str | None) -> tuple[str | None, str | None]:
+        """The credentials there are for an environment, the environment variables first.
+
+        Args:
+            environment: ``sandbox`` or ``production``.
+
+        Returns:
+            Username and password, each None if missing.
+        """
         username, password = self._config.environment_credentials()
         return username or self._config.value("username", environment), password or self._config.value("password", environment)
 
     def connection_defaults(self) -> dict:
+        """See ``GBIFService.connection_defaults``."""
         def keys(environment: str | None = None) -> dict:
+            """The keys saved for an environment.
+
+            Args:
+                environment: ``sandbox`` or ``production``.
+
+            Returns:
+                ``publishing_organization_key`` and ``installation_key``.
+            """
             return {name: self._config.value(name, environment) for name in ("publishing_organization_key", "installation_key")}
 
         return {
@@ -57,6 +86,7 @@ class GBIFUseCases(GBIFService):
         }
 
     def resolve_credentials(self, username: str | None, password: str | None, environment: str | None = None) -> tuple[str, str]:
+        """See ``GBIFService.resolve_credentials``."""
         saved_username, saved_password = self._credentials_of(environment)
         username, password = username or saved_username, password or saved_password
         if not username or not password:
@@ -70,9 +100,11 @@ class GBIFUseCases(GBIFService):
         self, environment: Environment | None, publishing_organization_key: str | None, installation_key: str | None,
         registry_language: str | None, username: str | None, password: str | None,
     ) -> None:
+        """See ``GBIFService.save_config``."""
         self._config.save(environment, publishing_organization_key, installation_key, registry_language, username, password)
 
     def test_credentials(self, username: str, password: str, environment: str) -> dict:
+        """See ``GBIFService.test_credentials``."""
         status = self._registry.login_status(environment if environment in REGISTRY_BASE_URLS else "sandbox", username, password)
         if status in (401, 403):
             raise BadCredentials(f"Incorrect GBIF username/password (HTTP {status}).")
@@ -81,13 +113,16 @@ class GBIFUseCases(GBIFService):
         return {"ok": True}
 
     def list_installations(self) -> list[dict]:
+        """See ``GBIFService.list_installations``."""
         return self._config.installations()
 
     def search_organization_datasets(self, organization_key: str, environment: str) -> list[dict]:
+        """See ``GBIFService.search_organization_datasets``."""
         check_environment(environment)
         return [dataset_summary(d) for d in self._registry.published_datasets(environment, organization_key)]
 
     def validate_archive(self, url: str) -> dict:
+        """See ``GBIFService.validate_archive``."""
         if not is_url(url):
             raise InvalidRequest(f"Archive URL must be a public http(s) URL, got: {url}")
         check_media_paths_are_urls(self._archives.media_paths(url))
@@ -99,19 +134,7 @@ class GBIFUseCases(GBIFService):
         license_url: str, registry_language: str, homepage: Optional[str] = None, dataset_key: Optional[str] = None,
         dry_run: bool = False,
     ) -> dict:
-        """Registers the dataset (the first time) or updates it, and replaces its CAMTRAP_DP endpoint with `archive_url`.
-        No file is uploaded.
-
-        The dataset updated is `dataset_key` if given; else the one the record in `output_dir` remembers from an earlier
-        run; else a new one is created. The record is a single file: reusing `output_dir` for another dataset overwrites
-        it, so giving `dataset_key` is the sure way.
-
-        Returns the record: {"dataset_key", "environment", "archive_url", "dataset_page_url", "doi" (only organizations
-        with their own DataCite arrangement get one), "registered_at_utc"}.
-
-        Raises:
-            RuntimeError: bad URL or environment, missing keys or credentials, or a failed Registry call.
-        """
+        """See ``GBIFService.register``."""
         if not is_url(archive_url):
             raise InvalidRequest(f"--archive-url must be a public http(s) URL, got: {archive_url}")
         check_environment(environment)
@@ -173,12 +196,7 @@ class GBIFUseCases(GBIFService):
         return record
 
     def sync_doi(self, *, gbif_output_dir: Path, hfh_output_dir: Path, checksums_path: Optional[Path] = None) -> str:
-        """Unlike Zenodo's sandbox, a GBIF DOI comes from the organization's real DataCite account: always final.
-        `checksums_path` is for when the checksums of the export are kept somewhere else.
-
-        Raises:
-            RuntimeError: the dataset has no DOI (usual: there is nothing to sync) or the export is not prepared.
-        """
+        """See ``GBIFService.sync_doi``."""
         doi = (self._records.read(gbif_output_dir) or {}).get("doi")
         if not doi:
             raise NotPrepared(
@@ -200,6 +218,7 @@ class GBIFUseCases(GBIFService):
         self, *, gbif_output_dir: Path, hfh_output_dir: Path, hfh_repo_id: str, hfh_token: str,
         checksums_path: Path | None = None,
     ) -> dict:
+        """See ``GBIFService.publish_doi_to_hfh``."""
         checksums_path = checksums_path or (hfh_output_dir / "checksums-sha256.txt")
         doi = self.sync_doi(gbif_output_dir=gbif_output_dir, hfh_output_dir=hfh_output_dir, checksums_path=checksums_path)
         for name, path in self._citation.published_files(hfh_output_dir, checksums_path=checksums_path):

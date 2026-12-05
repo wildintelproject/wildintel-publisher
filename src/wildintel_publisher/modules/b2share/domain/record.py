@@ -31,19 +31,68 @@ SEARCH_MAX_PAGES = 50
 
 
 def base_url(environment: str) -> str:
+    """The address of B2SHARE.
+
+    Args:
+        environment: ``sandbox`` or ``production``.
+
+    Returns:
+        The training instance for the sandbox, else the real one.
+
+    Examples:
+        >>> base_url("sandbox"), base_url("production")
+        ('https://trng-b2share.eudat.eu', 'https://b2share.eudat.eu')
+    """
     return "https://trng-b2share.eudat.eu" if environment == "sandbox" else "https://b2share.eudat.eu"
 
 
 def api_base_url(environment: str) -> str:
+    """The address of B2SHARE's API.
+
+    Args:
+        environment: ``sandbox`` or ``production``.
+
+    Returns:
+        It.
+
+    Examples:
+        >>> api_base_url("production")
+        'https://b2share.eudat.eu/api'
+    """
     return f"{base_url(environment)}/api"
 
 
 def zip_filename(product_type: str) -> str:
+    """The name of the zip of a self-contained record.
+
+    Args:
+        product_type: The type of the product.
+
+    Returns:
+        ``camtrapdp.zip`` for a Camtrap DP, else the type's.
+
+    Examples:
+        >>> zip_filename("camtrapdp"), zip_filename("yolo")
+        ('camtrapdp.zip', 'yolo.zip')
+    """
     return SELF_CONTAINED_ZIP_FILENAME if product_type == "camtrapdp" else f"{product_type}.zip"
 
 
 def citation_url(*, self_contained: bool, hfh_repo_id: Optional[str], homepage: Optional[str]) -> str:
-    """What the README cites: the DOI to come, else the Hugging Face dataset, else the product's homepage."""
+    """What the README cites: the DOI to come, else the dataset on Hugging Face Hub, else the homepage.
+
+    Args:
+        self_contained: Whether the record holds the images.
+        hfh_repo_id: The dataset on the Hub, if any.
+        homepage: The page of the product, if any.
+
+    Returns:
+        The address, or a placeholder.
+
+    Examples:
+        >>> citation_url(self_contained=False, hfh_repo_id=None, homepage="https://example.org")
+        'https://example.org'
+    """
     if self_contained:
         return PLACEHOLDER_CITATION_URL
     if hfh_repo_id:
@@ -52,6 +101,19 @@ def citation_url(*, self_contained: bool, hfh_repo_id: Optional[str], homepage: 
 
 
 def record_summary(record: dict, versions: dict[str, str]) -> dict:
+    """What the search shows of a record.
+
+    Args:
+        record: B2SHARE's record.
+        versions: The versions read elsewhere, by id, for those whose metadata has none.
+
+    Returns:
+        ``id``, ``title``, ``version`` and ``published``.
+
+    Examples:
+        >>> record_summary({"id": "ab-1", "metadata": {"title": "T", "version": "2.0"}}, {})
+        {'id': 'ab-1', 'title': 'T', 'version': '2.0', 'published': None}
+    """
     metadata = record.get("metadata") or {}
     return {
         "id": str(record["id"]), "title": metadata.get("title") or "(untitled)",
@@ -61,7 +123,18 @@ def record_summary(record: dict, versions: dict[str, str]) -> dict:
 
 
 def draft_entries(record: dict) -> set[str]:
-    """The files of a draft: a mapping by name under files.entries, unlike a list."""
+    """The files of a draft, which B2SHARE gives by name under ``files.entries``.
+
+    Args:
+        record: The draft.
+
+    Returns:
+        Their names.
+
+    Examples:
+        >>> sorted(draft_entries({"files": {"entries": {"a.csv": {}, "b.csv": {}}}})), draft_entries({})
+        (['a.csv', 'b.csv'], set())
+    """
     return set((record.get("files") or {}).get("entries") or {})
 
 
@@ -69,20 +142,27 @@ def build_b2share_metadata(
     *, title: str, description: str, authors: list, license_id: str,
     related_identifier_url: Optional[str], version: Optional[str] = None,
 ) -> dict:
-    """Devuelve el body completo de POST /api/records (InvenioRDM) — no solo
-    "metadata": B2SHARE también exige "access"/"files" a nivel superior.
-    community_id ya NO va aquí (el esquema del record no tiene un campo de
-    comunidad editable) — se fija aparte, vía request_community_review, una
-    vez creado el draft.
+    """The whole body of a new record, not only its metadata: B2SHARE also wants ``access`` and ``files``.
 
-    person_or_org.type importa de verdad aquí (a diferencia de Zenodo, que
-    no distingue): InvenioRDM exige family_name cuando type="personal" —
-    validación real de la API, no algo opcional. Los autores de este
-    proyecto llegan siempre como "entity" (nombre completo sin separar en
-    nombre/apellidos — ver resolve_authors en common.py/_resolve_authors en
-    yolo_adapter.py), así que se marcan "organizational" (solo exige name).
-    given_names/family_names (type="personal") es el único caso con ambos
-    campos ya separados, si alguna vez llega así."""
+    The community is not here, as a record has no field for it: it is asked for apart, once the draft is made. An author with given names is ``personal``, which B2SHARE accepts only with a family name; one with a single name is ``organizational``. The publication date is today's.
+
+    Args:
+        title: The title.
+        description: The description.
+        authors: ``given_names`` and ``family_names``, or ``name``, and ``affiliation``.
+        license_id: The license.
+        related_identifier_url: An address the record is identical to.
+        version: The version of the dataset.
+
+    Returns:
+        The body.
+
+    Examples:
+        >>> body = build_b2share_metadata(title="T", description="D", authors=[{"name": "WildINTEL"}], license_id="CC-BY-4.0",
+        ...                               related_identifier_url=None)
+        >>> body["metadata"]["creators"], body["metadata"]["rights"]
+        ([{'person_or_org': {'type': 'organizational', 'name': 'WildINTEL'}}], [{'id': 'cc-by-4.0'}])
+    """
     creators = []
     for author in authors:
         if author.get("given_names"):
@@ -124,12 +204,20 @@ def build_b2share_metadata(
 
 
 def extract_pid(record: dict) -> tuple:
-    """Devuelve (pid, kind) — kind es "doi" o "epic", para poder construir el
-    resolver correcto (build_pid_url). InvenioRDM expone ambos bajo
-    record["pids"] ({"doi": {"identifier": ...}, "epic": {"identifier": ...}}),
-    a diferencia de la API antigua (metadata.DOI/metadata.ePIC_PID) — el
-    identifier de "epic" ya viene como URL completa (http://hdl.handle.net/...),
-    build_pid_url ya contempla ese caso."""
+    """The PID of a record: its DOI, else its ePIC handle.
+
+    Args:
+        record: B2SHARE's record.
+
+    Returns:
+        The PID and ``doi`` or ``epic``; ``(None, None)`` if it has none yet.
+
+    Examples:
+        >>> extract_pid({"pids": {"doi": {"identifier": "10.23728/b2share.1"}}})
+        ('10.23728/b2share.1', 'doi')
+        >>> extract_pid({})
+        (None, None)
+    """
     pids = record.get("pids") or {}
     doi = pids.get("doi", {}).get("identifier") if isinstance(pids.get("doi"), dict) else None
     if doi:
@@ -141,6 +229,19 @@ def extract_pid(record: dict) -> tuple:
 
 
 def build_pid_url(pid: Optional[str], kind: Optional[str]) -> Optional[str]:
+    """The address that resolves a PID.
+
+    Args:
+        pid: The PID; it may already be an address.
+        kind: ``doi``, ``epic`` or None.
+
+    Returns:
+        The address, or None without a PID.
+
+    Examples:
+        >>> build_pid_url("10.1/x", "doi"), build_pid_url("11304/abc", "epic"), build_pid_url(None, None)
+        ('https://doi.org/10.1/x', 'http://hdl.handle.net/11304/abc', None)
+    """
     if not pid:
         return None
     if pid.startswith("http"):
@@ -149,6 +250,19 @@ def build_pid_url(pid: Optional[str], kind: Optional[str]) -> Optional[str]:
 
 
 def build_record_url(base_url: str, record: dict) -> Optional[str]:
+    """The page of a record.
+
+    Args:
+        base_url: The address of B2SHARE.
+        record: The record.
+
+    Returns:
+        Its own link, else one made from its id; None without either.
+
+    Examples:
+        >>> build_record_url("https://b2share.eudat.eu", {"id": "ab-1"})
+        'https://b2share.eudat.eu/records/ab-1'
+    """
     links = record.get("links", {})
     if isinstance(links, dict) and links.get("self_html"):
         return str(links["self_html"])

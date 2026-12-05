@@ -19,20 +19,30 @@ DOWNLOAD_TIMEOUT = 60
 
 
 class JsonRecords(GBIFRecords):
+    """``GBIFRecords`` as a JSON file of the folder."""
     def read(self, output_dir: Path) -> Optional[dict]:
+        """See ``GBIFRecords.read``."""
         path = output_dir / RECORD_FILENAME
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
     def write(self, output_dir: Path, record: dict) -> None:
+        """See ``GBIFRecords.write``."""
         output_dir.mkdir(parents=True, exist_ok=True)
         (output_dir / RECORD_FILENAME).write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 class DownloadedArchive(ArchiveInspector):
+    """``ArchiveInspector`` that downloads the archive to a temporary folder."""
     def __init__(self, archive: CamtrapArchive) -> None:
+        """Builds it.
+
+        Args:
+            archive: What validates a Camtrap DP in a zip.
+        """
         self._archive = archive
 
     def media_paths(self, url: str) -> list[str]:
+        """See ``ArchiveInspector.media_paths``."""
         with tempfile.TemporaryDirectory(prefix="gbif-archive-validate-") as tmp:
             zip_path = Path(tmp) / "archive.zip"
             try:
@@ -55,7 +65,9 @@ class DownloadedArchive(ArchiveInspector):
 
 
 class HuggingFaceFiles(HubFiles):
+    """``HubFiles`` with huggingface_hub."""
     def upload(self, *, repo_id: str, token: str, name: str, path: Path, message: str) -> None:
+        """See ``HubFiles.upload``."""
         upload_file(
             path_or_fileobj=str(path), path_in_repo=name, repo_id=repo_id, repo_type="dataset",
             token=token, commit_message=message,

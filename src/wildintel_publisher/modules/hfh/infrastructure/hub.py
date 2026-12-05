@@ -13,10 +13,13 @@ from wildintel_publisher.shared.errors import AlreadyPublished, RepositoryError
 
 
 class HuggingFaceHub(Hub):
+    """``Hub`` with huggingface_hub."""
     def whoami(self, token: str) -> dict:
+        """See ``Hub.whoami``."""
         return whoami(token=token)
 
     def repo_exists(self, repo_id: str, token: str | None) -> bool:
+        """See ``Hub.repo_exists``."""
         try:
             HfApi(token=token).repo_info(repo_id=repo_id, repo_type="dataset", token=token)
             return True
@@ -24,9 +27,11 @@ class HuggingFaceHub(Hub):
             return False
 
     def create_repo(self, repo_id: str, token: str, *, private: bool) -> None:
+        """See ``Hub.create_repo``."""
         create_repo(repo_id=repo_id, repo_type="dataset", private=private, token=token, exist_ok=True)
 
     def tags(self, repo_id: str, token: str | None) -> list[str]:
+        """See ``Hub.tags``."""
         try:
             refs = HfApi(token=token).list_repo_refs(repo_id=repo_id, repo_type="dataset", token=token)
         except (RepositoryNotFoundError, HfHubHTTPError):
@@ -34,10 +39,19 @@ class HuggingFaceHub(Hub):
         return [ref.name for ref in refs.tags]
 
     def datasets_of(self, token: str, owners: list[str]) -> list[dict]:
+        """See ``Hub.datasets_of``."""
         api = HfApi(token=token)
         found = [d for owner in owners for d in api.list_datasets(author=owner, expand=["cardData", "lastModified"])]
 
         def tags(repo_id: str) -> list[str]:
+            """The tags of one dataset.
+
+            Args:
+                repo_id: ``user_or_organization/dataset``.
+
+            Returns:
+                Its tags; none if they cannot be read.
+            """
             try:
                 return [tag.name for tag in api.list_repo_refs(repo_id, repo_type="dataset").tags]
             except Exception:
@@ -55,6 +69,7 @@ class HuggingFaceHub(Hub):
         ]
 
     def upload_export(self, folder: Path, repo_id: str, token: str, *, message: str, ignore: list[str]) -> None:
+        """See ``Hub.upload_export``."""
         upload_folder(
             folder_path=str(folder), repo_id=repo_id, repo_type="dataset", token=token, commit_message=message,
             ignore_patterns=ignore,
@@ -64,6 +79,7 @@ class HuggingFaceHub(Hub):
         )
 
     def create_tag(self, repo_id: str, tag: str, token: str) -> None:
+        """See ``Hub.create_tag``."""
         try:
             HfApi(token=token).create_tag(repo_id=repo_id, tag=tag, repo_type="dataset", token=token)
         except HfHubHTTPError as exc:
@@ -76,9 +92,11 @@ class HuggingFaceHub(Hub):
             raise RepositoryError(f"Could not tag {repo_id} with version '{tag}': {exc}") from exc
 
     def is_private(self, repo_id: str, token: str) -> bool:
+        """See ``Hub.is_private``."""
         return bool(HfApi(token=token).dataset_info(repo_id=repo_id, token=token).private)
 
     def make_public(self, repo_id: str, token: str) -> None:
+        """See ``Hub.make_public``."""
         api = HfApi(token=token)
         # huggingface_hub renamed this between versions.
         try:
@@ -89,6 +107,7 @@ class HuggingFaceHub(Hub):
             )
 
     def is_reachable(self, url: str) -> bool:
+        """See ``Hub.is_reachable``."""
         try:
             response = httpx.head(url, follow_redirects=True, timeout=15)
             if response.status_code in (403, 405):
@@ -98,16 +117,19 @@ class HuggingFaceHub(Hub):
             return False
 
     def snapshot(self, repo_id: str, token: str, target_dir: Path) -> None:
+        """See ``Hub.snapshot``."""
         target_dir.mkdir(parents=True, exist_ok=True)
         snapshot_download(repo_id=repo_id, repo_type="dataset", token=token, local_dir=str(target_dir))
 
     def download_file(self, repo_id: str, token: str, name: str, folder: Path) -> None:
+        """See ``Hub.download_file``."""
         try:
             hf_hub_download(repo_id=repo_id, repo_type="dataset", filename=name, token=token, local_dir=str(folder))
         except EntryNotFoundError:
             pass
 
     def upload_file(self, repo_id: str, token: str, name: str, path: Path, message: str) -> None:
+        """See ``Hub.upload_file``."""
         upload_file(
             path_or_fileobj=str(path), path_in_repo=name, repo_id=repo_id, repo_type="dataset", token=token,
             commit_message=message,

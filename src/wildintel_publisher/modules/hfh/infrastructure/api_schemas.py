@@ -11,6 +11,10 @@ from wildintel_publisher.shared.answers import ExactAnswer
 class HFHTestTokenRequest(BaseModel):
     # Blank means "use what's already saved in settings.toml" — see
     # HFHService.resolve_token.
+    """A token to be tried.\f
+
+    A blank token means the one already available (see ``HFHService.resolve_token``). With ``repo_id`` and ``version``, whether that version is already published is checked too.
+    """
     repo_id: Optional[str] = None
     token: Optional[str] = None
     # If given together with repo_id, checks upfront whether this version
@@ -20,6 +24,10 @@ class HFHTestTokenRequest(BaseModel):
 
 
 class HFHPublishRequest(BaseModel):
+    """A publication on Hugging Face Hub.\f
+
+    ``mirror_images`` downloads and uploads the images and points ``media.csv`` to them; without it ``media.csv`` is left as it is.
+    """
     input_dir: str
     output_dir: Optional[str] = None
     version: Optional[str] = None
@@ -34,6 +42,7 @@ class HFHPublishRequest(BaseModel):
 
 
 class HFHConfigAnswer(ExactAnswer):
+    """The defaults of the settings, without the token."""
     username: str | None
     output_dir: str
     version: str
@@ -42,10 +51,12 @@ class HFHConfigAnswer(ExactAnswer):
 
 
 class HFHRepoExistsAnswer(ExactAnswer):
+    """Whether a dataset exists."""
     exists: bool
 
 
 class HFHTokenAnswer(ExactAnswer):
+    """The result of trying a token."""
     ok: bool
     username: str | None
     version_conflict: bool

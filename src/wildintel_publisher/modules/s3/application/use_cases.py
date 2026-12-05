@@ -21,7 +21,17 @@ logger = logging.getLogger(__name__)
 
 
 def _initial_status() -> dict[str, Any]:
-    """'stage' is "downloading", "hashing", "uploading" or "rewriting" while running, then "done"."""
+    """The status of an upload that has just started.
+
+    ``stage`` is ``downloading``, ``hashing``, ``uploading`` or ``rewriting`` while it runs, then ``done``.
+
+    Returns:
+        A new status.
+
+    Examples:
+        >>> _initial_status()["status"], _initial_status()["uploaded"]
+        ('running', 0)
+    """
     return {
         "status": "running", "stage": "", "error": None,
         "downloaded_images": 0, "uploaded": 0, "total": 0, "rewritten": None, "log": [], "dry_run": False,
@@ -29,13 +39,24 @@ def _initial_status() -> dict[str, Any]:
 
 
 class S3UseCases(S3Service):
+    """The use cases of the S3 image hosting, over its ports: ``S3Service``."""
     def __init__(self, config: S3Config, store: ObjectStore, media: PackageMedia, tasks: dict[str, dict[str, Any]]) -> None:
+        """Builds the use cases.
+
+        Args:
+            config: The settings and the environment.
+            store: The storage.
+            media: The images and the media.csv of a package.
+            tasks: Where the status of the uploads is kept. It is kept by whoever builds this, so that every instance sees the same
+                ones; in memory, so gone on restart.
+        """
         self._config, self._store, self._media = config, store, media
         # In memory: one process, gone on restart. Kept by whoever builds this, so that every instance sees the same ones.
         self._tasks = tasks
         self._running: set[asyncio.Task] = set()
 
     def list_remotes(self) -> list[dict]:
+        """See ``S3Service.list_remotes``."""
         access, secret = self._config.environment_credentials()
         return [
             {
@@ -47,6 +68,7 @@ class S3UseCases(S3Service):
         ]
 
     def get_remote(self, remote_id: str) -> Remote:
+        """See ``S3Service.get_remote``."""
         for remote in self._config.remotes():
             if remote.id == remote_id:
                 return remote
@@ -57,6 +79,7 @@ class S3UseCases(S3Service):
         bucket: str | None = None, endpoint_url: str | None = None, region: str | None = None,
         verify_ssl: bool | None = None,
     ) -> dict:
+        """See ``S3Service.test_connection``."""
         try:
             remote = self.get_remote(remote_id) if remote_id else None
         except ValueError:
@@ -74,6 +97,7 @@ class S3UseCases(S3Service):
         return {"ok": True}
 
     def remote_upload_config(self, remote_id: str) -> dict[str, Any]:
+        """See ``S3Service.remote_upload_config``."""
         remote = self.get_remote(remote_id)
         access, secret = resolve_credentials(None, None, remote, self._config.environment_credentials())
         return {
@@ -89,16 +113,13 @@ class S3UseCases(S3Service):
         access_key: str | None = None, secret_key: str | None = None, verify_ssl: bool | None = None,
         progress: Progress | None = None,
     ) -> dict[str, Any]:
-        """`media_dir` is where media.csv's relative paths are read from when that is not `input_dir` (a local source,
-        whose images stayed in the user's own folder). In a dry run nothing is uploaded, but media.csv is rewritten with
-        the same URLs, which depend on the content alone. `progress` gets partial dicts to merge into the caller's status.
-
-        Returns {"downloaded_images", "uploaded", "rewritten"}.
-
-        Raises:
-            ValueError: no bucket or keys (checked in a dry run too), or no public image could be fetched.
-        """
+        """See ``S3Service.run_upload``. Equal files are uploaded once; the others are logged as ``duplicate``."""
         def _report(**kwargs: Any) -> None:
+            """Tells the caller how the upload goes, if it asked.
+
+            Args:
+                **kwargs: What changed in the status.
+            """
             if progress is not None:
                 progress(kwargs)
 
@@ -160,6 +181,14 @@ class S3UseCases(S3Service):
         return {"downloaded_images": len(files), "uploaded": uploaded, "rewritten": rewritten}
 
     async def _run(self, task_id: str, *, input_dir: Path, media_dir: Path | None, config: dict[str, Any]) -> None:
+        """Runs an upload in a thread and leaves how it ends in its status; it raises nothing.
+
+        Args:
+            task_id: The task.
+            input_dir: As in ``run_upload``.
+            media_dir: As in ``run_upload``.
+            config: The other arguments of ``run_upload``.
+        """
         status = self._tasks[task_id]
         status["dry_run"] = bool(config.get("dry_run"))
         try:
@@ -176,12 +205,7 @@ class S3UseCases(S3Service):
         status["stage"] = "done"
 
     def start_upload(self, *, input_dir: Path, media_dir: Path | None = None, config: dict[str, Any]) -> str:
-        """A failure (no bucket or keys included) shows as status "error". Safe to start again for the same folder:
-        images already there are skipped and an object with the same key is simply written again.
-
-        Raises:
-            InvalidRequest: `input_dir` has no media.csv.
-        """
+        """See ``S3Service.start_upload``."""
         if not self._media.has_media_table(input_dir):
             raise InvalidRequest(f"{input_dir} has no media.csv — nothing to upload.")
         task_id = uuid.uuid4().hex
@@ -192,4 +216,5 @@ class S3UseCases(S3Service):
         return task_id
 
     def upload_status(self, task_id: str) -> dict[str, Any] | None:
+        """See ``S3Service.upload_status``."""
         return self._tasks.get(task_id)

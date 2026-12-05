@@ -22,16 +22,55 @@ SYNC_FILENAMES = (CITATION_FILENAME, README_FILENAME, CHECKSUM_FILENAME)
 
 
 def dataset_url(repo_id: str) -> str:
+    """The address of a dataset.
+
+    Args:
+        repo_id: ``user_or_organization/dataset``.
+
+    Returns:
+        Its page on the Hub.
+
+    Examples:
+        >>> dataset_url("org/camera-traps")
+        'https://huggingface.co/datasets/org/camera-traps'
+    """
     return f"https://huggingface.co/datasets/{repo_id}"
 
 
 def check_repo_id(repo_id: str) -> None:
+    """Checks that a repository id says its owner.
+
+    Args:
+        repo_id: ``user_or_organization/dataset``.
+
+    Raises:
+        InvalidRequest: It has no ``/``.
+
+    Examples:
+        >>> check_repo_id("org/data")
+        >>> check_repo_id("data")
+        Traceback (most recent call last):
+        ...
+        wildintel_publisher.shared.errors.InvalidRequest: Invalid repo_id: 'data' — must have the format user_or_organization/dataset.
+    """
     if "/" not in repo_id:
         raise InvalidRequest(f"Invalid repo_id: '{repo_id}' — must have the format user_or_organization/dataset.")
 
 
 def with_new_hashes(checksum_lines: list[str], hashes: dict[str, str]) -> list[str]:
-    """The lines of checksums-sha256.txt with those of the files in `hashes` replaced."""
+    """The lines of checksums-sha256.txt with some hashes replaced.
+
+    Args:
+        checksum_lines: The lines, ``<hash>  <name>``.
+        hashes: The new hash of each changed file, by name.
+
+    Returns:
+        The lines; those of other files, and any that are not a hash and a name, as they were.
+
+    Examples:
+        >>> with_new_hashes(["aaa  README.md", "bbb  data.csv"], {"README.md": "ccc"})
+        ['ccc  README.md', 'bbb  data.csv']
+    """
     result = []
     for line in checksum_lines:
         parts = line.split(None, 1)

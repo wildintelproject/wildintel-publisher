@@ -29,22 +29,28 @@ class SettingsZenodoConfig(ZenodoConfig):
     """The ZENODO section of settings.toml, read anew each time."""
 
     def environment(self) -> Environment:
+        """See ``ZenodoConfig.environment``."""
         return config.load_settings().ZENODO.environment or "sandbox"
 
     def value(self, field: str, environment: str | None = None) -> str | None:
+        """See ``ZenodoConfig.value``."""
         return config.load_settings().ZENODO.value_for(field, environment)
 
     def environment_token(self) -> str | None:
+        """See ``ZenodoConfig.environment_token``."""
         return os.environ.get(TOKEN_ENV_VAR)
 
     def output_dir(self) -> Path:
+        """See ``ZenodoConfig.output_dir``."""
         return config.get_zenodo_output_dir()
 
     def limits(self) -> RecordLimits:
+        """See ``ZenodoConfig.limits``."""
         return config.load_settings().ZENODO
 
     def save(self, environment: Environment | None, communities: str | None, token: str | None) -> None:
         # The whole Settings is written back, so that no other section is lost.
+        """See ``ZenodoConfig.save``."""
         settings = config.load_settings()
         if environment:
             settings.ZENODO.environment = environment
@@ -57,6 +63,11 @@ class SettingsZenodoConfig(ZenodoConfig):
 
 @cache
 def build_zenodo() -> ZenodoService:
+    """The publication on Zenodo, built once.
+
+    Returns:
+        The service.
+    """
     return ZenodoUseCases(
         SettingsZenodoConfig(), HttpZenodoApi(), DiskRecordFiles(), FileProductExport(), build_hfh(), _publish_tasks,
         console.print,
@@ -64,6 +75,12 @@ def build_zenodo() -> ZenodoService:
 
 
 class ZenodoProvider(Provider):
+    """What Dishka gives of the publication on Zenodo."""
     @provide(scope=Scope.APP)
     def service(self) -> ZenodoService:
+        """The service, one for the whole app.
+
+        Returns:
+            ``build_zenodo()``.
+        """
         return build_zenodo()

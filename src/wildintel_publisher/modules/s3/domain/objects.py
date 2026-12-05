@@ -9,7 +9,24 @@ from wildintel_publisher.shared.errors import MissingCredentials
 
 @dataclass(frozen=True)
 class Remote:
-    """A saved S3-compatible bucket."""
+    """A saved S3-compatible bucket.
+
+    Attributes:
+        id: What the remote is asked for by.
+        name: What the person calls it.
+        endpoint_url: The address of the service; None for AWS S3.
+        region: The region of the bucket.
+        bucket: The name of the bucket.
+        prefix: The folder of the bucket the images go under.
+        public_base_url: Where the objects are read from, when that is a CDN or a domain of its own.
+        verify_ssl: False only for a trusted endpoint with a self-signed certificate.
+        access_key: The saved access key, if any.
+        secret_key: The saved secret key, if any.
+
+    Examples:
+        >>> Remote(id="r1", name="My bucket").verify_ssl
+        True
+    """
     id: str
     name: str
     endpoint_url: Optional[str] = None
@@ -24,7 +41,20 @@ class Remote:
 
 @dataclass(frozen=True)
 class Connection:
-    """What it takes to reach a bucket."""
+    """What it takes to reach a bucket.
+
+    Attributes:
+        bucket: The name of the bucket.
+        access_key: The access key.
+        secret_key: The secret key.
+        endpoint_url: The address of the service; None for AWS S3.
+        region: The region of the bucket.
+        verify_ssl: Whether the certificate of the endpoint is checked.
+
+    Examples:
+        >>> Connection(bucket="public", access_key="a", secret_key="s").endpoint_url is None
+        True
+    """
     bucket: Optional[str]
     access_key: str
     secret_key: str
@@ -36,10 +66,28 @@ class Connection:
 def resolve_credentials(
     access_key: str | None, secret_key: str | None, remote: Remote | None, environment: tuple[str | None, str | None],
 ) -> tuple[str, str]:
-    """Explicit values first, then the remote's saved ones, then the environment's.
+    """The keys to use: the ones given first, then the remote's saved ones, then the environment's.
+
+    Each key is looked for on its own, so one may come from the request and the other from the settings.
+
+    Args:
+        access_key: The access key given, if any.
+        secret_key: The secret key given, if any.
+        remote: The saved remote, if there is one.
+        environment: The access and secret keys of the environment variables.
+
+    Returns:
+        The access key and the secret key.
 
     Raises:
-        ValueError: if either is unavailable from every source.
+        MissingCredentials: Either of them is nowhere to be found.
+
+    Examples:
+        >>> remote = Remote(id="r1", name="r", access_key="saved", secret_key="saved-secret")
+        >>> resolve_credentials("typed", None, remote, (None, None))
+        ('typed', 'saved-secret')
+        >>> resolve_credentials(None, None, None, ("env", "env-secret"))
+        ('env', 'env-secret')
     """
     access = access_key or (remote.access_key if remote else None) or environment[0]
     secret = secret_key or (remote.secret_key if remote else None) or environment[1]
@@ -49,8 +97,23 @@ def resolve_credentials(
 
 
 def content_key(content_hash: str, prefix: str) -> str:
-    """The key of a file by the SHA-1 of its content, git-object style: two folders of two characters and the whole
-    digest as name, under `prefix` if there is one. Files with the same bytes share one object."""
+    """The key of a file by the SHA-1 of its content, as git keeps its objects.
+
+    Two folders of two characters and the whole digest as name. Files with the same bytes share one object.
+
+    Args:
+        content_hash: The SHA-1 of the content, in hexadecimal.
+        prefix: The folder of the bucket to put it under; empty for none.
+
+    Returns:
+        The key of the object.
+
+    Examples:
+        >>> content_key("a1b2c3d4", "")
+        'a1/b2/a1b2c3d4'
+        >>> content_key("a1b2c3d4", "/images/")
+        'images/a1/b2/a1b2c3d4'
+    """
     return "/".join(part for part in (prefix.strip("/"), content_hash[:2], content_hash[2:4], content_hash) if part)
 
 
@@ -58,8 +121,30 @@ def public_url(
     content_hash: str, *, bucket: str, prefix: str, endpoint_url: str | None, region: str | None,
     public_base_url: str | None,
 ) -> str:
-    """Where the object is read from: `public_base_url` (a CDN or own domain) if given; else path-style on the endpoint
-    (self-hosted providers need it); else AWS S3's own address."""
+    """Where an object is read from.
+
+    ``public_base_url`` if there is one; else path-style on the endpoint, which self-hosted providers need; else the address of
+    AWS S3.
+
+    Args:
+        content_hash: The SHA-1 of the content.
+        bucket: The name of the bucket.
+        prefix: The folder of the bucket; empty for none.
+        endpoint_url: The address of the service; None for AWS S3.
+        region: The region, for the address of AWS S3 (``us-east-1`` if None).
+        public_base_url: A CDN or a domain of its own, which already points to the bucket.
+
+    Returns:
+        The public URL of the object.
+
+    Examples:
+        >>> public_url("a1b2c3", bucket="pub", prefix="", endpoint_url=None, region=None, public_base_url=None)
+        'https://pub.s3.us-east-1.amazonaws.com/a1/b2/a1b2c3'
+        >>> public_url("a1b2c3", bucket="pub", prefix="", endpoint_url="https://minio.test/", region=None, public_base_url=None)
+        'https://minio.test/pub/a1/b2/a1b2c3'
+        >>> public_url("a1b2c3", bucket="pub", prefix="x", endpoint_url=None, region=None, public_base_url="https://cdn.test")
+        'https://cdn.test/x/a1/b2/a1b2c3'
+    """
     key = content_key(content_hash, prefix)
     if public_base_url:
         return f"{public_base_url.rstrip('/')}/{key}"

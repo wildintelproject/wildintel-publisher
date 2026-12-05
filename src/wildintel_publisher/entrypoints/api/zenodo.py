@@ -35,14 +35,32 @@ logger = logging.getLogger(__name__)
 
 @router.get("/config", response_model=ZenodoConfigAnswer, response_model_exclude_unset=True)
 def get_config(zenodo: FromDishka[ZenodoService]) -> dict:
-    """Current ZENODO defaults from settings.toml (no token value)."""
+    """Current ZENODO defaults from settings.toml (no token value).\f
+
+    Args:
+        zenodo: The module.
+
+    Returns:
+        See ``ZenodoService.connection_defaults``.
+    """
     return zenodo.connection_defaults()
 
 
 @router.post("/test-token", response_model=OkAnswer, response_model_exclude_unset=True)
 def test_token(req: ZenodoTestTokenRequest, zenodo: FromDishka[ZenodoService]) -> dict:
     """Verify a Zenodo token, and save it (with environment, if given) to
-    settings.toml once verified — so it doesn't need to be retyped."""
+    settings.toml once verified — so it doesn't need to be retyped.\f
+
+    Args:
+        req: The token.
+        zenodo: The module.
+
+    Returns:
+        ``ok``.
+
+    Raises:
+        HTTPException: 400 without a token, 401 if rejected, 502 for anything else.
+    """
     try:
         token = zenodo.resolve_token(req.token, req.environment)
     except ValueError as exc:
@@ -65,7 +83,18 @@ def test_token(req: ZenodoTestTokenRequest, zenodo: FromDishka[ZenodoService]) -
 @router.post("/publish", response_model=TaskAnswer, response_model_exclude_unset=True)
 async def publish(req: ZenodoPublishRequest, zenodo: FromDishka[ZenodoService]) -> dict:
     """Start prepare -> upload -> release as a background task.
-    Returns a task_id; poll GET /api/zenodo/publish/{task_id} for status."""
+    Returns a task_id; poll GET /api/zenodo/publish/{task_id} for status.\f
+
+    Args:
+        req: The publication.
+        zenodo: The module.
+
+    Returns:
+        ``task_id``.
+
+    Raises:
+        HTTPException: 400 without a token, or in link mode without a dataset.
+    """
     try:
         token = zenodo.resolve_token(req.token, req.environment)
     except ValueError as exc:
@@ -97,7 +126,18 @@ async def publish(req: ZenodoPublishRequest, zenodo: FromDishka[ZenodoService]) 
 
 @router.get("/publish/{task_id}", response_model=TaskStatusAnswer, response_model_exclude_unset=True)
 def publish_status(task_id: str, zenodo: FromDishka[ZenodoService]) -> dict:
-    """Poll the status of a Zenodo publish task."""
+    """Poll the status of a Zenodo publish task.\f
+
+    Args:
+        task_id: The task.
+        zenodo: The module.
+
+    Returns:
+        See ``ZenodoService.publish_status``.
+
+    Raises:
+        HTTPException: 404 for an unknown task.
+    """
     status = zenodo.publish_status(task_id)
     if status is None:
         raise HTTPException(404, f"Task {task_id!r} not found.")
@@ -110,7 +150,18 @@ def depositions(req: ZenodoDepositionsRequest, zenodo: FromDishka[ZenodoService]
     req.environment (sandbox/production) — ZenodoPublishForm's own "Search
     existing depositions" button, so the user can pick an
     existing_deposition_id from a list instead of typing/tracking a numeric
-    id by hand."""
+    id by hand.\f
+
+    Args:
+        req: The search.
+        zenodo: The module.
+
+    Returns:
+        The depositions.
+
+    Raises:
+        HTTPException: 400 without a token or if they cannot be listed.
+    """
     try:
         token = zenodo.resolve_token(req.token, req.environment)
     except ValueError as exc:
@@ -126,7 +177,19 @@ def depositions(req: ZenodoDepositionsRequest, zenodo: FromDishka[ZenodoService]
 def sync_doi(req: ZenodoSyncDoiRequest, zenodo: FromDishka[ZenodoService], hfh: FromDishka[HFHService]) -> dict:
     """Reflects the already-published Zenodo DOI in the HFH export's
     CITATION.cff, and re-uploads it (plus checksums-sha256.txt) to the
-    given HuggingFace Hub repo."""
+    given HuggingFace Hub repo.\f
+
+    Args:
+        req: The deposition and the dataset.
+        zenodo: The module.
+        hfh: Hugging Face Hub, for its token.
+
+    Returns:
+        ``doi`` and ``repo_url``.
+
+    Raises:
+        HTTPException: 400 without a token or if it cannot be synced.
+    """
     try:
         hfh_token = hfh.resolve_token(req.hfh_token)
         token = zenodo.resolve_token(req.token, req.environment)

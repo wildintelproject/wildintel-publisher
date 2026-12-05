@@ -35,19 +35,70 @@ SEARCH_MAX_PAGES = 50
 
 
 def base_url(environment: str) -> str:
+    """The address of Zenodo.
+
+    Args:
+        environment: ``sandbox`` or ``production``.
+
+    Returns:
+        The sandbox, or zenodo.org for anything else.
+
+    Examples:
+        >>> base_url("sandbox"), base_url("production")
+        ('https://sandbox.zenodo.org', 'https://zenodo.org')
+    """
     return "https://sandbox.zenodo.org" if environment == "sandbox" else "https://zenodo.org"
 
 
 def api_base_url(environment: str) -> str:
+    """The address of Zenodo's API.
+
+    Args:
+        environment: ``sandbox`` or ``production``.
+
+    Returns:
+        It.
+
+    Examples:
+        >>> api_base_url("sandbox")
+        'https://sandbox.zenodo.org/api'
+    """
     return f"{base_url(environment)}/api"
 
 
 def zip_filename(product_type: str) -> str:
+    """The name of the zip of a self-contained record.
+
+    Args:
+        product_type: The type of the product.
+
+    Returns:
+        ``camtrapdp.zip`` for a Camtrap DP, else the type's.
+
+    Examples:
+        >>> zip_filename("camtrapdp"), zip_filename("yolo")
+        ('camtrapdp.zip', 'yolo.zip')
+    """
     return SELF_CONTAINED_ZIP_FILENAME if product_type == "camtrapdp" else f"{product_type}.zip"
 
 
 def citation_url(*, self_contained: bool, hfh_repo_id: Optional[str], homepage: Optional[str]) -> str:
-    """What the README cites: the DOI to come, else the Hugging Face dataset, else the product's homepage."""
+    """What the README cites: the DOI to come, else the dataset on Hugging Face Hub, else the homepage.
+
+    Args:
+        self_contained: Whether the record holds the images.
+        hfh_repo_id: The dataset on the Hub, if any.
+        homepage: The page of the product, if any.
+
+    Returns:
+        The address, or a placeholder.
+
+    Examples:
+        >>> citation_url(self_contained=False, hfh_repo_id="org/d", homepage=None)
+        'https://huggingface.co/datasets/org/d'
+        >>> citation_url(self_contained=True, hfh_repo_id="org/d", homepage=None)
+        '(DOI assigned by Zenodo upon publication)'
+    """
     if self_contained:
         return PLACEHOLDER_CITATION_URL
     if hfh_repo_id:
@@ -56,6 +107,19 @@ def citation_url(*, self_contained: bool, hfh_repo_id: Optional[str], homepage: 
 
 
 def deposition_summary(deposition: dict, versions: dict[str, str]) -> dict:
+    """What the search shows of a deposition.
+
+    Args:
+        deposition: Zenodo's deposition.
+        versions: The versions read elsewhere, by id, for those whose metadata has none.
+
+    Returns:
+        ``id``, ``title``, ``version`` and ``published``.
+
+    Examples:
+        >>> deposition_summary({"id": 7, "created": "2026-12-01T09:00:00"}, {"7": "1.1"})
+        {'id': '7', 'title': '(untitled)', 'version': '1.1', 'published': '2026-12-01'}
+    """
     metadata = deposition.get("metadata") or {}
     return {
         "id": str(deposition["id"]), "title": metadata.get("title") or "(untitled)",
@@ -65,8 +129,20 @@ def deposition_summary(deposition: dict, versions: dict[str, str]) -> dict:
 
 
 def extract_reserved_doi(deposition: dict) -> Optional[str]:
-    """Prioridad: metadata.prereserve_doi.doi (draft con prereserve_doi=True) ->
-    metadata.doi (ya publicado) -> doi de nivel superior (también solo tras publicar)."""
+    """The DOI of a deposition: the one reserved in a draft, else the one of a published record.
+
+    Args:
+        deposition: Zenodo's deposition.
+
+    Returns:
+        The DOI, or None.
+
+    Examples:
+        >>> extract_reserved_doi({"metadata": {"prereserve_doi": {"doi": "10.5281/zenodo.1"}}})
+        '10.5281/zenodo.1'
+        >>> extract_reserved_doi({}) is None
+        True
+    """
     metadata = deposition.get("metadata", {})
     if isinstance(metadata, dict):
         prereserve = metadata.get("prereserve_doi")
@@ -80,6 +156,18 @@ def extract_reserved_doi(deposition: dict) -> Optional[str]:
 
 
 def is_already_published(deposition: dict) -> bool:
+    """Whether a deposition is published, and so cannot be changed.
+
+    Args:
+        deposition: Zenodo's deposition.
+
+    Returns:
+        True if it is.
+
+    Examples:
+        >>> is_already_published({"submitted": True}), is_already_published({"state": "unsubmitted", "links": {"publish": "u"}})
+        (True, False)
+    """
     if deposition.get("submitted") is True:
         return True
     if str(deposition.get("state", "")).lower() in {"done", "published"}:
@@ -96,11 +184,29 @@ def build_zenodo_metadata(
     related_identifier_url: Optional[str], version: Optional[str] = None,
     collection_period: Optional[dict] = None,
 ) -> dict:
-    """Metadata for Zenodo's (legacy) deposit API. `collection_period`
-    ({"start", "end"} ISO dates, metadata.json's own) becomes a "Collected"
-    entry under "Dates". The record's "copyright" is NOT here: this API drops
-    it silently — it is set through the InvenioRDM
-    one (ZenodoApi.set_default_preview)."""
+    """The metadata of a deposition, for Zenodo's legacy deposit API.
+
+    The copyright of the record is not here: this API drops it silently; it is set through the InvenioRDM one (``ZenodoApi.set_default_preview``).
+
+    Args:
+        title: The title.
+        description: The description.
+        authors: ``given_names`` and ``family_names``, or ``name``, and ``affiliation``.
+        license_id: The license.
+        communities: Their slugs, separated by commas.
+        related_identifier_url: What the record supplements.
+        version: The version of the dataset, shown on the record page.
+        collection_period: ``start`` and ``end``, ISO dates: a Collected date of the record.
+
+    Returns:
+        The metadata, reserving a DOI.
+
+    Examples:
+        >>> m = build_zenodo_metadata(title="T", description="D", authors=[{"given_names": "Ana", "family_names": "Ruiz"}],
+        ...                           license_id="CC-BY-4.0", communities="wildintel, ", related_identifier_url=None)
+        >>> m["creators"], m["license"], m["communities"]
+        ([{'name': 'Ruiz, Ana'}], 'cc-by-4.0', [{'identifier': 'wildintel'}])
+    """
     creators = []
     for author in authors:
         if author.get("given_names"):

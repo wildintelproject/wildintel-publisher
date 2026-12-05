@@ -10,11 +10,21 @@ from wildintel_publisher.modules.reports.infrastructure.report_files import Repo
 
 
 def build_reports() -> ReportsService:
-    """The reports, as files in the folder the settings say."""
+    """The reports, as files in the folder the settings say.
+
+    Returns:
+        The service.
+    """
     return ReportsUseCases(ReportFiles(lambda: config.reports_dir()))
 
 
 class ReportsProvider(Provider):
+    """What Dishka gives of the reports."""
     @provide(scope=Scope.APP)
     def service(self) -> ReportsService:
+        """The service, one for the whole app.
+
+        Returns:
+            ``build_reports()``.
+        """
         return build_reports()

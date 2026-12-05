@@ -32,10 +32,21 @@ _T = TypeVar("_T")
 
 
 class HFHUseCases(HFHService):
+    """The use cases of the publication on Hugging Face Hub, over its ports: ``HFHService``."""
     def __init__(
         self, config: HFHConfig, hub: Hub, files: ExportFiles, export: ProductExport,
         tasks: dict[str, dict[str, Any]], say: Callable[[str], None],
     ) -> None:
+        """Builds the use cases.
+
+        Args:
+            config: The settings and the environment.
+            hub: Hugging Face Hub.
+            files: The files of an export.
+            export: What builds the export of a product.
+            tasks: Where the status of the publications is kept: in memory, so gone on restart.
+            say: Tells the person what is being done.
+        """
         self._config, self._hub, self._files, self._export, self._say = config, hub, files, export, say
         # In memory: one process, gone on restart. "output_dir" is what the next repository of a chain reads from.
         self._tasks = tasks
@@ -44,6 +55,7 @@ class HFHUseCases(HFHService):
     # ── the connection ──
 
     def connection_defaults(self) -> dict:
+        """See ``HFHService.connection_defaults``."""
         return {
             "username": self._config.username(),
             "output_dir": str(self._config.output_dir()),
@@ -53,24 +65,28 @@ class HFHUseCases(HFHService):
         }
 
     def resolve_token(self, token: str | None) -> str:
+        """See ``HFHService.resolve_token``."""
         resolved = token or self._config.environment_token() or self._config.saved_token()
         if not resolved:
             raise MissingCredentials("Missing HuggingFace Hub token — provide one, or save it in the configuration first.")
         return resolved
 
     def save_config(self, repo_id: str | None, token: str | None) -> None:
+        """See ``HFHService.save_config``."""
         self._config.save(repo_id.split("/", 1)[0] if repo_id else None, token)
 
     def test_token(self, token: str, repo_id: str | None = None, version: str | None = None) -> dict:
-        """Warns, besides, if that version is already published there: only a heads-up, the upload checks it for real."""
+        """See ``HFHService.test_token``."""
         info = self._hub.whoami(token)
         conflict = bool(repo_id and version and self.tag_exists(repo_id, version, token))
         return {"ok": True, "username": info.get("name"), "version_conflict": conflict}
 
     def repo_exists(self, repo_id: str, token: str | None) -> bool:
+        """See ``HFHService.repo_exists``."""
         return self._hub.repo_exists(repo_id, token)
 
     def list_my_datasets(self, token: str) -> list[dict]:
+        """See ``HFHService.list_my_datasets``."""
         info = self._hub.whoami(token)
         owners = [info.get("name"), *(org.get("name") for org in info.get("orgs") or [])]
         datasets = self._hub.datasets_of(token, [owner for owner in owners if owner])
@@ -83,6 +99,7 @@ class HFHUseCases(HFHService):
         )
 
     def tag_exists(self, repo_id: str, tag: str, token: str) -> bool:
+        """See ``HFHService.tag_exists``."""
         return tag in self._hub.tags(repo_id, token)
 
     # ── the publication ──
@@ -92,14 +109,7 @@ class HFHUseCases(HFHService):
         image_timeout: int = DEFAULT_IMAGE_TIMEOUT, overwrite: bool = False, mirror_images: bool = True,
         media_dir: Optional[Path] = None, media_cache_dir: Optional[Path] = None,
     ) -> Path:
-        """With `mirror_images` the images are brought into the export and, but for YOLO, a zip with relative paths is
-        made; without it ("link") the media references stay as they came. Title, description, version, license, authors and
-        homepage come from metadata.json alone; message and repository_code, which no product format has, from `metadata`.
-
-        Raises:
-            RuntimeError: no `input_dir` or metadata.json, an output folder with content and no `overwrite`, or a product
-            that does not pass its validation.
-        """
+        """See ``HFHService.prepare``."""
         if not self._files.is_directory(input_dir):
             raise NotPrepared(
                 f"{input_dir} does not exist — generate the package first with 'trapper download' "
@@ -154,8 +164,7 @@ class HFHUseCases(HFHService):
         license_id: str, authors: list, date_released: str, mirror_images: bool = True, publisher: dict | None = None,
         copyright_holders: list[str] | None = None,
     ) -> Path:
-        """The body shared by the repositories for a type, with HFH's own format and location parts. In the APA citation the
-        contributor with role "publisher", if any, takes the place of "Hugging Face", and rights holders get a © notice."""
+        """See ``HFHService.write_readme``."""
         return self._export.write_readme(export_dir, product_type, {
             "dataset_name": title, "version": version, "description": description,
             "repo_id": PLACEHOLDER_REPO_ID, "license_id": license_id, "repository_code": metadata.repository_code,
@@ -170,16 +179,7 @@ class HFHUseCases(HFHService):
         })
 
     def upload(self, output_dir: Path, *, repo_id: str, token: str, private: bool = True, mirror_images: bool = True) -> str:
-        """Everything but metadata.json and the record, which are bookkeeping. Not tagged yet, so that DOIs of other
-        repositories can be written in first; calling it again after that is safe (a new commit).
-
-        README.md and CITATION.cff get the real repo_id first. With `mirror_images` the media references point to the Hub
-        and metadata.json's homepage is the repository. A Camtrap DP always gets camtrapdp-remote.zip, with media.csv as it
-        is then: the address of that zip (what GBIF downloads) is permanent in either mode.
-
-        Raises:
-            RuntimeError: bad repo_id or token, a version already published, or a failed creation or upload.
-        """
+        """See ``HFHService.upload``."""
         check_repo_id(repo_id)
         try:
             self._hub.whoami(token)
@@ -232,6 +232,7 @@ class HFHUseCases(HFHService):
         return url
 
     def tag_release(self, *, repo_id: str, token: str, version: str) -> str:
+        """See ``HFHService.tag_release``."""
         self._hub.create_tag(repo_id, version, token)
         self._say(f"  Tagged {repo_id} as '{version}'.")
         url = dataset_url(repo_id)
@@ -239,7 +240,7 @@ class HFHUseCases(HFHService):
         return url
 
     def release(self, *, repo_id: str, token: str, dry_run: bool = False, verify_only: bool = False) -> bool:
-        """`dry_run` only reports; `verify_only` changes nothing either but raises RuntimeError if it is not public."""
+        """See ``HFHService.release``."""
         if not self._hub.is_private(repo_id, token):
             self._say(f"Repository {repo_id} is already public.")
         elif dry_run or verify_only:
@@ -261,23 +262,18 @@ class HFHUseCases(HFHService):
     # ── after publishing ──
 
     def copy_prepared_output(self, *, output_dir: Path, target_dir: Path) -> Path:
-        """What the user's output folder gets; LICENSE, images/ and the zips stay in the build folder."""
+        """See ``HFHService.copy_prepared_output``."""
         self._export.copy_core(output_dir, target_dir, self._export.metadata(output_dir)["product_type"])
         self._files.copy_present(KEPT_EXTRA_FILES, output_dir, target_dir)
         return target_dir
 
     def download_repo(self, *, repo_id: str, token: str, target_dir: Path) -> Path:
+        """See ``HFHService.download_repo``."""
         self._hub.snapshot(repo_id, token, target_dir)
         return target_dir
 
     def sync_in_repo(self, *, repo_id: str, token: str, commit_message: str, edit: Callable[[Path], Optional[_T]]) -> Optional[_T]:
-        """Downloads CITATION.cff, README.md and checksums to a scratch folder, lets `edit` rewrite them and uploads them
-        back, so it works from any computer. `edit` returns something truthy if it changed anything; otherwise nothing is
-        uploaded. The repository's checksums are kept, replacing only the lines of the changed files.
-
-        Raises:
-            RuntimeError: the repository has no CITATION.cff.
-        """
+        """See ``HFHService.sync_in_repo``."""
         with self._files.scratch_folder("hfh-sync-") as folder:
             for name in SYNC_FILENAMES:
                 self._hub.download_file(repo_id, token, name, folder)
@@ -310,14 +306,14 @@ class HFHUseCases(HFHService):
         self, *, input_dir: Path, output_dir: Path | None, version: str, timeout: int, repo_id: str, private: bool, token: str,
         mirror_images: bool = True, output_mode: str = "prepared",
     ) -> str:
-        """Everything is built in a scratch folder, gone at the end; `output_dir` only gets what `copy_prepared_output`
-        gives. In the final status "output_dir" is that folder, or `input_dir` when `output_mode` is "passthrough"."""
+        """See ``HFHService.start_publish``."""
         output_dir = output_dir or self._config.output_dir()
         task_id = str(uuid.uuid4())
         self._tasks[task_id] = {"status": "running", "stage": "preparing", "repo_url": None, "output_dir": None, "error": None}
         texts = self._config.citation_texts()
 
         async def _run() -> None:
+            """Runs the publication, leaving how it ends in its status; it raises nothing."""
             try:
                 with self._files.scratch_folder("hfh-build-") as build_dir:
                     await asyncio.to_thread(
@@ -352,4 +348,5 @@ class HFHUseCases(HFHService):
         return task_id
 
     def publish_status(self, task_id: str) -> dict[str, Any] | None:
+        """See ``HFHService.publish_status``."""
         return self._tasks.get(task_id)

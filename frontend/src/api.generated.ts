@@ -1048,11 +1048,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Report */
+        /**
+         * Get Report
+         * @description A report, whole.
+         */
         get: operations["get_report_api_reports__report_id__get"];
         put?: never;
         post?: never;
-        /** Delete Report */
+        /**
+         * Delete Report
+         * @description Removes a report.
+         */
         delete: operations["delete_report_api_reports__report_id__delete"];
         options?: never;
         head?: never;
@@ -1911,7 +1917,10 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** B2ShareConfigAnswer */
+        /**
+         * B2ShareConfigAnswer
+         * @description The defaults of the settings, without the token.
+         */
         B2ShareConfigAnswer: {
             /** Community Id */
             community_id: string | null;
@@ -1934,7 +1943,10 @@ export interface components {
             /** Version */
             version: string;
         };
-        /** B2SharePublishRequest */
+        /**
+         * B2SharePublishRequest
+         * @description A publication on B2SHARE.
+         */
         B2SharePublishRequest: {
             /** Community Id */
             community_id?: string | null;
@@ -1966,12 +1978,7 @@ export interface components {
         };
         /**
          * B2ShareRecordsRequest
-         * @description See services.b2share.search_my_records — B2SharePublishForm's own
-         *     "Search existing records" button, so the user can pick an
-         *     existing_record_id instead of typing/tracking one by hand. Unlike
-         *     GBIF's public Registry search (scoped by organization_key), B2SHARE's
-         *     (InvenioRDM) user-records API is always scoped to the caller's own
-         *     token.
+         * @description A search of the published records of a token.
          */
         B2ShareRecordsRequest: {
             /**
@@ -2039,14 +2046,20 @@ export interface components {
              */
             sandbox_token?: string | null;
         };
-        /** B2ShareSyncPidAnswer */
+        /**
+         * B2ShareSyncPidAnswer
+         * @description The PID written, and the dataset it was written in.
+         */
         B2ShareSyncPidAnswer: {
             /** Pid */
             pid: string | null;
             /** Repo Url */
             repo_url: string;
         };
-        /** B2ShareSyncPidRequest */
+        /**
+         * B2ShareSyncPidRequest
+         * @description The PID of a record to be written in a dataset of Hugging Face Hub.
+         */
         B2ShareSyncPidRequest: {
             /**
              * Environment
@@ -2062,7 +2075,10 @@ export interface components {
             /** Token */
             token?: string | null;
         };
-        /** B2ShareTestTokenRequest */
+        /**
+         * B2ShareTestTokenRequest
+         * @description A token to be tried.
+         */
         B2ShareTestTokenRequest: {
             /** Environment */
             environment?: ("sandbox" | "production") | null;
@@ -2234,7 +2250,10 @@ export interface components {
             /** Deleted */
             deleted: number;
         };
-        /** DeletedReportAnswer */
+        /**
+         * DeletedReportAnswer
+         * @description The answer to removing a report.
+         */
         DeletedReportAnswer: {
             /** Status */
             status: string;
@@ -2351,7 +2370,10 @@ export interface components {
             /** Version */
             version?: string | null;
         };
-        /** GBIFConfigAnswer */
+        /**
+         * GBIFConfigAnswer
+         * @description The defaults of the settings, without the credentials.
+         */
         GBIFConfigAnswer: {
             /** Environment */
             environment: string;
@@ -2404,7 +2426,10 @@ export interface components {
              */
             title: string;
         };
-        /** GBIFInstallationAnswer */
+        /**
+         * GBIFInstallationAnswer
+         * @description A saved installation.
+         */
         GBIFInstallationAnswer: {
             /** Key */
             key?: unknown;
@@ -2415,9 +2440,8 @@ export interface components {
         };
         /**
          * GBIFOrganizationDatasetsRequest
-         * @description See GBIFService.search_organization_datasets — GBIFPublishForm's
-         *     own "search existing datasets" button, so the user can pick a
-         *     dataset_key instead of typing/tracking a UUID by hand.
+         * @description See GBIFService.search_organization_datasets — GBIFPublishForm's own "search existing datasets" button, so
+         *     the user can pick a dataset_key instead of typing/tracking a UUID by hand.
          */
         GBIFOrganizationDatasetsRequest: {
             /**
@@ -2504,14 +2528,20 @@ export interface components {
              */
             sandbox_username?: string | null;
         };
-        /** GBIFSyncDoiAnswer */
+        /**
+         * GBIFSyncDoiAnswer
+         * @description The DOI written, and the dataset it was written in.
+         */
         GBIFSyncDoiAnswer: {
             /** Doi */
             doi: string | null;
             /** Repo Url */
             repo_url: string;
         };
-        /** GBIFSyncDoiRequest */
+        /**
+         * GBIFSyncDoiRequest
+         * @description The DOI of a registration to be written in a dataset of Hugging Face Hub.
+         */
         GBIFSyncDoiRequest: {
             /** Gbif Output Dir */
             gbif_output_dir: string;
@@ -2522,7 +2552,10 @@ export interface components {
             /** Hfh Token */
             hfh_token?: string | null;
         };
-        /** GBIFTestCredentialsRequest */
+        /**
+         * GBIFTestCredentialsRequest
+         * @description Credentials to be tried.
+         */
         GBIFTestCredentialsRequest: {
             /** Environment */
             environment?: ("sandbox" | "production") | null;
@@ -2531,7 +2564,10 @@ export interface components {
             /** Username */
             username?: string | null;
         };
-        /** GBIFValidateArchiveRequest */
+        /**
+         * GBIFValidateArchiveRequest
+         * @description An archive to be checked.
+         */
         GBIFValidateArchiveRequest: {
             /** Archive Url */
             archive_url: string;
@@ -2591,7 +2627,10 @@ export interface components {
             /** Session Task Id */
             session_task_id?: string | null;
         };
-        /** HFHConfigAnswer */
+        /**
+         * HFHConfigAnswer
+         * @description The defaults of the settings, without the token.
+         */
         HFHConfigAnswer: {
             /** Has Token */
             has_token: boolean;
@@ -2604,7 +2643,10 @@ export interface components {
             /** Version */
             version: string;
         };
-        /** HFHPublishRequest */
+        /**
+         * HFHPublishRequest
+         * @description A publication on Hugging Face Hub.
+         */
         HFHPublishRequest: {
             /** Input Dir */
             input_dir: string;
@@ -2635,7 +2677,10 @@ export interface components {
             /** Version */
             version?: string | null;
         };
-        /** HFHRepoExistsAnswer */
+        /**
+         * HFHRepoExistsAnswer
+         * @description Whether a dataset exists.
+         */
         HFHRepoExistsAnswer: {
             /** Exists */
             exists: boolean;
@@ -2678,7 +2723,10 @@ export interface components {
              */
             username?: string | null;
         };
-        /** HFHTestTokenRequest */
+        /**
+         * HFHTestTokenRequest
+         * @description A token to be tried.
+         */
         HFHTestTokenRequest: {
             /** Repo Id */
             repo_id?: string | null;
@@ -2687,7 +2735,10 @@ export interface components {
             /** Version */
             version?: string | null;
         };
-        /** HFHTokenAnswer */
+        /**
+         * HFHTokenAnswer
+         * @description The result of trying a token.
+         */
         HFHTokenAnswer: {
             /** Ok */
             ok: boolean;
@@ -3097,7 +3148,10 @@ export interface components {
             /** Username */
             username?: string | null;
         };
-        /** ReportAnswer */
+        /**
+         * ReportAnswer
+         * @description A report, whole.
+         */
         ReportAnswer: {
             /** Checked */
             checked?: number | null;
@@ -3127,7 +3181,10 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** ReportCheckCounts */
+        /**
+         * ReportCheckCounts
+         * @description How many entries of one check there are, by status.
+         */
         ReportCheckCounts: {
             /** Failed */
             failed: number;
@@ -3140,7 +3197,10 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** ReportEntry */
+        /**
+         * ReportEntry
+         * @description One check of one thing.
+         */
         ReportEntry: {
             /** Check */
             check: string;
@@ -3153,7 +3213,10 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** ReportSummaryAnswer */
+        /**
+         * ReportSummaryAnswer
+         * @description What a report says of itself.
+         */
         ReportSummaryAnswer: {
             /** Checked */
             checked?: number | null;
@@ -3173,7 +3236,10 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** ReportTotals */
+        /**
+         * ReportTotals
+         * @description How many entries a report has, by status.
+         */
         ReportTotals: {
             /** Entries */
             entries: number;
@@ -3222,12 +3288,18 @@ export interface components {
             /** Version */
             version?: string | null;
         };
-        /** S3ConfigAnswer */
+        /**
+         * S3ConfigAnswer
+         * @description The saved remotes.
+         */
         S3ConfigAnswer: {
             /** Remotes */
             remotes: components["schemas"]["S3RemoteAnswer"][];
         };
-        /** S3ConnectionAnswer */
+        /**
+         * S3ConnectionAnswer
+         * @description The result of trying a connection.
+         */
         S3ConnectionAnswer: {
             /** Ok */
             ok: boolean;
@@ -3303,7 +3375,10 @@ export interface components {
              */
             verify_ssl: boolean;
         };
-        /** S3RemoteAnswer */
+        /**
+         * S3RemoteAnswer
+         * @description A saved remote, without its keys.
+         */
         S3RemoteAnswer: {
             /** Bucket */
             bucket: string | null;
@@ -3350,7 +3425,10 @@ export interface components {
              */
             retry_wait_seconds: number;
         };
-        /** S3TestConnectionRequest */
+        /**
+         * S3TestConnectionRequest
+         * @description A bucket and its keys to be tried.
+         */
         S3TestConnectionRequest: {
             /** Access Key */
             access_key?: string | null;
@@ -3369,12 +3447,9 @@ export interface components {
         };
         /**
          * S3UploadRequest
-         * @description Starts the image download+upload step (see
-         *     S3Service.start_upload) against input_dir — the wizard
-         *     sends it right after the metadata step has been applied, before the user
-         *     chooses where to publish. The connection is the saved remote remote_id
-         *     (settings page); retries follow S3Settings.retry_attempts/
-         *     retry_wait_seconds.
+         * @description Starts the download and upload of the images (see S3Service.start_upload) against input_dir — the wizard
+         *     sends it right after the metadata step has been applied, before the user chooses where to publish. The connection
+         *     is the saved remote remote_id (settings page); retries follow S3Settings.retry_attempts/retry_wait_seconds.
          */
         S3UploadRequest: {
             /**
@@ -3756,7 +3831,10 @@ export interface components {
             /** Input Dir */
             input_dir: string;
         };
-        /** ZenodoConfigAnswer */
+        /**
+         * ZenodoConfigAnswer
+         * @description The defaults of the settings, without the token.
+         */
         ZenodoConfigAnswer: {
             /** Communities */
             communities: string | null;
@@ -3781,11 +3859,7 @@ export interface components {
         };
         /**
          * ZenodoDepositionsRequest
-         * @description See services.zenodo.search_my_depositions — ZenodoPublishForm's own
-         *     "Search existing depositions" button, so the user can pick an
-         *     existing_deposition_id instead of typing/tracking a numeric id by hand.
-         *     Unlike GBIF's public Registry search (scoped by organization_key),
-         *     Zenodo's deposit API is always scoped to the caller's own token.
+         * @description A search of the published depositions of a token.
          */
         ZenodoDepositionsRequest: {
             /**
@@ -3798,7 +3872,10 @@ export interface components {
             /** Token */
             token?: string | null;
         };
-        /** ZenodoPublishRequest */
+        /**
+         * ZenodoPublishRequest
+         * @description A publication on Zenodo.
+         */
         ZenodoPublishRequest: {
             /** Communities */
             communities?: string | null;
@@ -3880,14 +3957,20 @@ export interface components {
              */
             sandbox_token?: string | null;
         };
-        /** ZenodoSyncDoiAnswer */
+        /**
+         * ZenodoSyncDoiAnswer
+         * @description The DOI written, and the dataset it was written in.
+         */
         ZenodoSyncDoiAnswer: {
             /** Doi */
             doi: string | null;
             /** Repo Url */
             repo_url: string;
         };
-        /** ZenodoSyncDoiRequest */
+        /**
+         * ZenodoSyncDoiRequest
+         * @description The DOI of a deposition to be written in a dataset of Hugging Face Hub.
+         */
         ZenodoSyncDoiRequest: {
             /** Deposition Id */
             deposition_id: number;
@@ -3903,7 +3986,10 @@ export interface components {
             /** Token */
             token?: string | null;
         };
-        /** ZenodoTestTokenRequest */
+        /**
+         * ZenodoTestTokenRequest
+         * @description A token to be tried.
+         */
         ZenodoTestTokenRequest: {
             /** Environment */
             environment?: ("sandbox" | "production") | null;

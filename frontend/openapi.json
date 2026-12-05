@@ -219,6 +219,7 @@
       },
       "B2ShareConfigAnswer": {
         "additionalProperties": false,
+        "description": "The defaults of the settings, without the token.",
         "properties": {
           "community_id": {
             "anyOf": [
@@ -287,6 +288,7 @@
         "type": "object"
       },
       "B2SharePublishRequest": {
+        "description": "A publication on B2SHARE.",
         "properties": {
           "community_id": {
             "anyOf": [
@@ -395,7 +397,7 @@
         "type": "object"
       },
       "B2ShareRecordsRequest": {
-        "description": "See services.b2share.search_my_records — B2SharePublishForm's own\n\"Search existing records\" button, so the user can pick an\nexisting_record_id instead of typing/tracking one by hand. Unlike\nGBIF's public Registry search (scoped by organization_key), B2SHARE's\n(InvenioRDM) user-records API is always scoped to the caller's own\ntoken.",
+        "description": "A search of the published records of a token.",
         "properties": {
           "environment": {
             "enum": [
@@ -551,6 +553,7 @@
       },
       "B2ShareSyncPidAnswer": {
         "additionalProperties": false,
+        "description": "The PID written, and the dataset it was written in.",
         "properties": {
           "pid": {
             "anyOf": [
@@ -576,6 +579,7 @@
         "type": "object"
       },
       "B2ShareSyncPidRequest": {
+        "description": "The PID of a record to be written in a dataset of Hugging Face Hub.",
         "properties": {
           "environment": {
             "enum": [
@@ -625,6 +629,7 @@
         "type": "object"
       },
       "B2ShareTestTokenRequest": {
+        "description": "A token to be tried.",
         "properties": {
           "environment": {
             "anyOf": [
@@ -1051,6 +1056,7 @@
       },
       "DeletedReportAnswer": {
         "additionalProperties": false,
+        "description": "The answer to removing a report.",
         "properties": {
           "status": {
             "title": "Status",
@@ -1413,6 +1419,7 @@
       },
       "GBIFConfigAnswer": {
         "additionalProperties": false,
+        "description": "The defaults of the settings, without the credentials.",
         "properties": {
           "environment": {
             "title": "Environment",
@@ -1531,6 +1538,7 @@
       },
       "GBIFInstallationAnswer": {
         "additionalProperties": true,
+        "description": "A saved installation.",
         "properties": {
           "key": {
             "title": "Key"
@@ -1543,7 +1551,7 @@
         "type": "object"
       },
       "GBIFOrganizationDatasetsRequest": {
-        "description": "See GBIFService.search_organization_datasets — GBIFPublishForm's\nown \"search existing datasets\" button, so the user can pick a\ndataset_key instead of typing/tracking a UUID by hand.",
+        "description": "See GBIFService.search_organization_datasets — GBIFPublishForm's own \"search existing datasets\" button, so\nthe user can pick a dataset_key instead of typing/tracking a UUID by hand.",
         "properties": {
           "environment": {
             "enum": [
@@ -1712,6 +1720,7 @@
       },
       "GBIFSyncDoiAnswer": {
         "additionalProperties": false,
+        "description": "The DOI written, and the dataset it was written in.",
         "properties": {
           "doi": {
             "anyOf": [
@@ -1737,6 +1746,7 @@
         "type": "object"
       },
       "GBIFSyncDoiRequest": {
+        "description": "The DOI of a registration to be written in a dataset of Hugging Face Hub.",
         "properties": {
           "gbif_output_dir": {
             "title": "Gbif Output Dir",
@@ -1771,6 +1781,7 @@
         "type": "object"
       },
       "GBIFTestCredentialsRequest": {
+        "description": "Credentials to be tried.",
         "properties": {
           "environment": {
             "anyOf": [
@@ -1814,6 +1825,7 @@
         "type": "object"
       },
       "GBIFValidateArchiveRequest": {
+        "description": "An archive to be checked.",
         "properties": {
           "archive_url": {
             "title": "Archive Url",
@@ -1925,6 +1937,7 @@
       },
       "HFHConfigAnswer": {
         "additionalProperties": false,
+        "description": "The defaults of the settings, without the token.",
         "properties": {
           "has_token": {
             "title": "Has Token",
@@ -1965,6 +1978,7 @@
         "type": "object"
       },
       "HFHPublishRequest": {
+        "description": "A publication on Hugging Face Hub.",
         "properties": {
           "input_dir": {
             "title": "Input Dir",
@@ -2053,6 +2067,7 @@
       },
       "HFHRepoExistsAnswer": {
         "additionalProperties": false,
+        "description": "Whether a dataset exists.",
         "properties": {
           "exists": {
             "title": "Exists",
@@ -2136,6 +2151,7 @@
         "type": "object"
       },
       "HFHTestTokenRequest": {
+        "description": "A token to be tried.",
         "properties": {
           "repo_id": {
             "anyOf": [
@@ -2176,6 +2192,7 @@
       },
       "HFHTokenAnswer": {
         "additionalProperties": false,
+        "description": "The result of trying a token.",
         "properties": {
           "ok": {
             "title": "Ok",
@@ -3203,6 +3220,7 @@
       },
       "ReportAnswer": {
         "additionalProperties": true,
+        "description": "A report, whole.",
         "properties": {
           "checked": {
             "anyOf": [
@@ -3337,6 +3355,7 @@
       },
       "ReportCheckCounts": {
         "additionalProperties": true,
+        "description": "How many entries of one check there are, by status.",
         "properties": {
           "failed": {
             "title": "Failed",
@@ -3366,6 +3385,7 @@
       },
       "ReportEntry": {
         "additionalProperties": true,
+        "description": "One check of one thing.",
         "properties": {
           "check": {
             "title": "Check",
@@ -3395,6 +3415,7 @@
       },
       "ReportSummaryAnswer": {
         "additionalProperties": true,
+        "description": "What a report says of itself.",
         "properties": {
           "checked": {
             "anyOf": [
@@ -3489,6 +3510,7 @@
       },
       "ReportTotals": {
         "additionalProperties": true,
+        "description": "How many entries a report has, by status.",
         "properties": {
           "entries": {
             "title": "Entries",
@@ -3610,6 +3632,7 @@
       },
       "S3ConfigAnswer": {
         "additionalProperties": false,
+        "description": "The saved remotes.",
         "properties": {
           "remotes": {
             "items": {
@@ -3627,6 +3650,7 @@
       },
       "S3ConnectionAnswer": {
         "additionalProperties": false,
+        "description": "The result of trying a connection.",
         "properties": {
           "ok": {
             "title": "Ok",
@@ -3755,6 +3779,7 @@
       },
       "S3RemoteAnswer": {
         "additionalProperties": false,
+        "description": "A saved remote, without its keys.",
         "properties": {
           "bucket": {
             "anyOf": [
@@ -3875,6 +3900,7 @@
         "type": "object"
       },
       "S3TestConnectionRequest": {
+        "description": "A bucket and its keys to be tried.",
         "properties": {
           "access_key": {
             "anyOf": [
@@ -3958,7 +3984,7 @@
         "type": "object"
       },
       "S3UploadRequest": {
-        "description": "Starts the image download+upload step (see\nS3Service.start_upload) against input_dir — the wizard\nsends it right after the metadata step has been applied, before the user\nchooses where to publish. The connection is the saved remote remote_id\n(settings page); retries follow S3Settings.retry_attempts/\nretry_wait_seconds.",
+        "description": "Starts the download and upload of the images (see S3Service.start_upload) against input_dir — the wizard\nsends it right after the metadata step has been applied, before the user chooses where to publish. The connection\nis the saved remote remote_id (settings page); retries follow S3Settings.retry_attempts/retry_wait_seconds.",
         "properties": {
           "dry_run": {
             "default": false,
@@ -5069,6 +5095,7 @@
       },
       "ZenodoConfigAnswer": {
         "additionalProperties": false,
+        "description": "The defaults of the settings, without the token.",
         "properties": {
           "communities": {
             "anyOf": [
@@ -5137,7 +5164,7 @@
         "type": "object"
       },
       "ZenodoDepositionsRequest": {
-        "description": "See services.zenodo.search_my_depositions — ZenodoPublishForm's own\n\"Search existing depositions\" button, so the user can pick an\nexisting_deposition_id instead of typing/tracking a numeric id by hand.\nUnlike GBIF's public Registry search (scoped by organization_key),\nZenodo's deposit API is always scoped to the caller's own token.",
+        "description": "A search of the published depositions of a token.",
         "properties": {
           "environment": {
             "enum": [
@@ -5177,6 +5204,7 @@
         "type": "object"
       },
       "ZenodoPublishRequest": {
+        "description": "A publication on Zenodo.",
         "properties": {
           "communities": {
             "anyOf": [
@@ -5401,6 +5429,7 @@
       },
       "ZenodoSyncDoiAnswer": {
         "additionalProperties": false,
+        "description": "The DOI written, and the dataset it was written in.",
         "properties": {
           "doi": {
             "anyOf": [
@@ -5426,6 +5455,7 @@
         "type": "object"
       },
       "ZenodoSyncDoiRequest": {
+        "description": "The DOI of a deposition to be written in a dataset of Hugging Face Hub.",
         "properties": {
           "deposition_id": {
             "title": "Deposition Id",
@@ -5475,6 +5505,7 @@
         "type": "object"
       },
       "ZenodoTestTokenRequest": {
+        "description": "A token to be tried.",
         "properties": {
           "environment": {
             "anyOf": [
@@ -7376,6 +7407,7 @@
     },
     "/api/reports/{report_id}": {
       "delete": {
+        "description": "Removes a report.",
         "operationId": "delete_report_api_reports__report_id__delete",
         "parameters": [
           {
@@ -7416,6 +7448,7 @@
         ]
       },
       "get": {
+        "description": "A report, whole.",
         "operationId": "get_report_api_reports__report_id__get",
         "parameters": [
           {
