@@ -3,6 +3,8 @@ from typing import Optional
 
 from pydantic import BaseModel
 
+from wildintel_publisher.shared.answers import Answer, ExactAnswer
+
 
 class S3TestConnectionRequest(BaseModel):
     # Blank credentials mean "the ones saved for remote_id" (or, failing
@@ -35,3 +37,42 @@ class S3UploadRequest(BaseModel):
     # Downloads/hashes/rewrites for real, but uploads nothing — the status's
     # "log" lists each file and the object key it would get.
     dry_run: bool = False
+
+
+class S3RemoteAnswer(ExactAnswer):
+    id: str
+    name: str
+    endpoint_url: str | None
+    region: str | None
+    bucket: str | None
+    prefix: str | None
+    public_base_url: str | None
+    verify_ssl: bool
+    has_access_key: bool
+    has_secret_key: bool
+
+
+class S3ConfigAnswer(ExactAnswer):
+    remotes: list[S3RemoteAnswer]
+
+
+class S3ConnectionAnswer(ExactAnswer):
+    ok: bool
+
+
+class S3TaskAnswer(ExactAnswer):
+    task_id: str
+
+
+class S3UploadStatusAnswer(Answer):
+    """The counts grow as the upload goes; what its end adds is passed on."""
+
+    status: str
+    stage: str
+    error: str | None = None
+    downloaded_images: int | None = None
+    uploaded: int | None = None
+    total: int | None = None
+    rewritten: int | None = None
+    log: list | None = None
+    dry_run: bool | None = None

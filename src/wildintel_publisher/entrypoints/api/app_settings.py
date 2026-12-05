@@ -14,6 +14,13 @@ from wildintel_publisher.modules.products.domain.ports import ProductMetadataSer
 from wildintel_publisher.shared import logging_setup
 from wildintel_publisher.entrypoints.config import Settings, default_reports_dir, default_sessions_dir
 from wildintel_publisher.modules.settings.domain.ports import SettingsService
+from wildintel_publisher.modules.settings.infrastructure.api_schemas import (
+    ConfigFileAnswer,
+    DeletedLogAnswer,
+    OpenedConfigFolderAnswer,
+    SettingsAnswer,
+    ShowWelcomeAnswer,
+)
 
 router = APIRouter(prefix="/api/settings", tags=["settings"], route_class=DishkaSyncRoute)
 Service = FromDishka[SettingsService]
@@ -37,12 +44,12 @@ def _public(settings: Settings, service: SettingsService) -> dict:
     return data
 
 
-@router.get("")
+@router.get("", response_model=SettingsAnswer, response_model_exclude_unset=True)
 def get_settings(service: Service) -> dict:
     return _public(service.load(), service)
 
 
-@router.put("")
+@router.put("", response_model=SettingsAnswer, response_model_exclude_unset=True)
 def update_settings(new: Settings, service: Service) -> dict:
     """Replaces every setting — except a secret field left blank, which
     keeps the saved one (an S3 remote's, by its id)."""
@@ -51,7 +58,7 @@ def update_settings(new: Settings, service: Service) -> dict:
     return _public(new, service)
 
 
-@router.put("/show-welcome")
+@router.put("/show-welcome", response_model=ShowWelcomeAnswer, response_model_exclude_unset=True)
 def set_show_welcome(req: ShowWelcomeRequest, service: Service) -> dict:
     """Changes only whether the welcome page is shown when the app opens — what its tick does."""
     settings = service.load()
@@ -70,7 +77,7 @@ def download_log() -> Response:
     return Response(content, media_type="text/plain", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
-@router.delete("/log")
+@router.delete("/log", response_model=DeletedLogAnswer, response_model_exclude_unset=True)
 def delete_log() -> dict:
     """Deletes the log file and its rotated copies — logging goes on, into a
     new one."""
@@ -81,13 +88,13 @@ def _configs(service: SettingsService) -> list[dict]:
     return [asdict(config) for config in service.list_configs()]
 
 
-@router.get("/configs")
+@router.get("/configs", response_model=list[ConfigFileAnswer], response_model_exclude_unset=True)
 def get_configs(service: Service) -> list[dict]:
     """Every settings file the user can switch to, the one in use flagged."""
     return _configs(service)
 
 
-@router.post("/configs")
+@router.post("/configs", response_model=list[ConfigFileAnswer], response_model_exclude_unset=True)
 def add_config(req: NewConfigRequest, service: Service) -> list[dict]:
     """Writes a new settings file with the default values (it doesn't become
     the active one) and returns the updated list."""
@@ -98,7 +105,7 @@ def add_config(req: NewConfigRequest, service: Service) -> list[dict]:
     return _configs(service)
 
 
-@router.post("/configs/{config_id}/activate")
+@router.post("/configs/{config_id}/activate", response_model=list[ConfigFileAnswer], response_model_exclude_unset=True)
 def activate_config(config_id: str, service: Service) -> list[dict]:
     """Makes `config_id` the settings file the whole app reads and saves."""
     try:
@@ -127,7 +134,7 @@ def download_config(config_id: str, service: Service) -> FileResponse:
     return FileResponse(path, media_type="application/toml", filename=path.name)
 
 
-@router.post("/configs/{config_id}/open-folder")
+@router.post("/configs/{config_id}/open-folder", response_model=OpenedConfigFolderAnswer, response_model_exclude_unset=True)
 def open_config_folder(config_id: str, service: Service, products: FromDishka[ProductMetadataService]) -> dict:
     """Opens the directory holding that settings file in the OS's file manager."""
     path = _existing_config_file(config_id, service)

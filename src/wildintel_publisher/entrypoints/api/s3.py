@@ -12,18 +12,24 @@ from wildintel_publisher.modules.s3.infrastructure.api_schemas import (
 )
 from wildintel_publisher.modules.s3.domain.ports import S3Service
 from wildintel_publisher.shared.errors import InvalidRequest
+from wildintel_publisher.modules.s3.infrastructure.api_schemas import (
+    S3ConfigAnswer,
+    S3ConnectionAnswer,
+    S3TaskAnswer,
+    S3UploadStatusAnswer,
+)
 
 router = APIRouter(prefix="/api/s3", tags=["s3"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
 
 
-@router.get("/config")
+@router.get("/config", response_model=S3ConfigAnswer, response_model_exclude_unset=True)
 def get_config(s3: FromDishka[S3Service]) -> dict:
     """The saved remotes from settings.toml (no access/secret key values)."""
     return {"remotes": s3.list_remotes()}
 
 
-@router.post("/test-connection")
+@router.post("/test-connection", response_model=S3ConnectionAnswer, response_model_exclude_unset=True)
 def test_connection(req: S3TestConnectionRequest, s3: FromDishka[S3Service]) -> dict:
     """Verify a S3 bucket/credentials combination. Nothing is saved — the settings page saves the remote itself."""
     try:
@@ -39,7 +45,7 @@ def test_connection(req: S3TestConnectionRequest, s3: FromDishka[S3Service]) -> 
         raise HTTPException(502, f"Could not verify the S3 connection: {exc}") from exc
 
 
-@router.post("/upload")
+@router.post("/upload", response_model=S3TaskAnswer, response_model_exclude_unset=True)
 async def start_upload(req: S3UploadRequest, s3: FromDishka[S3Service]) -> dict:
     """Starts downloading every public image of the package in input_dir and uploading it to the saved remote remote_id,
     rewriting media.csv's filePath to the public URLs. Returns a task_id; poll GET /api/s3/upload/{task_id}. A missing
@@ -58,7 +64,7 @@ async def start_upload(req: S3UploadRequest, s3: FromDishka[S3Service]) -> dict:
     return {"task_id": task_id}
 
 
-@router.get("/upload/{task_id}")
+@router.get("/upload/{task_id}", response_model=S3UploadStatusAnswer, response_model_exclude_unset=True)
 def upload_status(task_id: str, s3: FromDishka[S3Service]) -> dict:
     """Poll a S3 upload task — {"status": "running"|"done"|"error", "stage", "error", "downloaded_images", "uploaded",
     "total", "rewritten"}."""

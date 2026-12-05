@@ -1949,6 +1949,22 @@ export interface components {
             /** Username */
             username?: string | null;
         };
+        /** ConfigFileAnswer */
+        ConfigFileAnswer: {
+            /** Active */
+            active: boolean;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+        };
+        /** DeletedLogAnswer */
+        DeletedLogAnswer: {
+            /** Deleted */
+            deleted: number;
+        };
         /** DeletedReportAnswer */
         DeletedReportAnswer: {
             /** Status */
@@ -2355,6 +2371,11 @@ export interface components {
             /** Path */
             path: string;
         };
+        /** OpenedConfigFolderAnswer */
+        OpenedConfigFolderAnswer: {
+            /** Ok */
+            ok: boolean;
+        };
         /**
          * Organization
          * @description One selectable entry of PRODUCT.organizations below — the web
@@ -2698,6 +2719,16 @@ export interface components {
             /** Version */
             version?: string | null;
         };
+        /** S3ConfigAnswer */
+        S3ConfigAnswer: {
+            /** Remotes */
+            remotes: components["schemas"]["S3RemoteAnswer"][];
+        };
+        /** S3ConnectionAnswer */
+        S3ConnectionAnswer: {
+            /** Ok */
+            ok: boolean;
+        };
         /**
          * S3Remote
          * @description Un remoto S3-compatible con nombre — las conexiones guardadas entre las que
@@ -2769,6 +2800,29 @@ export interface components {
              */
             verify_ssl: boolean;
         };
+        /** S3RemoteAnswer */
+        S3RemoteAnswer: {
+            /** Bucket */
+            bucket: string | null;
+            /** Endpoint Url */
+            endpoint_url: string | null;
+            /** Has Access Key */
+            has_access_key: boolean;
+            /** Has Secret Key */
+            has_secret_key: boolean;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Prefix */
+            prefix: string | null;
+            /** Public Base Url */
+            public_base_url: string | null;
+            /** Region */
+            region: string | null;
+            /** Verify Ssl */
+            verify_ssl: boolean;
+        };
         /**
          * S3Settings
          * @description The "S3 image hosting" section: the saved remotes the wizard can upload
@@ -2792,6 +2846,11 @@ export interface components {
              * @default 2
              */
             retry_wait_seconds: number;
+        };
+        /** S3TaskAnswer */
+        S3TaskAnswer: {
+            /** Task Id */
+            task_id: string;
         };
         /** S3TestConnectionRequest */
         S3TestConnectionRequest: {
@@ -2832,6 +2891,32 @@ export interface components {
             /** Remote Id */
             remote_id: string;
         };
+        /**
+         * S3UploadStatusAnswer
+         * @description The counts grow as the upload goes; what its end adds is passed on.
+         */
+        S3UploadStatusAnswer: {
+            /** Downloaded Images */
+            downloaded_images?: number | null;
+            /** Dry Run */
+            dry_run?: boolean | null;
+            /** Error */
+            error?: string | null;
+            /** Log */
+            log?: unknown[] | null;
+            /** Rewritten */
+            rewritten?: number | null;
+            /** Stage */
+            stage: string;
+            /** Status */
+            status: string;
+            /** Total */
+            total?: number | null;
+            /** Uploaded */
+            uploaded?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** Settings */
         Settings: {
             B2SHARE?: components["schemas"]["B2ShareSettings"];
@@ -2843,6 +2928,56 @@ export interface components {
             S3?: components["schemas"]["S3Settings"];
             TRAPPER?: components["schemas"]["TrapperSettings"];
             ZENODO?: components["schemas"]["ZenodoSettings"];
+        };
+        /**
+         * SettingsAnswer
+         * @description The settings, section by section, with each secret as has_<name>. What a section holds is the settings schema's to
+         *     say; only what the web adds is declared apart from it.
+         */
+        SettingsAnswer: {
+            /** B2Share */
+            B2SHARE: {
+                [key: string]: unknown;
+            };
+            /** Camtrapdp */
+            CAMTRAPDP: {
+                [key: string]: unknown;
+            };
+            /** Gbif */
+            GBIF: {
+                [key: string]: unknown;
+            };
+            /** General */
+            GENERAL: {
+                [key: string]: unknown;
+            };
+            /** Hfh */
+            HFH: {
+                [key: string]: unknown;
+            };
+            /** Product */
+            PRODUCT: {
+                [key: string]: unknown;
+            };
+            /** S3 */
+            S3: {
+                [key: string]: unknown;
+            };
+            /** Trapper */
+            TRAPPER: {
+                [key: string]: unknown;
+            };
+            /** Zenodo */
+            ZENODO: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        /** ShowWelcomeAnswer */
+        ShowWelcomeAnswer: {
+            /** Show Welcome */
+            show_welcome: boolean;
         };
         /** ShowWelcomeRequest */
         ShowWelcomeRequest: {
@@ -4638,9 +4773,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["S3ConfigAnswer"];
                 };
             };
         };
@@ -4664,9 +4797,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["S3ConnectionAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4699,9 +4830,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["S3TaskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4732,9 +4861,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["S3UploadStatusAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4763,9 +4890,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SettingsAnswer"];
                 };
             };
         };
@@ -4789,9 +4914,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SettingsAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4820,9 +4943,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["ConfigFileAnswer"][];
                 };
             };
         };
@@ -4846,9 +4967,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["ConfigFileAnswer"][];
                 };
             };
             /** @description Validation Error */
@@ -4879,9 +4998,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["ConfigFileAnswer"][];
                 };
             };
             /** @description Validation Error */
@@ -4943,9 +5060,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["OpenedConfigFolderAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4994,9 +5109,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DeletedLogAnswer"];
                 };
             };
         };
@@ -5020,9 +5133,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ShowWelcomeAnswer"];
                 };
             };
             /** @description Validation Error */

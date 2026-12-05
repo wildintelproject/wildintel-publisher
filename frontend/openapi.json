@@ -553,6 +553,49 @@
         "title": "ClassificationProjectsRequest",
         "type": "object"
       },
+      "ConfigFileAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "path",
+          "active"
+        ],
+        "title": "ConfigFileAnswer",
+        "type": "object"
+      },
+      "DeletedLogAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deleted"
+        ],
+        "title": "DeletedLogAnswer",
+        "type": "object"
+      },
       "DeletedReportAnswer": {
         "additionalProperties": false,
         "properties": {
@@ -1526,6 +1569,20 @@
         "title": "OpenFolderRequest",
         "type": "object"
       },
+      "OpenedConfigFolderAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "OpenedConfigFolderAnswer",
+        "type": "object"
+      },
       "Organization": {
         "description": "One selectable entry of PRODUCT.organizations below — the web\nwizard's metadata-editing step (WizardPage.tsx) offers these as the\noptions for BOTH the product's \"publisher\" and its rights holder\n(Camtrap DP: datapackage.json's \"publisher\"/\"rightsHolder\" contributor\nroles; YOLO: data.yaml's \"publisher\"/\"copyright_holders\"), so one shared\nlist covers both instead of two. Also offered, separately, as the\n\"Publishing organization UUID\" dropdown in GBIFPublishForm.tsx — see\ngbif_sandbox_organization_key/gbif_production_organization_key below.",
         "properties": {
@@ -2497,6 +2554,37 @@
         "title": "ResumePublishRequest",
         "type": "object"
       },
+      "S3ConfigAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "remotes": {
+            "items": {
+              "$ref": "#/components/schemas/S3RemoteAnswer"
+            },
+            "title": "Remotes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "remotes"
+        ],
+        "title": "S3ConfigAnswer",
+        "type": "object"
+      },
+      "S3ConnectionAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "S3ConnectionAnswer",
+        "type": "object"
+      },
       "S3Remote": {
         "description": "Un remoto S3-compatible con nombre — las conexiones guardadas entre las que\nelige el paso opcional del wizard (ver S3Settings.remotes). Cada remoto es un\nrepositorio S3-compatible (AWS S3, MinIO, cualquier otro que hable el\nmismo API) — el paso opcional del wizard \"¿Subir las imágenes a un\nrepositorio público?\" (ver modules.s3). Independiente de a qué\nrepositorio(s) de metadatos se publique después (HFH/Zenodo/B2SHARE/\nGBIF): al terminar la subida, media.csv's filePath queda apuntando a la\nURL pública de cada imagen en el bucket, así que cada repo posterior la\ntrata como ya-públicamente-alojada (modo Link) igual que si HFH la\nhubiera alojado (ver common.rewrite_media_filepaths_to_hfh).",
         "properties": {
@@ -2611,6 +2699,100 @@
         "title": "S3Remote",
         "type": "object"
       },
+      "S3RemoteAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "bucket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bucket"
+          },
+          "endpoint_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endpoint Url"
+          },
+          "has_access_key": {
+            "title": "Has Access Key",
+            "type": "boolean"
+          },
+          "has_secret_key": {
+            "title": "Has Secret Key",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prefix"
+          },
+          "public_base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Base Url"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "verify_ssl": {
+            "title": "Verify Ssl",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "endpoint_url",
+          "region",
+          "bucket",
+          "prefix",
+          "public_base_url",
+          "verify_ssl",
+          "has_access_key",
+          "has_secret_key"
+        ],
+        "title": "S3RemoteAnswer",
+        "type": "object"
+      },
       "S3Settings": {
         "description": "The \"S3 image hosting\" section: the saved remotes the wizard can upload\na package's public images to, and how its network calls are retried.",
         "properties": {
@@ -2636,6 +2818,20 @@
           }
         },
         "title": "S3Settings",
+        "type": "object"
+      },
+      "S3TaskAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "title": "S3TaskAnswer",
         "type": "object"
       },
       "S3TestConnectionRequest": {
@@ -2756,6 +2952,104 @@
         "title": "S3UploadRequest",
         "type": "object"
       },
+      "S3UploadStatusAnswer": {
+        "additionalProperties": true,
+        "description": "The counts grow as the upload goes; what its end adds is passed on.",
+        "properties": {
+          "downloaded_images": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downloaded Images"
+          },
+          "dry_run": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dry Run"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "log": {
+            "anyOf": [
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log"
+          },
+          "rewritten": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rewritten"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "uploaded": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded"
+          }
+        },
+        "required": [
+          "status",
+          "stage"
+        ],
+        "title": "S3UploadStatusAnswer",
+        "type": "object"
+      },
       "Settings": {
         "properties": {
           "B2SHARE": {
@@ -2787,6 +3081,84 @@
           }
         },
         "title": "Settings",
+        "type": "object"
+      },
+      "SettingsAnswer": {
+        "additionalProperties": true,
+        "description": "The settings, section by section, with each secret as has_<name>. What a section holds is the settings schema's to\nsay; only what the web adds is declared apart from it.",
+        "properties": {
+          "B2SHARE": {
+            "additionalProperties": true,
+            "title": "B2Share",
+            "type": "object"
+          },
+          "CAMTRAPDP": {
+            "additionalProperties": true,
+            "title": "Camtrapdp",
+            "type": "object"
+          },
+          "GBIF": {
+            "additionalProperties": true,
+            "title": "Gbif",
+            "type": "object"
+          },
+          "GENERAL": {
+            "additionalProperties": true,
+            "title": "General",
+            "type": "object"
+          },
+          "HFH": {
+            "additionalProperties": true,
+            "title": "Hfh",
+            "type": "object"
+          },
+          "PRODUCT": {
+            "additionalProperties": true,
+            "title": "Product",
+            "type": "object"
+          },
+          "S3": {
+            "additionalProperties": true,
+            "title": "S3",
+            "type": "object"
+          },
+          "TRAPPER": {
+            "additionalProperties": true,
+            "title": "Trapper",
+            "type": "object"
+          },
+          "ZENODO": {
+            "additionalProperties": true,
+            "title": "Zenodo",
+            "type": "object"
+          }
+        },
+        "required": [
+          "GENERAL",
+          "CAMTRAPDP",
+          "PRODUCT",
+          "TRAPPER",
+          "HFH",
+          "ZENODO",
+          "B2SHARE",
+          "GBIF",
+          "S3"
+        ],
+        "title": "SettingsAnswer",
+        "type": "object"
+      },
+      "ShowWelcomeAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "show_welcome": {
+            "title": "Show Welcome",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "show_welcome"
+        ],
+        "title": "ShowWelcomeAnswer",
         "type": "object"
       },
       "ShowWelcomeRequest": {
@@ -5682,9 +6054,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Config Api S3 Config Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/S3ConfigAnswer"
                 }
               }
             },
@@ -5716,9 +6086,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Test Connection Api S3 Test Connection Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/S3ConnectionAnswer"
                 }
               }
             },
@@ -5760,9 +6128,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Start Upload Api S3 Upload Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/S3TaskAnswer"
                 }
               }
             },
@@ -5805,9 +6171,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Upload Status Api S3 Upload  Task Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/S3UploadStatusAnswer"
                 }
               }
             },
@@ -5838,9 +6202,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Settings Api Settings Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SettingsAnswer"
                 }
               }
             },
@@ -5870,9 +6232,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Update Settings Api Settings Put",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SettingsAnswer"
                 }
               }
             },
@@ -5905,8 +6265,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/ConfigFileAnswer"
                   },
                   "title": "Response Get Configs Api Settings Configs Get",
                   "type": "array"
@@ -5940,8 +6299,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/ConfigFileAnswer"
                   },
                   "title": "Response Add Config Api Settings Configs Post",
                   "type": "array"
@@ -5988,8 +6346,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/ConfigFileAnswer"
                   },
                   "title": "Response Activate Config Api Settings Configs  Config Id  Activate Post",
                   "type": "array"
@@ -6076,9 +6433,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Open Config Folder Api Settings Configs  Config Id  Open Folder Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/OpenedConfigFolderAnswer"
                 }
               }
             },
@@ -6110,9 +6465,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Delete Log Api Settings Log Delete",
-                  "type": "object"
+                  "$ref": "#/components/schemas/DeletedLogAnswer"
                 }
               }
             },
@@ -6162,9 +6515,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Set Show Welcome Api Settings Show Welcome Put",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ShowWelcomeAnswer"
                 }
               }
             },
