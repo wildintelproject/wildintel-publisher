@@ -56,8 +56,8 @@ class FileProductExport(ProductExport):
         )
 
     def write_citation(
-        self, export_dir: Path, *, title: str, message: str, authors: list, contact: list, version: str, date_released: str,
-        license_id: str, repository_code: str, publisher: dict | None, copyright_holders: list[str],
+        self, export_dir: Path, *, title: str, message: str | None, authors: list, contact: list, version: str, date_released: str,
+        license_id: str, repository_code: str | None, publisher: dict | None, copyright_holders: list[str],
     ) -> None:
         common.write_citation(
             CITATION_TEMPLATE_FILE, export_dir, title=title, message=message, authors=authors, contact=contact,

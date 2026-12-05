@@ -26,6 +26,7 @@ from wildintel_publisher.modules.gbif.domain.registry import (
 )
 from wildintel_publisher.modules.products.domain.ports import ExportCitation
 from wildintel_publisher.shared.errors import BadCredentials, InvalidRequest, MissingCredentials, NotConfigured, NotPrepared, RepositoryError
+from wildintel_publisher.shared.environment import Environment
 
 
 class GBIFUseCases(GBIFService):
@@ -66,7 +67,7 @@ class GBIFUseCases(GBIFService):
         return username, password
 
     def save_config(
-        self, environment: str | None, publishing_organization_key: str | None, installation_key: str | None,
+        self, environment: Environment | None, publishing_organization_key: str | None, installation_key: str | None,
         registry_language: str | None, username: str | None, password: str | None,
     ) -> None:
         self._config.save(environment, publishing_organization_key, installation_key, registry_language, username, password)

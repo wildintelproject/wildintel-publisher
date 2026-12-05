@@ -38,20 +38,20 @@ DEFAULT_VERSION = "1.0"
 
 def _trapper_help(field: str) -> str:
     """Reutiliza la description de TrapperSettings como help= del flag equivalente."""
-    return TrapperSettings.model_fields[field].description
+    return TrapperSettings.model_fields[field].description or ""
 
 
 def _camtrapdp_help(field: str) -> str:
     """Igual que _trapper_help, para los campos de CamtrapDPSettings."""
-    return CamtrapDPSettings.model_fields[field].description
+    return CamtrapDPSettings.model_fields[field].description or ""
 
 
 def _require_connection_params(
     trapper_url: Optional[str], trapper_user: Optional[str], trapper_password: Optional[str], project_id: Optional[int],
-) -> None:
+) -> tuple[str, str, str, int]:
     """Aviso claro y temprano si falta algún dato de conexión, antes de que
     TrapperClient falle más adentro con un mensaje menos explícito."""
-    missing = []
+    missing: list[tuple[str, str | None, str]] = []
     if not trapper_url:
         missing.append(("--trapper-url", "WILDINTEL_BASE_URL", "base_url"))
     if not trapper_user:
@@ -61,8 +61,8 @@ def _require_connection_params(
     if project_id is None:
         missing.append(("--project-id", None, "project_id"))
 
-    if not missing:
-        return
+    if trapper_url and trapper_user and trapper_password and project_id is not None:
+        return trapper_url, trapper_user, trapper_password, project_id
 
     console.print("[red]✘  Missing Trapper connection details:[/red]")
     for flag, envvar, field in missing:
@@ -144,14 +144,16 @@ def download(
     """Fetches (generates, downloads and extracts) the Camtrap DP package of a Trapper classification project."""
     trapper_user = trapper_user or TRAPPER_DEFAULTS.user_name
     trapper_password = trapper_password or TRAPPER_DEFAULTS.user_password
-    _require_connection_params(trapper_url, trapper_user, trapper_password, project_id)
+    url, user, password, project_number = _require_connection_params(
+        trapper_url, trapper_user, trapper_password, project_id,
+    )
     resolved_output_dir = Path(output_dir) if output_dir else get_trapper_output_dir()
     try:
         wiring.build_trapper().fetch_package(
-            trapper_url=trapper_url,
-            trapper_user=trapper_user,
-            trapper_password=trapper_password,
-            project_id=project_id,
+            trapper_url=url,
+            trapper_user=user,
+            trapper_password=password,
+            project_id=project_number,
             deployment_id=deployment_id,
             output_dir=resolved_output_dir,
             clear_cache=clear_cache,
@@ -189,13 +191,15 @@ def test_connection(
     """Checks that Trapper can be reached and that there is access to the given classification project."""
     trapper_user = trapper_user or TRAPPER_DEFAULTS.user_name
     trapper_password = trapper_password or TRAPPER_DEFAULTS.user_password
-    _require_connection_params(trapper_url, trapper_user, trapper_password, project_id)
+    url, user, password, project_number = _require_connection_params(
+        trapper_url, trapper_user, trapper_password, project_id,
+    )
     try:
         project = wiring.build_trapper().check_project(
-            trapper_url=trapper_url,
-            trapper_user=trapper_user,
-            trapper_password=trapper_password,
-            project_id=project_id,
+            trapper_url=url,
+            trapper_user=user,
+            trapper_password=password,
+            project_id=project_number,
         )
     except Exception as exc:
         logging.error("Could not connect: %s", exc)

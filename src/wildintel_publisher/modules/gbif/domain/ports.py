@@ -5,6 +5,8 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Optional
 
+from wildintel_publisher.shared.environment import Environment
+
 
 class GBIFService(ABC):
     @abstractmethod
@@ -17,7 +19,7 @@ class GBIFService(ABC):
 
     @abstractmethod
     def save_config(
-        self, environment: str | None, publishing_organization_key: str | None, installation_key: str | None,
+        self, environment: Environment | None, publishing_organization_key: str | None, installation_key: str | None,
         registry_language: str | None, username: str | None, password: str | None,
     ) -> None:
         """Saves what is given, under the environment given or configured."""
@@ -104,7 +106,7 @@ class HubFiles(ABC):
 
 class GBIFConfig(ABC):
     @abstractmethod
-    def environment(self) -> str: ...
+    def environment(self) -> Environment: ...
 
     @abstractmethod
     def registry_language(self) -> str: ...
@@ -124,6 +126,6 @@ class GBIFConfig(ABC):
 
     @abstractmethod
     def save(
-        self, environment: str | None, publishing_organization_key: str | None, installation_key: str | None,
+        self, environment: Environment | None, publishing_organization_key: str | None, installation_key: str | None,
         registry_language: str | None, username: str | None, password: str | None,
     ) -> None: ...

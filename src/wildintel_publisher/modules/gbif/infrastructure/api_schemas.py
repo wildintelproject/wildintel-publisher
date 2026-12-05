@@ -3,13 +3,15 @@ from typing import Optional
 
 from pydantic import BaseModel
 
+from wildintel_publisher.shared.environment import Environment
+
 
 class GBIFTestCredentialsRequest(BaseModel):
     # Blank means "use what's already saved in settings.toml" — see
     # GBIFService.resolve_credentials.
     username: Optional[str] = None
     password: Optional[str] = None
-    environment: Optional[str] = None
+    environment: Optional[Environment] = None
 
 
 class GBIFValidateArchiveRequest(BaseModel):
@@ -32,4 +34,4 @@ class GBIFOrganizationDatasetsRequest(BaseModel):
     own "search existing datasets" button, so the user can pick a
     dataset_key instead of typing/tracking a UUID by hand."""
     organization_key: str
-    environment: str
+    environment: Environment

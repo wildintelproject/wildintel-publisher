@@ -60,3 +60,9 @@ testpaths = ["tests/unit", "tests/integration", "tests/web"]
 markers = [
   "real_default_preview: runs zenodo.set_default_preview for real instead of test_zenodo_cli.py's autouse no-op",
 ]
+
+[tool.mypy]
+files = ["src/wildintel_publisher"]
+python_version = "3.13"
+ignore_missing_imports = true
+follow_imports = "silent"

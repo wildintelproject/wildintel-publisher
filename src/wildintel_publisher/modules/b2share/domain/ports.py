@@ -5,10 +5,10 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any, Optional, Protocol
 
-from wildintel_publisher.modules.products.domain.ports import CitationTexts
+from wildintel_publisher.shared.environment import Environment
 
 
-class RecordLimits(CitationTexts, Protocol):
+class RecordLimits(Protocol):
     """The limits of a record, from the settings (None: not limited)."""
 
     max_record_size_gb: float | None
@@ -26,7 +26,7 @@ class B2ShareService(ABC):
         """The given one, else B2SHARE_TOKEN, else the saved one. Raises ValueError if there is none."""
 
     @abstractmethod
-    def save_config(self, environment: str | None, community_id: str | None, token: str | None) -> None: ...
+    def save_config(self, environment: Environment | None, community_id: str | None, token: str | None) -> None: ...
 
     @abstractmethod
     def test_token(self, token: str, environment: str) -> dict:
@@ -139,7 +139,7 @@ class B2ShareApi(ABC):
 
 class B2ShareConfig(ABC):
     @abstractmethod
-    def environment(self) -> str: ...
+    def environment(self) -> Environment: ...
 
     @abstractmethod
     def value(self, field: str, environment: str | None = None) -> str | None:
@@ -155,4 +155,4 @@ class B2ShareConfig(ABC):
     def limits(self) -> RecordLimits: ...
 
     @abstractmethod
-    def save(self, environment: str | None, community_id: str | None, token: str | None) -> None: ...
+    def save(self, environment: Environment | None, community_id: str | None, token: str | None) -> None: ...

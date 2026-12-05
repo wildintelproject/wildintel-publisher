@@ -213,7 +213,8 @@ def test_an_adapter_is_given_what_it_reads_of_the_settings_not_all_of_them(path:
 
 
 # What of the shared kernel the domain and the use cases may lean on: plain Python, with no file, process or library.
-SHARED_KERNEL = {f"{PACKAGE}.shared", f"{PACKAGE}.shared.errors", f"{PACKAGE}.shared.output_mode"}
+SHARED_KERNEL = {f"{PACKAGE}.shared", f"{PACKAGE}.shared.errors", f"{PACKAGE}.shared.output_mode",
+                 f"{PACKAGE}.shared.environment"}
 
 
 @pytest.mark.parametrize("path", _files("modules/*/domain/**/*.py") + _files("modules/*/application/**/*.py"), ids=_name)

@@ -3,7 +3,7 @@ credential is stored beyond the request that brought it."""
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, cast
 
 from wildintel_publisher.modules.products.domain.ports import PackageFiles
 from wildintel_publisher.modules.sources.application.tasks import BackgroundFetches
@@ -30,7 +30,7 @@ class TrapperUseCases(TrapperService):
         missing = [name for name, value in zip(("url", "username", "password"), resolved) if not value]
         if missing:
             raise MissingCredentials(f"Missing Trapper {'/'.join(missing)} — provide it, or save it in the configuration first.")
-        return resolved
+        return cast(tuple[str, str, str], resolved)  # none is missing
 
     def save_credentials(self, url: str, username: str, password: str) -> None:
         self._config.save_connection(url, username, password)

@@ -14,6 +14,7 @@ from wildintel_publisher.modules.gbif.application.use_cases import GBIFUseCases
 from wildintel_publisher.modules.gbif.domain.ports import GBIFConfig, GBIFService
 from wildintel_publisher.modules.gbif.infrastructure.files import DownloadedArchive, HuggingFaceFiles, JsonRecords
 from wildintel_publisher.modules.gbif.infrastructure.registry_api import HttpGBIFRegistry
+from wildintel_publisher.shared.environment import Environment
 
 USERNAME_ENV_VAR = "GBIF_USERNAME"
 PASSWORD_ENV_VAR = "GBIF_PASSWORD"
@@ -24,11 +25,11 @@ console = Console()
 class SettingsGBIFConfig(GBIFConfig):
     """The GBIF section of settings.toml, read anew each time."""
 
-    def environment(self) -> str:
-        return config.load_settings().GBIF.environment
+    def environment(self) -> Environment:
+        return config.load_settings().GBIF.environment or "sandbox"
 
     def registry_language(self) -> str:
-        return config.load_settings().GBIF.registry_language
+        return config.load_settings().GBIF.registry_language or "eng"
 
     def output_dir(self) -> Path:
         return config.get_gbif_output_dir()
@@ -43,7 +44,7 @@ class SettingsGBIFConfig(GBIFConfig):
         return [installation.model_dump() for installation in config.load_settings().GBIF.installations]
 
     def save(
-        self, environment: str | None, publishing_organization_key: str | None, installation_key: str | None,
+        self, environment: Environment | None, publishing_organization_key: str | None, installation_key: str | None,
         registry_language: str | None, username: str | None, password: str | None,
     ) -> None:
         # The whole Settings is written back, so that no other section is lost.

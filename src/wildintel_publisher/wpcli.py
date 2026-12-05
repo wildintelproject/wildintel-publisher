@@ -324,6 +324,7 @@ def dev(
     )
 
     def _stream(proc: subprocess.Popen, label: str, color: str) -> None:
+        assert proc.stdout is not None  # started with stdout=PIPE
         for raw in iter(proc.stdout.readline, b""):
             line = raw.decode(errors="replace").rstrip()
             if line:

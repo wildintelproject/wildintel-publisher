@@ -65,6 +65,7 @@ def _parse_citation_cff(path: Path) -> dict:
     for entry in data.get("authors") or []:
         if not isinstance(entry, dict):
             continue
+        name: str | None
         if entry.get("given-names") or entry.get("family-names"):
             name = " ".join(part for part in (entry.get("given-names"), entry.get("family-names")) if part)
         else:

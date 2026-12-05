@@ -87,8 +87,8 @@ class PackageFiles(ABC):
 class CitationTexts(Protocol):
     """What no product format says, taken from each repository's settings."""
 
-    message: str
-    repository_code: str
+    message: str | None
+    repository_code: str | None
 
 
 class ProductExport(ABC):
@@ -129,8 +129,8 @@ class ProductExport(ABC):
 
     @abstractmethod
     def write_citation(
-        self, export_dir: Path, *, title: str, message: str, authors: list, contact: list, version: str, date_released: str,
-        license_id: str, repository_code: str, publisher: dict | None, copyright_holders: list[str],
+        self, export_dir: Path, *, title: str, message: str | None, authors: list, contact: list, version: str, date_released: str,
+        license_id: str, repository_code: str | None, publisher: dict | None, copyright_holders: list[str],
     ) -> None: ...
 
     @abstractmethod

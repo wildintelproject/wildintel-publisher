@@ -670,8 +670,8 @@ def write_license(
 
 def write_citation(
     template_file: Path, output_dir: Path, *,
-    title: str, message: str, authors: list, version: str, date_released: str,
-    license_id: str, repository_code: str,
+    title: str, message: str | None, authors: list, version: str, date_released: str,
+    license_id: str, repository_code: str | None,
     contact: list | None = None,
     publisher: dict | None = None,
     copyright_holders: list[str] | None = None,
@@ -1136,7 +1136,7 @@ def fit_images_to_size(images_dir: Path, *, target_bytes: int, min_edge: int = 6
                 image_scale = target_longest_edge / longest_edge
                 new_size = (max(1, round(width * image_scale)), max(1, round(height * image_scale)))
                 save_format = img.format or "JPEG"
-                resized_img = img.resize(new_size, Image.LANCZOS)
+                resized_img = img.resize(new_size, Image.Resampling.LANCZOS)
             # img (and its file handle) is closed before writing anything —
             # saved to a fresh temp file, then swapped onto image_path via
             # Path.replace, rather than reopened/overwritten in place: a

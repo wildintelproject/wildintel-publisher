@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 from dynaconf import Dynaconf, loaders
 from pydantic import BaseModel
@@ -15,7 +16,10 @@ from wildintel_publisher.modules.settings.infrastructure.schema import S3Remote,
 
 
 def _secrets(model: type[BaseModel]) -> list[str]:
-    return [name for name, info in model.model_fields.items() if (info.json_schema_extra or {}).get("secret")]
+    return [
+        name for name, info in model.model_fields.items()
+        if isinstance(info.json_schema_extra, dict) and info.json_schema_extra.get("secret")
+    ]
 
 
 class TomlSettingsFiles(SettingsFiles):
@@ -60,6 +64,7 @@ class TomlSettingsFiles(SettingsFiles):
         return Settings()
 
     def secret_fields(self) -> dict[str, list[str]]:
-        found = {name: _secrets(info.annotation) for name, info in Settings.model_fields.items()}
+        # Every section is a model, so each annotation is one.
+        found = {name: _secrets(cast(type[BaseModel], info.annotation)) for name, info in Settings.model_fields.items()}
         found["S3.remotes"] = _secrets(S3Remote)
         return {section: fields for section, fields in found.items() if fields}

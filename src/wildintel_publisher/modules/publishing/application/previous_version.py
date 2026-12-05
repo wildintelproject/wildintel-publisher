@@ -90,7 +90,7 @@ class PreviousVersionLookup:
         return Visit(title=dataset.get("title"), links=links_from(Citation(), archives))
 
     def _visit_first(
-        self, repo: Repo, identifier: str, environments: list[Optional[Environment]], result: PreviousVersion,
+        self, repo: Repo, identifier: str, environments: list[Environment], result: PreviousVersion,
     ) -> Visit:
         if repo == "hfh":
             return self._visit_hfh(identifier, result)
@@ -101,13 +101,13 @@ class PreviousVersionLookup:
                 return visit(identifier, environment, result)
             except Exception as exc:  # e.g. not found in this environment
                 error = error or exc
-        raise error
+        raise error or RepositoryError(f"No environment to read {identifier!r} from.")
 
     def lookup(self, repo: Repo, identifier: str) -> PreviousVersion:
         """Follows the links from one identifier (see PublishingService.find_previous_version)."""
         settings = self._config.settings()
-        default_env: dict[Repo, Optional[Environment]] = {
-            "hfh": None, "zenodo": settings.ZENODO.environment or "sandbox",
+        default_env: dict[Repo, Environment] = {
+            "zenodo": settings.ZENODO.environment or "sandbox",
             "b2share": settings.B2SHARE.environment or "sandbox",
             "gbif": settings.GBIF.environment or "sandbox",
         }
@@ -123,7 +123,11 @@ class PreviousVersionLookup:
                 continue
             seen.add(repo)
             # With none known (a bare id or DOI: both environments look alike), the configured one first, then the other.
-            candidates = [environment] if environment else [default_env[repo], other_environment(default_env[repo])]
+            candidates: list[Environment] = []
+            if environment:
+                candidates = [environment]
+            elif first := default_env.get(repo):  # Hugging Face has none
+                candidates = [e for e in (first, other_environment(first)) if e]
             try:
                 visit = self._visit_first(repo, identifier, candidates, result)
             except Exception as exc:

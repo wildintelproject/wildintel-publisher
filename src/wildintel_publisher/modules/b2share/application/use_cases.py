@@ -43,6 +43,7 @@ from wildintel_publisher.modules.products.domain.envelope import (
 from wildintel_publisher.modules.products.domain.limits import gb_to_bytes
 from wildintel_publisher.modules.products.domain.ports import ProductExport, RecordFiles
 from wildintel_publisher.shared.errors import AlreadyPublished, BadCredentials, LimitExceeded, MissingCredentials, NotPrepared, RepositoryError
+from wildintel_publisher.shared.environment import Environment
 
 
 class B2ShareUseCases(B2ShareService):
@@ -80,7 +81,7 @@ class B2ShareUseCases(B2ShareService):
             raise MissingCredentials("Missing B2SHARE token — provide one, or save it in the configuration first.")
         return resolved
 
-    def save_config(self, environment: str | None, community_id: str | None, token: str | None) -> None:
+    def save_config(self, environment: Environment | None, community_id: str | None, token: str | None) -> None:
         self._config.save(environment, community_id, token)
 
     def test_token(self, token: str, environment: str) -> dict:
@@ -294,8 +295,7 @@ class B2ShareUseCases(B2ShareService):
             if reserved:
                 pid, kind = reserved, "doi"
 
-        if kind == "doi" and pid:
-            doi_url = build_pid_url(pid, "doi")
+        if kind == "doi" and pid and (doi_url := build_pid_url(pid, "doi")):
             self.cite_pid(output_dir / CITATION_FILENAME, pid=pid, pid_kind="doi", record_url=doi_url)
             self._files.replace_text(output_dir / README_FILENAME, PLACEHOLDER_CITATION_URL, doi_url)
             self._export.write_checksums(output_dir)

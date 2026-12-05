@@ -30,7 +30,7 @@ from __future__ import annotations
 import json
 from datetime import date
 from pathlib import Path
-from typing import Any, Optional
+from typing import AbstractSet, Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -345,7 +345,7 @@ def append_publish_history(output_dir: Path, entry: dict) -> None:
     write_metadata_json(output_dir, data)
 
 
-def zip_directory(source_dir: Path, zip_path: Path, *, exclude_names: set[str] = frozenset()) -> None:
+def zip_directory(source_dir: Path, zip_path: Path, *, exclude_names: AbstractSet[str] = frozenset()) -> None:
     """Generic zip bundler: packs every file under source_dir (relative
     paths preserved) except zip_path itself and anything in exclude_names —
     used by product types (like YOLO) with no product-specific packing

@@ -64,6 +64,7 @@ from pydantic import (
     BaseModel, BeforeValidator, ConfigDict, Field, NonNegativeInt, TypeAdapter, ValidationError,
     ValidationInfo, field_validator, model_validator,
 )
+from pydantic_core import ErrorDetails
 
 from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
@@ -229,7 +230,7 @@ def _load_data_yaml(directory: Path) -> dict:
     return data
 
 
-def _error_message(error: dict) -> str:
+def _error_message(error: ErrorDetails) -> str:
     # Pydantic prefixes every message raised from a custom validator.
     return error["msg"].removeprefix("Value error, ")
 
@@ -486,7 +487,7 @@ def _validate_labels(
                 for error in exc.errors():
                     row_index, *field = error["loc"]
                     where = ".".join(str(part) for part in field)
-                    problems.append(f"{rel}:{line_numbers[row_index]} ({where}): {_error_message(error)}")
+                    problems.append(f"{rel}:{line_numbers[int(row_index)]} ({where}): {_error_message(error)}")
     if problems:
         raise InvalidProduct(f"{len(problems)} invalid label line(s) under {labels_root}:{_summarize(problems)}")
     warnings = []
@@ -939,6 +940,8 @@ def write_hf_metadata_jsonl(output_dir: Path) -> None:
             entry: dict[str, Any] = {"file_name": image_path.relative_to(images_split_dir).as_posix()}
             label_path = labels.get(key)
             if label_path is not None:
+                width: int | None
+                height: int | None
                 try:
                     with Image.open(image_path) as img:
                         width, height = img.size
@@ -948,7 +951,7 @@ def write_hf_metadata_jsonl(output_dir: Path) -> None:
                     # it still gets a file_name row, just without "objects".
                     logger.warning(f"Could not read {image_path} to compute its bounding boxes for metadata.jsonl.")
                     width = height = None
-                if width is not None:
+                if width is not None and height is not None:
                     bboxes, categories = [], []
                     for line in label_path.read_text(encoding="utf-8").splitlines():
                         tokens = line.split()

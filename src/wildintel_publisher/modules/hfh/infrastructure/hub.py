@@ -49,7 +49,7 @@ class HuggingFaceHub(Hub):
             {
                 "id": d.id, "title": getattr(d.card_data, "pretty_name", None) or d.id, "tags": versions.get(d.id) or [],
                 # A dataset has no publication date of its own: its last change is when its latest version went out.
-                "published": d.last_modified.date().isoformat() if getattr(d, "last_modified", None) else None,
+                "published": modified.date().isoformat() if (modified := getattr(d, "last_modified", None)) else None,
             }
             for d in found
         ]
@@ -76,7 +76,7 @@ class HuggingFaceHub(Hub):
             raise RepositoryError(f"Could not tag {repo_id} with version '{tag}': {exc}") from exc
 
     def is_private(self, repo_id: str, token: str) -> bool:
-        return HfApi(token=token).dataset_info(repo_id=repo_id, token=token).private
+        return bool(HfApi(token=token).dataset_info(repo_id=repo_id, token=token).private)
 
     def make_public(self, repo_id: str, token: str) -> None:
         api = HfApi(token=token)
@@ -84,7 +84,9 @@ class HuggingFaceHub(Hub):
         try:
             api.update_repo_settings(repo_id=repo_id, repo_type="dataset", private=False, token=token)
         except (TypeError, AttributeError):
-            api.update_repo_visibility(repo_id=repo_id, repo_type="dataset", private=False, token=token)
+            api.update_repo_visibility(  # type: ignore[attr-defined]  # only in older versions
+                repo_id=repo_id, repo_type="dataset", private=False, token=token,
+            )
 
     def is_reachable(self, url: str) -> bool:
         try:

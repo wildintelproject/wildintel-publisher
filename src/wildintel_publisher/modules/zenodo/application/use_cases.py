@@ -47,6 +47,7 @@ from wildintel_publisher.modules.zenodo.domain.ports import (
     ZenodoService,
 )
 from wildintel_publisher.shared.errors import AlreadyPublished, BadCredentials, LimitExceeded, MissingCredentials, NotPrepared, RepositoryError
+from wildintel_publisher.shared.environment import Environment
 
 
 class ZenodoUseCases(ZenodoService):
@@ -84,7 +85,7 @@ class ZenodoUseCases(ZenodoService):
             raise MissingCredentials("Missing Zenodo token — provide one, or save it in the configuration first.")
         return resolved
 
-    def save_config(self, environment: str | None, communities: str | None, token: str | None) -> None:
+    def save_config(self, environment: Environment | None, communities: str | None, token: str | None) -> None:
         self._config.save(environment, communities, token)
 
     def test_token(self, token: str, environment: str) -> dict:

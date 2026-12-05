@@ -10,9 +10,9 @@ from dataclasses import dataclass, field
 from typing import Literal, Optional
 
 from wildintel_publisher.shared.errors import InvalidValue
+from wildintel_publisher.shared.environment import Environment
 
 Repo = Literal["hfh", "zenodo", "b2share", "gbif"]
-Environment = Literal["sandbox", "production"]
 Link = tuple[Repo, str, Optional[Environment]]
 
 CITATION_FILENAME = "CITATION.cff"
@@ -142,4 +142,5 @@ def normalize(repo: Repo, identifier: str) -> tuple[str, Optional[Environment]]:
 
 
 def other_environment(environment: Optional[Environment]) -> Optional[Environment]:
-    return {"sandbox": "production", "production": "sandbox"}.get(environment or "")
+    others: dict[Environment, Environment] = {"sandbox": "production", "production": "sandbox"}
+    return others.get(environment) if environment else None

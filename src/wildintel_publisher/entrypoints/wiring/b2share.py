@@ -17,6 +17,7 @@ from wildintel_publisher.entrypoints.wiring.hfh import build_hfh
 from wildintel_publisher.modules.b2share.application.use_cases import B2ShareUseCases
 from wildintel_publisher.modules.b2share.domain.ports import RecordLimits, B2ShareConfig, B2ShareService
 from wildintel_publisher.modules.b2share.infrastructure.b2share_api import HttpB2ShareApi
+from wildintel_publisher.shared.environment import Environment
 
 TOKEN_ENV_VAR = "B2SHARE_TOKEN"
 
@@ -27,8 +28,8 @@ _publish_tasks: dict[str, dict[str, Any]] = {}
 class SettingsB2ShareConfig(B2ShareConfig):
     """The B2SHARE section of settings.toml, read anew each time."""
 
-    def environment(self) -> str:
-        return config.load_settings().B2SHARE.environment
+    def environment(self) -> Environment:
+        return config.load_settings().B2SHARE.environment or "sandbox"
 
     def value(self, field: str, environment: str | None = None) -> str | None:
         return config.load_settings().B2SHARE.value_for(field, environment)
@@ -42,7 +43,7 @@ class SettingsB2ShareConfig(B2ShareConfig):
     def limits(self) -> RecordLimits:
         return config.load_settings().B2SHARE
 
-    def save(self, environment: str | None, community_id: str | None, token: str | None) -> None:
+    def save(self, environment: Environment | None, community_id: str | None, token: str | None) -> None:
         # The whole Settings is written back, so that no other section is lost.
         settings = config.load_settings()
         if environment:

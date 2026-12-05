@@ -45,7 +45,7 @@ class Crossing:
         gbif_cfg, hfh_cfg = job.config_of("gbif"), job.config_of("hfh")
         gbif_status = job.task["repos"].get("gbif")
         if not (
-            gbif_status and gbif_status.get("doi") and hfh_cfg is not None
+            gbif_cfg is not None and gbif_status and gbif_status.get("doi") and hfh_cfg is not None
             and gbif_status.get("doi_synced_to_hfh") is None
         ):
             return

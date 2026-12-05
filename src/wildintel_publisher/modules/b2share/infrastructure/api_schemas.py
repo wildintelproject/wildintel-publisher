@@ -4,13 +4,14 @@ from typing import Optional
 from pydantic import BaseModel
 
 from wildintel_publisher.shared.output_mode import OutputMode
+from wildintel_publisher.shared.environment import Environment
 
 
 class B2ShareTestTokenRequest(BaseModel):
     # Blank means "use what's already saved in settings.toml" — see
     # B2ShareService.resolve_token.
     token: Optional[str] = None
-    environment: Optional[str] = None
+    environment: Optional[Environment] = None
 
 
 class B2SharePublishRequest(BaseModel):
@@ -25,7 +26,7 @@ class B2SharePublishRequest(BaseModel):
     # hfh_repo_id's HuggingFace Hub URLs (self_contained=False).
     mirror_images: bool = True
     hfh_repo_id: Optional[str] = None
-    environment: Optional[str] = None
+    environment: Optional[Environment] = None
     community_id: Optional[str] = None
     token: Optional[str] = None
     output_mode: OutputMode = "prepared"
@@ -33,7 +34,7 @@ class B2SharePublishRequest(BaseModel):
 
 class B2ShareSyncPidRequest(BaseModel):
     # The record whose PID/DOI is synced — read from B2SHARE itself.
-    environment: str
+    environment: Environment
     record_id: str
     token: Optional[str] = None
     hfh_repo_id: str
@@ -47,7 +48,7 @@ class B2ShareRecordsRequest(BaseModel):
     GBIF's public Registry search (scoped by organization_key), B2SHARE's
     (InvenioRDM) user-records API is always scoped to the caller's own
     token."""
-    environment: str
+    environment: Environment
     # Blank means "use what's already saved in settings.toml" — see
     # B2ShareService.resolve_token.
     token: Optional[str] = None

@@ -12,6 +12,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
+from wildintel_publisher.entrypoints import config
 
 def _client() -> TestClient:
     from wildintel_publisher.web.main import app
@@ -148,16 +149,18 @@ def test_organization_datasets_returns_the_results():
     mock_search.assert_called_once_with("org-1", "sandbox")
 
 
-def test_organization_datasets_maps_a_bad_environment_to_400():
-    with patch(
-        "wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.search_organization_datasets",
-        side_effect=RuntimeError("GBIF.environment must be 'sandbox' or 'production', got: 'staging'"),
-    ):
-        response = _client().post("/api/gbif/organization-datasets", json={
-            "organization_key": "org-1", "environment": "staging",
-        })
-    assert response.status_code == 400
-    assert "sandbox" in response.json()["detail"]
+@pytest.mark.parametrize("path, body", [
+    ("/api/gbif/organization-datasets", {"organization_key": "org-1"}),
+    ("/api/gbif/config", {}),
+    ("/api/zenodo/depositions", {}),
+    ("/api/b2share/records", {}),
+])
+def test_an_unknown_environment_is_rejected_before_anything_runs(path, body):
+    # Saved in settings.toml, it would leave the configuration unreadable.
+    response = _client().post(path, json={**body, "environment": "staging"})
+
+    assert response.status_code in (404, 405, 422)
+    assert config.load_settings().GBIF.environment in ("sandbox", "production")
 
 
 def test_sync_doi_success(tmp_path):
