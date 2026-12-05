@@ -10,7 +10,11 @@ from wildintel_publisher.shared import folders
 
 
 def build_settings() -> SettingsService:
-    """The settings, as TOML files in the app's folder of the user."""
+    """The settings, as TOML files in the app's folder of the user.
+
+    Returns:
+        The service.
+    """
     return SettingsUseCases(
         TomlSettingsFiles(lambda: folders.DEFAULT_CONFIG_FILE, lambda: folders.CONFIGS_DIR, lambda: folders.ACTIVE_CONFIG_POINTER),
         default_reports_dir=lambda: folders.default_reports_dir(), default_sessions_dir=lambda: folders.default_sessions_dir(),
@@ -18,6 +22,12 @@ def build_settings() -> SettingsService:
 
 
 class SettingsProvider(Provider):
+    """Gives the settings to who asks for them."""
     @provide(scope=Scope.APP)
     def service(self) -> SettingsService:
+        """The settings.
+
+        Returns:
+            The service, one for the app.
+        """
         return build_settings()

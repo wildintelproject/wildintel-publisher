@@ -1,11 +1,7 @@
-"""Comandos CLI del grupo 'trapper' — interacción con una instancia de Trapper.
+"""The commands of ``trapper``.
 
-Gestiona únicamente los parámetros de entrada; la lógica de conexión y
-descarga vive en TrapperService. Los valores
-por defecto de conexión (URL/usuario/contraseña/proyecto) salen de
-settings.toml (sección TRAPPER, ver wildintel_publisher.entrypoints.config y
-'wildintel-publisher config set') — no hace falta volver a
-escribirlos en cada ejecución.
+They only take the parameters; connecting and downloading is ``TrapperService``. The connection (address, user, password,
+project) defaults to the ``TRAPPER`` section of the settings.
 """
 import logging
 from pathlib import Path
@@ -37,20 +33,46 @@ DEFAULT_VERSION = "1.0"
 
 
 def _trapper_help(field: str) -> str:
-    """Reutiliza la description de TrapperSettings como help= del flag equivalente."""
+    """The description of a field of ``TrapperSettings``, as help of its option.
+
+    Args:
+        field: The field.
+
+    Returns:
+        The text.
+    """
     return TrapperSettings.model_fields[field].description or ""
 
 
 def _camtrapdp_help(field: str) -> str:
-    """Igual que _trapper_help, para los campos de CamtrapDPSettings."""
+    """The same for a field of ``CamtrapDPSettings``.
+
+    Args:
+        field: The field.
+
+    Returns:
+        The text.
+    """
     return CamtrapDPSettings.model_fields[field].description or ""
 
 
 def _require_connection_params(
     trapper_url: Optional[str], trapper_user: Optional[str], trapper_password: Optional[str], project_id: Optional[int],
 ) -> tuple[str, str, str, int]:
-    """Aviso claro y temprano si falta algún dato de conexión, antes de que
-    TrapperClient falle más adentro con un mensaje menos explícito."""
+    """Stops early, saying what is missing, if the connection is not complete.
+
+    Args:
+        trapper_url: Address.
+        trapper_user: User.
+        trapper_password: Password.
+        project_id: Project.
+
+    Returns:
+        The four.
+
+    Raises:
+        typer.Exit: one is missing.
+    """
     missing: list[tuple[str, str | None, str]] = []
     if not trapper_url:
         missing.append(("--trapper-url", "WILDINTEL_BASE_URL", "base_url"))

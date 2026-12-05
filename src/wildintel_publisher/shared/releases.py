@@ -14,7 +14,11 @@ _WEB_TAG_PREFIX = "web-v"
 
 
 def current_version() -> str:
-    """The installed version, or "dev" when the app runs from its sources."""
+    """The installed version.
+
+    Returns:
+        It, or ``dev`` when the app runs from its sources.
+    """
     try:
         return _pkg_version("wildintel-publisher")
     except PackageNotFoundError:
@@ -22,7 +26,18 @@ def current_version() -> str:
 
 
 def _parse(v: str) -> tuple[int, ...]:
-    """A version as numbers, to compare; (0, 0, 0) for what is not one."""
+    """A version as numbers, to compare.
+
+    Args:
+        v: The version.
+
+    Returns:
+        Three at most; ``(0, 0, 0)`` for what is not one.
+
+    Examples:
+        >>> _parse("v1.2.3-rc1"), _parse("next")
+        ((1, 2, 3), (0, 0, 0))
+    """
     try:
         return tuple(int(x) for x in v.lstrip("v").split("-")[0].split(".")[:3])
     except (ValueError, AttributeError):
@@ -30,13 +45,27 @@ def _parse(v: str) -> tuple[int, ...]:
 
 
 def _platform_keyword() -> str:
-    """The word the release assets of this system have in their name."""
+    """The word the release assets of this system have in their name.
+
+    Returns:
+        ``windows``, ``macos`` or ``linux``.
+    """
     return {"Windows": "windows", "Darwin": "macos"}.get(platform.system(), "linux")
 
 
 def _download_url(release: dict) -> str | None:
-    """The release asset built for this OS (named ...-linux-x86_64,
-    ...-windows-x86_64.exe...), else the release's own page."""
+    """Where to download a release for this system.
+
+    Args:
+        release: As GitHub gives it.
+
+    Returns:
+        The asset of this system, else the page of the release.
+
+    Examples:
+        >>> _download_url({"assets": [], "html_url": "https://example.org/r"})
+        'https://example.org/r'
+    """
     keyword = _platform_keyword()
     for asset in release.get("assets") or []:
         if keyword in asset.get("name", "").lower():
@@ -45,7 +74,18 @@ def _download_url(release: dict) -> str | None:
 
 
 def _latest_web_release(releases: list[dict]) -> dict | None:
-    """The newest release of the web app, drafts and pre-releases left out."""
+    """The newest release of the web app, drafts and pre-releases left out.
+
+    Args:
+        releases: As GitHub gives them.
+
+    Returns:
+        It, or None.
+
+    Examples:
+        >>> _latest_web_release([{"tag_name": "web-v1.9.0"}, {"tag_name": "web-v1.10.0"}, {"tag_name": "v9.0.0"}])["tag_name"]
+        'web-v1.10.0'
+    """
     candidates = [
         r for r in releases
         if r.get("tag_name", "").startswith(_WEB_TAG_PREFIX) and not r.get("draft") and not r.get("prerelease")

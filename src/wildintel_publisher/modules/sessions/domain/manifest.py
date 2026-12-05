@@ -50,10 +50,35 @@ _ID = re.compile(r"[0-9A-Za-z][0-9A-Za-z_-]{0,127}")
 
 
 def is_session_id(task_id: str) -> bool:
+    """Whether a text can be the id of a session, and so the name of a folder inside the sessions folder.
+
+    Args:
+        task_id: The id asked for.
+
+    Returns:
+        True for letters, digits, ``_`` and ``-``, up to 128, starting with a letter or a digit.
+
+    Examples:
+        >>> is_session_id("3f2a-01"), is_session_id("../other"), is_session_id("")
+        (True, False, False)
+    """
     return bool(_ID.fullmatch(task_id))
 
 
 def scrub_secrets(cfg: dict, secret_keys: set[str]) -> dict:
+    """A configuration without its secrets, to be kept in a manifest.
+
+    Args:
+        cfg: The configuration.
+        secret_keys: The keys that must not be written.
+
+    Returns:
+        A new dict without them.
+
+    Examples:
+        >>> scrub_secrets({"url": "u", "password": "p"}, {"password"})
+        {'url': 'u'}
+    """
     return {k: v for k, v in cfg.items() if k not in secret_keys}
 
 
@@ -61,7 +86,27 @@ def with_fetch_phase(
     existing: dict[str, Any], *, task_id: str, now: str, product_type: str, source_type: str, fetch: dict,
     status: str, error: str | None,
 ) -> dict[str, Any]:
-    """The manifest while the source's fetch is in progress, has failed or has just finished."""
+    """The manifest while the fetch of the source is in progress, has failed or has just finished.
+
+    Args:
+        existing: The manifest as it is; empty for a new session. What other phases wrote is kept.
+        task_id: The id of the session.
+        now: The time, kept as ``created_at`` if the session had none.
+        product_type: The type of the product.
+        source_type: The type of its source.
+        fetch: What the fetch was asked, with no secrets.
+        status: How the fetch goes; ``done`` means the phase is ``fetched``.
+        error: Why it failed, if it did.
+
+    Returns:
+        A new manifest.
+
+    Examples:
+        >>> m = with_fetch_phase({}, task_id="a1", now="2026-12-01T09:00:00", product_type="yolo", source_type="local",
+        ...                      fetch={}, status="done", error=None)
+        >>> m["phase"], m["created_at"]
+        ('fetched', '2026-12-01T09:00:00')
+    """
     return {
         **existing,
         "task_id": task_id,
@@ -76,6 +121,22 @@ def with_fetch_phase(
 
 
 def with_preprocessing_phase(existing: dict[str, Any], *, status: str, error: str | None, choices: dict) -> dict[str, Any]:
+    """The manifest with how the preprocessing goes.
+
+    Args:
+        existing: The manifest as it is.
+        status: How the preprocessing goes; ``done`` means the phase is ``preprocessed``.
+        error: Why it failed, if it did.
+        choices: What was chosen for it.
+
+    Returns:
+        A new manifest.
+
+    Examples:
+        >>> m = with_preprocessing_phase({"phase": "fetched"}, status="error", error="boom", choices={"anonymize": True})
+        >>> m["phase"], m["preprocessing"]
+        ('preprocessing', {'status': 'error', 'anonymize': True})
+    """
     return {
         **existing,
         "phase": "preprocessed" if status == "done" else "preprocessing",
@@ -86,5 +147,16 @@ def with_preprocessing_phase(existing: dict[str, Any], *, status: str, error: st
 
 
 def is_finished(manifest: dict[str, Any]) -> bool:
-    """Whether the whole run is over — said by "phase", never by "status" (see this module's docstring)."""
+    """Whether the whole run is over: said by ``phase``, never by ``status`` (see the docstring of this module).
+
+    Args:
+        manifest: The manifest.
+
+    Returns:
+        True when its phase is ``done``.
+
+    Examples:
+        >>> is_finished({"phase": "done"}), is_finished({"phase": "fetched", "status": "done"})
+        (True, False)
+    """
     return manifest.get("phase") == FINISHED_PHASE

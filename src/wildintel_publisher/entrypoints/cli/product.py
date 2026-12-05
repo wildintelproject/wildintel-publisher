@@ -1,9 +1,7 @@
-"""Comandos CLI del grupo 'product' — genera metadata.json a partir de
-cualquier producto ya obtenido (una descarga de Trapper, un directorio local
-con un dataset YOLO...), antes de arrancar el flujo de publicación (ver
-ProductMetadataService.generate). 'hfh prepare'/'zenodo prepare'/
-'b2share prepare' requieren que este paso se haya ejecutado ya sobre
---input-dir."""
+"""The commands of ``product``: writing the metadata.json of a product already obtained, before publishing it.
+
+``hfh prepare``, ``zenodo prepare`` and ``b2share prepare`` need this done on their ``--input-dir``.
+"""
 import logging
 from pathlib import Path
 

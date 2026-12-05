@@ -13,18 +13,31 @@ from wildintel_publisher.shared.errors import MissingCredentials
 
 
 class TrapperUseCases(TrapperService):
+    """Trapper as a source. No login is kept: each call logs in again. See ``TrapperService``."""
     def __init__(
         self, gateway: TrapperGateway, config: TrapperConfig, files: SourceFiles, package: PackageFiles,
         tasks: BackgroundFetches, say: Callable[[str], None],
     ) -> None:
+        """Puts the use cases together.
+
+        Args:
+            gateway: The API of Trapper.
+            config: The settings of Trapper.
+            files: The files of the sources.
+            package: The files of a package.
+            tasks: The fetches in the background.
+            say: Tells the person how it goes.
+        """
         self._gateway, self._config, self._files, self._package = gateway, config, files, package
         self._tasks, self._say = tasks, say
 
     def connection_defaults(self) -> dict:
+        """See ``TrapperService.connection_defaults``."""
         url, username, password = self._config.connection()
         return {"base_url": url, "user_name": username, "has_password": bool(password)}
 
     def resolve_credentials(self, url: str | None, username: str | None, password: str | None) -> tuple[str, str, str]:
+        """See ``TrapperService.resolve_credentials``."""
         saved_url, saved_username, saved_password = self._config.connection()
         resolved = (url or saved_url, username or saved_username, password or saved_password)
         missing = [name for name, value in zip(("url", "username", "password"), resolved) if not value]
@@ -33,21 +46,27 @@ class TrapperUseCases(TrapperService):
         return cast(tuple[str, str, str], resolved)  # none is missing
 
     def save_credentials(self, url: str, username: str, password: str) -> None:
+        """See ``TrapperService.save_credentials``."""
         self._config.save_connection(url, username, password)
 
     def test_connection(self, url: str, username: str, password: str) -> dict:
+        """See ``TrapperService.test_connection``."""
         return {"ok": True, "research_projects_count": self._gateway.count_research_projects(url, username, password)}
 
     def check_project(self, *, trapper_url: str, trapper_user: str, trapper_password: str, project_id: int) -> Any:
+        """See ``TrapperService.check_project``."""
         return self._gateway.project(trapper_url, trapper_user, trapper_password, project_id)
 
     def list_research_projects(self, url: str, username: str, password: str) -> list[dict]:
+        """See ``TrapperService.list_research_projects``."""
         return self._gateway.research_projects(url, username, password)
 
     def list_classification_projects(self, url: str, username: str, password: str, research_project_pk: int) -> list[dict]:
+        """See ``TrapperService.list_classification_projects``."""
         return self._gateway.classification_projects(url, username, password, research_project_pk)
 
     def list_deployments(self, url: str, username: str, password: str, classification_project_pk: int) -> list[dict]:
+        """See ``TrapperService.list_deployments``."""
         return self._gateway.deployments(url, username, password, classification_project_pk)
 
     def fetch_package(
@@ -57,22 +76,7 @@ class TrapperUseCases(TrapperService):
         license_name: Optional[str] = None, license_url: Optional[str] = None, include_events: bool = True,
         retry_attempts: int = 3, retry_wait_seconds: float = 2.0,
     ) -> Path:
-        """Args:
-            deployment_id: limits the package to it. The server filters by partial match on the `deployment_id` text (e.g.
-                "r0007-dona_0018"), not by a numeric key whatever trapper-client says: one string, not a list.
-            timeout: network timeout to generate and download; generating takes long with clear_cache or large projects.
-            title, description, version: written by Trapper in datapackage.json. Its 'licenses'/'keywords' parameters are
-                deliberately not used: how it parses lists is not verified.
-            license_id, license_name, license_url: patched into the license scopes Trapper left as "private".
-            include_events: event-level observations too. The API's default is False, so it is always sent.
-            retry_attempts, retry_wait_seconds: retries of each call that times out or cannot connect.
-
-        Returns output_dir/<project-deployment-events>, with the extracted package and its zip. A folder already there is
-        returned without touching the network, unless `clear_cache`.
-
-        Raises:
-            RuntimeError: Trapper could not generate the package, a timeout, or the server is unreachable.
-        """
+        """See ``TrapperService.fetch_package``."""
         destination = output_dir / trapper_slug(project_id, deployment_id, include_events)
         if clear_cache:
             self._files.remove(destination)
@@ -101,9 +105,24 @@ class TrapperUseCases(TrapperService):
         return destination
 
     def _download(self, task_id: str, username: str, password: str, params: dict, output_dir: Path, *, record_start: bool) -> None:
+        """Launches a fetch with the defaults of the settings.
+
+        Args:
+            task_id: The session.
+            username: The user.
+            password: Its password.
+            params: What it was asked for.
+            output_dir: Its folder.
+            record_start: Write it in the session now.
+        """
         defaults = self._config.fetch_defaults()
 
         def work() -> Path:
+            """Fetches the package.
+
+            Returns:
+                Its folder.
+            """
             return self.fetch_package(
                 trapper_url=params["url"], trapper_user=username, trapper_password=password,
                 project_id=params["project_id"], deployment_id=params["deployment_id"], output_dir=output_dir,
@@ -119,6 +138,7 @@ class TrapperUseCases(TrapperService):
         self, *, url: str, username: str, password: str, project_id: int, deployment_id: str, clear_cache: bool = False,
         include_events: bool = True,
     ) -> str:
+        """See ``TrapperService.start_download``."""
         task_id, output_dir = self._tasks.new_task()
         params = {
             "url": url, "project_id": project_id, "deployment_id": deployment_id,
@@ -128,11 +148,14 @@ class TrapperUseCases(TrapperService):
         return task_id
 
     def resume_download(self, task_id: str, *, username: str, password: str) -> str:
-        """The same project, deployment and url as before, with credentials given again. Completed work is not redone
-        because `fetch_package` skips what is already there."""
+        """See ``TrapperService.resume_download``.
+
+        Completed work is not redone, as ``fetch_package`` skips what is already there.
+        """
         fetch = self._tasks.manifest_of(task_id, "Trapper fetch")
         self._download(task_id, username, password, fetch["params"], Path(fetch["output_dir"]), record_start=False)
         return task_id
 
     def download_status(self, task_id: str) -> dict[str, Any] | None:
+        """See ``TrapperService.download_status``."""
         return self._tasks.status(task_id)

@@ -18,15 +18,37 @@ router = APIRouter(prefix="/api/software", tags=["software"], route_class=Dishka
 
 @router.post("/clone", response_model=TaskAnswer, response_model_exclude_unset=True)
 async def clone(req: SoftwareCloneRequest, sources: FromDishka[SoftwareSourceService]) -> dict:
-    """Start cloning req.url as a background task. Returns a task_id; poll
-    GET /api/software/clone/{task_id} for status."""
+    """Starts cloning a repository; poll ``GET /api/software/clone/{task_id}``.
+
+    \f
+
+    Args:
+        req: The repository.
+        sources: git.
+
+    Returns:
+        The id of the task.
+    """
     task_id = sources.start_clone(req.url, clear_cache=req.clear_cache)
     return {"task_id": task_id}
 
 
 @router.get("/clone/{task_id}", response_model=FetchStatusAnswer, response_model_exclude_unset=True)
 def clone_status(task_id: str, software: FromDishka[SoftwareSourceService]) -> dict:
-    """Poll the status of a git clone task."""
+    """How a clone goes.
+
+    \f
+
+    Args:
+        task_id: The task.
+        software: git.
+
+    Returns:
+        Its status.
+
+    Raises:
+        HTTPException: 404 if the task is not known.
+    """
     status = software.clone_status(task_id)
     if status is None:
         raise HTTPException(404, f"Task {task_id!r} not found.")
@@ -35,8 +57,20 @@ def clone_status(task_id: str, software: FromDishka[SoftwareSourceService]) -> d
 
 @router.post("/clone/{task_id}/resume", response_model=TaskAnswer, response_model_exclude_unset=True)
 async def resume_clone(task_id: str, sources: FromDishka[SoftwareSourceService]) -> dict:
-    """Resumes an interrupted git clone — same url as the original request
-    (persisted in the session); no credentials to re-enter."""
+    """Repeats an interrupted clone, from the same address.
+
+    \f
+
+    Args:
+        task_id: The task.
+        sources: git.
+
+    Returns:
+        The id of the task.
+
+    Raises:
+        HTTPException: 400 if the session is not an interrupted one of this source.
+    """
     try:
         resumed_task_id = sources.resume_clone(task_id)
     except RuntimeError as exc:

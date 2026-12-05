@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.api import problems, reports
+from wildintel_publisher.web.access import LocalAccess
 from wildintel_publisher.web.settings import configure_logging, settings
 from wildintel_publisher.entrypoints.api import (
     agouti,
@@ -39,6 +40,11 @@ configure_logging()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    """Nothing is done at start or stop.
+
+    Args:
+        _app: The app.
+    """
     yield
 
 
@@ -50,6 +56,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Added last, so it runs first: only this computer's names, only the app's own pages for what changes something and, when
+# the app was started with a token, only who has its cookie (see web.access).
+app.add_middleware(LocalAccess, allowed_hosts=settings.allowed_hosts, trusted_origins=settings.cors_origins)
 
 problems.install(app)  # every error is a problem detail (RFC 9457)
 
@@ -79,6 +88,11 @@ setup_dishka(wiring.make_app_container(), app)
 
 
 def _static_dir() -> Path | None:
+    """Where the built frontend is.
+
+    Returns:
+        The folder, or None if it was not built.
+    """
     if getattr(sys, "frozen", False):
         candidate = Path(sys._MEIPASS) / "static"  # type: ignore[attr-defined]
     else:

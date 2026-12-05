@@ -4,7 +4,7 @@ building (InvenioRDM record body), and CITATION.cff PID-patching."""
 import yaml
 
 from wildintel_publisher.entrypoints import wiring
-from wildintel_publisher.modules.b2share.domain.record import (
+from wildintel_publisher.modules.repositories.b2share.domain.record import (
     PID_DESCRIPTION as B2SHARE_PID_DESCRIPTION,
     build_b2share_metadata,
     build_pid_url,

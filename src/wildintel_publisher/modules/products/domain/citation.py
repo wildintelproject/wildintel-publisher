@@ -5,19 +5,38 @@ import re
 
 
 def format_copyright(copyright_holders: list[str] | None, year: str | int) -> str | None:
-    """"© <año> <nombre(s)>" — el texto libre de CFF's preferred-citation.copyright
-    y del campo "copyright" de Zenodo (mismo texto en los dos sitios). None si
-    no hay ningún titular."""
+    """The copyright text, the same in CITATION.cff and in Zenodo.
+
+    Args:
+        copyright_holders: Who holds the rights.
+        year: The year.
+
+    Returns:
+        ``© <year> <names>``, or None without holders.
+
+    Examples:
+        >>> format_copyright(["UHU", "IOP"], 2026), format_copyright([], 2026)
+        ('© 2026 UHU, IOP', None)
+    """
     return f"© {year} {', '.join(copyright_holders)}" if copyright_holders else None
 
 
 def format_apa_author(author: dict) -> str:
-    """Una entrada de autor de CITATION.cff en formato APA.
+    """An author of CITATION.cff in APA style.
 
-    Autores "person" (given_names/family_names) se formatean como
-    "Apellidos, I. I."; autores "entity" (solo name, de los contributors de
-    Trapper — nombre completo sin separar en nombre/apellidos) se dejan tal
-    cual, como hace APA con autores de grupo/organización."""
+    A person (``given_names``/``family_names``) is ``Family, I. I.``; an entity (only ``name``) is left as it is, as APA does with
+    group authors.
+
+    Args:
+        author: The entry.
+
+    Returns:
+        The text.
+
+    Examples:
+        >>> format_apa_author({"given_names": "Ana Maria", "family_names": "Lopez"})
+        'Lopez, A. M.'
+    """
     if author.get("given_names"):
         initials = " ".join(f"{part[0]}." for part in author["given_names"].split() if part)
         return f"{author.get('family_names', '')}, {initials}".strip(", ")
@@ -28,17 +47,27 @@ def format_apa_citation(
     *, authors: list, title: str, version: str, date_released: str, publisher: str, url: str,
     copyright_holders: list[str] | None = None,
 ) -> str:
-    """Cita en formato APA (7ª ed.) para un dataset, generada a partir de los
-    mismos datos que CITATION.cff — mismo criterio que la tarjeta "Cite this
-    repository" de GitHub. `publisher` es quien lo cita como editor (el
-    contributor con role "publisher" — ver resolve_publisher —, no el
-    nombre del repositorio de destino: cada caller resuelve ese fallback
-    por su cuenta, ver hfh.py/zenodo.py/b2share.py's own write_readme).
-    copyright_holders (los contributors con role "rightsHolder" — ver
-    resolve_copyright_holders) se añade como un "© <año> <nombre(s)>" al
-    final, después de la URL — patch_readme_citation_url localiza la URL
-    por su propio patrón (http(s)://...), no por ser el último token de la
-    línea, precisamente para que esto no la rompa."""
+    """The citation of a dataset in APA (7th ed.), from the same data as CITATION.cff.
+
+    The copyright goes after the address, which is found by its ``http(s)://`` and not by being last.
+
+    Args:
+        authors: The authors.
+        title: Title.
+        version: Version.
+        date_released: ``YYYY-MM-DD``; ``n.d.`` if blank.
+        publisher: Who publishes it; the caller says the fallback.
+        url: Its address.
+        copyright_holders: Who holds the rights.
+
+    Returns:
+        The citation.
+
+    Examples:
+        >>> format_apa_citation(authors=[{"name": "A"}, {"name": "B"}], title="T", version="1.0",
+        ...                     date_released="2026-01-02", publisher="P", url="https://x")
+        'A & B (2026). *T* (Version 1.0) [Data set]. P. https://x'
+    """
     author_strs = [format_apa_author(a) for a in authors]
     if len(author_strs) == 1:
         authors_part = author_strs[0]
@@ -73,10 +102,18 @@ _HF_SIZE_CATEGORIES = [
 
 
 def hf_size_category(example_count: int) -> str:
-    """The `size_categories` bucket label for a dataset with this many
-    examples (images for YOLO, media items for Camtrap DP) — computed from
-    what's actually on disk at prepare time, so it can't drift out of sync
-    with the dataset the way a hand-maintained tag would."""
+    """The ``size_categories`` label of a Dataset Card of Hugging Face.
+
+    Args:
+        example_count: How many examples are on disk.
+
+    Returns:
+        The label.
+
+    Examples:
+        >>> hf_size_category(999), hf_size_category(1000)
+        ('n<1K', '1K<n<10K')
+    """
     for upper_bound, label in _HF_SIZE_CATEGORIES:
         if example_count < upper_bound:
             return label
@@ -144,7 +181,15 @@ def preferred_citation(
     *, title: str, authors: list, version: str, date_released: str, publisher: dict | None,
     copyright_holders: list[str] | None,
 ) -> dict | None:
-    """The "preferred-citation" of a CITATION.cff, which is the only place of the format for a publisher or a copyright.
+    """The ``preferred-citation`` of a CITATION.cff, the only place of the format for a publisher or a copyright.
+
+    Args:
+        title: Title.
+        authors: Authors.
+        version: Version.
+        date_released: Date.
+        publisher: The publisher, or None.
+        copyright_holders: Who holds the rights.
 
     Returns:
         It, or None when there is neither: repeating the rest would add nothing.
@@ -159,7 +204,18 @@ def preferred_citation(
 
 
 def published_version(citation: object) -> str | None:
-    """The version a published CITATION.cff says, or None. The placeholder of an old template is not one."""
+    """The version a published CITATION.cff says.
+
+    Args:
+        citation: Its content.
+
+    Returns:
+        It, or None; the placeholder of an old template is not one.
+
+    Examples:
+        >>> published_version({"version": 1.2}), published_version({"version": "REPLACE_WITH_VERSION"})
+        ('1.2', None)
+    """
     version = citation.get("version") if isinstance(citation, dict) else None
     if version is None or str(version).startswith("REPLACE_WITH"):
         return None

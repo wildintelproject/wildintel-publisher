@@ -22,6 +22,15 @@ from wildintel_publisher.modules.sources.infrastructure import git_source
 
 
 def _checkout_matching_tag(repository: Path, version: str) -> str | None:
+    """Gives the software adapter git's checkout of the tag of a version.
+
+    Args:
+        repository: The clone.
+        version: The version.
+
+    Returns:
+        See ``git_source.checkout_matching_tag``.
+    """
     return git_source.checkout_matching_tag(repository, version)
 
 
@@ -31,12 +40,20 @@ product.register_adapter(SoftwareAdapter(checkout_tag=_checkout_matching_tag))
 
 
 def build_product_metadata() -> ProductMetadataService:
-    """The metadata use cases over the products on disk."""
+    """The metadata use cases over the products on disk.
+
+    Returns:
+        Them.
+    """
     return MetadataUseCases(DiskProductStore(), SystemDesktop())
 
 
 def build_yolo() -> YoloService:
-    """The YOLO use cases, with the sessions and the reports."""
+    """The YOLO use cases, with the sessions and the reports.
+
+    Returns:
+        Them.
+    """
     return YoloUseCases(DiskYoloDatasets(), build_sessions(), build_reports())
 
 

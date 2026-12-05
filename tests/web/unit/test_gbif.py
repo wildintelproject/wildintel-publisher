@@ -43,7 +43,7 @@ def test_get_config_defaults_to_sandbox_and_no_credentials_when_unset():
 
 def test_test_credentials_success_saves_config():
     fake_response = MagicMock(status_code=200)
-    with patch("wildintel_publisher.modules.gbif.infrastructure.registry_api.httpx.get", return_value=fake_response) as mock_get:
+    with patch("wildintel_publisher.modules.repositories.gbif.infrastructure.registry_api.httpx.get", return_value=fake_response) as mock_get:
         response = _client().post("/api/gbif/test-credentials", json={
             "username": "alice", "password": "s3cret", "environment": "production",
         })
@@ -60,7 +60,7 @@ def test_test_credentials_success_saves_config():
 
 def test_test_credentials_defaults_to_sandbox_host():
     fake_response = MagicMock(status_code=200)
-    with patch("wildintel_publisher.modules.gbif.infrastructure.registry_api.httpx.get", return_value=fake_response) as mock_get:
+    with patch("wildintel_publisher.modules.repositories.gbif.infrastructure.registry_api.httpx.get", return_value=fake_response) as mock_get:
         response = _client().post("/api/gbif/test-credentials", json={"username": "alice", "password": "s3cret"})
     assert response.status_code == 200
     assert "api.gbif-test.org" in mock_get.call_args.args[0]
@@ -73,7 +73,7 @@ def test_test_credentials_reports_400_when_nothing_saved():
 
 def test_test_credentials_maps_invalid_credentials_to_401():
     fake_response = MagicMock(status_code=401)
-    with patch("wildintel_publisher.modules.gbif.infrastructure.registry_api.httpx.get", return_value=fake_response):
+    with patch("wildintel_publisher.modules.repositories.gbif.infrastructure.registry_api.httpx.get", return_value=fake_response):
         response = _client().post("/api/gbif/test-credentials", json={"username": "alice", "password": "bad"})
     assert response.status_code == 401
 
@@ -83,30 +83,30 @@ def test_test_credentials_maps_unexpected_server_error_to_502():
     reported as 'incorrect credentials' — it's a different problem the user
     can't fix by retyping the password."""
     fake_response = MagicMock(status_code=500)
-    with patch("wildintel_publisher.modules.gbif.infrastructure.registry_api.httpx.get", return_value=fake_response):
+    with patch("wildintel_publisher.modules.repositories.gbif.infrastructure.registry_api.httpx.get", return_value=fake_response):
         response = _client().post("/api/gbif/test-credentials", json={"username": "alice", "password": "s3cret"})
     assert response.status_code == 502
 
 
 def test_test_credentials_maps_network_error_to_502():
-    with patch("wildintel_publisher.modules.gbif.infrastructure.registry_api.httpx.get", side_effect=RuntimeError("connection refused")):
+    with patch("wildintel_publisher.modules.repositories.gbif.infrastructure.registry_api.httpx.get", side_effect=RuntimeError("connection refused")):
         response = _client().post("/api/gbif/test-credentials", json={"username": "alice", "password": "s3cret"})
     assert response.status_code == 502
 
 
 def test_test_credentials_falls_back_to_saved_credentials_when_blank():
     fake_response = MagicMock(status_code=200)
-    with patch("wildintel_publisher.modules.gbif.infrastructure.registry_api.httpx.get", return_value=fake_response):
+    with patch("wildintel_publisher.modules.repositories.gbif.infrastructure.registry_api.httpx.get", return_value=fake_response):
         _client().post("/api/gbif/test-credentials", json={"username": "alice", "password": "s3cret"})
 
-    with patch("wildintel_publisher.modules.gbif.infrastructure.registry_api.httpx.get", return_value=fake_response) as mock_get:
+    with patch("wildintel_publisher.modules.repositories.gbif.infrastructure.registry_api.httpx.get", return_value=fake_response) as mock_get:
         response = _client().post("/api/gbif/test-credentials", json={})
     assert response.status_code == 200
     assert mock_get.call_args.kwargs["auth"] == ("alice", "s3cret")
 
 
 def test_validate_archive_returns_ok_for_a_valid_camtrap_dp_zip():
-    with patch("wildintel_publisher.modules.gbif.infrastructure.files.DownloadedArchive.media_paths", return_value=[]) as mock_validate:
+    with patch("wildintel_publisher.modules.repositories.gbif.infrastructure.files.DownloadedArchive.media_paths", return_value=[]) as mock_validate:
         response = _client().post("/api/gbif/validate-archive", json={
             "archive_url": "https://huggingface.co/datasets/alice/dataset/resolve/main/camtrapdp-remote.zip",
         })
@@ -119,7 +119,7 @@ def test_validate_archive_returns_ok_for_a_valid_camtrap_dp_zip():
 
 def test_validate_archive_maps_a_validation_failure_to_400():
     with patch(
-        "wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.validate_archive",
+        "wildintel_publisher.modules.repositories.gbif.application.use_cases.GBIFUseCases.validate_archive",
         side_effect=RuntimeError("is not a valid zip archive"),
     ):
         response = _client().post("/api/gbif/validate-archive", json={
@@ -140,7 +140,7 @@ def test_installations_returns_the_configured_list():
 
 def test_organization_datasets_returns_the_results():
     fake_datasets = [{"key": "uuid-1", "title": "Dataset One"}, {"key": "uuid-2", "title": "Dataset Two"}]
-    with patch("wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.search_organization_datasets", return_value=fake_datasets) as mock_search:
+    with patch("wildintel_publisher.modules.repositories.gbif.application.use_cases.GBIFUseCases.search_organization_datasets", return_value=fake_datasets) as mock_search:
         response = _client().post("/api/gbif/organization-datasets", json={
             "organization_key": "org-1", "environment": "sandbox",
         })
@@ -165,8 +165,8 @@ def test_an_unknown_environment_is_rejected_before_anything_runs(path, body):
 
 def test_sync_doi_success(tmp_path):
     with (
-        patch("wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.sync_doi", return_value="10.21373/eet8jz") as mock_sync,
-        patch("wildintel_publisher.modules.gbif.infrastructure.files.upload_file") as mock_upload_file,
+        patch("wildintel_publisher.modules.repositories.gbif.application.use_cases.GBIFUseCases.sync_doi", return_value="10.21373/eet8jz") as mock_sync,
+        patch("wildintel_publisher.modules.repositories.gbif.infrastructure.files.upload_file") as mock_upload_file,
     ):
         response = _client().post("/api/gbif/sync-doi", json={
             "gbif_output_dir": str(tmp_path / "gbif"),
@@ -192,8 +192,8 @@ def test_sync_doi_uploads_the_changed_files_when_present(tmp_path):
     (hfh_output_dir / "checksums-sha256.txt").write_text("sums", encoding="utf-8")
 
     with (
-        patch("wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.sync_doi", return_value="10.21373/eet8jz"),
-        patch("wildintel_publisher.modules.gbif.infrastructure.files.upload_file") as mock_upload_file,
+        patch("wildintel_publisher.modules.repositories.gbif.application.use_cases.GBIFUseCases.sync_doi", return_value="10.21373/eet8jz"),
+        patch("wildintel_publisher.modules.repositories.gbif.infrastructure.files.upload_file") as mock_upload_file,
     ):
         response = _client().post("/api/gbif/sync-doi", json={
             "gbif_output_dir": str(tmp_path / "gbif"),
@@ -209,7 +209,7 @@ def test_sync_doi_uploads_the_changed_files_when_present(tmp_path):
 
 
 def test_sync_doi_maps_runtime_error_to_400(tmp_path):
-    with patch("wildintel_publisher.modules.gbif.application.use_cases.GBIFUseCases.sync_doi", side_effect=RuntimeError("has no DOI")):
+    with patch("wildintel_publisher.modules.repositories.gbif.application.use_cases.GBIFUseCases.sync_doi", side_effect=RuntimeError("has no DOI")):
         response = _client().post("/api/gbif/sync-doi", json={
             "gbif_output_dir": str(tmp_path / "gbif"),
             "hfh_output_dir": str(tmp_path / "hfh"),

@@ -38,7 +38,7 @@ class RepoPublishConfig(BaseModel):
     community_id: Optional[str] = None  # b2share
     # zenodo-only — numeric id of an already-published Zenodo deposition to
     # create a proper linked NEW VERSION of (see
-    # wildintel_publisher.modules.zenodo.infrastructure.ZenodoService.upload's own docstring),
+    # wildintel_publisher.modules.repositories.zenodo.infrastructure.ZenodoService.upload's own docstring),
     # instead of an unrelated fresh deposition. Only consulted the first
     # time (no zenodo_record.json yet under this repo's own output_dir).
     # None (the default) creates a brand new deposition, same as before this
@@ -46,7 +46,7 @@ class RepoPublishConfig(BaseModel):
     existing_deposition_id: Optional[str] = None
     # b2share-only — id of an already-published B2SHARE record to create a
     # proper linked NEW VERSION of (see
-    # wildintel_publisher.modules.b2share.infrastructure.B2ShareService.upload's own
+    # wildintel_publisher.modules.repositories.b2share.infrastructure.B2ShareService.upload's own
     # docstring), instead of an unrelated fresh draft. Only consulted the
     # first time (no b2share_record.json yet under this repo's own
     # output_dir). None (the default) creates a brand new draft, same as
@@ -132,6 +132,7 @@ class ResumePublishRequest(BaseModel):
 
 
 class PreviousVersionRequest(BaseModel):
+    """An identifier of an already published dataset."""
     repo: Literal["hfh", "zenodo", "b2share", "gbif"]
     # A repo_id ("owner/name") for Hugging Face Hub; a record id for Zenodo/B2SHARE; a dataset key (UUID) for GBIF — or,
     # for any of them, its URL or DOI.
@@ -145,6 +146,7 @@ class PublishSessionAnswer(Answer):
 
 
 class PublicationStateAnswer(ExactAnswer):
+    """What was done with a publication."""
     status: str
 
 

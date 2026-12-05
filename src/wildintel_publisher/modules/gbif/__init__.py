@@ -1,1 +1,0 @@
-"""Registering in GBIF."""

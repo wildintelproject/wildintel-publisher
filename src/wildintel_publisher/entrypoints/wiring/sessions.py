@@ -10,11 +10,21 @@ from wildintel_publisher.entrypoints import config
 
 
 def build_sessions() -> SessionsService:
-    """The sessions, as folders in the folder the settings say."""
+    """The sessions, as folders in the folder the settings say.
+
+    Returns:
+        The service.
+    """
     return SessionsUseCases(SessionFiles(lambda: config.get_sessions_dir()))
 
 
 class SessionsProvider(Provider):
+    """What Dishka gives of the sessions."""
     @provide(scope=Scope.APP)
     def service(self) -> SessionsService:
+        """The service, one for the whole app.
+
+        Returns:
+            ``build_sessions()``.
+        """
         return build_sessions()

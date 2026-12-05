@@ -7,11 +7,11 @@ README no refleja el DOI cruzado, solo su CITATION.cff")."""
 import json
 
 from wildintel_publisher.entrypoints.config import HFHSettings
-from wildintel_publisher.modules.b2share.domain import record as b2share
+from wildintel_publisher.modules.repositories.b2share.domain import record as b2share
 from wildintel_publisher.entrypoints import wiring
-from wildintel_publisher.modules.gbif.domain import registry as gbif_registry
-from wildintel_publisher.modules.hfh.domain import repository as hfh
-from wildintel_publisher.modules.zenodo.domain import deposit as zenodo
+from wildintel_publisher.modules.repositories.gbif.domain import registry as gbif_registry
+from wildintel_publisher.modules.repositories.hfh.domain import repository as hfh
+from wildintel_publisher.modules.repositories.zenodo.domain import deposit as zenodo
 
 
 def _prepared_hfh_dir(camtrapdp_dir, tmp_path, name="hfh_out"):

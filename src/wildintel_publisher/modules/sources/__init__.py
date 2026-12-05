@@ -1,1 +1,1 @@
-"""Where the products come from: TRAPPER, Camtrap DP archives, git repositories."""
+"""The sources of a product: Trapper, Agouti, a zip, a folder or a git repository. See README.md."""

@@ -34,13 +34,28 @@ def image_bucket(file_name: str) -> str:
         file_name: The name of the file.
 
     Returns:
-        Its first characters of the SHA-1 of the name.
+        The first characters of the SHA-1 of the name.
+
+    Examples:
+        >>> image_bucket("IMG_0001.jpg") == image_bucket("IMG_0001.jpg"), len(image_bucket("IMG_0001.jpg"))
+        (True, 2)
     """
     return hashlib.sha1(file_name.encode("utf-8")).hexdigest()[:IMAGE_SHARD_HEX_CHARS]
 
 
 def public_media(rows: list[Row]) -> list[Row]:
-    """The media that may be published: those whose "filePublic" says so."""
+    """The media that may be published: those whose ``filePublic`` says so.
+
+    Args:
+        rows: The media.
+
+    Returns:
+        Those rows.
+
+    Examples:
+        >>> public_media([{"filePublic": "TRUE"}, {"filePublic": "false"}, {}])
+        [{'filePublic': 'TRUE'}]
+    """
     return [row for row in rows if row.get(FILE_PUBLIC_COLUMN, "").strip().lower() in TRUTHY_VALUES]
 
 
@@ -108,10 +123,19 @@ def replace_media_ids(rows: list[Row], domain: str) -> dict[str, str]:
 
 
 def apply_media_ids(rows: list[Row], replaced: dict[str, str]) -> int:
-    """Updates the references to the media ids that `replace_media_ids` replaced.
+    """Updates the references to the media ids that ``replace_media_ids`` replaced.
+
+    Args:
+        rows: The rows, changed in place.
+        replaced: The new id of each old one.
 
     Returns:
         How many rows changed.
+
+    Examples:
+        >>> rows = [{"mediaID": "1"}, {"mediaID": ""}]
+        >>> apply_media_ids(rows, {"1": "x"}), rows[0]
+        (1, {'mediaID': 'x'})
     """
     changed = 0
     for row in rows:
@@ -123,7 +147,20 @@ def apply_media_ids(rows: list[Row], replaced: dict[str, str]) -> int:
 
 
 def hfh_media_url(repo_id: str, file_name: str, *, images_dirname: str = IMAGES_DIRNAME) -> str:
-    """The address a file of images/ has on Hugging Face Hub."""
+    """The address a file of images/ has on Hugging Face Hub.
+
+    Args:
+        repo_id: The dataset.
+        file_name: The file.
+        images_dirname: The folder of the images.
+
+    Returns:
+        The address.
+
+    Examples:
+        >>> hfh_media_url("me/lynx", "a.jpg").startswith("https://huggingface.co/datasets/me/lynx/resolve/main/images/")
+        True
+    """
     return (
         f"https://huggingface.co/datasets/{repo_id}/resolve/main/"
         f"{images_dirname}/{image_bucket(file_name)}/{file_name}"
@@ -155,7 +192,19 @@ def point_media_to(rows: list[Row], address_of: Callable[[str], str | None]) -> 
 
 
 def observation_level(columns: list[str], rows: list[Row]) -> str | None:
-    """The level of the observations ("event" or "media"), or None if they do not say one and only one."""
+    """The level of the observations.
+
+    Args:
+        columns: The columns of the table.
+        rows: Its rows.
+
+    Returns:
+        ``"event"`` or ``"media"``, or None if they do not say one and only one.
+
+    Examples:
+        >>> observation_level(["observationLevel"], [{"observationLevel": "media"}])
+        'media'
+    """
     if OBSERVATION_LEVEL_COLUMN not in columns:
         return None
     levels = {row.get(OBSERVATION_LEVEL_COLUMN) for row in rows if row.get(OBSERVATION_LEVEL_COLUMN)}

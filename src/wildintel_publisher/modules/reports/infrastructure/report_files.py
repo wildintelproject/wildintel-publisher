@@ -13,9 +13,15 @@ class ReportFiles(KeptReports):
     """KeptReports over a folder, asked each time, so that a change of the settings is seen at once."""
 
     def __init__(self, root: Callable[[], Path]) -> None:
+        """Builds them.
+
+        Args:
+            root: Says where the reports folder is.
+        """
         self._root = root
 
     def keep(self, report: dict, kind: str, name: str) -> str:
+        """See ``KeptReports.keep``."""
         root = self._root()
         root.mkdir(parents=True, exist_ok=True)
         # The report's own time (UTC): the local one goes back an hour once a year.
@@ -33,7 +39,15 @@ class ReportFiles(KeptReports):
 
     @staticmethod
     def _claim(root: Path, wanted: str) -> str:
-        """An id nobody else has, taken by creating its file: looking first and writing later lets two take the same."""
+        """An id nobody else has, taken by creating its file: looking first and writing later lets two take the same one.
+
+        Args:
+            root: Folder of the reports.
+            wanted: The id wished for.
+
+        Returns:
+            It, or it with a number.
+        """
         report_id, n = wanted, 1
         while True:
             try:
@@ -44,15 +58,28 @@ class ReportFiles(KeptReports):
                 report_id = f"{wanted}-{n}"
 
     def _path(self, report_id: str) -> Path:
+        """The file of a report.
+
+        Args:
+            report_id: The report.
+
+        Returns:
+            Its path.
+
+        Raises:
+            ReportError: There is none.
+        """
         path = self._root() / f"{report_id}.json"
         if not path.is_file():
             raise ReportError(f"There is no report '{report_id}'.")
         return path
 
     def read(self, report_id: str) -> dict:
+        """See ``KeptReports.read``."""
         return json.loads(self._path(report_id).read_text(encoding="utf-8"))
 
     def all(self) -> list[dict]:
+        """See ``KeptReports.all``."""
         root = self._root()
         out = []
         for path in sorted(root.glob("*.json"), reverse=True) if root.is_dir() else []:
@@ -64,4 +91,5 @@ class ReportFiles(KeptReports):
         return sorted(out, key=lambda r: r.get("created_at", ""), reverse=True)
 
     def delete(self, report_id: str) -> None:
+        """See ``KeptReports.delete``."""
         self._path(report_id).unlink()

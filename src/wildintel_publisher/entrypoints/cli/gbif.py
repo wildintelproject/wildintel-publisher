@@ -1,14 +1,8 @@
-"""Comandos CLI del grupo 'gbif' — registro (no subida) de un dataset en el
-Registry de GBIF, apuntando a un camtrapdp ya alojado en cualquier otra
-parte (HuggingFace Hub, Zenodo, B2SHARE, un servidor propio...).
+"""The commands of ``gbif``: registering (not uploading) in the Registry of GBIF a Camtrap DP already hosted elsewhere.
 
-Gestiona únicamente los parámetros de entrada; la lógica vive en
-GBIFService. Título/descripción/licencia salen
-siempre de metadata.json (ver services.product), igual que en hfh/zenodo/
-b2share. Solo lo que la Registry API de GBIF exige y no existe en el
-estándar Camtrap DP (environment, claves de organización/instalación,
-credenciales) sale de settings.toml (sección GBIF, ver 'wildintel-publisher
-gbif config').
+They only take the parameters; the work is ``GBIFService``. Title, description and licence come from metadata.json; what the
+Registry asks and Camtrap DP has no place for (environment, keys of organisation and installation, credentials) comes from the
+``GBIF`` section of the settings.
 """
 import logging
 import os
@@ -38,6 +32,17 @@ GBIF_PASSWORD_ENV_VAR = "GBIF_PASSWORD"
 
 
 def _require_credentials(environment: Optional[str] = None) -> tuple:
+    """The credentials of GBIF: of the environment variables, else of the settings.
+
+    Args:
+        environment: ``sandbox`` or ``production``; that of the settings by default.
+
+    Returns:
+        User and password.
+
+    Raises:
+        typer.Exit: they are missing; it says how to get them.
+    """
     username = os.environ.get(GBIF_USERNAME_ENV_VAR) or settings.GBIF.value_for("username", environment)
     password = os.environ.get(GBIF_PASSWORD_ENV_VAR) or settings.GBIF.value_for("password", environment)
     if username and password:
@@ -60,6 +65,18 @@ def _require_credentials(environment: Optional[str] = None) -> tuple:
 
 
 def _require_organization_and_installation(organization_key: Optional[str], installation_key: Optional[str]) -> tuple:
+    """The publishing organisation and the installation, both required.
+
+    Args:
+        organization_key: The one given.
+        installation_key: The one given.
+
+    Returns:
+        The two.
+
+    Raises:
+        typer.Exit: one is missing; it says how to get them.
+    """
     if organization_key and installation_key:
         return organization_key, installation_key
     console.print(

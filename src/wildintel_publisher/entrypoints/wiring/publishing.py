@@ -26,20 +26,26 @@ _running: set[asyncio.Task] = set()
 
 
 class SettingsPublishingConfig(PublishingConfig):
-    """PublishingConfig over the settings and the app's folders."""
+    """``PublishingConfig`` over the settings and the app's folders."""
 
     def output_dir(self, repo: str) -> Path:
-        """The repository's folder inside the app's documents folder."""
+        """See ``PublishingConfig.output_dir``: the repository's folder in the app's documents folder."""
         return {
             "hfh": config.get_hfh_output_dir, "zenodo": config.get_zenodo_output_dir,
             "b2share": config.get_b2share_output_dir, "gbif": config.get_gbif_output_dir,
         }[repo]()
 
     def settings(self) -> Any:
+        """See ``PublishingConfig.settings``."""
         return config.load_settings()
 
 
 def build_publishing() -> PublishingService:
+    """Publishing, over every repository.
+
+    Returns:
+        The service; the state of the runs is shared by all of them.
+    """
     settings = SettingsPublishingConfig()
     return PublishingUseCases(
         hfh=build_hfh(), zenodo=build_zenodo(), b2share=build_b2share(), gbif=build_gbif(), sessions=build_sessions(),
@@ -49,6 +55,12 @@ def build_publishing() -> PublishingService:
 
 
 class PublishingProvider(Provider):
+    """Gives publishing to who asks for it."""
     @provide(scope=Scope.APP)
     def service(self) -> PublishingService:
+        """Publishing.
+
+        Returns:
+            The service, one for the app.
+        """
         return build_publishing()

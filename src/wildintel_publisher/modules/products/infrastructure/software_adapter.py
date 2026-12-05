@@ -1,10 +1,6 @@
-"""ProductAdapter for software applications — the raw product is whatever a
-`git clone` of a repository URL produced (see modules.sources git_source), minus
-`.git` itself. Unlike Camtrap DP/YOLO there's no fixed expected layout, so
-`CITATION.cff` (https://citation-file-format.github.io/) is required at the
-repo's root and is the sole source `extract_metadata` reads from — the same
-standard this project's own generated exports use, so a software repo
-that's already citable this way needs no further input from the user.
+"""The adapter of a software application: what a ``git clone`` left, without ``.git``. See ``ProductAdapter``.
+
+There is no layout to expect, so a CITATION.cff at the root is required, and is all the metadata is read from.
 """
 from __future__ import annotations
 
@@ -29,6 +25,14 @@ CITATION_CFF_FILENAME = "CITATION.cff"
 
 
 def _git_remote_url(input_dir: Path) -> str | None:
+    """The address of the ``origin`` of a clone.
+
+    Args:
+        input_dir: The clone.
+
+    Returns:
+        It, or None.
+    """
     try:
         result = subprocess.run(
             ["git", "-C", str(input_dir), "remote", "get-url", "origin"],
@@ -41,12 +45,14 @@ def _git_remote_url(input_dir: Path) -> str | None:
 
 
 def _parse_citation_cff(path: Path) -> dict:
-    """Reads title/description/version/license/authors from a CITATION.cff
-    (CFF v1.1/1.2 schema) — `license` is a bare SPDX identifier (or the
-    first of a list, if more than one applies), and `authors` entries are
-    either a "person" (given-names/family-names) or an "entity" (name
-    alone, e.g. an organization) — same two shapes this project's own
-    CITATION.cff.j2 template writes."""
+    """Reads the metadata of a CITATION.cff.
+
+    Args:
+        path: The file.
+
+    Returns:
+        Title, description, version, licence (the first), authors (a person or an entity) and homepage; empty if it can't be read.
+    """
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError):
@@ -84,14 +90,21 @@ def _parse_citation_cff(path: Path) -> dict:
 
 
 class SoftwareAdapter(ProductAdapter):
+    """``ProductAdapter`` of a software application."""
     product_type = product.SOFTWARE
     always_mirror = False
 
     def __init__(self, checkout_tag: Callable[[Path, str], Optional[str]]) -> None:
         # Moves a clone to the tag of a version, if there is one: git, which `sources` knows.
+        """Sets up the adapter.
+
+        Args:
+            checkout_tag: Moves a clone to the tag of a version; gives the tag, or None.
+        """
         self._checkout_tag = checkout_tag
 
     def validate(self, input_dir: Path) -> None:
+        """See ``ProductAdapter.validate``."""
         if not (input_dir / GIT_DIRNAME).is_dir():
             raise InvalidProduct(
                 f"{input_dir} has no {GIT_DIRNAME}/ — a software application product must come "
@@ -105,19 +118,17 @@ class SoftwareAdapter(ProductAdapter):
             )
 
     def extract_metadata(self, input_dir: Path) -> dict:
-        """Reads title/description/version/license/authors from
-        CITATION.cff (validate() already guarantees it exists) — never
-        raises for a field CITATION.cff itself doesn't provide, returning
-        None/[] for it instead (the UI collects the rest from the user
-        afterwards, same as every other adapter). homepage falls back to
-        the repo's own git remote if CITATION.cff has neither
-        repository-code nor url."""
+        """See ``ProductAdapter.extract_metadata``.
+
+        What CITATION.cff lacks is left None or empty; without a homepage there, that of the git remote is taken.
+        """
         metadata = _parse_citation_cff(input_dir / CITATION_CFF_FILENAME)
         if not metadata.get("homepage"):
             metadata["homepage"] = _git_remote_url(input_dir)
         return metadata
 
     def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:
+        """See ``ProductAdapter.checkout_release``."""
         if not version:
             return None
         tag = self._checkout_tag(input_dir, version)
@@ -137,6 +148,11 @@ class SoftwareAdapter(ProductAdapter):
         # image_timeout, media_dir and media_cache_dir accepted for interface
         # parity with the other adapters but unused — a software application
         # has no images to download.
+        """See ``ProductAdapter.prepare``.
+
+        In link mode no source is copied: the generated files cite the repository. A file of the project with the name of a generated
+        one is kept as ``SOURCE_<name>``.
+        """
         if not mirror:
             # "Link" mode: no source copied — prepare_<repo>_export's own
             # generated README.md/CITATION.cff (written afterwards, on top
@@ -172,12 +188,18 @@ class SoftwareAdapter(ProductAdapter):
                 shutil.copy2(entry, destination)
 
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
+        """See ``ProductAdapter.anonymize_coordinates``."""
         pass  # a software application has no GPS coordinates of its own
 
     def randomize_media_ids(self, input_dir: Path, *, domain: str = "localhost") -> None:
+        """See ``ProductAdapter.randomize_media_ids``."""
         pass  # a software application has no mediaID of its own
 
     def extract_core_files(self, output_dir: Path, target_dir: Path) -> None:
+        """See ``ProductAdapter.extract_core_files``.
+
+        From a self-contained export they are taken out of its zip.
+        """
         target_dir.mkdir(parents=True, exist_ok=True)
         loose_files = [
             p for p in output_dir.iterdir()
@@ -208,20 +230,14 @@ class SoftwareAdapter(ProductAdapter):
                 destination.write_bytes(zf.read(name))
 
     def link_media_to_hfh(self, output_dir: Path, hfh_repo_id: str) -> int:
+        """See ``ProductAdapter.link_media_to_hfh``."""
         return 0  # no media of any kind to rewrite — a software product is never linked to HFH
 
     def bundle_local_zip(self, input_dir: Path, output_dir: Path, zip_path: Path, *, embed_images: bool) -> None:
-        """Zips `input_dir` (the raw clone) directly, under the repository's
-        own real file names — GIT_DIRNAME and metadata.json aside, this is
-        the exact same "whole repo" content prepare(mirror=True) copies into
-        output_dir too, just read from the untouched original instead of
-        that already-processed (SOURCE_-renamed) copy. A whole-repo mirror
-        has nothing product-specific for prepare() to transform first
-        (unlike Camtrap DP's private-media filtering/image download), so
-        reading directly from input_dir is both simpler and produces a zip
-        whose files keep their real names (e.g. the repo's own README.md),
-        rather than a SOURCE_-prefixed copy of it living alongside a
-        newly-generated one of the same original name."""
+        """See ``ProductAdapter.bundle_local_zip``.
+
+        The clone is zipped as it is, without ``.git`` and metadata.json, so its files keep their names.
+        """
         with zipfile.ZipFile(zip_path, "w") as zf:
             for entry in sorted(input_dir.iterdir()):
                 if entry.name in (GIT_DIRNAME, product.METADATA_FILENAME):
@@ -234,4 +250,5 @@ class SoftwareAdapter(ProductAdapter):
                             zf.write(file_path, file_path.relative_to(input_dir).as_posix())
 
     def readme_context(self, output_dir: Path) -> dict:
+        """See ``ProductAdapter.readme_context``."""
         return {}

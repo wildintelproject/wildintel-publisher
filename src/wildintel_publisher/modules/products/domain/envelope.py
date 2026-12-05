@@ -37,8 +37,16 @@ REQUIRED_METADATA_FIELDS = ("title", "description", "version", "license", "autho
 
 
 def missing_required_fields(data: dict) -> list[str]:
-    """Which of REQUIRED_METADATA_FIELDS are still empty in `data` — the
-    extractor couldn't determine them from the product itself, so the UI
-    should ask the user to fill them in before proceeding to the actual
-    publish steps."""
+    """The required fields still empty, which the user has to fill in before publishing.
+
+    Args:
+        data: The metadata.
+
+    Returns:
+        Their names.
+
+    Examples:
+        >>> missing_required_fields({"title": "T", "description": "D", "version": "1", "license": {"id": "x"}, "authors": []})
+        ['authors']
+    """
     return [field for field in REQUIRED_METADATA_FIELDS if not data.get(field)]

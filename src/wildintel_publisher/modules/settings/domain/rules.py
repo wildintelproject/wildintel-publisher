@@ -24,13 +24,26 @@ _S3_REMOTE_FIELDS = (
 
 
 def migrate_legacy_layout(data: Any) -> Any:
-    """A settings.toml written by an older version:
-    - organizations used to live under [[CAMTRAPDP.organizations]], before
-      they became shared by every product type — read from there
-      (keeping any hand-edits) unless PRODUCT already has its own;
-    - dataset_slug/dataset_name/description/license_* used to live under
-      [TRAPPER], before they got their own [CAMTRAPDP] section — moved
-      over unless CAMTRAPDP already sets them."""
+    """Reads a settings file written by an older version as the current one is laid out.
+
+    Organizations move from ``CAMTRAPDP`` to ``PRODUCT`` (unless it has its own), the fields of a dataset from ``TRAPPER`` to
+    ``CAMTRAPDP`` (unless set there), the credentials of Zenodo, B2SHARE and GBIF to the ones of the environment selected, and
+    the one S3 connection to the first of the remotes.
+
+    Args:
+        data: What the file holds.
+
+    Returns:
+        The same laid out as now, as a new dict; what is not a dict, as it is.
+
+    Examples:
+        >>> old = {"ZENODO": {"environment": "production", "token": "t"}, "TRAPPER": {"description": "Lynx"}}
+        >>> migrate_legacy_layout(old) == {
+        ...     "ZENODO": {"environment": "production", "production_token": "t"}, "TRAPPER": {}, "CAMTRAPDP": {"description": "Lynx"}}
+        True
+        >>> migrate_legacy_layout({"S3": {"bucket": "b"}})["S3"]["remotes"]
+        [{'id': 'default', 'name': 'Default', 'bucket': 'b'}]
+    """
     if not isinstance(data, dict):
         return data
     data = dict(data)
@@ -75,10 +88,23 @@ def migrate_legacy_layout(data: Any) -> Any:
 
 
 def new_config_id(name: str, existing: Iterable[str]) -> str:
-    """The id of a new config: `name` made file-name safe, and unique among the existing ones.
+    """The id of a new config: its name made file-name safe, and unique among the existing ones.
+
+    Args:
+        name: What the person calls it.
+        existing: The ids taken.
+
+    Returns:
+        The id, with a number at its end when the plain one is taken.
 
     Raises:
-        ValueError: if `name` has no letters or digits to name a file after.
+        InvalidValue: if the name has no letters or digits to name a file after.
+
+    Examples:
+        >>> new_config_id("My project!", ["default"])
+        'my-project'
+        >>> new_config_id("My project", ["my-project", "my-project-2"])
+        'my-project-3'
     """
     base = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
     if not base:
@@ -91,7 +117,20 @@ def new_config_id(name: str, existing: Iterable[str]) -> str:
 
 
 def keep_blank_secrets(new: Any, saved: Any, fields: Iterable[str]) -> None:
-    """A secret left blank in `new` keeps the saved one."""
+    """Gives each secret left blank the value saved.
+
+    Args:
+        new: The record about to be saved; changed in place.
+        saved: The record as saved.
+        fields: Its secret fields.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> new = SimpleNamespace(token="", password="changed")
+        >>> keep_blank_secrets(new, SimpleNamespace(token="kept", password="old"), ["token", "password"])
+        >>> new.token, new.password
+        ('kept', 'changed')
+    """
     for field in fields:
         if not getattr(new, field):
             setattr(new, field, getattr(saved, field))

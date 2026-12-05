@@ -12,17 +12,28 @@ from wildintel_publisher.modules.settings.domain.ports import SettingsFiles, Set
 
 
 class SettingsUseCases(SettingsService):
+    """The settings over their files. See ``SettingsService``."""
     def __init__(self, files: SettingsFiles, default_reports_dir: Callable[[], Path], default_sessions_dir: Callable[[], Path]) -> None:
+        """Puts the use cases together.
+
+        Args:
+            files: The settings files.
+            default_reports_dir: Gives the app's own folder of reports.
+            default_sessions_dir: Gives the app's own folder of sessions.
+        """
         self._files = files
         self._default_reports_dir, self._default_sessions_dir = default_reports_dir, default_sessions_dir
 
     def load(self, config_file: Path | None = None) -> Any:
+        """See ``SettingsService.load``."""
         return self._files.read(config_file or self.active_config_file())
 
     def save(self, settings: Any, config_file: Path | None = None) -> None:
+        """See ``SettingsService.save``."""
         self._files.write(config_file or self.active_config_file(), settings)
 
     def replace(self, settings: Any) -> None:
+        """See ``SettingsService.replace``."""
         saved = self.load()
         for section, fields in self._files.secret_fields().items():
             if section == "S3.remotes":
@@ -35,19 +46,28 @@ class SettingsUseCases(SettingsService):
         self.save(settings)
 
     def secret_fields(self) -> dict[str, builtins.list[str]]:
+        """See ``SettingsService.secret_fields``."""
         return self._files.secret_fields()
 
     def _config_ids(self) -> builtins.list[str]:
+        """The ids of every config.
+
+        Returns:
+            The default one and then the extra ones.
+        """
         return [rules.DEFAULT_CONFIG_ID, *(i for i in self._files.extra_ids() if i != rules.DEFAULT_CONFIG_ID)]
 
     def active_config_id(self) -> str:
+        """See ``SettingsService.active_config_id``."""
         chosen = self._files.chosen_id()
         return chosen if chosen in self._config_ids() else rules.DEFAULT_CONFIG_ID
 
     def active_config_file(self) -> Path:
+        """See ``SettingsService.active_config_file``."""
         return self._files.path(self.active_config_id())
 
     def list_configs(self) -> builtins.list[ConfigInfo]:
+        """See ``SettingsService.list_configs``."""
         active = self.active_config_id()
         return [
             ConfigInfo(
@@ -58,28 +78,33 @@ class SettingsUseCases(SettingsService):
         ]
 
     def create_config(self, name: str) -> str:
+        """See ``SettingsService.create_config``."""
         config_id = rules.new_config_id(name, self._config_ids())
         self._files.write(self._files.path(config_id), self._files.defaults())
         return config_id
 
     def set_active_config(self, config_id: str) -> None:
+        """See ``SettingsService.set_active_config``."""
         self.config_file_for(config_id)
         self._files.choose(config_id)
 
     def config_file_for(self, config_id: str) -> Path:
+        """See ``SettingsService.config_file_for``."""
         if config_id not in self._config_ids():
             raise KeyError(config_id)
         return self._files.path(config_id)
 
     def saved_config_file(self, config_id: str) -> Path | None:
-        """The file of a config, if it is there."""
+        """See ``SettingsService.saved_config_file``."""
         path = self.config_file_for(config_id)
         return path if self._files.exists(path) else None
 
     def reports_dir(self, settings: Any = None) -> Path:
+        """See ``SettingsService.reports_dir``."""
         custom = (settings or self.load()).GENERAL.reports_dir
         return Path(custom).expanduser() if custom else self._default_reports_dir()
 
     def sessions_dir(self, settings: Any = None) -> Path:
+        """See ``SettingsService.sessions_dir``."""
         custom = (settings or self.load()).GENERAL.sessions_dir
         return Path(custom).expanduser() if custom else self._default_sessions_dir()

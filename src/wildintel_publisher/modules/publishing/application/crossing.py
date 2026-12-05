@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from wildintel_publisher.modules.gbif.domain.ports import GBIFService
+from wildintel_publisher.modules.repositories.gbif.domain.ports import GBIFService
 from wildintel_publisher.modules.publishing.application.copies import Copies
 from wildintel_publisher.modules.publishing.application.doi import DoiCrossing
 from wildintel_publisher.modules.publishing.application.job import Job
@@ -22,12 +22,27 @@ class Crossing:
         self, *, gbif: GBIFService, files: PublicationFiles, session: SessionFiles, copies: Copies, doi: DoiCrossing,
         steps: dict[str, RepositorySteps],
     ) -> None:
+        """Puts the phase together.
+
+        Args:
+            gbif: GBIF.
+            files: The folders of a run.
+            session: The files of the session.
+            copies: The copies that are patched.
+            doi: Crosses the DOIs.
+            steps: What each repository does.
+        """
         self._gbif, self._files, self._session = gbif, files, session
         self._copies, self._doi, self._steps = copies, doi, steps
 
     async def run(self, job: Job) -> None:
-        """Does it, unless an earlier run of this session already did: it did if any repository got as far as being
-        finalized, and some build folders may be gone by now."""
+        """Crosses the DOIs, unless an earlier run of this session already did.
+
+        It did if any repository got as far as being finalized, and some build folders may be gone by now.
+
+        Args:
+            job: The run.
+        """
         if any(job.status_of(c["repo"]).get("stage") in {"finalizing"} | FINALIZED_STAGES for c in job.repos):
             return
         if not job.dry_run:
@@ -38,9 +53,11 @@ class Crossing:
     async def _give_gbif_doi_to_hfh(self, job: Job) -> None:
         """Writes GBIF's DOI in Hugging Face's citation, if both are in the run.
 
-        Done before the rest of the crossing so that GBIF's DOI takes the place of the main DOI there, which only an empty
-        one can be given; and before the tag, so that the tag includes it. A failure does not stop the run: the user can
-        do it by hand later.
+        Done before the rest of the crossing so that GBIF's DOI takes the place of the main DOI there, which only an empty one can be
+        given; and before the tag, so that the tag includes it. A failure does not stop the run: the user can do it by hand later.
+
+        Args:
+            job: The run.
         """
         gbif_cfg, hfh_cfg = job.config_of("gbif"), job.config_of("hfh")
         gbif_status = job.task["repos"].get("gbif")
@@ -65,6 +82,13 @@ class Crossing:
         job.persist()
 
     async def _cross(self, job: Job) -> None:
+        """Writes in each repository's citation the DOIs of the others and uploads again what changed.
+
+        Only a repository that has a citation and another one's DOI to write in it is patched, and only for it is anything downloaded.
+
+        Args:
+            job: The run.
+        """
         build_dirs = {repo: d for repo, d in job.build_dirs.items() if self._steps[repo].keeps_files}
         # A repository is patched only if another one has a DOI and it has a citation to write it in; only for those is
         # anything downloaded.

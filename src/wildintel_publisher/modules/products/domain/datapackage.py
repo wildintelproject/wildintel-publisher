@@ -31,7 +31,19 @@ def main_fields(data: dict) -> dict:
 
 
 def merged(data: dict, updates: dict) -> dict:
-    """`data` with what `updates` says; a None changes nothing."""
+    """A datapackage with some fields changed.
+
+    Args:
+        data: Its content.
+        updates: The fields; a None changes nothing.
+
+    Returns:
+        A new content.
+
+    Examples:
+        >>> merged({"title": "a", "version": "1"}, {"title": "b", "version": None})
+        {'title': 'b', 'version': '1'}
+    """
     return {**data, **{key: value for key, value in updates.items() if value is not None}}
 
 

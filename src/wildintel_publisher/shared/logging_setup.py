@@ -38,28 +38,42 @@ _MARK = "_wildintel_publisher"
 
 
 def log_file() -> Path:
+    """The log file.
+
+    Returns:
+        Its path, whether it is there or not.
+    """
     return folders.get_logs_dir() / "wildintel-publisher.log"
 
 
 def existing_log_file() -> Path | None:
-    """The current log file, or None if nothing was logged to it yet."""
+    """The current log file.
+
+    Returns:
+        It, or None if nothing was logged to it yet.
+    """
     path = log_file()
     return path if path.is_file() else None
 
 
 def log_snapshot() -> tuple[str, bytes] | None:
-    """The name of the current log file and what it holds now, or None if there is none.
+    """The current log file as it is now.
 
-    A copy and not the file: whatever serves it logs a line of its own, and a file that grows while it is sent no
-    longer has the size announced.
+    A copy and not the file: whatever serves it logs a line of its own, and a file that grows while it is sent no longer has the
+    size announced.
+
+    Returns:
+        Its name and content, or None if there is none.
     """
     path = existing_log_file()
     return None if path is None else (path.name, path.read_bytes())
 
 
 def migrate_legacy_logs() -> None:
-    """Moves the log files kept where they used to be (next to settings.toml) to the log folder of the system — the ones that are
-    not there already; the old folder goes when it is empty."""
+    """Moves the logs kept where they used to be to the log folder of the system.
+
+    Those already there are not overwritten; the old folder goes when empty. A failure is ignored.
+    """
     old, new = folders.legacy_logs_dir(), folders.get_logs_dir()
     if not old.is_dir() or old.resolve() == new.resolve():
         return
@@ -74,7 +88,11 @@ def migrate_legacy_logs() -> None:
 
 
 def env_override() -> str | None:
-    """WILDINTEL_PUBLISHER_LOG_LEVEL's level, if it's set to one."""
+    """The level ``WILDINTEL_PUBLISHER_LOG_LEVEL`` sets.
+
+    Returns:
+        It, or None if unset or not a level.
+    """
     env = os.environ.get(ENV_LEVEL, "").strip().upper()
     return env if env in LEVELS else None
 
@@ -83,13 +101,21 @@ _settings_level: Callable[[], str] | None = None
 
 
 def level_from(source: Callable[[], str]) -> None:
-    """Where the settings page's level is read from — given by whoever has the settings (entrypoints.config)."""
+    """Says where the level of the settings page is read from.
+
+    Args:
+        source: Gives it; whoever has the settings.
+    """
     global _settings_level
     _settings_level = source
 
 
 def effective_level() -> str:
-    """The environment's level if set, else the settings page's."""
+    """The level to log at: that of the environment, else that of the settings.
+
+    Returns:
+        It; ``INFO`` if there is no way to tell.
+    """
     if (env := env_override()) is not None:
         return env
     try:
@@ -103,6 +129,19 @@ class _HealthCheckFilter(logging.Filter):
     10 s — unless debugging."""
 
     def filter(self, record: logging.LogRecord) -> bool:
+        """Whether an access line is logged.
+
+        Args:
+            record: The line.
+
+        Returns:
+            False for ``/api/health`` unless debugging.
+
+        Examples:
+            >>> record = logging.LogRecord("uvicorn.access", 20, "", 0, "%s %s %s", ("127.0.0.1", "GET", "/api/health"), None)
+            >>> _HealthCheckFilter().filter(record)
+            False
+        """
         if logging.getLogger().isEnabledFor(logging.DEBUG):
             return True
         args = record.args if isinstance(record.args, tuple) else ()
@@ -110,20 +149,41 @@ class _HealthCheckFilter(logging.Filter):
 
 
 def _ours(handler: logging.Handler) -> bool:
+    """Whether a handler is one of this app.
+
+    Args:
+        handler: The handler.
+
+    Returns:
+        True when so.
+    """
     return getattr(handler, _MARK, False)
 
 
 def _mark(handler: logging.Handler) -> logging.Handler:
+    """Marks a handler as one of this app and gives it the format.
+
+    Args:
+        handler: The handler.
+
+    Returns:
+        The same.
+    """
     setattr(handler, _MARK, True)
     handler.setFormatter(logging.Formatter(LOG_FORMAT, datefmt="%Y-%m-%d %H:%M:%S"))
     return handler
 
 
 def configure(level: str | None = None, *, console_level: str | None = None) -> None:
-    """Sets the handlers up — once, however many times it's called — and the
-    level. console_level, if given, raises the console's own threshold (the
-    command-line app shows only warnings unless --verbose; its log file
-    still gets everything at the level set)."""
+    """Sets the handlers up, once however many times it is called, and the level.
+
+    The command line shows only warnings unless ``--verbose``, while its log file gets everything at the level set. A folder that
+    can't be written leaves the console alone.
+
+    Args:
+        level: The level; by default ``effective_level``.
+        console_level: A higher threshold for the console only.
+    """
     root = logging.getLogger()
     # A library calling logging.basicConfig() would add its own plain console
     # handler, printing every line a second time, unformatted.
@@ -155,7 +215,11 @@ def configure(level: str | None = None, *, console_level: str | None = None) -> 
 
 
 def apply_level(level: str) -> None:
-    """Changes the level on the fly (the settings page's Save)."""
+    """Changes the level on the fly. The chatty libraries stay at ``INFO`` or above.
+
+    Args:
+        level: The level; an unknown one is ``INFO``.
+    """
     level = level.upper() if level.upper() in LEVELS else "INFO"
     logging.getLogger().setLevel(level)
     for name in _NOISY:
@@ -164,14 +228,20 @@ def apply_level(level: str) -> None:
 
 
 def debugging() -> bool:
-    """Whether to log full tracebacks — logger.warning(..., exc_info=debugging())."""
+    """Whether to log full tracebacks.
+
+    Returns:
+        True at ``DEBUG``.
+    """
     return logging.getLogger().isEnabledFor(logging.DEBUG)
 
 
 def clear_log() -> int:
-    """Deletes the log file and its rotated copies — closing the file first
-    (Windows can't delete an open file); it's reopened on the next line
-    logged. Returns how many files were deleted."""
+    """Deletes the log file and its rotated copies, closing it first, as Windows asks.
+
+    Returns:
+        How many files were deleted.
+    """
     for handler in logging.getLogger().handlers:
         if _ours(handler) and isinstance(handler, RotatingFileHandler):
             handler.acquire()

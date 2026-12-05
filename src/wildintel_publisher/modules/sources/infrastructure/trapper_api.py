@@ -15,10 +15,31 @@ LIST_PAGE_SIZE = 200
 
 
 def _client(url: str, username: str, password: str, **options: Any) -> TrapperClient:
+    """A client logged in as a user.
+
+    Args:
+        url: Address of Trapper.
+        username: The user.
+        password: Its password.
+        **options: Passed to the client.
+
+    Returns:
+        It.
+    """
     return TrapperClient(base_url=url.rstrip("/"), user_name=username, user_password=password, **options)
 
 
 def _retrying(attempts: int, wait_seconds: float, retry_on) -> tenacity.Retrying:
+    """Tries a call again, waiting longer each time.
+
+    Args:
+        attempts: Tries in all; at least one.
+        wait_seconds: Base wait.
+        retry_on: The errors that are tried again.
+
+    Returns:
+        The policy; the last error is raised as it is.
+    """
     wait = max(0.0, wait_seconds)
     return tenacity.Retrying(
         stop=tenacity.stop_after_attempt(max(1, attempts)), wait=tenacity.wait_exponential(multiplier=wait, min=wait),
@@ -27,20 +48,25 @@ def _retrying(attempts: int, wait_seconds: float, retry_on) -> tenacity.Retrying
 
 
 class SdkTrapperGateway(TrapperGateway):
+    """``TrapperGateway`` with the SDK of Trapper."""
     def count_research_projects(self, url: str, username: str, password: str) -> int:
+        """See ``TrapperGateway.count_research_projects``."""
         return _client(url, username, password).research_projects.get(page=1, page_size=1).pagination.count
 
     def research_projects(self, url: str, username: str, password: str) -> list[dict]:
+        """See ``TrapperGateway.research_projects``."""
         found = _client(url, username, password).research_projects.where(page_size=LIST_PAGE_SIZE)
         return [{"pk": p.pk, "name": p.name, "acronym": p.acronym} for p in found]
 
     def classification_projects(self, url: str, username: str, password: str, research_project_pk: int) -> list[dict]:
+        """See ``TrapperGateway.classification_projects``."""
         found = _client(url, username, password).classification_projects.where(
             research_project=research_project_pk, page_size=LIST_PAGE_SIZE,
         )
         return [{"pk": p.pk, "name": p.name, "is_active": p.is_active} for p in found]
 
     def deployments(self, url: str, username: str, password: str, classification_project_pk: int) -> list[dict]:
+        """See ``TrapperGateway.deployments``."""
         found = _client(url, username, password).deployments.where(
             classification_project=classification_project_pk, page_size=LIST_PAGE_SIZE,
         )
@@ -48,6 +74,7 @@ class SdkTrapperGateway(TrapperGateway):
         return [{"pk": d.pk, "deployment_id": d.deployment_id, "location_id": d.location_id} for d in found]
 
     def project(self, url: str, username: str, password: str, project_id: int) -> Any:
+        """See ``TrapperGateway.project``."""
         client = _client(url, username, password)
         try:
             return client.classification_projects.find(pk=project_id)
@@ -68,7 +95,10 @@ class SdkTrapperGateway(TrapperGateway):
         self, url: str, username: str, password: str, *, project_id: int, deployment_id: str, clear_cache: bool,
         timeout: int, options: dict, retry_attempts: int, retry_wait_seconds: float, say: Callable[[str], None],
     ) -> bytes:
-        """The package's URL carries its own one-time token (`?rt=...`), so it is fetched as it is."""
+        """See ``TrapperGateway.package``.
+
+        The address of the package carries its own one-time token (``?rt=...``), so it is fetched as it is.
+        """
         client = _client(url, username, password, timeout=timeout)
         say(
             "  Using Trapper's own defaults for: approved_only=True, exclude_blank=False, "

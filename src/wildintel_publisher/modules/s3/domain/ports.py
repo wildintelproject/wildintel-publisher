@@ -13,19 +13,54 @@ Progress = Callable[[dict[str, Any]], None]
 
 @dataclass(frozen=True)
 class Retries:
+    """How an upload retries, and how many images are brought at once.
+
+    Attributes:
+        attempts: How many times each image is tried.
+        wait_seconds: The wait before another try, which grows exponentially.
+        download_workers: How many images are downloaded at the same time.
+
+    Examples:
+        >>> Retries(attempts=3, wait_seconds=2.0, download_workers=8).attempts
+        3
+    """
     attempts: int
     wait_seconds: float
     download_workers: int
 
 
 class S3Service(ABC):
+    """The contract of the module: the saved remotes, and the upload of the public images of a package to one."""
     @abstractmethod
     def list_remotes(self) -> list[dict]:
-        """The saved remotes, never with their keys: only whether each one is there."""
+        """The saved remotes, never with their keys.
+
+        Returns:
+            One dict for each remote: ``id``, ``name``, ``endpoint_url``, ``region``, ``bucket``, ``prefix``, ``public_base_url``,
+            ``verify_ssl``, ``has_access_key`` and ``has_secret_key`` (saved in the remote or in the environment).
+
+        Example::
+
+            [r["name"] for r in s3.list_remotes()]
+        """
 
     @abstractmethod
     def get_remote(self, remote_id: str) -> Remote:
-        """Raises ValueError if no saved remote has that id."""
+        """A saved remote, keys included.
+
+        Args:
+            remote_id: Its id.
+
+        Returns:
+            The remote.
+
+        Raises:
+            InvalidValue: No saved remote has that id.
+
+        Example::
+
+            s3.get_remote("r1").bucket
+        """
 
     @abstractmethod
     def test_connection(
@@ -33,12 +68,52 @@ class S3Service(ABC):
         bucket: str | None = None, endpoint_url: str | None = None, region: str | None = None,
         verify_ssl: bool | None = None,
     ) -> dict:
-        """Checks a bucket and its keys; what is not given is taken from the saved remote. Raises ValueError for a missing
-        bucket or key, access denied or no such bucket; RuntimeError for anything else."""
+        """Checks a bucket and its keys, saving nothing.
+
+        What is not given is taken from the saved remote. An id of no saved remote is ignored: it is one being created.
+
+        Args:
+            remote_id: The saved remote to fill the blanks from.
+            access_key: The access key.
+            secret_key: The secret key.
+            bucket: The name of the bucket.
+            endpoint_url: The address of the service.
+            region: The region.
+            verify_ssl: Whether the certificate is checked.
+
+        Returns:
+            ``{"ok": True}``.
+
+        Raises:
+            MissingCredentials: A key is missing.
+            InvalidValue: There is no bucket, or it does not exist.
+            BadCredentials: Access to the bucket is denied.
+            RepositoryError: The endpoint cannot be reached or answers something else.
+
+        Example::
+
+            s3.test_connection(remote_id="r1")
+        """
 
     @abstractmethod
     def remote_upload_config(self, remote_id: str) -> dict[str, Any]:
-        """What `run_upload` needs to reach a saved remote, keys included: server side only."""
+        """What ``run_upload`` needs to reach a saved remote, keys included: for the server side only.
+
+        Args:
+            remote_id: The id of the remote.
+
+        Returns:
+            ``endpoint_url``, ``region``, ``bucket``, ``prefix``, ``public_base_url``, ``access_key``, ``secret_key`` and
+            ``verify_ssl``.
+
+        Raises:
+            InvalidValue: No saved remote has that id.
+            MissingCredentials: The remote has no keys, nor has the environment.
+
+        Example::
+
+            s3.run_upload(input_dir=package, **s3.remote_upload_config("r1"))
+        """
 
     @abstractmethod
     def run_upload(
@@ -48,33 +123,146 @@ class S3Service(ABC):
         access_key: str | None = None, secret_key: str | None = None, verify_ssl: bool | None = None,
         progress: Optional[Progress] = None,
     ) -> dict[str, Any]:
-        """Brings the public images of a package, uploads them and sets their public URL in media.csv."""
+        """Brings the public images of a package, uploads them and sets their public URL in media.csv.
+
+        Args:
+            input_dir: The folder of the package.
+            dry_run: Upload nothing. media.csv is still rewritten with the same URLs, which depend on the content alone.
+            media_dir: Where the relative paths of media.csv are read from, when that is not ``input_dir`` (a local source, whose
+                images stayed in the folder of the user).
+            endpoint_url: The address of the service; None for AWS S3.
+            region: The region.
+            bucket: The name of the bucket.
+            prefix: The folder of the bucket.
+            public_base_url: Where the objects are read from, if not the bucket itself.
+            access_key: The access key; that of the environment if None.
+            secret_key: The secret key; that of the environment if None.
+            verify_ssl: Whether the certificate is checked; True if None.
+            progress: Told partial dicts, to be merged into the status the caller keeps.
+
+        Returns:
+            ``downloaded_images``, ``uploaded`` and ``rewritten``.
+
+        Raises:
+            InvalidValue: There is no bucket, or no public image could be fetched.
+            MissingCredentials: A key is missing (checked in a dry run too).
+
+        Example::
+
+            s3.run_upload(input_dir=package, bucket="public", access_key=key, secret_key=secret, dry_run=True)
+        """
 
     @abstractmethod
     def start_upload(self, *, input_dir: Path, media_dir: Path | None = None, config: dict[str, Any]) -> str:
-        """`run_upload` in the background (needs a running event loop); returns the id of the task."""
+        """``run_upload`` in the background; needs a running event loop.
+
+        What fails after it starts, a missing bucket or key included, shows as status ``"error"``. It is safe to start again for
+        the same folder: an object with the same key is simply written again.
+
+        Args:
+            input_dir: The folder of the package.
+            media_dir: As in ``run_upload``.
+            config: The other arguments of ``run_upload``.
+
+        Returns:
+            The id of the task.
+
+        Raises:
+            InvalidRequest: ``input_dir`` has no media.csv.
+
+        Example::
+
+            task_id = s3.start_upload(input_dir=package, config=s3.remote_upload_config("r1"))
+        """
 
     @abstractmethod
     def upload_status(self, task_id: str) -> dict[str, Any] | None:
-        """The state of an upload task, or None."""
+        """The state of an upload task.
+
+        Args:
+            task_id: What ``start_upload`` returned.
+
+        Returns:
+            ``status`` (``running``, ``done`` or ``error``), ``stage``, ``error``, ``downloaded_images``, ``uploaded``, ``total``,
+            ``rewritten``, ``log`` and ``dry_run``; None for an unknown task.
+
+        Example::
+
+            s3.upload_status(task_id)["status"]
+        """
 
 
 class S3Config(ABC):
+    """What the module takes from the settings and the environment."""
     @abstractmethod
-    def remotes(self) -> list[Remote]: ...
+    def remotes(self) -> list[Remote]:
+        """The saved remotes.
+
+        Returns:
+            The remotes, with their keys.
+
+        Example::
+
+            config.remotes()
+        """
 
     @abstractmethod
-    def retries(self) -> Retries: ...
+    def retries(self) -> Retries:
+        """How an upload retries.
+
+        Returns:
+            The retries.
+
+        Example::
+
+            config.retries().attempts
+        """
 
     @abstractmethod
-    def environment_credentials(self) -> tuple[str | None, str | None]: ...
+    def environment_credentials(self) -> tuple[str | None, str | None]:
+        """The keys of the environment variables.
+
+        Returns:
+            The access key and the secret key, each None if not set.
+
+        Example::
+
+            access, secret = config.environment_credentials()
+        """
 
 
 class ObjectStore(ABC):
+    """The storage the objects go to."""
     @abstractmethod
     def check_bucket(self, connection: Connection) -> None:
-        """Raises ValueError (denied, no such bucket) or RuntimeError (anything else)."""
+        """Checks that a bucket can be reached with these keys.
+
+        Args:
+            connection: The bucket and its keys.
+
+        Raises:
+            BadCredentials: Access is denied.
+            InvalidValue: There is no such bucket.
+            RepositoryError: Anything else.
+
+        Example::
+
+            store.check_bucket(Connection(bucket="public", access_key=key, secret_key=secret))
+        """
 
     @abstractmethod
     def uploader(self, connection: Connection, retries: Retries) -> Callable[[Path, str], None]:
-        """upload(path, key) to that bucket, retrying what is transient."""
+        """What uploads files to a bucket, with one client for all of them.
+
+        Args:
+            connection: The bucket and its keys.
+            retries: How what is transient is retried.
+
+        Returns:
+            ``upload(path, key)``.
+
+        Example::
+
+            upload = store.uploader(connection, Retries(3, 2.0, 8))
+            upload(Path("IMG_0001.JPG"), "a1/b2/a1b2c3")
+        """

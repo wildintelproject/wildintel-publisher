@@ -5,6 +5,7 @@ import asyncio
 
 import pytest
 
+from wildintel_publisher.shared.errors import AlreadyRunning
 from tests.unit.publishing.fakes import B2SHARE, GBIF, HFH, INPUT, SESSIONS, ZENODO, World, repos
 
 
@@ -220,3 +221,58 @@ def test_gbif_only_takes_a_camtrap_dp():
     task_id = publish(world, repos(GBIF))
 
     assert "only accepts Camtrap DP" in world.publishing.status(task_id)["error"]
+
+
+@pytest.mark.parametrize("second", ["start", "resume"])
+def test_a_run_that_is_going_is_not_started_again(second):
+    world = World()
+    chosen = repos(ZENODO)
+
+    async def run():
+        task_id = world.publishing.start(input_dir=INPUT, repos=chosen, primary_doi_source=None, task_id="one")
+        with pytest.raises(AlreadyRunning):
+            if second == "start":
+                world.publishing.start(input_dir=INPUT, repos=chosen, primary_doi_source=None, task_id=task_id)
+            else:
+                world.publishing.resume(task_id, chosen)
+        assert len(world.running) == 1
+        await asyncio.gather(*world.running)
+
+    asyncio.run(run())
+
+    assert world.publishing.status("one")["status"] == "done"
+
+
+def test_a_session_that_cannot_be_prepared_ends_the_run_instead_of_leaving_it_running():
+    world = World()
+
+    def full_disk(path):
+        raise OSError("No space left on device")
+
+    world.files.make_folder = full_disk
+
+    task_id = publish(world, repos(ZENODO))
+
+    status = world.publishing.status(task_id)
+    assert status["status"] == "error" and "No space left" in status["error"], status
+    assert status["finished_at"]
+    assert world.reports.saved
+    assert world.log == []
+
+
+def test_a_resume_that_cannot_restore_its_folders_does_not_overwrite_them():
+    world = World()
+    world.calls.pending[("hfh", "upload")] = "stop here, with the session kept"
+    task_id = publish(world, repos(ZENODO, HFH))
+    kept = world.sessions.read_manifest(task_id)
+    assert kept["build_dirs"]
+
+    def unreadable(path):
+        raise OSError("Input/output error")
+
+    world.files.is_directory = unreadable
+
+    resume(world, task_id, repos(ZENODO, HFH))
+
+    assert world.publishing.status(task_id)["status"] == "error"
+    assert world.sessions.read_manifest(task_id)["build_dirs"] == kept["build_dirs"]

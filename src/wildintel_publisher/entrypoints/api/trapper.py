@@ -34,6 +34,14 @@ logger = logging.getLogger(__name__)
 
 
 def _http_exc(exc: Exception) -> HTTPException:
+    """What a failure of Trapper answers.
+
+    Args:
+        exc: The failure.
+
+    Returns:
+        401, 403, 404, 502, 504 or 400.
+    """
     if isinstance(exc, err.UnauthorizedError):
         return HTTPException(401, "Incorrect Trapper username or password.")
     if isinstance(exc, err.ForbiddenError):
@@ -50,6 +58,18 @@ def _http_exc(exc: Exception) -> HTTPException:
 
 
 def _resolve(trapper: TrapperService, req: TrapperCredentials) -> tuple[str, str, str]:
+    """The connection of a request, its blanks filled.
+
+    Args:
+        trapper: Trapper.
+        req: The request.
+
+    Returns:
+        The address, user and password.
+
+    Raises:
+        HTTPException: 400 naming what is missing.
+    """
     try:
         return trapper.resolve_credentials(req.url, req.username, req.password)
     except ValueError as exc:
@@ -58,15 +78,35 @@ def _resolve(trapper: TrapperService, req: TrapperCredentials) -> tuple[str, str
 
 @router.get("/config", response_model=TrapperConfigAnswer, response_model_exclude_unset=True)
 def get_config(trapper: FromDishka[TrapperService]) -> dict:
-    """Current TRAPPER connection defaults from settings.toml (no password value)."""
+    """The saved connection to Trapper, without its password.
+
+    \f
+
+    Args:
+        trapper: Trapper.
+
+    Returns:
+        It.
+    """
     return trapper.connection_defaults()
 
 
 @router.post("/test-connection", response_model=TrapperConnectionAnswer, response_model_exclude_unset=True)
 def test_connection(req: TrapperCredentials, trapper: FromDishka[TrapperService]) -> dict:
-    """Verify Trapper credentials (without selecting any project yet), and
-    save them to settings.toml once verified — so they don't need to be
-    retyped next time."""
+    """Checks a connection to Trapper and, once it works, saves it.
+
+    \f
+
+    Args:
+        req: The connection.
+        trapper: Trapper.
+
+    Returns:
+        How many research projects it sees.
+
+    Raises:
+        HTTPException: as ``_http_exc`` says.
+    """
     url, username, password = _resolve(trapper, req)
     logger.info("Trapper test-connection: url=%s user=%s", url, username)
     try:
@@ -80,7 +120,20 @@ def test_connection(req: TrapperCredentials, trapper: FromDishka[TrapperService]
 
 @router.post("/research-projects", response_model=ResearchProjectsAnswer, response_model_exclude_unset=True)
 def research_projects(req: TrapperCredentials, trapper: FromDishka[TrapperService]) -> dict:
-    """List research projects accessible to the given Trapper user."""
+    """The research projects the user can see.
+
+    \f
+
+    Args:
+        req: The connection.
+        trapper: Trapper.
+
+    Returns:
+        Them.
+
+    Raises:
+        HTTPException: as ``_http_exc`` says.
+    """
     url, username, password = _resolve(trapper, req)
     try:
         return {"results": trapper.list_research_projects(url, username, password)}
@@ -90,7 +143,20 @@ def research_projects(req: TrapperCredentials, trapper: FromDishka[TrapperServic
 
 @router.post("/classification-projects", response_model=ClassificationProjectsAnswer, response_model_exclude_unset=True)
 def classification_projects(req: ClassificationProjectsRequest, trapper: FromDishka[TrapperService]) -> dict:
-    """List classification projects belonging to a research project."""
+    """The classification projects of a research project.
+
+    \f
+
+    Args:
+        req: The connection and the project.
+        trapper: Trapper.
+
+    Returns:
+        Them.
+
+    Raises:
+        HTTPException: as ``_http_exc`` says.
+    """
     url, username, password = _resolve(trapper, req)
     try:
         return {"results": trapper.list_classification_projects(
@@ -102,7 +168,20 @@ def classification_projects(req: ClassificationProjectsRequest, trapper: FromDis
 
 @router.post("/deployments", response_model=DeploymentsAnswer, response_model_exclude_unset=True)
 def deployments(req: DeploymentsRequest, trapper: FromDishka[TrapperService]) -> dict:
-    """List deployments belonging to a classification project."""
+    """The deployments of a classification project.
+
+    \f
+
+    Args:
+        req: The connection and the project.
+        trapper: Trapper.
+
+    Returns:
+        Them.
+
+    Raises:
+        HTTPException: as ``_http_exc`` says.
+    """
     url, username, password = _resolve(trapper, req)
     try:
         return {"results": trapper.list_deployments(
@@ -114,8 +193,20 @@ def deployments(req: DeploymentsRequest, trapper: FromDishka[TrapperService]) ->
 
 @router.post("/download", response_model=TaskAnswer, response_model_exclude_unset=True)
 async def download(req: DownloadRequest, trapper: FromDishka[TrapperService]) -> dict:
-    """Start fetching the Camtrap DP package as a background task.
-    Returns a task_id; poll GET /api/trapper/download/{task_id} for status."""
+    """Starts fetching the Camtrap DP of a project; poll ``GET /api/trapper/download/{task_id}``.
+
+    \f
+
+    Args:
+        req: What to fetch.
+        trapper: Trapper.
+
+    Returns:
+        The id of the task.
+
+    Raises:
+        HTTPException: 400 if a credential is missing.
+    """
     url, username, password = _resolve(trapper, req)
     logger.info(
         "Trapper download requested: project_id=%d deployment_id=%s clear_cache=%s include_events=%s",
@@ -131,7 +222,20 @@ async def download(req: DownloadRequest, trapper: FromDishka[TrapperService]) ->
 
 @router.get("/download/{task_id}", response_model=FetchStatusAnswer, response_model_exclude_unset=True)
 def download_status(task_id: str, trapper: FromDishka[TrapperService]) -> dict:
-    """Poll the status of a Camtrap DP download task."""
+    """How a download goes.
+
+    \f
+
+    Args:
+        task_id: The task.
+        trapper: Trapper.
+
+    Returns:
+        Its status.
+
+    Raises:
+        HTTPException: 404 if the task is not known.
+    """
     status = trapper.download_status(task_id)
     if status is None:
         raise HTTPException(404, f"Task {task_id!r} not found.")
@@ -140,10 +244,21 @@ def download_status(task_id: str, trapper: FromDishka[TrapperService]) -> dict:
 
 @router.post("/download/{task_id}/resume", response_model=TaskAnswer, response_model_exclude_unset=True)
 async def resume_download(task_id: str, req: TrapperCredentials, trapper: FromDishka[TrapperService]) -> dict:
-    """Resumes an interrupted Trapper fetch — same project/deployment as
-    the original request (persisted in the session; url isn't secret, so
-    it's reused from there too), with freshly-supplied username/password
-    (never persisted — see modules.sessions)."""
+    """Repeats an interrupted download, with the user and password given again.
+
+    \f
+
+    Args:
+        task_id: The task.
+        req: The credentials.
+        trapper: Trapper.
+
+    Returns:
+        The id of the task.
+
+    Raises:
+        HTTPException: 400 if the session is not an interrupted one of this source.
+    """
     _url, username, password = _resolve(trapper, req)
     try:
         resumed_task_id = trapper.resume_download(task_id, username=username, password=password)

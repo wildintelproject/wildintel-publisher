@@ -3,14 +3,17 @@ from wildintel_publisher.shared.answers import ExactAnswer
 
 
 class HealthAnswer(ExactAnswer):
+    """That the app answers."""
     status: str
 
 
 class VersionAnswer(ExactAnswer):
+    """The version that runs."""
     current: str
 
 
 class VersionCheckAnswer(ExactAnswer):
+    """Whether there is a newer version of the web app."""
     current: str
     latest: str | None
     update_available: bool
@@ -21,11 +24,13 @@ class VersionCheckAnswer(ExactAnswer):
 
 
 class FolderEntry(ExactAnswer):
+    """A folder of the picker."""
     name: str
     path: str
 
 
 class BrowseAnswer(ExactAnswer):
+    """A folder, its parent and the folders inside it."""
     current: str
     parent: str | None
     dirs: list[FolderEntry]
@@ -33,8 +38,10 @@ class BrowseAnswer(ExactAnswer):
 
 class PickDirectoryAnswer(ExactAnswer):
     # None when the person cancels.
+    """The folder chosen in the dialog."""
     path: str | None
 
 
 class OpenDirectoryAnswer(ExactAnswer):
+    """That the folder was shown."""
     opened: bool

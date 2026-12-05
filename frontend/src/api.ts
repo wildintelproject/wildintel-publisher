@@ -5,13 +5,18 @@ import type {
   YoloDataYamlFields, YoloDataYamlMetadata, PreviousVersion, ProductAuthor,
   ConfigInfo, VersionCheck, Report, ReportSummary, StructureCheck, DeepCheckResult, GBIFInstallation, OutputMode, PublishRepoConfig, ResearchProject, S3Remote, SessionSummary,
 } from './types'
+import { ACCESS_REFUSED, isNotOpenedByTheApp } from './access'
 
 async function req<T>(url: string, options?: RequestInit): Promise<T> {
   const r = await fetch(url, options)
   if (!r.ok) {
     const text = await r.text().catch(() => r.statusText)
     let message = text
-    try { message = JSON.parse(text).detail ?? text } catch { /* not JSON */ }
+    try {
+      const problem = JSON.parse(text)
+      message = problem.detail ?? text
+      if (isNotOpenedByTheApp(problem)) window.dispatchEvent(new Event(ACCESS_REFUSED))
+    } catch { /* not JSON */ }
     throw new Error(message)
   }
   return r.json() as Promise<T>

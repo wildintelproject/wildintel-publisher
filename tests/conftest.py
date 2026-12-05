@@ -22,6 +22,8 @@ atexit.register(shutil.rmtree, _FAKE_HOME, True)
 # git only reaches local repositories: no test goes to the network, or stops to ask for credentials.
 os.environ["GIT_ALLOW_PROTOCOL"] = "file"
 os.environ["GIT_TERMINAL_PROMPT"] = "0"
+# The host FastAPI's TestClient says, beside this computer's names (see web.access).
+os.environ["WILDINTEL_PUBLISHER_WEB_ALLOWED_HOSTS"] = '["testserver", "127.0.0.1", "localhost", "[::1]"]'
 
 import pytest  # noqa: E402
 

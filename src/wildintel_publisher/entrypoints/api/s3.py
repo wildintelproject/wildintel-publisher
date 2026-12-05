@@ -25,13 +25,31 @@ logger = logging.getLogger(__name__)
 
 @router.get("/config", response_model=S3ConfigAnswer, response_model_exclude_unset=True)
 def get_config(s3: FromDishka[S3Service]) -> dict:
-    """The saved remotes from settings.toml (no access/secret key values)."""
+    """The saved remotes from settings.toml (no access/secret key values).\f
+
+    Args:
+        s3: The module.
+
+    Returns:
+        ``remotes``: see ``S3Service.list_remotes``.
+    """
     return {"remotes": s3.list_remotes()}
 
 
 @router.post("/test-connection", response_model=S3ConnectionAnswer, response_model_exclude_unset=True)
 def test_connection(req: S3TestConnectionRequest, s3: FromDishka[S3Service]) -> dict:
-    """Verify a S3 bucket/credentials combination. Nothing is saved — the settings page saves the remote itself."""
+    """Verify a S3 bucket/credentials combination. Nothing is saved — the settings page saves the remote itself.\f
+
+    Args:
+        req: What to try.
+        s3: The module.
+
+    Returns:
+        See ``S3Service.test_connection``.
+
+    Raises:
+        HTTPException: 400 for what is missing or refused, 502 for anything else.
+    """
     try:
         return s3.test_connection(
             remote_id=req.remote_id, access_key=req.access_key, secret_key=req.secret_key, bucket=req.bucket,
@@ -49,7 +67,18 @@ def test_connection(req: S3TestConnectionRequest, s3: FromDishka[S3Service]) -> 
 async def start_upload(req: S3UploadRequest, s3: FromDishka[S3Service]) -> dict:
     """Starts downloading every public image of the package in input_dir and uploading it to the saved remote remote_id,
     rewriting media.csv's filePath to the public URLs. Returns a task_id; poll GET /api/s3/upload/{task_id}. A missing
-    bucket/credentials shows up there as an error status, not here."""
+    bucket/credentials shows up there as an error status, not here.\f
+
+    Args:
+        req: The package and the remote.
+        s3: The module.
+
+    Returns:
+        ``task_id``.
+
+    Raises:
+        HTTPException: 400 for an unknown remote, a remote without keys or a folder without media.csv.
+    """
     try:
         connection = s3.remote_upload_config(req.remote_id)
     except ValueError as exc:
@@ -67,7 +96,18 @@ async def start_upload(req: S3UploadRequest, s3: FromDishka[S3Service]) -> dict:
 @router.get("/upload/{task_id}", response_model=S3UploadStatusAnswer, response_model_exclude_unset=True)
 def upload_status(task_id: str, s3: FromDishka[S3Service]) -> dict:
     """Poll a S3 upload task — {"status": "running"|"done"|"error", "stage", "error", "downloaded_images", "uploaded",
-    "total", "rewritten"}."""
+    "total", "rewritten"}.\f
+
+    Args:
+        task_id: The task.
+        s3: The module.
+
+    Returns:
+        See ``S3Service.upload_status``.
+
+    Raises:
+        HTTPException: 404 for an unknown task.
+    """
     result = s3.upload_status(task_id)
     if result is None:
         raise HTTPException(404, f"Task {task_id!r} not found.")

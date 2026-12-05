@@ -12,20 +12,22 @@ PRIVATE_LICENSE_PLACEHOLDER = "private"
 
 
 def resolve_license(licenses: list) -> dict:
-    """Busca la primera licencia real en datapackage.json (ignorando los
-    placeholders PRIVATE_LICENSE_PLACEHOLDER que Trapper añade cuando no hay
-    una real para ese scope — ver get_package_metadata() en el servidor).
-    Sin fallback: si no hay ninguna, es que nadie llegó a parchearla todavía
-    (ver fix_datapackage_license, que sí lo hace, en cada una de las tres
-    fuentes de un Camtrap DP — Trapper, Local Directory, Public URL) — hay
-    que arreglar el camtrapdp, no sustituirla aquí.
+    """The first real licence of a datapackage.json, the placeholders of Trapper left aside.
+
+    There is no fallback: each source of a Camtrap DP patches it beforehand, so having none means the package must be fixed.
+
+    Args:
+        licenses: Its ``licenses``.
 
     Returns:
-        {"id": ..., "name": ..., "url": ...} — id es el código corto (ej.
-        CC-BY-4.0), name el título completo, url el path/URL de la licencia.
+        ``id`` (short code), ``name`` (full title) and ``url``.
 
     Raises:
-        RuntimeError: si no hay ninguna licencia real.
+        InvalidProduct: there is no real licence.
+
+    Examples:
+        >>> resolve_license([{"name": "private"}, {"name": "CC-BY-4.0", "path": "https://x"}])
+        {'id': 'CC-BY-4.0', 'name': 'CC-BY-4.0', 'url': 'https://x'}
     """
     for licence in licenses:
         if not isinstance(licence, dict):
@@ -45,22 +47,23 @@ _CITATION_AUTHOR_ROLES = {"principalInvestigator", "contributor"}
 
 
 def resolve_authors(contributors: list) -> list:
-    """Convierte los contributors de datapackage.json (title/organization,
-    nombre completo sin separar en nombre/apellidos — ver get_contributors()
-    en el servidor) en autores "entity" de CITATION.cff. Sin fallback: si no
-    hay contributors, es que el proyecto de clasificación en Trapper no
-    tiene administradores configurados — hay que arreglarlo ahí, no
-    sustituirlo aquí por un autor genérico.
+    """The authors of a Camtrap DP, from its contributors.
 
-    Solo se incluyen los contributors cuyo role sea "principalInvestigator"
-    o "contributor" (o no tenga role, el valor por defecto de Camtrap DP
-    para "contributor") — "contact" tiene su propio campo en CITATION.cff
-    (ver resolve_contact) y "publisher"/"rightsHolder" no tienen ningún
-    campo equivalente ahí, así que no tiene sentido citarlos como autores.
+    Only those with role ``principalInvestigator``, ``contributor`` or none (the default of Camtrap DP): contacts, publisher and
+    rights holders have their own places. There is no fallback to a generic author.
+
+    Args:
+        contributors: Its ``contributors``.
+
+    Returns:
+        ``name`` and ``affiliation`` of each.
 
     Raises:
-        RuntimeError: si no queda ningún contributor con nombre después de
-        ese filtro.
+        InvalidProduct: none is left with a name.
+
+    Examples:
+        >>> resolve_authors([{"title": "Ana", "organization": "UHU"}, {"title": "Bo", "role": "publisher"}])
+        [{'name': 'Ana', 'affiliation': 'UHU'}]
     """
     authors = []
     for contributor in contributors:
@@ -85,12 +88,14 @@ def resolve_authors(contributors: list) -> list:
 
 
 def resolve_contact(contributors: list) -> list:
-    """Convierte los contributors de datapackage.json cuyo role sea
-    exactamente "contact" en entradas "entity" para el campo `contact` de
-    CITATION.cff — a diferencia de resolve_authors, estos NO se incluyen
-    también como autores (el propio CITATION.cff ya tiene un campo
-    específico para esto). Lista vacía (nunca error) si no hay ninguno —
-    `contact` es opcional en CITATION.cff, a diferencia de `authors`."""
+    """The contributors with role ``contact``, for the ``contact`` of CITATION.cff; they are not authors too.
+
+    Args:
+        contributors: The contributors.
+
+    Returns:
+        ``name`` and ``affiliation`` of each; empty if none, as it is optional.
+    """
     contacts = []
     for contributor in contributors:
         if not isinstance(contributor, dict) or contributor.get("role") != "contact":
@@ -103,16 +108,20 @@ def resolve_contact(contributors: list) -> list:
 
 
 def resolve_publisher(contributors: list) -> Optional[dict]:
-    """Convierte el (primer) contributor de datapackage.json cuyo role sea
-    "publisher" en una entidad CFF (name/website/email) — CITATION.cff no
-    tiene ningún campo "publisher" a nivel raíz (verificado contra el
-    schema oficial: solo existe dentro de un objeto "reference", el mismo
-    que usa preferred-citation/references), así que write_citation lo
-    coloca dentro de un bloque preferred-citation en vez de excluirlo sin
-    más (como antes). Si hubiera más de un contributor con role
-    "publisher" (no debería, con el editor del wizard — ver
-    CAMTRAPDP_PUBLISHER en WizardPage.tsx, la única fila fija con ese rol),
-    se usa el primero. None si no hay ninguno."""
+    """The first contributor with role ``publisher``.
+
+    CITATION.cff has no publisher at its root, only inside a reference, so it goes in ``preferred-citation``.
+
+    Args:
+        contributors: The contributors.
+
+    Returns:
+        ``name``, and ``website`` and ``email`` if said; None if there is none.
+
+    Examples:
+        >>> resolve_publisher([{"title": "UHU", "role": "publisher", "path": "https://uhu.es"}])
+        {'name': 'UHU', 'website': 'https://uhu.es'}
+    """
     for contributor in contributors:
         if not isinstance(contributor, dict) or contributor.get("role") != "publisher":
             continue
@@ -129,12 +138,16 @@ def resolve_publisher(contributors: list) -> Optional[dict]:
 
 
 def resolve_copyright_holders(contributors: list) -> list[str]:
-    """Nombres de los contributors de datapackage.json cuyo role sea
-    "rightsHolder" — CFF's "copyright" (igual que "publisher", solo existe
-    dentro de un "reference") es un string libre, no una lista de
-    entidades, así que write_citation combina estos nombres con el año de
-    date_released ("© <año> <nombre(s)>") una vez conocido, en vez de
-    hacerlo aquí. Lista vacía si no hay ninguno."""
+    """The names of the contributors with role ``rightsHolder``.
+
+    The copyright of CITATION.cff is one free text, put together with the year when that is known.
+
+    Args:
+        contributors: The contributors.
+
+    Returns:
+        The names; empty if none.
+    """
     return [
         contributor["title"] for contributor in contributors
         if isinstance(contributor, dict) and contributor.get("role") == "rightsHolder" and contributor.get("title")

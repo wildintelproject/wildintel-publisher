@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from wildintel_publisher.entrypoints import wiring
-from wildintel_publisher.modules.gbif.domain.registry import RECORD_FILENAME, build_dataset_payload
+from wildintel_publisher.modules.repositories.gbif.domain.registry import RECORD_FILENAME, build_dataset_payload
 
 
 def test_build_dataset_payload_shape():

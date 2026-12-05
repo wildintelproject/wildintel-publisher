@@ -22,19 +22,34 @@ POLL_SECONDS = 10.0
 
 
 class AgoutiUseCases(AgoutiService):
+    """Agouti as a source. See ``AgoutiService``."""
     def __init__(
         self, gateway: AgoutiGateway, config: AgoutiConfig, files: SourceFiles, package: PackageFiles,
         tasks: BackgroundFetches, say: Callable[[str], None], *, wait: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        """Puts the use cases together.
+
+        Args:
+            gateway: The API of Agouti.
+            config: The settings of Agouti.
+            files: The files of the sources.
+            package: The files of a package.
+            tasks: The fetches in the background.
+            say: Tells the person how it goes.
+            wait: Waits some seconds.
+            clock: Gives the time, in seconds.
+        """
         self._gateway, self._config, self._files, self._package = gateway, config, files, package
         self._tasks, self._say, self._wait, self._clock = tasks, say, wait, clock
 
     def connection_defaults(self) -> dict:
+        """See ``AgoutiService.connection_defaults``."""
         saved = self._config.connection()
         return {"base_url": saved.base_url, "has_api_key": bool(saved.api_key or self._config.environment_key())}
 
     def resolve_connection(self, base_url: str | None, api_key: str | None) -> AgoutiConnection:
+        """See ``AgoutiService.resolve_connection``."""
         saved = self._config.connection()
         url = (base_url or saved.base_url).rstrip("/")
         # A saved key sent to another address would give it away.
@@ -45,12 +60,23 @@ class AgoutiUseCases(AgoutiService):
         return AgoutiConnection(url, api_key)
 
     def save_connection(self, connection: AgoutiConnection) -> None:
+        """See ``AgoutiService.save_connection``."""
         self._config.save_connection(connection)
 
     def list_projects(self, connection: AgoutiConnection) -> list[dict]:
+        """See ``AgoutiService.list_projects``."""
         return self._gateway.projects(connection)
 
     def _export_to_wait_for(self, connection: AgoutiConnection, project_id: str) -> AgoutiExport:
+        """The export being prepared, or a new one.
+
+        Args:
+            connection: Where and with which key.
+            project_id: The project.
+
+        Returns:
+            The export.
+        """
         for export in self._gateway.exports(connection, project_id):
             if not export.completed and not export.error:
                 self._say("Agouti is already preparing an export of this project — waiting for it.")
@@ -59,6 +85,16 @@ class AgoutiUseCases(AgoutiService):
         return self._gateway.create_export(connection, project_id)
 
     def _download_when_ready(self, connection: AgoutiConnection, project_id: str, target: Path) -> None:
+        """Waits for an export and downloads it.
+
+        Args:
+            connection: Where and with which key.
+            project_id: The project.
+            target: The zip to write.
+
+        Raises:
+            SourceError: Agouti could not make it, or it is not ready in the time of the settings.
+        """
         export = self._export_to_wait_for(connection, project_id)
         deadline = self._clock() + self._config.export_timeout_seconds()
         while True:
@@ -76,6 +112,7 @@ class AgoutiUseCases(AgoutiService):
     def fetch_package(
         self, connection: AgoutiConnection, project_id: str, output_dir: Path, *, clear_cache: bool = False,
     ) -> Path:
+        """See ``AgoutiService.fetch_package``."""
         destination = output_dir / agouti_slug(project_id)
         if clear_cache:
             self._files.remove(destination)
@@ -96,6 +133,15 @@ class AgoutiUseCases(AgoutiService):
         return destination
 
     def _download(self, task_id: str, connection: AgoutiConnection, params: dict, output_dir: Path, *, record_start: bool) -> None:
+        """Launches a fetch.
+
+        Args:
+            task_id: The session.
+            connection: Where and with which key.
+            params: What it was asked for.
+            output_dir: Its folder.
+            record_start: Write it in the session now.
+        """
         self._tasks.launch(
             task_id, params, output_dir,
             lambda: self.fetch_package(connection, params["project_id"], output_dir, clear_cache=params["clear_cache"]),
@@ -103,6 +149,7 @@ class AgoutiUseCases(AgoutiService):
         )
 
     def start_download(self, connection: AgoutiConnection, project_id: str, *, clear_cache: bool = False) -> str:
+        """See ``AgoutiService.start_download``."""
         task_id, output_dir = self._tasks.new_task()
         # Never the key: this is kept in the session.
         params = {"url": connection.base_url, "project_id": project_id, "clear_cache": clear_cache}
@@ -110,9 +157,11 @@ class AgoutiUseCases(AgoutiService):
         return task_id
 
     def resume_download(self, task_id: str, connection: AgoutiConnection) -> str:
+        """See ``AgoutiService.resume_download``."""
         fetch = self._tasks.manifest_of(task_id, "Agouti fetch")
         self._download(task_id, connection, fetch["params"], Path(fetch["output_dir"]), record_start=False)
         return task_id
 
     def download_status(self, task_id: str) -> dict[str, Any] | None:
+        """See ``AgoutiService.download_status``."""
         return self._tasks.status(task_id)

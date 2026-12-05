@@ -23,27 +23,53 @@ router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"], route_class=Dish
 
 @router.post("/fetch-archive", response_model=TaskAnswer, response_model_exclude_unset=True)
 async def fetch_archive(req: CamtrapDPArchiveFetchRequest, sources: FromDishka[CamtrapSourceService]) -> dict:
-    """Start fetching req.url as a background task. Returns a task_id; poll
-    GET /api/camtrapdp/fetch-archive/{task_id} for status."""
+    """Starts fetching a zip with a Camtrap DP; poll ``GET /api/camtrapdp/fetch-archive/{task_id}``.
+
+    \f
+
+    Args:
+        req: The address.
+        sources: The sources.
+
+    Returns:
+        The id of the task.
+    """
     task_id = sources.start_fetch(req.url, clear_cache=req.clear_cache)
     return {"task_id": task_id}
 
 
 @router.post("/resolve-local-source", response_model=LocalSourceAnswer, response_model_exclude_unset=True)
 def resolve_local_source(req: LocalSourceResolveRequest, sources: FromDishka[CamtrapSourceService]) -> dict:
-    """Copies req.path's core Camtrap DP files into an app-owned working
-    directory (inside a session — see modules.sessions) and validates
-    it. Synchronous — unlike fetch-archive/Trapper's download, this never
-    touches the network, so it returns immediately instead of a task_id to
-    poll; the response's own "taskId" is what the caller should thread
-    through as req.session_task_id on every later call for this same form,
-    and into generate-metadata/publish-start afterwards."""
+    """Copies the files of a Camtrap DP folder into a session and validates them, at once. The ``taskId`` it answers is given back on the later calls of the same form.
+
+    \f
+
+    Args:
+        req: The folder and the session.
+        sources: The sources.
+
+    Returns:
+        Whether it is valid, and where the copy is.
+    """
     return sources.resolve_local_source(req.path, task_id=req.session_task_id)
 
 
 @router.get("/fetch-archive/{task_id}", response_model=FetchStatusAnswer, response_model_exclude_unset=True)
 def fetch_archive_status(task_id: str, sources: FromDishka[CamtrapSourceService]) -> dict:
-    """Poll the status of a Camtrap DP archive fetch task."""
+    """How a fetch goes.
+
+    \f
+
+    Args:
+        task_id: The task.
+        sources: The sources.
+
+    Returns:
+        Its status.
+
+    Raises:
+        HTTPException: 404 if the task is not known.
+    """
     status = sources.fetch_status(task_id)
     if status is None:
         raise HTTPException(404, f"Task {task_id!r} not found.")
@@ -52,8 +78,20 @@ def fetch_archive_status(task_id: str, sources: FromDishka[CamtrapSourceService]
 
 @router.post("/fetch-archive/{task_id}/resume", response_model=TaskAnswer, response_model_exclude_unset=True)
 async def resume_fetch_archive(task_id: str, sources: FromDishka[CamtrapSourceService]) -> dict:
-    """Resumes an interrupted public-URL fetch — same url as the original
-    request (persisted in the session); no credentials to re-enter."""
+    """Repeats an interrupted fetch of a zip, from the same address.
+
+    \f
+
+    Args:
+        task_id: The task.
+        sources: The sources.
+
+    Returns:
+        The id of the task.
+
+    Raises:
+        HTTPException: 400 if the session is not an interrupted one of this source.
+    """
     try:
         resumed_task_id = sources.resume_fetch(task_id)
     except RuntimeError as exc:

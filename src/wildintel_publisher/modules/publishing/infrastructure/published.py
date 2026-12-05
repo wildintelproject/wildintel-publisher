@@ -16,6 +16,19 @@ TIMEOUT = 30
 
 
 def parse_citation(text: str) -> Citation:
+    r"""Reads what the lookup needs of a ``CITATION.cff``.
+
+    Args:
+        text: The file.
+
+    Returns:
+        It; empty if the file is not a mapping.
+
+    Examples:
+        >>> citation = parse_citation("title: Lynx\nversion: 1.2\ndoi: 10.5281/zenodo.42")
+        >>> citation.title, citation.version, citation.dois
+        ('Lynx', '1.2', ['10.5281/zenodo.42'])
+    """
     data = yaml.safe_load(text) or {}
     if not isinstance(data, dict):
         return Citation()
@@ -31,10 +44,13 @@ def parse_citation(text: str) -> Citation:
 
 
 class HttpPublishedRepositories(PublishedRepositories):
+    """``PublishedRepositories`` over HTTP and the Hugging Face Hub."""
     def hub_tags(self, repo_id: str, token: str | None) -> list[str]:
+        """See ``PublishedRepositories.hub_tags``."""
         return [tag.name for tag in HfApi(token=token).list_repo_refs(repo_id, repo_type="dataset").tags]
 
     def hub_citation(self, repo_id: str, token: str | None) -> Citation:
+        """See ``PublishedRepositories.hub_citation``."""
         try:
             path = hf_hub_download(repo_id, CITATION_FILENAME, repo_type="dataset", token=token)
         except EntryNotFoundError:
@@ -42,13 +58,23 @@ class HttpPublishedRepositories(PublishedRepositories):
         return parse_citation(Path(path).read_text(encoding="utf-8"))
 
     def _get(self, url: str) -> httpx.Response:
+        """Asks for an address, following redirects.
+
+        Args:
+            url: The address.
+
+        Returns:
+            The answer.
+        """
         return httpx.get(url, timeout=TIMEOUT, follow_redirects=True)
 
     def citation(self, url: str) -> Citation:
+        """See ``PublishedRepositories.citation``."""
         response = self._get(url)
         return parse_citation(response.text) if response.status_code == 200 else Citation()
 
     def json(self, url: str) -> dict:
+        """See ``PublishedRepositories.json``."""
         response = self._get(url)
         if response.status_code == 404:
             raise RepositoryError(f"{url} not found.")
@@ -56,6 +82,7 @@ class HttpPublishedRepositories(PublishedRepositories):
         return response.json()
 
     def json_list(self, url: str) -> list:
+        """See ``PublishedRepositories.json_list``."""
         response = self._get(url)
         response.raise_for_status()
         body = response.json()

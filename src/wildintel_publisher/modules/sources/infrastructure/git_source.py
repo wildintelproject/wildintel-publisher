@@ -14,13 +14,26 @@ from wildintel_publisher.shared.errors import SourceError
 
 
 def _environment() -> dict[str, str]:
-    """git must fail, not wait for a user name or password typed in a terminal nobody may be looking at. Credential
-    helpers still work."""
+    """The environment git runs with: it fails instead of waiting for a user or password in a terminal.
+
+    Returns:
+        A copy of the environment; credential helpers still work.
+    """
     return {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
 
 
 class GitCli(GitRepositories):
+    """``GitRepositories`` running the ``git`` command."""
     def clone(self, url: str, destination: Path, *, timeout: int = DEFAULT_TIMEOUT) -> None:
+        """See ``GitRepositories.clone``.
+
+        What a failed clone left is removed.
+
+        Args:
+            url: The repository.
+            destination: The folder to make.
+            timeout: Seconds to wait.
+        """
         destination.parent.mkdir(parents=True, exist_ok=True)
         try:
             subprocess.run(
@@ -37,21 +50,21 @@ class GitCli(GitRepositories):
 
 
 def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAULT_TIMEOUT) -> Optional[str]:
-    """Best-effort: tries `version` then `v{version}` (the two conventions a
-    bare semver field like CITATION.cff's own commonly maps to as a git
-    tag) — for whichever one exists on the remote, shallow-fetches just
-    that tag and checks it out. Never raises: if neither candidate exists,
-    `repo_dir` is left exactly as it was (whatever `clone_repository` left
-    checked out — the default branch's HEAD).
+    """Moves a shallow clone to the tag of a version, if the remote has one.
 
-    A `--depth 1` fetch of a tag unrelated to whatever's already shallowly
-    cloned is a normal, well-supported git operation — the tag's own
-    commit/tree objects don't need to share history with what's already
-    present for `git checkout` to switch to it.
+    It tries ``version`` and then ``v<version>``, the two usual names of the tag of a version. Only that tag is fetched. With
+    neither, the clone is left as it was.
+
+    Args:
+        repo_dir: The clone.
+        version: The version.
+        timeout: Seconds to wait for each command.
 
     Returns:
-        The tag name actually checked out, or None if neither candidate
-        exists on the remote.
+        The tag checked out, or None if the remote has neither.
+
+    Raises:
+        subprocess.SubprocessError: the tag was fetched but can't be checked out.
     """
     for candidate in (version, f"v{version}"):
         try:

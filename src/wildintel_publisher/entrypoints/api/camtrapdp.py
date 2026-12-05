@@ -31,16 +31,24 @@ logger = logging.getLogger(__name__)
 
 @router.post("/generate-metadata", response_model=MetadataAnswer, response_model_exclude_unset=True)
 def generate_metadata(req: GenerateMetadataRequest, sessions_service: FromDishka[SessionsService], products: FromDishka[ProductMetadataService]) -> dict:
-    """The "before the flow starts" step: validates the product and writes
-    metadata.json into req.input_dir (see
-    ProductMetadataService.generate) — required once, right after a
-    product is obtained (download finishes, or a local directory is picked),
-    before any publish step or /summary call can use it.
+    """The "before the flow starts" step: validates the product and writes its metadata.json.
 
-    req.session_task_id (absent for a Local Directory source, or any
-    request that predates this feature) flips that session's own phase to
-    "preprocessing"/"preprocessed" on the way in/out — a no-op if no session
-    with that task_id exists on disk (see session_store.write_preprocessing_phase)."""
+    It is needed once, as soon as a product is obtained, before any publish step or summary. With a session, its preprocessing
+    phase is kept up to date.
+
+    \f
+
+    Args:
+        req: The request.
+        sessions_service: The sessions.
+        products: The metadata use cases.
+
+    Returns:
+        The metadata.
+
+    Raises:
+        HTTPException: 400, the product is not valid.
+    """
     choices = {
         "anonymize_coordinates": req.anonymize_coordinates, "coordinate_decimals": req.coordinate_decimals,
         "randomize_media_ids": req.randomize_media_ids, "media_id_domain": req.media_id_domain,
@@ -62,11 +70,22 @@ def generate_metadata(req: GenerateMetadataRequest, sessions_service: FromDishka
 
 @router.post("/complete-metadata", response_model=MetadataAnswer, response_model_exclude_unset=True)
 def complete_metadata(req: UpdateMetadataRequest, products: FromDishka[ProductMetadataService]) -> dict:
-    """Fills in whatever generate-metadata's best-effort extraction
-    couldn't determine from the product itself (see
-    missing_required_fields) — the wizard calls this once
-    the user has supplied the missing fields, merging only what's actually
-    provided into the existing metadata.json."""
+    """Fills in what could not be read from the product itself.
+
+    Only what is sent is merged into metadata.json.
+
+    \f
+
+    Args:
+        req: The request.
+        products: The metadata use cases.
+
+    Returns:
+        The metadata.
+
+    Raises:
+        HTTPException: 400.
+    """
     updates = req.model_dump(exclude={"input_dir"}, exclude_none=True)
     try:
         return products.update(Path(req.input_dir), updates)
@@ -76,21 +95,40 @@ def complete_metadata(req: UpdateMetadataRequest, products: FromDishka[ProductMe
 
 @router.get("/datapackage-fields", response_model=DatapackageFieldsAnswer, response_model_exclude_unset=True)
 def datapackage_fields(path: str, products: FromDishka[ProductMetadataService]) -> dict:
-    """name/title/description/version/homepage/contributors straight from
-    <path>/datapackage.json itself — unlike /summary above, works even
-    before generate-metadata has ever run (no metadata.json needed), so the
-    wizard's metadata-editing step can pre-fill its form right after the
-    source is downloaded/resolved."""
+    """The main fields of datapackage.json.
+
+    It works before metadata.json is generated, to fill in the form.
+
+    \f
+
+    Args:
+        path: The folder of the product.
+        products: The metadata use cases.
+
+    Returns:
+        The fields.
+    """
     return products.read_datapackage_fields(Path(path))
 
 
 @router.post("/update-datapackage", response_model=OkAnswer, response_model_exclude_unset=True)
 def update_datapackage(req: UpdateDatapackageRequest, products: FromDishka[ProductMetadataService]) -> dict:
-    """Patches <req.input_dir>/datapackage.json itself (not metadata.json —
-    see /complete-metadata above) with whatever fields are provided. Meant
-    to be called BEFORE /generate-metadata (see
-    services.common.update_datapackage_fields's docstring for why that
-    ordering is enough to sync metadata.json for free)."""
+    """Changes fields of datapackage.json itself.
+
+    It is meant to be called before generating the metadata, which reads them from there.
+
+    \f
+
+    Args:
+        req: The request.
+        products: The metadata use cases.
+
+    Returns:
+        ``ok``.
+
+    Raises:
+        HTTPException: 400.
+    """
     updates = req.model_dump(exclude={"input_dir"}, exclude_none=True)
     try:
         products.update_datapackage(Path(req.input_dir), updates)
@@ -101,8 +139,20 @@ def update_datapackage(req: UpdateDatapackageRequest, products: FromDishka[Produ
 
 @router.get("/summary", response_model=MetadataSummaryAnswer, response_model_exclude_unset=True)
 def summary(path: str, products: FromDishka[ProductMetadataService]) -> dict:
-    """Title/description/version/license/authors/homepage/product_type from
-    <path>/metadata.json (see generate_metadata)."""
+    """The main fields of metadata.json.
+
+    \f
+
+    Args:
+        path: The folder of the product.
+        products: The metadata use cases.
+
+    Returns:
+        The summary.
+
+    Raises:
+        HTTPException: 404, there is no metadata.json.
+    """
     try:
         return products.summary(Path(path))
     except FileNotFoundError as exc:
@@ -111,7 +161,20 @@ def summary(path: str, products: FromDishka[ProductMetadataService]) -> dict:
 
 @router.get("/download")
 def download(path: str, products: FromDishka[ProductMetadataService]) -> FileResponse:
-    """Serves <path>/datapackage.json for download."""
+    """Serves datapackage.json for download.
+
+    \f
+
+    Args:
+        path: The folder of the product.
+        products: The metadata use cases.
+
+    Returns:
+        The file.
+
+    Raises:
+        HTTPException: 404.
+    """
     try:
         file_path = products.datapackage_path(Path(path))
     except FileNotFoundError as exc:
@@ -121,7 +184,20 @@ def download(path: str, products: FromDishka[ProductMetadataService]) -> FileRes
 
 @router.post("/open-folder", response_model=OkAnswer, response_model_exclude_unset=True)
 def open_folder(req: OpenFolderRequest, products: FromDishka[ProductMetadataService]) -> dict:
-    """Opens <path> in the OS's native file manager."""
+    """Opens a folder in the file manager of this machine.
+
+    \f
+
+    Args:
+        req: The request.
+        products: The metadata use cases.
+
+    Returns:
+        ``ok``.
+
+    Raises:
+        HTTPException: 404, it is not a folder; 500, it could not be opened.
+    """
     try:
         products.open_folder(Path(req.path))
     except FileNotFoundError as exc:

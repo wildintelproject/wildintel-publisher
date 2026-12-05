@@ -14,27 +14,38 @@ from wildintel_publisher.shared.errors import InvalidRequest
 
 
 class CamtrapSourceUseCases(CamtrapSourceService):
+    """A Camtrap DP from a URL or a folder. Neither changes the original. See ``CamtrapSourceService``."""
     def __init__(
         self, files: SourceFiles, package: PackageFiles, license_setting: LicenseSetting, sessions: SessionsService,
         archives: BackgroundFetches, locals_: BackgroundFetches,
     ) -> None:
+        """Puts the use cases together.
+
+        Args:
+            files: The files of the sources.
+            package: The files of a package.
+            license_setting: Gives the licence of the settings.
+            sessions: The sessions.
+            archives: The fetches of zips.
+            locals_: The records of the folders.
+        """
         self._files, self._package, self._license = files, package, license_setting
         self._sessions, self._archives, self._locals = sessions, archives, locals_
 
     def _fix_license(self, package_dir: Path) -> None:
-        """A package from a folder or a URL is often a Trapper export got by hand, with its "private" placeholder: it gets
-        the license of the settings, as a fetch from Trapper does."""
+        """Replaces a licence left as private with the one of the settings, as a fetch from Trapper does.
+
+        A package from a folder or a URL is often an export of Trapper got by hand.
+
+        Args:
+            package_dir: The folder of the package.
+        """
         license_ = self._license()  # of the active settings, which can change while the app runs
         if license_.id:
             self._package.fix_license(package_dir, license_id=license_.id, license_name=license_.name, license_url=license_.url)
 
     def fetch_archive(self, url: str, output_dir: Path, *, clear_cache: bool = False, timeout: int = DEFAULT_TIMEOUT) -> Path:
-        """Kept extracted in output_dir/<name>, so the URL can then serve as GBIF's archive URL. What is already there is
-        reused unless `clear_cache`.
-
-        Raises:
-            RuntimeError: not http(s), not downloadable, not a zip, or not a valid Camtrap DP.
-        """
+        """See ``CamtrapSourceService.fetch_archive``."""
         if not is_url(url):
             raise InvalidRequest(f"Source URL must be a public http(s) URL, got: {url}")
         destination = output_dir / archive_slug(url)
@@ -53,15 +64,7 @@ class CamtrapSourceUseCases(CamtrapSourceService):
         return destination
 
     def copy_local_source(self, source_dir: Path, output_dir: Path, *, use_hash_subdir: bool = True) -> Path:
-        """Only datapackage.json and the tables are copied: media with relative paths stay in `source_dir`, read from there
-        by the mirror step. Copied anew each time (they are small, and a cache could be stale).
-
-        `use_hash_subdir` puts each source in its own subfolder, for an output_dir shared by several (the CLI); a session's
-        own folder does not need it.
-
-        Raises:
-            RuntimeError: `source_dir` is not a folder, or the copy does not pass validation.
-        """
+        """See ``CamtrapSourceService.copy_local_source``."""
         if not self._files.is_directory(source_dir):
             raise InvalidRequest(f"{source_dir} does not exist or is not a directory.")
         destination = output_dir / self._files.identity(source_dir) if use_hash_subdir else output_dir
@@ -73,6 +76,14 @@ class CamtrapSourceUseCases(CamtrapSourceService):
         return destination
 
     def _fetch(self, task_id: str, params: dict, output_dir: Path, *, record_start: bool) -> None:
+        """Launches a fetch.
+
+        Args:
+            task_id: The session.
+            params: What it was asked for.
+            output_dir: Its folder.
+            record_start: Write it in the session now.
+        """
         self._archives.launch(
             task_id, params, output_dir,
             lambda: self.fetch_archive(params["url"], output_dir, clear_cache=params["clear_cache"]),
@@ -80,21 +91,23 @@ class CamtrapSourceUseCases(CamtrapSourceService):
         )
 
     def start_fetch(self, url: str, *, clear_cache: bool = False) -> str:
+        """See ``CamtrapSourceService.start_fetch``."""
         task_id, output_dir = self._archives.new_task()
         self._fetch(task_id, {"url": url, "clear_cache": clear_cache}, output_dir, record_start=True)
         return task_id
 
     def resume_fetch(self, task_id: str) -> str:
+        """See ``CamtrapSourceService.resume_fetch``."""
         fetch = self._archives.manifest_of(task_id, "archive fetch")
         self._fetch(task_id, fetch["params"], Path(fetch["output_dir"]), record_start=False)
         return task_id
 
     def fetch_status(self, task_id: str) -> dict[str, Any] | None:
+        """See ``CamtrapSourceService.fetch_status``."""
         return self._archives.status(task_id)
 
     def resolve_local_source(self, path: str, *, task_id: str | None = None) -> dict[str, Any]:
-        """Synchronous: a few small files. The first call of a form makes a session; later ones (the live preview, as the
-        path is edited) give its id back, so that one session is reused. "taskId" is set even on failure."""
+        """See ``CamtrapSourceService.resolve_local_source``."""
         task_id = task_id or self._sessions.new_task_id()
         output_dir = self._sessions.session_dir(task_id) / "source"
         fetch = self._locals.fetch_record({"path": path}, output_dir)

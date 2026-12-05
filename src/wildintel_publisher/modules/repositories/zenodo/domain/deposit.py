@@ -1,0 +1,250 @@
+"""What a Zenodo deposition is told and what it answers. sandbox.zenodo.org for tests (no real DOI), zenodo.org for real."""
+from __future__ import annotations
+
+from typing import Optional
+
+DEFAULT_VERSION = "1.0"
+# A DOI source, unlike HFH: see modules.publishing.
+PROVIDES_DOI = True
+ENVIRONMENTS = ("sandbox", "production")
+
+README_FILENAME = "README.md"
+CITATION_FILENAME = "CITATION.cff"
+RECORD_FILENAME = "zenodo_record.json"
+SANDBOX_DOI_DESCRIPTION = "Zenodo Sandbox DOI for workflow testing only"
+SANDBOX_NOTES = (
+    "This CITATION.cff contains a Zenodo Sandbox DOI for workflow testing only. "
+    "Do not use the Sandbox DOI for formal citation."
+)
+CITATION_MESSAGE = "If you use this dataset, please cite it as below."
+REPOSITORY_CODE = "https://github.com/wildintelproject/wildintel-publisher"
+
+# The zip of a self-contained record holds the images too: Zenodo keeps loose files, no folders.
+SELF_CONTAINED_ZIP_FILENAME = "camtrapdp.zip"
+# Zenodo's cap per file; images are shrunk to try to stay under it, and the zip is checked anyway.
+DEFAULT_MAX_ZIP_BYTES = 50 * 1024 ** 3
+DEFAULT_MIN_IMAGE_EDGE = 640
+# What the README cites in self-contained mode until the DOI is reserved. Never replaced in the sandbox.
+PLACEHOLDER_CITATION_URL = "(DOI assigned by Zenodo upon publication)"
+PLACEHOLDER_REPO_ID = "REPLACE_WITH_HF_USER/dataset"
+# Which file the record's page previews first; unset, Zenodo takes the checksums, first in alphabetical order.
+DEFAULT_PREVIEW_FILENAME = README_FILENAME
+
+SEARCH_PAGE_SIZE = 100
+SEARCH_MAX_PAGES = 50
+
+
+def base_url(environment: str) -> str:
+    """The address of Zenodo.
+
+    Args:
+        environment: ``sandbox`` or ``production``.
+
+    Returns:
+        The sandbox, or zenodo.org for anything else.
+
+    Examples:
+        >>> base_url("sandbox"), base_url("production")
+        ('https://sandbox.zenodo.org', 'https://zenodo.org')
+    """
+    return "https://sandbox.zenodo.org" if environment == "sandbox" else "https://zenodo.org"
+
+
+def api_base_url(environment: str) -> str:
+    """The address of Zenodo's API.
+
+    Args:
+        environment: ``sandbox`` or ``production``.
+
+    Returns:
+        It.
+
+    Examples:
+        >>> api_base_url("sandbox")
+        'https://sandbox.zenodo.org/api'
+    """
+    return f"{base_url(environment)}/api"
+
+
+def zip_filename(product_type: str) -> str:
+    """The name of the zip of a self-contained record.
+
+    Args:
+        product_type: The type of the product.
+
+    Returns:
+        ``camtrapdp.zip`` for a Camtrap DP, else the type's.
+
+    Examples:
+        >>> zip_filename("camtrapdp"), zip_filename("yolo")
+        ('camtrapdp.zip', 'yolo.zip')
+    """
+    return SELF_CONTAINED_ZIP_FILENAME if product_type == "camtrapdp" else f"{product_type}.zip"
+
+
+def citation_url(*, self_contained: bool, hfh_repo_id: Optional[str], homepage: Optional[str]) -> str:
+    """What the README cites: the DOI to come, else the dataset on Hugging Face Hub, else the homepage.
+
+    Args:
+        self_contained: Whether the record holds the images.
+        hfh_repo_id: The dataset on the Hub, if any.
+        homepage: The page of the product, if any.
+
+    Returns:
+        The address, or a placeholder.
+
+    Examples:
+        >>> citation_url(self_contained=False, hfh_repo_id="org/d", homepage=None)
+        'https://huggingface.co/datasets/org/d'
+        >>> citation_url(self_contained=True, hfh_repo_id="org/d", homepage=None)
+        '(DOI assigned by Zenodo upon publication)'
+    """
+    if self_contained:
+        return PLACEHOLDER_CITATION_URL
+    if hfh_repo_id:
+        return f"https://huggingface.co/datasets/{hfh_repo_id}"
+    return homepage or f"https://huggingface.co/datasets/{PLACEHOLDER_REPO_ID}"
+
+
+def deposition_summary(deposition: dict, versions: dict[str, str]) -> dict:
+    """What the search shows of a deposition.
+
+    Args:
+        deposition: Zenodo's deposition.
+        versions: The versions read elsewhere, by id, for those whose metadata has none.
+
+    Returns:
+        ``id``, ``title``, ``version`` and ``published``.
+
+    Examples:
+        >>> deposition_summary({"id": 7, "created": "2026-12-01T09:00:00"}, {"7": "1.1"})
+        {'id': '7', 'title': '(untitled)', 'version': '1.1', 'published': '2026-12-01'}
+    """
+    metadata = deposition.get("metadata") or {}
+    return {
+        "id": str(deposition["id"]), "title": metadata.get("title") or "(untitled)",
+        "version": metadata.get("version") or versions.get(str(deposition["id"])),
+        "published": (metadata.get("publication_date") or deposition.get("created") or "")[:10] or None,
+    }
+
+
+def extract_reserved_doi(deposition: dict) -> Optional[str]:
+    """The DOI of a deposition: the one reserved in a draft, else the one of a published record.
+
+    Args:
+        deposition: Zenodo's deposition.
+
+    Returns:
+        The DOI, or None.
+
+    Examples:
+        >>> extract_reserved_doi({"metadata": {"prereserve_doi": {"doi": "10.5281/zenodo.1"}}})
+        '10.5281/zenodo.1'
+        >>> extract_reserved_doi({}) is None
+        True
+    """
+    metadata = deposition.get("metadata", {})
+    if isinstance(metadata, dict):
+        prereserve = metadata.get("prereserve_doi")
+        if isinstance(prereserve, dict) and prereserve.get("doi"):
+            return str(prereserve["doi"])
+        if metadata.get("doi"):
+            return str(metadata["doi"])
+    if deposition.get("doi"):
+        return str(deposition["doi"])
+    return None
+
+
+def is_already_published(deposition: dict) -> bool:
+    """Whether a deposition is published, and so cannot be changed.
+
+    Args:
+        deposition: Zenodo's deposition.
+
+    Returns:
+        True if it is.
+
+    Examples:
+        >>> is_already_published({"submitted": True}), is_already_published({"state": "unsubmitted", "links": {"publish": "u"}})
+        (True, False)
+    """
+    if deposition.get("submitted") is True:
+        return True
+    if str(deposition.get("state", "")).lower() in {"done", "published"}:
+        return True
+    links = deposition.get("links", {})
+    if isinstance(links, dict) and not links.get("publish"):
+        if deposition.get("record_id") or deposition.get("doi"):
+            return True
+    return False
+
+
+def build_zenodo_metadata(
+    *, title: str, description: str, authors: list, license_id: str, communities: Optional[str],
+    related_identifier_url: Optional[str], version: Optional[str] = None,
+    collection_period: Optional[dict] = None,
+) -> dict:
+    """The metadata of a deposition, for Zenodo's legacy deposit API.
+
+    The copyright of the record is not here: this API drops it silently; it is set through the InvenioRDM one (``ZenodoApi.set_default_preview``).
+
+    Args:
+        title: The title.
+        description: The description.
+        authors: ``given_names`` and ``family_names``, or ``name``, and ``affiliation``.
+        license_id: The license.
+        communities: Their slugs, separated by commas.
+        related_identifier_url: What the record supplements.
+        version: The version of the dataset, shown on the record page.
+        collection_period: ``start`` and ``end``, ISO dates: a Collected date of the record.
+
+    Returns:
+        The metadata, reserving a DOI.
+
+    Examples:
+        >>> m = build_zenodo_metadata(title="T", description="D", authors=[{"given_names": "Ana", "family_names": "Ruiz"}],
+        ...                           license_id="CC-BY-4.0", communities="wildintel, ", related_identifier_url=None)
+        >>> m["creators"], m["license"], m["communities"]
+        ([{'name': 'Ruiz, Ana'}], 'cc-by-4.0', [{'identifier': 'wildintel'}])
+    """
+    creators = []
+    for author in authors:
+        if author.get("given_names"):
+            name = f"{author.get('family_names', '')}, {author.get('given_names', '')}"
+        else:
+            name = author.get("name", "")
+        creator = {"name": name}
+        if author.get("affiliation"):
+            creator["affiliation"] = author["affiliation"]
+        creators.append(creator)
+
+    metadata = {
+        "title": title,
+        "upload_type": "dataset",
+        "description": description,
+        "creators": creators,
+        "access_right": "open",
+        "license": license_id.lower(),
+        "prereserve_doi": True,
+    }
+    if version:
+        # The dataset's own version — shown on the record page, instead of
+        # Zenodo's own "v1/v2..." numbering of its record versions.
+        metadata["version"] = version
+    if collection_period:
+        metadata["dates"] = [{
+            "type": "collected",
+            "start": collection_period["start"],
+            "end": collection_period["end"],
+            "description": "Period during which the data was collected.",
+        }]
+    if related_identifier_url:
+        metadata["related_identifiers"] = [
+            {"identifier": related_identifier_url, "relation": "isSupplementTo", "resource_type": "dataset", "scheme": "url"}
+        ]
+    if communities:
+        community_slugs = [c.strip() for c in communities.split(",") if c.strip()]
+        if community_slugs:
+            metadata["communities"] = [{"identifier": slug} for slug in community_slugs]
+
+    return metadata

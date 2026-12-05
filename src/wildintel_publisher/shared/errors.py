@@ -33,6 +33,10 @@ class AlreadyPublished(PublisherError, RuntimeError):
     """What is already published cannot be changed."""
 
 
+class AlreadyRunning(PublisherError, RuntimeError):
+    """The same work is going on already."""
+
+
 class InvalidRequest(PublisherError, RuntimeError):
     """What was asked cannot be done as asked: an address, a name or an option is not valid."""
 

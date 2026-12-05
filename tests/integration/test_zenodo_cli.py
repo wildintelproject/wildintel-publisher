@@ -28,7 +28,7 @@ def _no_real_default_preview_call(request):
     if "real_default_preview" in request.keywords:
         yield None
         return
-    with patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_api.set_default_preview") as mock_set:
+    with patch("wildintel_publisher.modules.repositories.zenodo.infrastructure.zenodo_api.set_default_preview") as mock_set:
         yield mock_set
 
 _M1_BUCKET = _image_bucket("m1.jpg")
@@ -362,7 +362,7 @@ def test_zenodo_upload_sets_readme_as_the_default_preview(camtrapdp_dir, tmp_pat
 def test_set_default_preview_round_trips_the_draft_through_the_inveniordm_api():
     """A full GET -> PUT of /records/{id}/draft (that PUT replaces the whole
     draft), keeping metadata/access and only setting files.default_preview."""
-    from wildintel_publisher.modules.zenodo.infrastructure.zenodo_api import set_default_preview
+    from wildintel_publisher.modules.repositories.zenodo.infrastructure.zenodo_api import set_default_preview
 
     draft = {"metadata": {"title": "T"}, "access": {"record": "public"}, "files": {"enabled": True, "entries": {}}}
     put_calls = []
@@ -389,7 +389,7 @@ def test_set_default_preview_round_trips_the_draft_through_the_inveniordm_api():
 def test_set_default_preview_also_sets_the_copyright_through_the_inveniordm_api():
     """The legacy deposit API drops "copyright" silently — it goes in the same
     RDM round-trip as the default preview, merged into the draft's metadata."""
-    from wildintel_publisher.modules.zenodo.infrastructure.zenodo_api import set_default_preview
+    from wildintel_publisher.modules.repositories.zenodo.infrastructure.zenodo_api import set_default_preview
 
     draft = {"metadata": {"title": "T"}, "access": {"record": "public"}, "files": {"enabled": True}}
     put_calls = []
@@ -491,7 +491,7 @@ def test_zenodo_release_uses_the_token_of_the_records_own_environment(tmp_path):
 
     with (
         patch("wildintel_publisher.entrypoints.cli.zenodo._require_token", return_value="prodtok") as mock_token,
-        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release") as mock_release,
+        patch("wildintel_publisher.modules.repositories.zenodo.application.use_cases.ZenodoUseCases.release") as mock_release,
     ):
         result = runner.invoke(app, ["zenodo", "release", "--output-dir", str(tmp_path)])
 
@@ -791,7 +791,7 @@ def test_zenodo_prepare_software_self_contained_mode_zips_the_original_repo_file
 def test_zenodo_search_my_depositions_walks_every_page(monkeypatch):
     from wildintel_publisher.entrypoints import wiring
 
-    monkeypatch.setattr("wildintel_publisher.modules.zenodo.infrastructure.zenodo_api.SEARCH_PAGE_SIZE", 2)
+    monkeypatch.setattr("wildintel_publisher.modules.repositories.zenodo.infrastructure.zenodo_api.SEARCH_PAGE_SIZE", 2)
     pages = {1: [{"id": 1, "metadata": {"version": "1"}}, {"id": 2, "metadata": {"version": "1"}}],
              2: [{"id": 3, "metadata": {"version": "1"}}]}
     requested = []

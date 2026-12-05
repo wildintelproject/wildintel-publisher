@@ -1,18 +1,7 @@
-"""
-Application settings for the WildINTEL Publisher web backend.
+"""The settings of the web backend, which all have defaults.
 
-Priority order (highest to lowest):
-  1. Environment variables                 WILDINTEL_PUBLISHER_WEB_PORT=9000 uvicorn wildintel_publisher.web.main:app
-  2. ~/.config/wildintel_publisher_web/.env   ← config del usuario
-  3. <directorio de este módulo>/.env                    ← fallback junto al código
-
-All fields have sensible defaults so the app works out of the box.
-
-Example .env
-------------
-WILDINTEL_PUBLISHER_WEB_PORT=8767
-WILDINTEL_PUBLISHER_WEB_LOG_LEVEL=INFO
-WILDINTEL_PUBLISHER_WEB_CORS_ORIGINS=["http://localhost:5174","http://localhost:8767"]
+In order of priority: the environment variables (``WILDINTEL_PUBLISHER_WEB_PORT=9000``), the ``.env`` of the user's config
+folder (``wildintel_publisher_web``) and the ``.env`` beside this module.
 """
 from pathlib import Path
 
@@ -22,10 +11,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def _env_files() -> tuple[Path, ...]:
-    """Return .env search paths in ascending priority order.
+    """The ``.env`` files read, the one that wins last.
 
-    pydantic-settings applies files left-to-right, later files win,
-    so the highest-priority location must come last.
+    Returns:
+        Their paths, there or not.
     """
     module_dir = Path(__file__).parent
     config_dir = Path(user_config_dir("wildintel_publisher_web"))
@@ -37,6 +26,7 @@ def _env_files() -> tuple[Path, ...]:
 
 
 class Settings(BaseSettings):
+    """Port, log level, allowed origins and allowed hosts of the web backend."""
     model_config = SettingsConfigDict(
         env_file=_env_files(),
         env_prefix="WILDINTEL_PUBLISHER_WEB_",
@@ -51,14 +41,30 @@ class Settings(BaseSettings):
     # ── CORS ──────────────────────────────────────────────────────────────────
     cors_origins: list[str] = [
         "http://localhost:5174",
+        "http://127.0.0.1:5174",
         "http://localhost",
         "http://localhost:8767",
     ]
+
+    # ── Access ────────────────────────────────────────────────────────────────
+    # The names a request may say in its Host header (see web.access): this computer's, whatever the port.
+    allowed_hosts: list[str] = ["127.0.0.1", "localhost", "[::1]"]
 
     # ── Validators ────────────────────────────────────────────────────────────
     @field_validator("log_level")
     @classmethod
     def _valid_log_level(cls, v: str) -> str:
+        """A level of logging, in capitals.
+
+        Args:
+            v: As written.
+
+        Returns:
+            It.
+
+        Raises:
+            ValueError: it is not one.
+        """
         level = v.upper()
         if level not in ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"):
             raise ValueError(f"Invalid log level: {v!r}")
@@ -69,9 +75,10 @@ settings = Settings()
 
 
 def configure_logging() -> None:
-    """Console + log file, at the settings page's level (see
-    wildintel_publisher.shared.logging_setup). `log_level` here is only uvicorn's
-    own, in development (wpcli)."""
+    """Sets up the log, to the console and to a file, at the level of the settings page.
+
+    ``log_level`` of these settings is only that of uvicorn in development.
+    """
     from wildintel_publisher.shared import logging_setup
 
     logging_setup.configure()

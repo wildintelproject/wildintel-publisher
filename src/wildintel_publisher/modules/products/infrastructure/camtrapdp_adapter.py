@@ -1,9 +1,4 @@
-"""ProductAdapter for Camtrap DP packages — wraps the existing camtrapdp-
-specific logic in services.common (validation, datapackage.json reading,
-private-media filtering, image mirroring, local zip bundling) behind the
-generic ProductAdapter interface (see services.product), so hfh/zenodo/
-b2share no longer need to know any of this directly.
-"""
+"""The adapter of a Camtrap DP: its validation, metadata, filtering of private media, images and zip. See ``ProductAdapter``."""
 from __future__ import annotations
 
 import shutil
@@ -27,6 +22,20 @@ CAMTRAPDP_DESCRIPTION_FOOTER = "Camtrap DP camera-trap dataset, published via th
 
 
 def _append_description_footer(description: Optional[str]) -> str:
+    """A description with the attribution of WildINTEL at its end, which every Camtrap DP carries.
+
+    Args:
+        description: The description, or None.
+
+    Returns:
+        The same with the attribution once; only it for a blank one.
+
+    Examples:
+        >>> _append_description_footer(None) == CAMTRAPDP_DESCRIPTION_FOOTER
+        True
+        >>> _append_description_footer(_append_description_footer("Lynx.")).count(CAMTRAPDP_DESCRIPTION_FOOTER)
+        1
+    """
     description = (description or "").strip()
     if description.endswith(CAMTRAPDP_DESCRIPTION_FOOTER):
         return description  # already there — don't duplicate it
@@ -36,24 +45,29 @@ def _append_description_footer(description: Optional[str]) -> str:
 
 
 class CamtrapDPAdapter(ProductAdapter):
+    """``ProductAdapter`` of a Camtrap DP."""
     product_type = product.CAMTRAPDP
     always_mirror = False
 
     def __init__(self, download_workers: Callable[[], int]) -> None:
         # A setting, asked each time: it can change while the app runs.
+        """Sets up the adapter.
+
+        Args:
+            download_workers: Gives how many images are got at once, as the settings say now.
+        """
         self._download_workers = download_workers
 
     def validate(self, input_dir: Path) -> None:
+        """See ``ProductAdapter.validate``."""
         common.validate_camtrap_dp(input_dir)
 
     def extract_metadata(self, input_dir: Path) -> dict:
-        """Best-effort: never raises for a missing title/description/
-        license/authors — returns None/[] for whatever datapackage.json
-        doesn't provide, so generate_metadata_json can still write
-        metadata.json and let the user fill the gaps afterwards (see
-        product.missing_required_fields). description always gets
-        CAMTRAPDP_DESCRIPTION_FOOTER appended, on top of whatever
-        datapackage.json itself provides (or nothing, if it's blank)."""
+        """See ``ProductAdapter.extract_metadata``.
+
+        It raises for nothing that is missing, which is left None or empty for the user to fill in. The description gets the attribution
+        of WildINTEL.
+        """
         datapackage_meta = common.read_datapackage_metadata(input_dir)
         try:
             license_info = common.resolve_license(datapackage_meta.get("licenses", []))
@@ -80,12 +94,18 @@ class CamtrapDPAdapter(ProductAdapter):
         }
 
     def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:
+        """See ``ProductAdapter.checkout_release``."""
         return None  # Camtrap DP's raw source isn't a git checkout in this pipeline's sense
 
     def prepare(
         self, input_dir: Path, output_dir: Path, *, mirror: bool, image_timeout: int,
         media_dir: Optional[Path] = None, media_cache_dir: Optional[Path] = None,
     ) -> None:
+        """See ``ProductAdapter.prepare``.
+
+        The published datapackage.json gets the same attribution as the metadata; the input is not touched. Private media and their
+        observations are removed.
+        """
         common.copy_core_camtrapdp_files(input_dir, output_dir)
 
         # The PUBLISHED datapackage.json itself must carry the same
@@ -113,12 +133,18 @@ class CamtrapDPAdapter(ProductAdapter):
             )
 
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
+        """See ``ProductAdapter.anonymize_coordinates``."""
         common.anonymize_deployment_coordinates(input_dir, decimals=decimals)
 
     def randomize_media_ids(self, input_dir: Path, *, domain: str = "localhost") -> None:
+        """See ``ProductAdapter.randomize_media_ids``."""
         common.randomize_media_ids(input_dir, domain=domain)
 
     def extract_core_files(self, output_dir: Path, target_dir: Path) -> None:
+        """See ``ProductAdapter.extract_core_files``.
+
+        From a self-contained export they are taken out of its zip, without the root folder it nests them in.
+        """
         target_dir.mkdir(parents=True, exist_ok=True)
         if (output_dir / common.DATAPACKAGE_FILENAME).is_file():
             for filename in common.CORE_CAMTRAPDP_FILES:
@@ -155,9 +181,11 @@ class CamtrapDPAdapter(ProductAdapter):
                 destination.write_bytes(zf.read(name))
 
     def link_media_to_hfh(self, output_dir: Path, hfh_repo_id: str) -> int:
+        """See ``ProductAdapter.link_media_to_hfh``."""
         return common.rewrite_media_filepaths_to_hfh(output_dir, hfh_repo_id)
 
     def bundle_local_zip(self, input_dir: Path, output_dir: Path, zip_path: Path, *, embed_images: bool) -> None:
+        """See ``ProductAdapter.bundle_local_zip``."""
         common.write_local_zip(output_dir, zip_filename=zip_path.name, embed_images=embed_images)
 
     def readme_context(self, output_dir: Path) -> dict:
@@ -166,6 +194,7 @@ class CamtrapDPAdapter(ProductAdapter):
         # computed from media.csv's own row count (public media only, since
         # this runs after prepare's keep_only_public_media), never
         # hand-maintained, so it can't go stale.
+        """See ``ProductAdapter.readme_context``."""
         _, media_rows = common.read_csv(output_dir / common.MEDIA_CSV_FILENAME)
         return {
             "task_categories": ["image-classification"],

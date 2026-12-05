@@ -17,4 +17,9 @@ from wildintel_publisher.entrypoints.wiring.zenodo import ZenodoProvider
 
 
 def make_app_container() -> Container:
+    """The container with the provider of every module.
+
+    Returns:
+        It.
+    """
     return make_container(ReportsProvider(), SessionsProvider(), SettingsProvider(), S3Provider(), GBIFProvider(), SourcesProvider(), HFHProvider(), ZenodoProvider(), B2ShareProvider(), PublishingProvider(), ProductsProvider())

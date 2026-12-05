@@ -18,12 +18,19 @@ from pathlib import Path
 
 
 class NativeDialogUnavailable(RuntimeError):
+    """There is nothing here to open a dialog or a folder with."""
     pass
 
 
 def _start_dir(initial_path: str | None) -> Path | None:
-    """The nearest existing folder of `initial_path`; None when there's no
-    path — the dialog then opens wherever the operating system decides."""
+    """Where the dialog starts.
+
+    Args:
+        initial_path: What was typed, or None.
+
+    Returns:
+        The nearest folder there is, or None to let the system decide.
+    """
     if not initial_path:
         return None
     p = Path(initial_path).expanduser()
@@ -35,10 +42,34 @@ def _start_dir(initial_path: str | None) -> Path | None:
 
 
 def _applescript_string(value: str) -> str:
+    r"""A text as a string of AppleScript.
+
+    Args:
+        value: The text.
+
+    Returns:
+        It, quoted and escaped.
+
+    Examples:
+        >>> print(_applescript_string('a "b"'))
+        "a \"b\""
+    """
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def _command(title: str, start: Path | None) -> list[str]:
+    """The command that opens the folder dialog of this system.
+
+    Args:
+        title: Title of the dialog.
+        start: Where it starts, or None.
+
+    Returns:
+        The command.
+
+    Raises:
+        NativeDialogUnavailable: neither zenity nor kdialog on Linux.
+    """
     if sys.platform == "darwin":
         location = f" default location (POSIX file {_applescript_string(str(start))})" if start else ""
         script = f"POSIX path of (choose folder with prompt {_applescript_string(title)}{location})"
@@ -62,7 +93,18 @@ def _command(title: str, start: Path | None) -> list[str]:
 
 
 def pick_directory(initial_path: str | None = None, title: str = "Select the directory") -> str | None:
-    """Blocks until the user chooses a folder or cancels."""
+    """Shows the folder dialog, and waits until a folder is chosen or it is cancelled.
+
+    Args:
+        initial_path: Where to start.
+        title: Its title.
+
+    Returns:
+        The folder, or None if cancelled.
+
+    Raises:
+        NativeDialogUnavailable: it can't be opened here.
+    """
     command = _command(title, _start_dir(initial_path))
     try:
         result = subprocess.run(command, capture_output=True, text=True)
@@ -76,7 +118,14 @@ def pick_directory(initial_path: str | None = None, title: str = "Select the dir
 
 
 def open_directory(path: str) -> None:
-    """Shows a folder in the operating system's file manager — the same machine as the browser, see the module docstring."""
+    """Shows a folder in the file manager of this machine.
+
+    Args:
+        path: The folder.
+
+    Raises:
+        NativeDialogUnavailable: there is no file manager to open it with.
+    """
     if sys.platform == "darwin":
         command = ["open", path]
     elif sys.platform.startswith("win"):

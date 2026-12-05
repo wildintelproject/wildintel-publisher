@@ -1,0 +1,110 @@
+"""Who may use the local API (web.access): this computer's names, the app's own pages and, with a token, who has its cookie."""
+import doctest
+import logging
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from wildintel_publisher.web import access
+
+TOKEN = "s3cret-token"
+APP = "http://127.0.0.1:8767"
+
+
+def _client(token=None, base_url=APP) -> TestClient:
+    app = FastAPI()
+    app.add_api_route("/api/health", lambda: {"ok": True})
+    app.add_api_route("/api/settings", lambda: {"secret": 1}, methods=["GET", "PUT"])
+    app.add_api_route("/", lambda: {"page": True})
+    app.add_middleware(
+        access.LocalAccess, allowed_hosts=["127.0.0.1", "localhost", "[::1]"], trusted_origins=["http://localhost:5174"],
+        token=lambda: token,
+    )
+    return TestClient(app, base_url=base_url)
+
+
+def _kind(response) -> str:
+    return response.json()["type"].rsplit("#", 1)[-1]
+
+
+def test_the_examples_hold():
+    result = doctest.testmod(access)
+    assert result.attempted > 0 and result.failed == 0
+
+
+def test_a_request_that_names_another_site_is_refused():
+    response = _client(base_url="http://evil.example:8767").get("/api/settings")
+
+    assert (response.status_code, _kind(response)) == (400, "wrong-host")
+
+
+@pytest.mark.parametrize("origin", ["http://evil.example", "http://127.0.0.1:9999", "null"])
+def test_what_changes_something_is_not_taken_from_another_page(origin):
+    response = _client().put("/api/settings", headers={"Origin": origin})
+
+    assert (response.status_code, _kind(response)) == (403, "wrong-origin")
+
+
+@pytest.mark.parametrize("headers", [{}, {"Origin": APP}, {"Origin": "http://localhost:5174"}])
+def test_what_changes_something_is_taken_from_the_app_and_from_its_development_server(headers):
+    assert _client().put("/api/settings", headers=headers).status_code == 200
+
+
+def test_with_a_token_only_the_page_of_the_app_changes_something():
+    client = _client(TOKEN)
+    client.get("/", params={"token": TOKEN})
+
+    assert client.put("/api/settings", headers={"Origin": "http://localhost:5174"}).status_code == 403
+    assert client.put("/api/settings", headers={"Origin": APP}).status_code == 200
+
+
+def test_without_the_cookie_the_api_is_refused_but_for_its_health():
+    client = _client(TOKEN)
+
+    response = client.get("/api/settings")
+
+    assert (response.status_code, _kind(response)) == (401, "not-opened-by-the-app")
+    assert client.get("/api/health").status_code == 200
+
+
+def test_the_first_load_trades_the_token_for_a_cookie():
+    client = _client(TOKEN)
+
+    first = client.get("/", params={"token": TOKEN, "lang": "es"}, follow_redirects=False)
+
+    assert first.status_code == 303 and first.headers["location"] == "/?lang=es"
+    cookie = first.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=strict" in cookie
+    assert client.get("/api/settings").status_code == 200
+
+
+@pytest.mark.parametrize("given", ["wrong", "año"])
+def test_a_wrong_token_gives_no_cookie(given):
+    client = _client(TOKEN)
+
+    response = client.get("/", params={"token": given}, follow_redirects=False)
+
+    assert "set-cookie" not in response.headers
+    assert client.get("/api/settings").status_code == 401
+
+
+def test_the_log_does_not_say_the_token():
+    record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s"', ("127.0.0.1", "GET", f"/?token={TOKEN}"), None)
+
+    access.HideToken().filter(record)
+
+    assert TOKEN not in record.getMessage()
+
+
+def test_every_route_of_the_app_is_under_the_part_the_cookie_guards():
+    # Here and not above: importing the app configures logging, which would change it for the tests collected after.
+    from wildintel_publisher.web.main import app
+
+    assert not [path for path in app.openapi()["paths"] if not path.startswith("/api/")]
+
+
+def test_the_web_app_refuses_another_host():
+    from wildintel_publisher.web.main import app
+
+    assert TestClient(app, base_url="http://evil.example").get("/api/health").status_code == 400

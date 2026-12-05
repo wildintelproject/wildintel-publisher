@@ -3,16 +3,20 @@ from __future__ import annotations
 
 
 def with_new_digests(text: str, digests: dict[str, str]) -> str:
-    """The checksums with the digests of some files replaced.
+    r"""The checksums with the digests of some files replaced.
 
     A file that was not listed is not added: what is patched after an export was always part of it.
 
     Args:
         text: The content of the checksums file.
-        digests: {path as listed: its new digest}.
+        digests: The new digest of each path as listed.
 
     Returns:
         The new content.
+
+    Examples:
+        >>> with_new_digests("aa  README.md\nbb  data.zip\n", {"README.md": "cc", "new": "dd"})
+        'cc  README.md\nbb  data.zip\n'
     """
     lines = []
     for line in text.splitlines():

@@ -10,7 +10,16 @@ from wildintel_publisher.shared.errors import NotPrepared
 
 
 class BackgroundFetches:
+    """The fetches of one source in the background: their state is polled, and written in their session."""
     def __init__(self, sessions: SessionsService, statuses: dict[str, dict[str, Any]], *, product_type: str, source_type: str) -> None:
+        """Sets up the fetches of a source.
+
+        Args:
+            sessions: Where they are kept.
+            statuses: The state of each task, in memory; shared by who builds this.
+            product_type: The type of product they bring.
+            source_type: The source.
+        """
         self._sessions = sessions
         # In memory: one process, gone on restart. Kept by whoever builds this, so that every instance sees the same ones.
         self._statuses = statuses
@@ -18,27 +27,67 @@ class BackgroundFetches:
         self._running: set[asyncio.Task] = set()
 
     def new_task(self) -> tuple[str, Path]:
-        """A new session and the folder its source goes in."""
+        """A new session.
+
+        Returns:
+            Its id and the folder its source goes in.
+        """
         task_id = self._sessions.new_task_id()
         return task_id, self._sessions.session_dir(task_id) / "source"
 
     def manifest_of(self, task_id: str, what: str) -> dict[str, Any]:
-        """The fetch an interruption left, with its params and output_dir."""
+        """The fetch an interruption left.
+
+        Args:
+            task_id: The session.
+            what: What it was, for the message.
+
+        Returns:
+            Its ``params`` and ``output_dir``.
+
+        Raises:
+            NotPrepared: the session has no fetch of this source.
+        """
         manifest = self._sessions.read_manifest(task_id)
         if manifest is None or manifest.get("fetch", {}).get("source_type") != self._source_type:
             raise NotPrepared(f"No interrupted {what} session found for task {task_id!r}.")
         return manifest["fetch"]
 
     def record(self, task_id: str, fetch: dict, status: str, error: str | None = None) -> None:
+        """Writes a fetch in its session.
+
+        Args:
+            task_id: The session.
+            fetch: See ``fetch_record``.
+            status: ``"running"``, ``"done"`` or ``"error"``.
+            error: Why it failed.
+        """
         self._sessions.write_fetch_phase(
             task_id, product_type=self._product_type, source_type=self._source_type, fetch=fetch, status=status, error=error,
         )
 
     def fetch_record(self, params: dict, output_dir: Path) -> dict:
-        """What the session keeps of a fetch: never a credential."""
+        """What the session keeps of a fetch: never a credential.
+
+        Args:
+            params: What the fetch was asked for.
+            output_dir: Its folder.
+
+        Returns:
+            The record, without ``input_dir`` yet.
+        """
         return {"source_type": self._source_type, "params": params, "output_dir": str(output_dir), "input_dir": None}
 
     def launch(self, task_id: str, params: dict, output_dir: Path, work: Callable[[], Path], *, record_start: bool) -> None:
+        """Starts a fetch in a thread. It needs a running event loop.
+
+        Args:
+            task_id: The session.
+            params: What it was asked for.
+            output_dir: Its folder.
+            work: Fetches, and gives the folder of the source.
+            record_start: Write it in the session now; not when it is resumed.
+        """
         self._statuses[task_id] = {"status": "running", "path": None, "error": None}
         if record_start:
             self.record(task_id, self.fetch_record(params, output_dir), "running")
@@ -47,6 +96,14 @@ class BackgroundFetches:
         task.add_done_callback(self._running.discard)
 
     async def _run(self, task_id: str, params: dict, output_dir: Path, work: Callable[[], Path]) -> None:
+        """Runs a fetch and writes how it ended; a failure is kept, not raised.
+
+        Args:
+            task_id: The session.
+            params: What it was asked for.
+            output_dir: Its folder.
+            work: Fetches.
+        """
         fetch = self.fetch_record(params, output_dir)
         try:
             path = await asyncio.to_thread(work)
@@ -58,4 +115,12 @@ class BackgroundFetches:
             self.record(task_id, fetch, "error", str(exc))
 
     def status(self, task_id: str) -> dict[str, Any] | None:
+        """How a fetch goes.
+
+        Args:
+            task_id: The session.
+
+        Returns:
+            Its ``status`` (``"running"``, ``"done"`` or ``"error"``), ``path`` and ``error``; None if the task is not known to this process.
+        """
         return self._statuses.get(task_id)

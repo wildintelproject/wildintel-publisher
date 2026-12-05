@@ -10,16 +10,19 @@ from wildintel_publisher.shared.answers import Answer, ExactAnswer
 
 
 class OpenFolderRequest(BaseModel):
+    """A folder to open."""
     path: str
 
 
 class YoloStructureCheckRequest(BaseModel):
     # The working copy a resolve-local-source call returned (see YoloService).
+    """A working copy to check."""
     input_dir: str
 
 
 class YoloDeepChecksRequest(YoloStructureCheckRequest):
     # Ids of yolo_adapter.DEEP_CHECKS to run over every image.
+    """The deeper checks to run on it."""
     checks: list[str]
 
 
@@ -30,6 +33,7 @@ class LocalSourceResolveRequest(BaseModel):
     # working directory the app owns, so later steps (generate-metadata's
     # anonymize/randomize, which mutate their input in place) never touch
     # this original path.
+    """A local folder to take as source."""
     path: str
     # The session an earlier call for THIS SAME form already minted (see
     # CamtrapSourceService.resolve_local_source) — reused so
@@ -43,6 +47,7 @@ class LocalSourceResolveRequest(BaseModel):
 class GenerateMetadataRequest(BaseModel):
     # Which ProductAdapter to validate/extract metadata
     # with — "camtrapdp" or "yolo" today (see get_adapter).
+    """A product to write the metadata of."""
     input_dir: str
     product_type: str
     # Camtrap DP only — rounds deployments.csv's latitude/longitude to
@@ -80,6 +85,7 @@ class UpdateMetadataRequest(BaseModel):
     # determine from the product itself (see
     # missing_required_fields) — only the fields the
     # caller actually provides get merged into the existing metadata.json.
+    """What the user fills in of the metadata."""
     input_dir: str
     title: Optional[str] = None
     description: Optional[str] = None
@@ -99,6 +105,7 @@ class UpdateDatapackageRequest(BaseModel):
     # from it — README.md, CITATION.cff, Zenodo/B2SHARE/HFH records) to pick
     # up the new values with no separate sync step. See
     # wildintel_publisher.modules.products.infrastructure.common.update_datapackage_fields.
+    """Fields to change in datapackage.json."""
     input_dir: str
     # Data Package's own machine-readable slug identifier — distinct from
     # "title" (the human-readable one) and not part of metadata.json's own
@@ -122,17 +129,25 @@ class UpdateDataYamlRequest(YoloEditableMetadata):
     # YoloService.resolve_local_source), never the user's
     # original. Every YoloEditableMetadata field is sent, always: an empty
     # one removes that key from data.yaml.
+    """The keys to write in data.yaml."""
     input_dir: str
 
     def fields(self) -> YoloEditableMetadata:
+        """The keys without the folder.
+
+        Returns:
+            Them.
+        """
         return YoloEditableMetadata.model_validate(self.model_dump(exclude={"input_dir"}))
 
 
 class OpenDirectoryRequest(BaseModel):
+    """A folder to open."""
     path: str
 
 
 class PickDirectoryRequest(BaseModel):
+    """Where to open the folder picker."""
     initial_path: Optional[str] = None
     title: Optional[str] = None
 
@@ -150,6 +165,7 @@ class MetadataAnswer(Answer):
 
 
 class MetadataSummaryAnswer(MetadataAnswer):
+    """The summary of a product."""
     hfh_repo_id: str | None = None
 
 
@@ -173,6 +189,7 @@ class DataYamlFieldsAnswer(Answer):
 
 
 class StructureCheckAnswer(Answer):
+    """One structural requirement."""
     check: str
     label: str
     ok: bool
@@ -180,11 +197,13 @@ class StructureCheckAnswer(Answer):
 
 
 class StructureChecksAnswer(ExactAnswer):
+    """Every structural requirement."""
     checks: list[StructureCheckAnswer]
     ok: bool
 
 
 class DeepCheckAnswer(Answer):
+    """One deeper check."""
     check: str
     label: str
     ok: bool
@@ -192,16 +211,19 @@ class DeepCheckAnswer(Answer):
 
 
 class DeepChecksAnswer(ExactAnswer):
+    """The deeper checks and their report."""
     results: list[DeepCheckAnswer]
     report_id: str | None
 
 
 class OrganizationAnswer(Answer):
+    """An organisation to choose."""
     title: str
     path: str | None = None
     email: str | None = None
 
 
 class AuthorAnswer(Answer):
+    """An author to add."""
     name: str
     affiliation: str | None = None

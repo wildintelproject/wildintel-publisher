@@ -11,12 +11,23 @@ LogLevel = Literal["ERROR", "WARNING", "INFO", "DEBUG"]
 
 
 def slug_to_dataset_name(slug: str) -> str:
-    """Deriva un nombre legible ('wildintel-camtrapdp' -> 'Wildintel Camtrapdp')
-    a partir de un slug, igual que donadataset's own."""
+    """A readable name derived from a slug.
+
+    Args:
+        slug: The slug.
+
+    Returns:
+        Its words, capitalised.
+
+    Examples:
+        >>> slug_to_dataset_name("wildintel-camtrap_dp")
+        'Wildintel Camtrap Dp'
+    """
     return slug.replace("-", " ").replace("_", " ").title()
 
 
 class GeneralSettings(BaseModel):
+    """The section of the app itself: its log, its folders and its welcome page."""
     log_level: LogLevel = Field(
         default="INFO",
         description="How much the app logs, to the console and its log file. (GENERAL.log_level)",
@@ -42,6 +53,25 @@ class GeneralSettings(BaseModel):
     @field_validator("reports_dir", "sessions_dir")
     @classmethod
     def _absolute(cls, value: Optional[str]) -> Optional[str]:
+        """Checks a folder of its own.
+
+        \f
+
+        Args:
+            value: What was written.
+
+        Returns:
+            It without spaces around, or None when blank.
+
+        Raises:
+            ValueError: if it is neither an absolute path nor starts with ``~``.
+
+        Examples:
+            >>> GeneralSettings(reports_dir="  ").reports_dir is None
+            True
+            >>> GeneralSettings(sessions_dir=" ~/runs ").sessions_dir
+            '~/runs'
+        """
         if value is None or not value.strip():
             return None
         if not Path(value.strip()).expanduser().is_absolute():
@@ -50,15 +80,11 @@ class GeneralSettings(BaseModel):
 
 
 class TrapperSettings(BaseModel):
-    """Valores por defecto reutilizados entre ejecuciones de 'prepare'.
+    """Where a Camtrap DP is fetched from in Trapper, reused from a run to the next.
 
-    Igual que GBIFSettings en donadataset (Basic Auth con user_name/user_password):
-    las variables de entorno WILDINTEL_BASE_URL/WILDINTEL_USER_NAME/
-    WILDINTEL_USER_PASSWORD, si están definidas, tienen prioridad sobre estos
-    valores — ver commands/camtrapdp.py, donde son el envvar= de cada flag.
-
-    Los valores por defecto del propio Camtrap DP (título, descripción,
-    licencia) viven en CamtrapDPSettings."""
+    The environment variables ``WILDINTEL_BASE_URL``, ``WILDINTEL_USER_NAME`` and ``WILDINTEL_USER_PASSWORD`` take priority over
+    these values. The defaults of the package itself are in ``CamtrapDPSettings``.
+    """
     base_url: Optional[str] = Field(
         default=None,
         description=(
@@ -134,16 +160,12 @@ class AgoutiSettings(BaseModel):
 
 
 class CamtrapDPSettings(BaseModel):
-    """Valores por defecto de cualquier Camtrap DP, venga de Trapper, de un
-    directorio local o de una URL pública.
+    """The defaults of any Camtrap DP, whether it comes from Trapper, a local folder or a public URL.
 
-    dataset_slug/dataset_name/description son la "semilla" que 'trapper
-    download' pasa a Trapper (--title/--description) para que datapackage.json
-    nazca ya con esos valores — 'hfh prepare' los lee de datapackage.json y NO
-    tiene su propio fallback: si el camtrapdp no los trae, falla en vez de
-    sustituirlos en silencio (ver services/hfh.py). license_* parchea la
-    licencia "private" de cualquier Camtrap DP (ver
-    CamtrapSourceUseCases._fix_license)."""
+    ``dataset_slug``, ``dataset_name`` and ``description`` are given to Trapper when the package is asked for, so that its
+    ``datapackage.json`` is born with them. ``license_*`` replace a licence left as private. By the policy of WildINTEL every
+    dataset is published under CC-BY-NC-4.0.
+    """
     # WildINTEL project policy: every dataset is published under CC-BY-NC-4.0
     # (Attribution-NonCommercial), never plain CC-BY — deliberately fixed,
     # not something to vary per project/dataset. Used to patch any scope
@@ -198,18 +220,27 @@ class CamtrapDPSettings(BaseModel):
 
     @model_validator(mode="after")
     def _derive_dataset_name(self) -> "CamtrapDPSettings":
+        """Names the dataset after its slug when it has no name.
+
+        \f
+
+        Returns:
+            The section.
+
+        Examples:
+            >>> CamtrapDPSettings(dataset_slug="lynx-2024").dataset_name
+            'Lynx 2024'
+        """
         if not self.dataset_name and self.dataset_slug:
             self.dataset_name = slug_to_dataset_name(self.dataset_slug)
         return self
 
 
 class HFHSettings(BaseModel):
-    """Valores por defecto reutilizados entre ejecuciones de 'hfh upload'/'hfh
-    release' — solo lo que de verdad no puede salir del propio camtrapdp
-    (message/repository_code no existen en el estándar Camtrap DP; repo_id/
-    token son específicos de HuggingFace Hub). El resto (título, descripción,
-    licencia, autores) se lee siempre de datapackage.json — si no está,
-    'hfh prepare' falla en vez de sustituirlo por un valor de configuración."""
+    """What Hugging Face Hub needs that a Camtrap DP does not say, reused from a run to the next.
+
+    The title, description, licence and authors always come from ``datapackage.json``: there is no fallback here.
+    """
     message: Optional[str] = Field(
         default="If you use this dataset, please cite it as below.",
         description="Citation message in CITATION.cff. (HFH.message)",
@@ -243,10 +274,10 @@ class HFHSettings(BaseModel):
 
 
 class ZenodoSettings(BaseModel):
-    """Valores por defecto reutilizados entre ejecuciones de 'zenodo upload'/
-    'zenodo release'/'zenodo sync-doi'. Igual que HFHSettings: título,
-    descripción, licencia y autores salen siempre de datapackage.json — solo
-    lo que Zenodo necesita y no existe en el estándar Camtrap DP vive aquí."""
+    """What Zenodo needs that a Camtrap DP does not say, and its limits.
+
+    The sandbox and production are separate accounts, each with its token and communities.
+    """
     environment: Optional[Literal["sandbox", "production"]] = Field(
         default="sandbox",
         description=(
@@ -311,19 +342,31 @@ class ZenodoSettings(BaseModel):
     )
 
     def value_for(self, field: str, environment: Optional[str] = None) -> Optional[str]:
-        """The saved value of a per-environment `field` (sandbox_<field> /
-        production_<field>) for `environment` (default: the configured one)."""
+        """The saved value of a field that each environment has its own of.
+
+        \f
+
+        Args:
+            field: Its name without the environment: ``"token"``.
+            environment: ``"sandbox"`` or ``"production"``; the configured one by default.
+
+        Returns:
+            The value of ``<environment>_<field>``.
+
+        Examples:
+            >>> zenodo = ZenodoSettings(sandbox_token="s", production_token="p")
+            >>> zenodo.value_for("token"), zenodo.value_for("token", "production")
+            ('s', 'p')
+        """
         return getattr(self, f"{environment or self.environment or 'sandbox'}_{field}")
 
 
 class B2ShareSettings(BaseModel):
-    """Valores por defecto reutilizados entre ejecuciones de 'b2share upload'/
-    'b2share release'/'b2share sync-pid'. Igual que ZenodoSettings: título,
-    descripción, licencia y autores salen siempre de datapackage.json — solo
-    lo que B2SHARE necesita y no existe en el estándar Camtrap DP vive aquí.
-    A diferencia de Zenodo/HFH, B2SHARE no da PID/DOI hasta que un moderador
-    de la comunidad EUDAT aprueba el registro — puede quedar pendiente tras
-    'b2share release'."""
+    """What B2SHARE needs that a Camtrap DP does not say, and its limits.
+
+    The sandbox and production are separate accounts, each with its token and community. B2SHARE gives no PID or DOI until a
+    moderator of the community approves the record, so it may still be pending after a release.
+    """
     environment: Optional[Literal["sandbox", "production"]] = Field(
         default="sandbox",
         description=(
@@ -389,20 +432,16 @@ class B2ShareSettings(BaseModel):
     )
 
     def value_for(self, field: str, environment: Optional[str] = None) -> Optional[str]:
-        """The saved value of a per-environment `field` (sandbox_<field> /
-        production_<field>) for `environment` (default: the configured one)."""
+        """See ``ZenodoSettings.value_for``."""
         return getattr(self, f"{environment or self.environment or 'sandbox'}_{field}")
 
 
 class GBIFInstallation(BaseModel):
-    """Una instalación GBIF ya registrada y seleccionable — a diferencia de
-    PRODUCT.organizations (una organización real-world, compartida con el
-    editor de publisher/rightsHolder del wizard), una instalación es un
-    concepto exclusivo de GBIF (el sistema/software que sirve los datos —
-    en este caso, esta misma app actuando de fuente) sin ningún equivalente
-    en los productos, así que vive aquí, no ahí. sandbox/production son
-    Registries independientes con su propio UUID cada uno para la MISMA
-    instalación real — nunca se derivan el uno del otro."""
+    """An installation registered in GBIF, to choose from.
+
+    It is the system that serves the data. The sandbox and production registries are independent, so the same installation has a
+    key in each, never derived from the other.
+    """
     title: str = Field(description="Nombre legible de la instalación, solo para el desplegable del wizard.")
     sandbox_installation_key: Optional[str] = Field(
         default=None, description="UUID de esta instalación en el Registry sandbox de GBIF (gbif-test.org).",
@@ -413,20 +452,12 @@ class GBIFInstallation(BaseModel):
 
 
 class GBIFSettings(BaseModel):
-    """Valores por defecto reutilizados entre ejecuciones de 'gbif register'.
-    A diferencia de HFH/Zenodo/B2SHARE, GBIF no aloja ningún fichero: solo
-    registra en su Registry un dataset que apunta a una URL donde el
-    camtrapdp YA está publicado (HuggingFace Hub, Zenodo, B2SHARE, o
-    cualquier otro sitio público) — por eso no hay aquí ni token de subida
-    ni modo self-contained/hfh-repo-id. Título/descripción/licencia salen,
-    igual que en los demás, de metadata.json (ver services.product) — solo
-    lo que la Registry API de GBIF exige y no existe en el estándar Camtrap
-    DP vive aquí. publishing_organization_key/installation_key no se pueden
-    adivinar: hacen falta una organización e instalación ya registradas y
-    endosadas a mano en gbif.org (o su sandbox, gbif-test.org) — ver el
-    mensaje que imprime 'gbif register' si faltan. La Registry API usa
-    Basic Auth (username/password de tu cuenta gbif.org), no un token único
-    como Zenodo/B2SHARE."""
+    """What the Registry of GBIF needs to register a dataset.
+
+    GBIF holds no file: it registers a dataset that points to where it is already published. The publishing organisation and the
+    installation have to be registered and endorsed beforehand, in each environment. The Registry takes the user and password of
+    the account, not a token.
+    """
     environment: Optional[Literal["sandbox", "production"]] = Field(
         default="sandbox",
         description=(
@@ -511,8 +542,7 @@ class GBIFSettings(BaseModel):
     )
 
     def value_for(self, field: str, environment: Optional[str] = None) -> Optional[str]:
-        """The saved value of a per-environment `field` (sandbox_<field> /
-        production_<field>) for `environment` (default: the configured one)."""
+        """See ``ZenodoSettings.value_for``."""
         return getattr(self, f"{environment or self.environment or 'sandbox'}_{field}")
 
     installations: list[GBIFInstallation] = Field(
@@ -527,16 +557,7 @@ class GBIFSettings(BaseModel):
 
 
 class S3Remote(BaseModel):
-    """Un remoto S3-compatible con nombre — las conexiones guardadas entre las que
-    elige el paso opcional del wizard (ver S3Settings.remotes). Cada remoto es un
-    repositorio S3-compatible (AWS S3, MinIO, cualquier otro que hable el
-    mismo API) — el paso opcional del wizard "¿Subir las imágenes a un
-    repositorio público?" (ver modules.s3). Independiente de a qué
-    repositorio(s) de metadatos se publique después (HFH/Zenodo/B2SHARE/
-    GBIF): al terminar la subida, media.csv's filePath queda apuntando a la
-    URL pública de cada imagen en el bucket, así que cada repo posterior la
-    trata como ya-públicamente-alojada (modo Link) igual que si HFH la
-    hubiera alojado (ver common.rewrite_media_filepaths_to_hfh)."""
+    """A saved S3-compatible remote the images of a package can be uploaded to."""
     id: str = Field(
         default_factory=lambda: uuid.uuid4().hex[:8],
         description="Stable identifier the web app refers to this remote by — survives renaming it. (S3.remotes.id)",
@@ -602,8 +623,7 @@ class S3Remote(BaseModel):
     )
 
 class S3Settings(BaseModel):
-    """The "S3 image hosting" section: the saved remotes the wizard can upload
-    a package's public images to, and how its network calls are retried."""
+    """The S3 image hosting: the saved remotes, and how its network calls are retried."""
     remotes: list[S3Remote] = Field(
         default_factory=lambda: [S3Remote()],
         description="Saved S3-compatible remotes the wizard's image upload step chooses between. (S3.remotes)",
@@ -612,8 +632,23 @@ class S3Settings(BaseModel):
     @field_validator("remotes")
     @classmethod
     def _each_with_an_id_of_its_own(cls, remotes: list[S3Remote]) -> list[S3Remote]:
-        """A remote copied by hand in the file keeps the id of the original, and the two would then share their saved
-        keys. The copies get a suffix, the same one every time the file is read."""
+        """Tells apart remotes with the same id.
+
+        A remote copied by hand in the file keeps the id of the original, and the two would share their saved keys. The copies get a
+        suffix, the same one every time the file is read.
+
+        \f
+
+        Args:
+            remotes: The remotes of the file.
+
+        Returns:
+            The same, changed in place.
+
+        Examples:
+            >>> [r.id for r in S3Settings(remotes=[S3Remote(id="a"), S3Remote(id="a")]).remotes]
+            ['a', 'a-2']
+        """
         taken: set[str] = set()
         for remote in remotes:
             wanted, n = remote.id, 1
@@ -639,14 +674,10 @@ class S3Settings(BaseModel):
 
 
 class Organization(BaseModel):
-    """One selectable entry of PRODUCT.organizations below — the web
-    wizard's metadata-editing step (WizardPage.tsx) offers these as the
-    options for BOTH the product's "publisher" and its rights holder
-    (Camtrap DP: datapackage.json's "publisher"/"rightsHolder" contributor
-    roles; YOLO: data.yaml's "publisher"/"copyright_holders"), so one shared
-    list covers both instead of two. Also offered, separately, as the
-    "Publishing organization UUID" dropdown in GBIFPublishForm.tsx — see
-    gbif_sandbox_organization_key/gbif_production_organization_key below."""
+    """An organisation to choose as publisher or rights holder of a product, of whichever type.
+
+    Its GBIF keys fill in the publishing organisation of a registration.
+    """
     title: str = Field(description="Organization name, written as-is as the publisher/rights holder's own name.")
     path: Optional[str] = Field(default=None, description="Organization website, written as the publisher's own website.")
     email: Optional[str] = Field(
@@ -677,10 +708,7 @@ class Organization(BaseModel):
 
 
 class Author(BaseModel):
-    """One selectable entry of PRODUCT.authors below — the web wizard's
-    metadata-editing step offers these as quick-add options for a product's
-    authors (same {name, affiliation} shape as metadata.json's own authors).
-    An author is always editable in the wizard after adding it."""
+    """An author to add to a product; it can be edited once added."""
     name: str = Field(description="Author's full name, written as-is as the author's own name.")
     affiliation: Optional[str] = Field(
         default=None,
@@ -700,17 +728,10 @@ _UHU_DEPARTMENT = "Department of Integrated Sciences, Faculty of Experimental Sc
 
 
 class ProductSettings(BaseModel):
-    """Settings shared by every product type. organizations: selectable as
-    a product's own publisher/rights holder in the web wizard's
-    metadata-editing step — hand-edit settings.toml's own
-    [[PRODUCT.organizations]] array-of-tables to add/remove one, no
-    frontend change needed. The same list also backs GBIFPublishForm's own
-    "Publishing organization UUID" quick-fill dropdown (see each entry's
-    own gbif_sandbox_organization_key/gbif_production_organization_key).
-    The CLI's own 'trapper download'/'gbif register' never read this —
-    neither has an equivalent organization-picking step of its own.
+    """What every type of product shares: the organisations and authors to choose from.
 
-    Formerly CAMTRAPDP.organizations — see Settings's own migration."""
+    They are added and removed by editing ``[[PRODUCT.organizations]]`` and ``[[PRODUCT.authors]]`` in the file.
+    """
     organizations: list[Organization] = Field(
         default_factory=lambda: [
             Organization(
@@ -783,6 +804,7 @@ class ProductSettings(BaseModel):
 
 
 class Settings(BaseModel):
+    """The whole of a settings file, a field for each section."""
     GENERAL: GeneralSettings = Field(default_factory=GeneralSettings)
     TRAPPER: TrapperSettings = Field(default_factory=TrapperSettings)
     AGOUTI: AgoutiSettings = Field(default_factory=AgoutiSettings)
@@ -797,5 +819,14 @@ class Settings(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _migrate_legacy_layout(cls, data: Any) -> Any:
-        """A settings.toml written by an older version (see domain.rules.migrate_legacy_layout)."""
+        """Reads a file written by an older version.
+
+        \f
+
+        Args:
+            data: What the file holds.
+
+        Returns:
+            See ``domain.rules.migrate_legacy_layout``.
+        """
         return rules.migrate_legacy_layout(data)

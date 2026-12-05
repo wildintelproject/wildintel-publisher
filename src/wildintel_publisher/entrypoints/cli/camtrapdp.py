@@ -1,6 +1,4 @@
-"""Comandos CLI del grupo 'camtrapdp' — los valores por defecto de cualquier
-Camtrap DP (título, descripción, licencia), venga de Trapper, de un directorio
-local o de una URL pública. Ver config.CamtrapDPSettings."""
+"""The commands of ``camtrapdp``: the defaults of any Camtrap DP (title, description, licence), wherever it comes from."""
 import typer
 
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app

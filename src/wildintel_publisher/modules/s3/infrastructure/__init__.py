@@ -1,3 +1,1 @@
-"""Images in S3-compatible storage.
-
-Not yet separated into domain, application and adapters."""
+"""The adapters of the S3 image hosting: boto3, and what the web API takes and answers."""

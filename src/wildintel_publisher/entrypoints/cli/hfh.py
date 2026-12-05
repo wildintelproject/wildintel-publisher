@@ -1,11 +1,8 @@
-"""Comandos CLI del grupo 'hfh' — preparación del export para HuggingFace Hub.
+"""The commands of ``hfh``: preparing and publishing on Hugging Face Hub.
 
-Gestiona únicamente los parámetros de entrada; la lógica vive en
-HFHService. Título/descripción/versión/
-licencia/autores salen siempre de datapackage.json (el propio camtrapdp) —
-'hfh prepare' falla si no los trae. Solo lo que no existe en el estándar
-Camtrap DP (message, repository_code, repo_id, token) sale de settings.toml
-(sección HFH, ver 'wildintel-publisher hfh config').
+They only take the parameters; the work is ``HFHService``. Title, description, version, licence and authors come from the
+product; what Camtrap DP has no place for (message, address of the code, repository, token) comes from the ``HFH`` section of
+the settings.
 """
 import logging
 import os
@@ -25,7 +22,7 @@ from wildintel_publisher.entrypoints.config import (
     get_trapper_output_dir,
     settings,
 )
-from wildintel_publisher.modules.hfh.domain.repository import DEFAULT_VERSION
+from wildintel_publisher.modules.repositories.hfh.domain.repository import DEFAULT_VERSION
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
 
 console = Console()
@@ -36,6 +33,17 @@ HF_TOKEN_ENV_VAR = "HF_TOKEN"
 
 
 def _require_repo_id(repo_id: Optional[str]) -> str:
+    """The repository of the Hub, which is required.
+
+    Args:
+        repo_id: The one given.
+
+    Returns:
+        It.
+
+    Raises:
+        typer.Exit: there is none.
+    """
     if repo_id:
         return repo_id
     console.print(
@@ -47,6 +55,14 @@ def _require_repo_id(repo_id: Optional[str]) -> str:
 
 
 def _require_token() -> str:
+    """The token of Hugging Face: of ``HF_TOKEN``, else of the settings.
+
+    Returns:
+        The token.
+
+    Raises:
+        typer.Exit: there is none; it says how to get one.
+    """
     token = os.environ.get(HF_TOKEN_ENV_VAR) or settings.HFH.token
     if token:
         return token
@@ -206,10 +222,21 @@ def _wizard_prompt_pipeline_params(
     input_dir: Optional[str], output_dir: Optional[str], version: str, timeout: int,
     repo_id: Optional[str], private: bool, overwrite: bool, mirror_images: bool,
 ) -> Optional[tuple]:
-    """Asks each pipeline parameter interactively, showing as the default
-    value the same one non-interactive mode would already use (a passed
-    flag, or otherwise the one in settings.toml/config.py). Returns None if
-    the user doesn't want to continue after the initial notice."""
+    """Asks each parameter of the pipeline, offering the one given.
+
+    Args:
+        input_dir: The Camtrap DP.
+        output_dir: Where the export goes.
+        version: Its version.
+        timeout: Seconds for each image.
+        repo_id: The repository.
+        private: Make it private.
+        overwrite: Reuse a folder with content.
+        mirror_images: Upload the images.
+
+    Returns:
+        The parameters in the same order, or None if cancelled.
+    """
     console.print()
     console.print(Panel(
         "This assistant publishes the dataset to HuggingFace Hub in one go: "
@@ -266,6 +293,18 @@ def _print_pipeline_summary(
     input_dir: Path, output_dir: Path, version: str, timeout: int, repo_id: Optional[str], private: bool,
     overwrite: bool, mirror_images: bool,
 ) -> None:
+    """Shows the parameters before running.
+
+    Args:
+        input_dir: The Camtrap DP.
+        output_dir: Where the export goes.
+        version: Its version.
+        timeout: Seconds for each image.
+        repo_id: The repository.
+        private: Make it private.
+        overwrite: Reuse a folder with content.
+        mirror_images: Upload the images.
+    """
     print_section("Summary")
     table = Table(title="Pipeline parameters")
     table.add_column("Parameter")

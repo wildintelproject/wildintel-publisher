@@ -3,6 +3,7 @@ from wildintel_publisher.shared.answers import Answer, ExactAnswer
 
 
 class ReportTotals(Answer):
+    """How many entries a report has, by status."""
     entries: int
     ok: int
     failed: int
@@ -10,6 +11,7 @@ class ReportTotals(Answer):
 
 
 class ReportSummaryAnswer(Answer):
+    """What a report says of itself."""
     id: str | None = None
     kind: str | None = None
     title: str | None = None
@@ -21,6 +23,7 @@ class ReportSummaryAnswer(Answer):
 
 
 class ReportCheckCounts(Answer):
+    """How many entries of one check there are, by status."""
     label: str
     ok: int
     failed: int
@@ -28,6 +31,7 @@ class ReportCheckCounts(Answer):
 
 
 class ReportEntry(Answer):
+    """One check of one thing."""
     identifier: str
     check: str
     status: str
@@ -35,10 +39,12 @@ class ReportEntry(Answer):
 
 
 class ReportAnswer(ReportSummaryAnswer):
+    """A report, whole."""
     parameters: dict | None = None
     checks: dict[str, ReportCheckCounts] | None = None
     entries: list[ReportEntry] | None = None
 
 
 class DeletedReportAnswer(ExactAnswer):
+    """The answer to removing a report."""
     status: str

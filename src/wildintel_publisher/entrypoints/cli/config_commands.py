@@ -1,13 +1,7 @@
-"""Motor genérico para inspeccionar y editar una sección de settings.toml.
+"""The commands to see and edit one section of settings.toml, the same for every section.
 
-Usado por 'trapper config' (sección TRAPPER) y 'hfh config' (sección HFH) —
-build_section_config_app() construye un sub-Typer show/get/set/wizard para
-cualquier sección dada, en vez de duplicar la misma lógica en cada una.
-
-Importante: save_settings() siempre reescribe el Settings COMPLETO (todas las
-secciones), no solo la que se está editando — settings.toml se sobreescribe
-entero en cada guardado (loaders.toml_loader.write(..., merge=False)), así
-que guardar solo una sección borraría el resto.
+``build_section_config_app`` builds ``show``, ``get``, ``set`` and ``wizard`` for a section. A save always writes the whole
+of the settings: writing only the section would erase the others.
 """
 from typing import Any, Type, get_origin
 
@@ -25,9 +19,11 @@ SECRET_MASK = "••••••••"
 
 
 def print_section(title: str) -> None:
-    """Cabecera de sección — mismo estilo que wildintel-tools (regla verde +
-    título en negrita, ver src/wildintel_tools/ui/typer/commands/wizards/zooniverse.py).
-    Compartida por todos los wizards (config y pipeline)."""
+    """Prints the heading of a step of a wizard.
+
+    Args:
+        title: The heading.
+    """
     rule = "━" * 67
     console.print()
     console.print(f"[green]{rule}[/green]")
@@ -36,20 +32,55 @@ def print_section(title: str) -> None:
 
 
 def _is_secret_field(model: Type[BaseModel], field: str) -> bool:
-    """True para campos marcados con json_schema_extra={"secret": True} en
-    config.py — nunca se muestran en claro por 'show', ni se piden con eco
-    en pantalla."""
+    """Whether a field is a secret, which is not shown or echoed.
+
+    Args:
+        model: The model of the section.
+        field: The field.
+
+    Returns:
+        True when it is marked so.
+    """
     extra = model.model_fields[field].json_schema_extra
     return bool(isinstance(extra, dict) and extra.get("secret"))
 
 
 def _format_value(value: Any, secret: bool = False) -> str:
+    """A value as it is shown.
+
+    Args:
+        value: The value.
+        secret: Mask it.
+
+    Returns:
+        The text.
+
+    Examples:
+        >>> _format_value("abc", secret=True), _format_value("", secret=True), _format_value(3)
+        ('••••••••', '(not set)', '3')
+    """
     if secret:
         return SECRET_MASK if value else "(not set)"
     return str(value)
 
 
 def _parse_value(annotation: Any, raw: str) -> Any:
+    """A typed text as the value of a field.
+
+    Args:
+        annotation: The type of the field.
+        raw: The text; a list is separated by commas.
+
+    Returns:
+        The value.
+
+    Raises:
+        ValidationError: the text is not of the type.
+
+    Examples:
+        >>> _parse_value(list[int], "1, 2"), _parse_value(bool, "no")
+        ([1, 2], False)
+    """
     origin = get_origin(annotation)
     if origin is list:
         items = [v.strip() for v in raw.split(",") if v.strip()]
@@ -58,22 +89,62 @@ def _parse_value(annotation: Any, raw: str) -> Any:
 
 
 def build_section_config_app(section: str, model: Type[BaseModel]) -> typer.Typer:
-    """Construye un sub-Typer con show/get/set/wizard para una única sección
-    de settings.toml (ej. section="TRAPPER", model=TrapperSettings)."""
+    """Builds the commands to see and edit a section of settings.toml.
+
+    Args:
+        section: Its name, such as ``TRAPPER``.
+        model: Its model.
+
+    Returns:
+        The sub-application with ``show``, ``get``, ``set`` and ``wizard``.
+    """
     app = typer.Typer(help=f"Inspect or edit the {section} section of settings.toml.")
 
     def _resolve_field(field: str):
+        """The field of that name.
+
+        Args:
+            field: The name.
+
+        Returns:
+            Its definition.
+
+        Raises:
+            typer.BadParameter: there is none.
+        """
         if field not in model.model_fields:
             fields = ", ".join(model.model_fields)
             raise typer.BadParameter(f"Unknown field: '{field}'. Use one of: {fields}.")
         return model.model_fields[field]
 
     def _apply_update(settings: Settings, field: str, value: Any) -> Settings:
+        """The settings with a field of the section changed and validated.
+
+        Args:
+            settings: The settings.
+            field: The field.
+            value: The new value.
+
+        Returns:
+            New settings.
+
+        Raises:
+            ValidationError: the section does not accept it.
+        """
         section_model = getattr(settings, section)
         new_section = model.model_validate(section_model.model_dump(mode="json") | {field: value})
         return settings.model_copy(update={section: new_section})
 
     def _prompt_field(section_model: BaseModel, field: str) -> Any:
+        """Asks for a field, until the answer is valid; Enter keeps what there is.
+
+        Args:
+            section_model: The section now.
+            field: The field.
+
+        Returns:
+            The value.
+        """
         field_info = model.model_fields[field]
         current = getattr(section_model, field)
         label = field_info.description or field

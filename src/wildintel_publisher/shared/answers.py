@@ -20,6 +20,7 @@ class ExactAnswer(BaseModel):
 
 
 class OkAnswer(ExactAnswer):
+    """A route that only says it was done."""
     ok: bool
 
 
@@ -30,6 +31,7 @@ class TaskAnswer(ExactAnswer):
 
 
 class FetchStatusAnswer(ExactAnswer):
+    """Where a background fetch stands, with the folder it left or its error."""
     status: str
     path: str | None
     error: str | None
