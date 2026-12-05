@@ -21,8 +21,8 @@ import yaml
 from PIL import Image
 from typer.testing import CliRunner
 
-from wildintel_publisher.cli.app import app
-from wildintel_publisher.core.services.common import _image_bucket
+from wildintel_publisher.entrypoints.cli.app import app
+from wildintel_publisher.modules.products.infrastructure.common import _image_bucket
 
 runner = CliRunner()
 
@@ -565,7 +565,7 @@ def test_b2share_search_my_records_lists_published_ones_scoped_to_the_token():
     always scoped to the caller's own token, filtered to is_published:true
     via InvenioRDM's own Elasticsearch query-string syntax (no dedicated
     'status' parameter for this endpoint)."""
-    from wildintel_publisher.core.services.b2share import search_my_records
+    from wildintel_publisher.entrypoints import wiring
 
     def fake_get(url, **kwargs):
         if url.endswith("/records/rec-2/files/CITATION.cff/content"):
@@ -580,7 +580,7 @@ def test_b2share_search_my_records_lists_published_ones_scoped_to_the_token():
         ]}})
 
     with patch("httpx.get", side_effect=fake_get):
-        results = search_my_records("https://trng-b2share.eudat.eu/api", "faketoken", query="camera trap")
+        results = wiring.build_b2share().search_records("sandbox", "faketoken", query="camera trap")
 
     assert results == [
         {"id": "rec-1", "title": "Camera Trap Survey v1", "version": "1.0", "published": "2026-08-01"},  # from "created"
@@ -614,9 +614,9 @@ def test_b2share_prepare_software_reference_mode_copies_no_source_and_cites_the_
 
 
 def test_b2share_search_my_records_walks_every_page(monkeypatch):
-    from wildintel_publisher.core.services import b2share
+    from wildintel_publisher.entrypoints import wiring
 
-    monkeypatch.setattr(b2share, "SEARCH_PAGE_SIZE", 2)
+    monkeypatch.setattr("wildintel_publisher.modules.b2share.infrastructure.b2share_api.SEARCH_PAGE_SIZE", 2)
     pages = {
         1: [{"id": "a", "metadata": {"version": "1"}}, {"id": "b", "metadata": {"version": "1"}}],
         2: [{"id": "c", "metadata": {"version": "1"}}, {"id": "d", "metadata": {"version": "1"}}],
@@ -628,7 +628,25 @@ def test_b2share_search_my_records_walks_every_page(monkeypatch):
         return _fake_response(200, {"hits": {"total": 4, "hits": pages[kwargs["params"]["page"]]}})
 
     with patch("httpx.get", side_effect=fake_get):
-        results = b2share.search_my_records("https://trng-b2share.eudat.eu/api", "faketoken")
+        results = wiring.build_b2share().search_records("sandbox", "faketoken")
 
     assert [r["id"] for r in results] == ["a", "b", "c", "d"]
     assert requested == [1, 2]  # stops once "total" is reached, with no extra empty page
+
+
+def test_b2share_release_uses_the_token_of_the_records_own_environment(tmp_path):
+    """A record uploaded to production must be released with the production token even while the settings'
+    B2SHARE.environment is still 'sandbox' — otherwise the sandbox token goes to b2share.eudat.eu."""
+    (tmp_path / "b2share_record.json").write_text(json.dumps({
+        "record_id": "abcde-12345", "environment": "production", "pid": None, "record_url": "u", "published": False,
+    }), encoding="utf-8")
+
+    with (
+        patch("wildintel_publisher.entrypoints.cli.b2share._require_token", return_value="prodtok") as mock_token,
+        patch("wildintel_publisher.modules.b2share.application.use_cases.B2ShareUseCases.release") as mock_release,
+    ):
+        result = runner.invoke(app, ["b2share", "release", "--output-dir", str(tmp_path)])
+
+    assert result.exit_code == 0, result.output
+    mock_token.assert_called_once_with("production")
+    mock_release.assert_called_once_with(tmp_path, token="prodtok")

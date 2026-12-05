@@ -10,11 +10,6 @@ const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark
 const labelClass = 'block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300'
 const hintClass = 'text-xs text-zinc-500 dark:text-zinc-400 mt-1'
 const btnOutline = 'px-4 py-2 text-sm border border-zinc-400 dark:border-zinc-500 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50 flex items-center gap-2'
-const btnPrimary = 'px-6 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2'
-
-function SmallSpinner() {
-  return <div className="w-4 h-4 border border-zinc-500 border-t-zinc-200 rounded-full animate-spin" />
-}
 
 /** Everything HFHPublishForm collects — handed to the wizard via
  * onConfigured, and later replayed by the wizard's own execution runner
@@ -73,13 +68,11 @@ interface Props {
   onConfigured: (config: HfhPublishConfig) => void
 }
 
-type TestStatus = 'idle' | 'testing' | 'ok' | 'warning' | 'error'
-
 function slugifyRepoName(title: string): string {
   return title.toLowerCase().replace(/\s+/g, '')
 }
 
-export default function HFHPublishForm({ productType, publication, productTitle, productVersion, dryRun, onOutputDirChange, initialConfig, onBack, backLabel, continueLabel = 'Continue', onConfigured }: Props) {
+export default function HFHPublishForm({ productType, publication, productTitle, dryRun, onOutputDirChange, initialConfig, onBack, backLabel, continueLabel = 'Continue', onConfigured }: Props) {
   const found = publication?.kind === 'version' ? publication.previous?.hfh ?? null : null
   const [form, setForm] = useState(() => {
     if (!initialConfig) {

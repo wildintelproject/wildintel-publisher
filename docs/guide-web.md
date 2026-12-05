@@ -96,12 +96,20 @@ room; sessions already started stay where they are.
 
 ---
 
+## Fetching from Agouti
+
+Pick **Agouti Project** as the source, give an API key (ask Agouti's support for one) and choose a project. The app asks
+Agouti for its Camtrap DP export, waits for it — it may take minutes or hours — and downloads it. The whole project is
+exported: unlike Trapper, a single deployment cannot be chosen. The key is saved after a connection that works; it can
+also be given in the `AGOUTI_API_KEY` environment variable.
+
 ## Select what you want to publish
 
 On the wizard's first screen, pick what you want to publish. Currently we can publish:
 
 - **[Camtrap DP](guide-web-camtrapdp.md)** — a camera-trap package, fetched from a
-  Trapper classification project or already available locally.
+  Trapper classification project, from an Agouti project (see below), from a public URL or
+  already available locally.
 - **[AI Dataset](guide-web-yolo.md)** — a local dataset in YOLO training format.
 - **[Software Application](guide-web-software.md)** — a git repository.
 - **AI Model** *(coming soon)* — a trained AI model artifact.

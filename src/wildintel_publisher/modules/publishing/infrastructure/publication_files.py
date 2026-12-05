@@ -1,0 +1,36 @@
+"""PublicationFiles on disk."""
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+from wildintel_publisher.shared import atomic
+from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
+
+
+class DiskPublicationFiles(PublicationFiles):
+    def is_file(self, path: Path) -> bool:
+        return path.is_file()
+
+    def is_directory(self, path: Path) -> bool:
+        return path.is_dir()
+
+    def is_inside(self, path: Path, folder: Path) -> bool:
+        return path.resolve().is_relative_to(folder.resolve())
+
+    def make_folder(self, path: Path) -> None:
+        path.mkdir(parents=True, exist_ok=True)
+
+    def copy(self, source: Path, target: Path) -> None:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+
+    def remove_tree(self, path: Path) -> None:
+        shutil.rmtree(path, ignore_errors=True)
+
+    def read_json(self, path: Path) -> dict:
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def write_json(self, path: Path, data: dict) -> None:
+        atomic.write_text(path, json.dumps(data, indent=2, ensure_ascii=False))

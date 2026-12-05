@@ -6,14 +6,18 @@ used to call out ("HFH todavía no [tiene marcador], así que de momento su
 README no refleja el DOI cruzado, solo su CITATION.cff")."""
 import json
 
-from wildintel_publisher.core.config import HFHSettings
-from wildintel_publisher.core.services import b2share, gbif, hfh, zenodo
+from wildintel_publisher.entrypoints.config import HFHSettings
+from wildintel_publisher.modules.b2share.domain import record as b2share
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.modules.gbif.domain import registry as gbif_registry
+from wildintel_publisher.modules.hfh.domain import repository as hfh
+from wildintel_publisher.modules.zenodo.domain import deposit as zenodo
 
 
 def _prepared_hfh_dir(camtrapdp_dir, tmp_path, name="hfh_out"):
     input_dir = camtrapdp_dir("trapper_out", include_private_media=False)
     output_dir = tmp_path / name
-    hfh.prepare_hfh_export(
+    wiring.build_hfh().prepare(
         input_dir=input_dir, output_dir=output_dir, metadata=HFHSettings(), mirror_images=False,
     )
     return output_dir
@@ -28,7 +32,7 @@ def test_zenodo_sync_doi_to_hfh_patches_the_readme_in_production(camtrapdp_dir, 
         "environment": "production", "published": True,
     }), encoding="utf-8")
 
-    doi = zenodo.sync_doi_to_hfh(zenodo_output_dir=zenodo_dir, hfh_output_dir=hfh_dir)
+    doi = wiring.build_zenodo().sync_doi(zenodo_output_dir=zenodo_dir, hfh_output_dir=hfh_dir)
 
     assert doi == "10.5281/zenodo.1"
     readme = (hfh_dir / hfh.README_FILENAME).read_text(encoding="utf-8")
@@ -45,7 +49,7 @@ def test_zenodo_sync_doi_to_hfh_never_patches_the_readme_from_sandbox(camtrapdp_
         "environment": "sandbox", "published": True,
     }), encoding="utf-8")
 
-    zenodo.sync_doi_to_hfh(zenodo_output_dir=zenodo_dir, hfh_output_dir=hfh_dir)
+    wiring.build_zenodo().sync_doi(zenodo_output_dir=zenodo_dir, hfh_output_dir=hfh_dir)
 
     assert (hfh_dir / hfh.README_FILENAME).read_text(encoding="utf-8") == original_readme
 
@@ -59,7 +63,7 @@ def test_b2share_sync_pid_to_hfh_patches_the_readme(camtrapdp_dir, tmp_path):
         "environment": "production",
     }), encoding="utf-8")
 
-    pid = b2share.sync_pid_to_hfh(b2share_output_dir=b2share_dir, hfh_output_dir=hfh_dir)
+    pid = wiring.build_b2share().sync_pid(b2share_output_dir=b2share_dir, hfh_output_dir=hfh_dir)
 
     assert pid == "10.1234/b2share.1"
     readme = (hfh_dir / hfh.README_FILENAME).read_text(encoding="utf-8")
@@ -70,11 +74,11 @@ def test_gbif_sync_doi_to_hfh_patches_the_readme(camtrapdp_dir, tmp_path):
     hfh_dir = _prepared_hfh_dir(camtrapdp_dir, tmp_path)
     gbif_dir = tmp_path / "gbif_out"
     gbif_dir.mkdir()
-    (gbif_dir / gbif.RECORD_FILENAME).write_text(json.dumps({
+    (gbif_dir / gbif_registry.RECORD_FILENAME).write_text(json.dumps({
         "doi": "10.21373/eet8jz", "dataset_page_url": "https://registry.gbif-test.org/dataset/abc-123",
     }), encoding="utf-8")
 
-    doi = gbif.sync_doi_to_hfh(gbif_output_dir=gbif_dir, hfh_output_dir=hfh_dir)
+    doi = wiring.build_gbif().sync_doi(gbif_output_dir=gbif_dir, hfh_output_dir=hfh_dir)
 
     assert doi == "10.21373/eet8jz"
     readme = (hfh_dir / hfh.README_FILENAME).read_text(encoding="utf-8")
@@ -89,12 +93,12 @@ def test_gbif_sync_doi_to_hfh_raises_when_no_doi_and_leaves_readme_untouched(cam
     original_readme = (hfh_dir / hfh.README_FILENAME).read_text(encoding="utf-8")
     gbif_dir = tmp_path / "gbif_out"
     gbif_dir.mkdir()
-    (gbif_dir / gbif.RECORD_FILENAME).write_text(json.dumps({
+    (gbif_dir / gbif_registry.RECORD_FILENAME).write_text(json.dumps({
         "dataset_page_url": "https://registry.gbif-test.org/dataset/abc-123",
     }), encoding="utf-8")
 
     try:
-        gbif.sync_doi_to_hfh(gbif_output_dir=gbif_dir, hfh_output_dir=hfh_dir)
+        wiring.build_gbif().sync_doi(gbif_output_dir=gbif_dir, hfh_output_dir=hfh_dir)
         raised = False
     except RuntimeError:
         raised = True

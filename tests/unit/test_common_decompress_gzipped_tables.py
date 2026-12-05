@@ -9,7 +9,7 @@ import gzip
 import json
 from pathlib import Path
 
-from wildintel_publisher.core.services.common import (
+from wildintel_publisher.modules.products.infrastructure.common import (
     _clear_datapackage_resource_compression,
     decompress_gzipped_tables,
 )

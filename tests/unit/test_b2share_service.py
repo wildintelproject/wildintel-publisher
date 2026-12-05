@@ -3,9 +3,9 @@
 building (InvenioRDM record body), and CITATION.cff PID-patching."""
 import yaml
 
-from wildintel_publisher.core.services.b2share import (
-    B2SHARE_PID_DESCRIPTION,
-    _patch_citation_with_pid,
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.modules.b2share.domain.record import (
+    PID_DESCRIPTION as B2SHARE_PID_DESCRIPTION,
     build_b2share_metadata,
     build_pid_url,
     build_record_url,
@@ -98,7 +98,7 @@ def test_patch_citation_with_pid_doi_sets_top_level_when_no_existing_doi(tmp_pat
     citation_path = tmp_path / "CITATION.cff"
     citation_path.write_text(yaml.safe_dump({"cff-version": "1.2.0"}), encoding="utf-8")
 
-    _patch_citation_with_pid(citation_path, pid="10.1234/abcd", pid_kind="doi", record_url="https://b2share.eudat.eu/records/1")
+    wiring.build_b2share().cite_pid(citation_path, pid="10.1234/abcd", pid_kind="doi", record_url="https://b2share.eudat.eu/records/1")
 
     data = yaml.safe_load(citation_path.read_text(encoding="utf-8"))
     assert data["doi"] == "10.1234/abcd"
@@ -111,7 +111,7 @@ def test_patch_citation_with_pid_epic_always_goes_to_identifiers(tmp_path):
     citation_path = tmp_path / "CITATION.cff"
     citation_path.write_text(yaml.safe_dump({"cff-version": "1.2.0"}), encoding="utf-8")
 
-    _patch_citation_with_pid(citation_path, pid="11304/deadbeef", pid_kind="epic", record_url="https://b2share.eudat.eu/records/1")
+    wiring.build_b2share().cite_pid(citation_path, pid="11304/deadbeef", pid_kind="epic", record_url="https://b2share.eudat.eu/records/1")
 
     data = yaml.safe_load(citation_path.read_text(encoding="utf-8"))
     assert "doi" not in data
@@ -124,7 +124,7 @@ def test_patch_citation_with_pid_does_not_overwrite_existing_doi(tmp_path):
     citation_path = tmp_path / "CITATION.cff"
     citation_path.write_text(yaml.safe_dump({"cff-version": "1.2.0", "doi": "10.5281/zenodo.1"}), encoding="utf-8")
 
-    _patch_citation_with_pid(citation_path, pid="10.1234/abcd", pid_kind="doi", record_url="https://b2share.eudat.eu/records/1")
+    wiring.build_b2share().cite_pid(citation_path, pid="10.1234/abcd", pid_kind="doi", record_url="https://b2share.eudat.eu/records/1")
 
     data = yaml.safe_load(citation_path.read_text(encoding="utf-8"))
     assert data["doi"] == "10.5281/zenodo.1"  # untouched
@@ -142,7 +142,7 @@ def test_patch_citation_with_pid_is_a_no_op_when_the_same_doi_is_already_the_top
         encoding="utf-8",
     )
 
-    _patch_citation_with_pid(citation_path, pid="10.1234/abcd", pid_kind="doi", record_url="https://b2share.eudat.eu/records/1")
+    wiring.build_b2share().cite_pid(citation_path, pid="10.1234/abcd", pid_kind="doi", record_url="https://b2share.eudat.eu/records/1")
 
     data = yaml.safe_load(citation_path.read_text(encoding="utf-8"))
     assert data["doi"] == "10.1234/abcd"
@@ -153,8 +153,8 @@ def test_patch_citation_with_pid_rerun_is_idempotent(tmp_path):
     citation_path = tmp_path / "CITATION.cff"
     citation_path.write_text(yaml.safe_dump({"cff-version": "1.2.0", "doi": "10.5281/zenodo.1"}), encoding="utf-8")
 
-    _patch_citation_with_pid(citation_path, pid="11304/aaaa", pid_kind="epic", record_url="https://x/1")
-    _patch_citation_with_pid(citation_path, pid="11304/bbbb", pid_kind="epic", record_url="https://x/2")
+    wiring.build_b2share().cite_pid(citation_path, pid="11304/aaaa", pid_kind="epic", record_url="https://x/1")
+    wiring.build_b2share().cite_pid(citation_path, pid="11304/bbbb", pid_kind="epic", record_url="https://x/2")
 
     data = yaml.safe_load(citation_path.read_text(encoding="utf-8"))
     assert len(data["identifiers"]) == 1

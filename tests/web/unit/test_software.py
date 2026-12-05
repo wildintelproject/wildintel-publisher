@@ -42,7 +42,7 @@ def test_clone_start_and_poll_until_done():
     # runs sync `def` routes in a worker thread) — the task was silently
     # dropped and this poll would hang forever. Must be `async def`, same
     # as trapper.py's own /download route.
-    with patch("wildintel_publisher.web.services.software_service.clone_repository", return_value=fake_path) as mock_clone:
+    with patch("wildintel_publisher.modules.sources.application.software.SoftwareSourceUseCases.clone", return_value=fake_path) as mock_clone:
         with TestClient(app) as client:
             start = client.post("/api/software/clone", json={"url": "https://github.com/user/repo.git"})
             assert start.status_code == 200
@@ -60,7 +60,7 @@ def test_clone_start_and_poll_until_done():
 def test_clone_reports_error_status_on_failure():
     from wildintel_publisher.web.main import app
 
-    with patch("wildintel_publisher.web.services.software_service.clone_repository", side_effect=RuntimeError("git clone failed")):
+    with patch("wildintel_publisher.modules.sources.application.software.SoftwareSourceUseCases.clone", side_effect=RuntimeError("git clone failed")):
         with TestClient(app) as client:
             start = client.post("/api/software/clone", json={"url": "https://github.com/user/repo.git"})
             task_id = start.json()["task_id"]
@@ -72,16 +72,16 @@ def test_clone_reports_error_status_on_failure():
 
 def test_clone_persists_a_session_that_flips_to_fetched():
     from wildintel_publisher.web.main import app
-    from wildintel_publisher.web.services import session_store
+    from wildintel_publisher.entrypoints import wiring
 
     fake_path = Path("/tmp/fake-software-clone")
-    with patch("wildintel_publisher.web.services.software_service.clone_repository", return_value=fake_path):
+    with patch("wildintel_publisher.modules.sources.application.software.SoftwareSourceUseCases.clone", return_value=fake_path):
         with TestClient(app) as client:
             start = client.post("/api/software/clone", json={"url": "https://github.com/user/repo.git"})
             task_id = start.json()["task_id"]
             _poll_clone(client, task_id)
 
-    manifest = session_store.read_manifest(task_id)
+    manifest = wiring.build_sessions().read_manifest(task_id)
     assert manifest["phase"] == "fetched"
     assert manifest["source_type"] == "git"
     assert manifest["product_type"] == "software"
@@ -91,15 +91,15 @@ def test_clone_persists_a_session_that_flips_to_fetched():
 
 def test_resume_clone_replays_the_original_url():
     from wildintel_publisher.web.main import app
-    from wildintel_publisher.web.services import session_store
+    from wildintel_publisher.entrypoints import wiring
 
-    with patch("wildintel_publisher.web.services.software_service.clone_repository", side_effect=RuntimeError("boom")):
+    with patch("wildintel_publisher.modules.sources.application.software.SoftwareSourceUseCases.clone", side_effect=RuntimeError("boom")):
         with TestClient(app) as client:
             start = client.post("/api/software/clone", json={"url": "https://github.com/user/repo.git"})
             task_id = start.json()["task_id"]
             _poll_clone(client, task_id)
 
-    with patch("wildintel_publisher.web.services.software_service.clone_repository", return_value=Path("/tmp/out")) as mock_clone:
+    with patch("wildintel_publisher.modules.sources.application.software.SoftwareSourceUseCases.clone", return_value=Path("/tmp/out")) as mock_clone:
         with TestClient(app) as client:
             resume = client.post(f"/api/software/clone/{task_id}/resume")
             assert resume.status_code == 200, resume.text
@@ -108,7 +108,7 @@ def test_resume_clone_replays_the_original_url():
 
     assert body["status"] == "done"
     assert mock_clone.call_args.args[0] == "https://github.com/user/repo.git"
-    assert session_store.read_manifest(task_id)["phase"] == "fetched"
+    assert wiring.build_sessions().read_manifest(task_id)["phase"] == "fetched"
 
 
 def test_resume_clone_rejects_an_unknown_task_id():

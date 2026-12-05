@@ -1,7 +1,7 @@
 """Shared pytest fixtures.
 
 Redirects HOME / XDG_CONFIG_HOME / APPDATA to a throwaway temp directory
-*before* anything imports ``wildintel_publisher.core.config`` (which
+*before* anything imports ``wildintel_publisher.entrypoints.config`` (which
 auto-creates a settings file in the user's real app-config dir on first
 import). This keeps the test suite from touching the developer's actual
 ~/.config/wildintel-publisher or ~/Documents.
@@ -19,6 +19,9 @@ os.environ["HOME"] = str(_FAKE_HOME)
 os.environ["XDG_CONFIG_HOME"] = str(_FAKE_HOME / ".config")
 os.environ["APPDATA"] = str(_FAKE_HOME / "AppData" / "Roaming")
 atexit.register(shutil.rmtree, _FAKE_HOME, True)
+# git only reaches local repositories: no test goes to the network, or stops to ask for credentials.
+os.environ["GIT_ALLOW_PROTOCOL"] = "file"
+os.environ["GIT_TERMINAL_PROMPT"] = "0"
 
 import pytest  # noqa: E402
 
@@ -91,7 +94,7 @@ def camtrapdp_dir(tmp_path: Path):
         input_dir = camtrapdp_dir("trapper_out")
         input_dir = camtrapdp_dir("trapper_out", include_private_media=False)
     """
-    from wildintel_publisher.core.services import product
+    from wildintel_publisher.modules.products.infrastructure import product
 
     def _make(name: str = "camtrapdp", *, include_private_media: bool = True) -> Path:
         root = _write_camtrapdp(tmp_path / name, include_private_media=include_private_media)
@@ -117,6 +120,6 @@ def _mock_camtrap_dp_validation(monkeypatch: pytest.MonkeyPatch):
     reference to the original function object — unaffected by this fixture
     rebinding the attribute on the `common` module later."""
     monkeypatch.setattr(
-        "wildintel_publisher.core.services.common.validate_camtrap_dp",
+        "wildintel_publisher.modules.products.infrastructure.common.validate_camtrap_dp",
         lambda output_dir, *, patch_missing_profile=True: None,
     )

@@ -9,14 +9,17 @@ from pathlib import Path
 import pytest
 import yaml
 
-from wildintel_publisher.core.services import product
-from wildintel_publisher.core.services.software_adapter import SoftwareAdapter
+from wildintel_publisher.modules.products.infrastructure import product
+from wildintel_publisher.entrypoints import wiring  # noqa: F401 — registers the software adapter
 
 DEFAULT_CITATION_CFF = {
     "cff-version": "1.2.0", "title": "my-app", "version": "2.1.0",
     "authors": [{"given-names": "Jane", "family-names": "Doe"}],
 }
 
+
+def _adapter():
+    return product.get_adapter(product.SOFTWARE)
 
 def _write_repo(root: Path, *, citation_cff: dict | None = None, with_git_dir: bool = True) -> Path:
     root.mkdir(parents=True, exist_ok=True)
@@ -41,19 +44,19 @@ def _init_real_git_repo(root: Path, *, remote_url: str | None = None, citation_c
 
 def test_validate_passes_when_git_dir_and_citation_cff_present(tmp_path):
     root = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF)
-    SoftwareAdapter().validate(root)  # must not raise
+    _adapter().validate(root)  # must not raise
 
 
 def test_validate_fails_when_git_dir_missing(tmp_path):
     root = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF, with_git_dir=False)
     with pytest.raises(RuntimeError, match=r"\.git"):
-        SoftwareAdapter().validate(root)
+        _adapter().validate(root)
 
 
 def test_validate_fails_when_citation_cff_missing(tmp_path):
     root = _write_repo(tmp_path / "repo")
     with pytest.raises(RuntimeError, match="CITATION.cff"):
-        SoftwareAdapter().validate(root)
+        _adapter().validate(root)
 
 
 def test_extract_metadata_reads_citation_cff(tmp_path):
@@ -63,7 +66,7 @@ def test_extract_metadata_reads_citation_cff(tmp_path):
         "repository-code": "https://example.org/my-app",
     })
 
-    metadata = SoftwareAdapter().extract_metadata(root)
+    metadata = _adapter().extract_metadata(root)
 
     assert metadata["title"] == "my-app"
     assert metadata["description"] == "A test app."
@@ -79,7 +82,7 @@ def test_extract_metadata_reads_an_entity_author(tmp_path):
         "authors": [{"name": "Acme Corp"}],
     })
 
-    metadata = SoftwareAdapter().extract_metadata(root)
+    metadata = _adapter().extract_metadata(root)
 
     assert metadata["authors"] == [{"name": "Acme Corp", "affiliation": ""}]
 
@@ -89,14 +92,14 @@ def test_extract_metadata_falls_back_to_url_when_no_repository_code(tmp_path):
         "cff-version": "1.2.0", "title": "my-app", "url": "https://example.org/my-app",
     })
 
-    metadata = SoftwareAdapter().extract_metadata(root)
+    metadata = _adapter().extract_metadata(root)
 
     assert metadata["homepage"] == "https://example.org/my-app"
 
 
 def test_extract_metadata_returns_none_for_fields_citation_cff_does_not_provide(tmp_path):
     root = _write_repo(tmp_path / "repo", citation_cff={"cff-version": "1.2.0"})
-    metadata = SoftwareAdapter().extract_metadata(root)
+    metadata = _adapter().extract_metadata(root)
 
     assert metadata["title"] is None
     assert metadata["description"] is None
@@ -111,7 +114,7 @@ def test_extract_metadata_falls_back_to_git_remote_for_homepage(tmp_path):
         citation_cff={"cff-version": "1.2.0", "title": "my-app"},
     )
 
-    metadata = SoftwareAdapter().extract_metadata(root)
+    metadata = _adapter().extract_metadata(root)
 
     assert metadata["homepage"] == "https://github.com/user/repo.git"
 
@@ -121,7 +124,7 @@ def test_prepare_copies_everything_except_git_dir(tmp_path):
     output_dir = tmp_path / "output"
     output_dir.mkdir()
 
-    SoftwareAdapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
+    _adapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
 
     assert (output_dir / "main.py").is_file()
     assert not (output_dir / ".git").exists()
@@ -136,14 +139,14 @@ def test_prepare_copies_nothing_when_mirror_is_false(tmp_path):
     output_dir = tmp_path / "output"
     output_dir.mkdir()
 
-    SoftwareAdapter().prepare(input_dir, output_dir, mirror=False, image_timeout=60)
+    _adapter().prepare(input_dir, output_dir, mirror=False, image_timeout=60)
 
     assert list(output_dir.iterdir()) == []
 
 
 def test_checkout_release_noops_when_version_is_none(tmp_path):
     root = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF)
-    result = SoftwareAdapter().checkout_release(root, version=None)  # must not raise, no git command run
+    result = _adapter().checkout_release(root, version=None)  # must not raise, no git command run
     assert result is None
 
 
@@ -151,11 +154,11 @@ def test_checkout_release_delegates_to_git_source(tmp_path, monkeypatch):
     root = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF)
     calls = []
     monkeypatch.setattr(
-        "wildintel_publisher.core.services.software_adapter.git_source.checkout_matching_tag",
+        "wildintel_publisher.modules.sources.infrastructure.git_source.checkout_matching_tag",
         lambda repo_dir, version, **kwargs: calls.append((repo_dir, version)) or "v1.0.0",
     )
 
-    result = SoftwareAdapter().checkout_release(root, version="1.0.0")
+    result = _adapter().checkout_release(root, version="1.0.0")
 
     assert calls == [(root, "1.0.0")]
     assert result == "v1.0.0"
@@ -164,11 +167,11 @@ def test_checkout_release_delegates_to_git_source(tmp_path, monkeypatch):
 def test_checkout_release_does_not_raise_when_no_tag_matches(tmp_path, monkeypatch):
     root = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF)
     monkeypatch.setattr(
-        "wildintel_publisher.core.services.software_adapter.git_source.checkout_matching_tag",
+        "wildintel_publisher.modules.sources.infrastructure.git_source.checkout_matching_tag",
         lambda repo_dir, version, **kwargs: None,
     )
 
-    result = SoftwareAdapter().checkout_release(root, version="9.9.9")  # must not raise
+    result = _adapter().checkout_release(root, version="9.9.9")  # must not raise
 
     assert result is None
 
@@ -182,7 +185,7 @@ def test_prepare_preserves_the_source_citation_cff_under_a_source_prefix(tmp_pat
     output_dir = tmp_path / "output"
     output_dir.mkdir()
 
-    SoftwareAdapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
+    _adapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
 
     assert (output_dir / "SOURCE_CITATION.cff").is_file()
     assert not (output_dir / "CITATION.cff").exists()  # left free for prepare_<repo>_export's own generated one
@@ -194,7 +197,7 @@ def test_prepare_preserves_the_source_readme_under_a_source_prefix(tmp_path):
     output_dir = tmp_path / "output"
     output_dir.mkdir()
 
-    SoftwareAdapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
+    _adapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
 
     assert (output_dir / "SOURCE_README.md").read_text(encoding="utf-8") == "# My project\nOwn docs."
     assert not (output_dir / "README.md").exists()  # left free for prepare_<repo>_export's own generated one
@@ -210,7 +213,7 @@ def test_prepare_never_copies_metadata_json_itself(tmp_path):
     output_dir = tmp_path / "output"
     output_dir.mkdir()
 
-    SoftwareAdapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
+    _adapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
 
     assert not (output_dir / "metadata.json").exists()
     assert not (output_dir / "SOURCE_metadata.json").exists()
@@ -252,7 +255,7 @@ def test_full_pipeline_preserves_a_foreign_metadata_json_through_prepare(tmp_pat
 
     output_dir = tmp_path / "output"
     output_dir.mkdir()
-    SoftwareAdapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
+    _adapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
     product.copy_metadata_json(input_dir, output_dir)
 
     assert json.loads((output_dir / "SOURCE_metadata.json").read_text(encoding="utf-8")) == {"unrelated": "data"}
@@ -264,7 +267,7 @@ def test_extract_core_files_copies_loose_files(tmp_path):
     (output_dir / "README.md").write_text("citation readme", encoding="utf-8")
     target_dir = tmp_path / "target"
 
-    SoftwareAdapter().extract_core_files(output_dir, target_dir)
+    _adapter().extract_core_files(output_dir, target_dir)
 
     assert (target_dir / "main.py").is_file()
     assert not (target_dir / "README.md").exists()
@@ -279,7 +282,7 @@ def test_extract_core_files_falls_back_to_zip_when_self_contained(tmp_path):
     (output_dir / "README.md").write_text("citation readme", encoding="utf-8")
     target_dir = tmp_path / "target"
 
-    SoftwareAdapter().extract_core_files(output_dir, target_dir)
+    _adapter().extract_core_files(output_dir, target_dir)
 
     assert (target_dir / "main.py").read_text(encoding="utf-8") == "print('hi')"
     assert not (target_dir / "README.md").exists()
@@ -287,7 +290,7 @@ def test_extract_core_files_falls_back_to_zip_when_self_contained(tmp_path):
 
 def test_link_media_to_hfh_is_a_no_op(tmp_path):
     output_dir = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF)
-    assert SoftwareAdapter().link_media_to_hfh(output_dir, "alice/dataset") == 0
+    assert _adapter().link_media_to_hfh(output_dir, "alice/dataset") == 0
 
 
 def test_bundle_local_zip_reads_input_dir_and_keeps_real_file_names(tmp_path):
@@ -301,7 +304,7 @@ def test_bundle_local_zip_reads_input_dir_and_keeps_real_file_names(tmp_path):
     output_dir.mkdir()
     zip_path = output_dir / "software-local.zip"
 
-    SoftwareAdapter().bundle_local_zip(input_dir, output_dir, zip_path, embed_images=True)
+    _adapter().bundle_local_zip(input_dir, output_dir, zip_path, embed_images=True)
 
     with zipfile.ZipFile(zip_path) as zf:
         names = set(zf.namelist())
@@ -318,7 +321,7 @@ def test_bundle_local_zip_excludes_git_dir_and_metadata_json(tmp_path):
     output_dir.mkdir()
     zip_path = output_dir / "software-local.zip"
 
-    SoftwareAdapter().bundle_local_zip(input_dir, output_dir, zip_path, embed_images=True)
+    _adapter().bundle_local_zip(input_dir, output_dir, zip_path, embed_images=True)
 
     with zipfile.ZipFile(zip_path) as zf:
         names = set(zf.namelist())
@@ -330,7 +333,7 @@ def test_bundle_local_zip_excludes_git_dir_and_metadata_json(tmp_path):
 
 def test_readme_context_is_empty(tmp_path):
     output_dir = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF)
-    assert SoftwareAdapter().readme_context(output_dir) == {}
+    assert _adapter().readme_context(output_dir) == {}
 
 
 def test_generate_metadata_json_writes_product_type_and_history(tmp_path):

@@ -10,12 +10,15 @@ import webbrowser
 import uvicorn
 
 PORT_SCAN_SPAN = 100  # nº de puertos a probar a partir de settings.port si está ocupado
+BROWSER_WAIT_SECONDS = 60
 
 
 def _find_free_port(start: int, end: int) -> int:
     for port in range(start, end + 1):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            # So that a port just left is free again. Not on Windows, where it also takes one another process holds.
+            if sys.platform != "win32":
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 s.bind(("127.0.0.1", port))
                 return port
@@ -24,8 +27,21 @@ def _find_free_port(start: int, end: int) -> int:
     raise RuntimeError(f"No hay ningún puerto libre entre {start} y {end}")
 
 
+def _wait_until_listening(port: int, timeout: float = BROWSER_WAIT_SECONDS) -> bool:
+    """Whether something answers on the port before the time is up."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=1):
+                return True
+        except OSError:
+            time.sleep(0.2)
+    return False
+
+
 def _open_browser(port: int) -> None:
-    time.sleep(1.8)
+    # Not after a fixed time: a first start may take long, and the browser would show a connection error.
+    _wait_until_listening(port)
     webbrowser.open(f"http://127.0.0.1:{port}")
 
 
@@ -39,13 +55,13 @@ def _serve() -> None:
     print(f"Servidor en http://127.0.0.1:{port}", flush=True)
     threading.Thread(target=_open_browser, args=(port,), daemon=True).start()
     # log_config=None: uvicorn's loggers go through the app's own handlers
-    # (console + log file, see wildintel_publisher.core.logging_setup), at its level.
+    # (console + log file, see wildintel_publisher.shared.logging_setup), at its level.
     uvicorn.run(app, host="127.0.0.1", port=port, log_config=None, log_level=None)
 
 
 if __name__ == "__main__":
     if sys.argv[1:]:
-        from wildintel_publisher.cli.app import app as cli_app
+        from wildintel_publisher.entrypoints.cli.app import app as cli_app
 
         cli_app()
     else:

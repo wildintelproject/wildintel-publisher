@@ -37,7 +37,7 @@ def test_fetch_archive_start_and_poll_until_done():
     from wildintel_publisher.web.main import app
     fake_path = Path("/tmp/fake-camtrapdp-archive")
 
-    with patch("wildintel_publisher.web.services.camtrapdp_source_service.fetch_camtrap_dp_archive", return_value=fake_path) as mock_fetch:
+    with patch("wildintel_publisher.modules.sources.application.camtrapdp.CamtrapSourceUseCases.fetch_archive", return_value=fake_path) as mock_fetch:
         with TestClient(app) as client:
             start = client.post("/api/camtrapdp/fetch-archive", json={
                 "url": "https://huggingface.co/datasets/alice/dataset/resolve/main/camtrapdp-remote.zip",
@@ -57,7 +57,7 @@ def test_fetch_archive_start_and_poll_until_done():
 def test_fetch_archive_reports_error_status_on_failure():
     from wildintel_publisher.web.main import app
 
-    with patch("wildintel_publisher.web.services.camtrapdp_source_service.fetch_camtrap_dp_archive", side_effect=RuntimeError("not a valid zip archive")):
+    with patch("wildintel_publisher.modules.sources.application.camtrapdp.CamtrapSourceUseCases.fetch_archive", side_effect=RuntimeError("not a valid zip archive")):
         with TestClient(app) as client:
             start = client.post("/api/camtrapdp/fetch-archive", json={"url": "https://example.org/datapackage.json"})
             task_id = start.json()["task_id"]
@@ -70,7 +70,7 @@ def test_fetch_archive_reports_error_status_on_failure():
 def test_fetch_archive_passes_clear_cache_through():
     from wildintel_publisher.web.main import app
 
-    with patch("wildintel_publisher.web.services.camtrapdp_source_service.fetch_camtrap_dp_archive", return_value=Path("/tmp/out")) as mock_fetch:
+    with patch("wildintel_publisher.modules.sources.application.camtrapdp.CamtrapSourceUseCases.fetch_archive", return_value=Path("/tmp/out")) as mock_fetch:
         with TestClient(app) as client:
             start = client.post("/api/camtrapdp/fetch-archive", json={
                 "url": "https://example.org/camtrapdp-remote.zip", "clear_cache": True,
@@ -82,16 +82,16 @@ def test_fetch_archive_passes_clear_cache_through():
 
 def test_fetch_archive_persists_a_session_that_flips_to_fetched():
     from wildintel_publisher.web.main import app
-    from wildintel_publisher.web.services import session_store
+    from wildintel_publisher.entrypoints import wiring
 
     fake_path = Path("/tmp/fake-camtrapdp-archive")
-    with patch("wildintel_publisher.web.services.camtrapdp_source_service.fetch_camtrap_dp_archive", return_value=fake_path):
+    with patch("wildintel_publisher.modules.sources.application.camtrapdp.CamtrapSourceUseCases.fetch_archive", return_value=fake_path):
         with TestClient(app) as client:
             start = client.post("/api/camtrapdp/fetch-archive", json={"url": "https://example.org/camtrapdp-remote.zip"})
             task_id = start.json()["task_id"]
             _poll_fetch(client, task_id)
 
-    manifest = session_store.read_manifest(task_id)
+    manifest = wiring.build_sessions().read_manifest(task_id)
     assert manifest["phase"] == "fetched"
     assert manifest["source_type"] == "archive"
     assert manifest["fetch"]["params"] == {"url": "https://example.org/camtrapdp-remote.zip", "clear_cache": False}
@@ -100,15 +100,15 @@ def test_fetch_archive_persists_a_session_that_flips_to_fetched():
 
 def test_resume_fetch_archive_replays_the_original_url():
     from wildintel_publisher.web.main import app
-    from wildintel_publisher.web.services import session_store
+    from wildintel_publisher.entrypoints import wiring
 
-    with patch("wildintel_publisher.web.services.camtrapdp_source_service.fetch_camtrap_dp_archive", side_effect=RuntimeError("boom")):
+    with patch("wildintel_publisher.modules.sources.application.camtrapdp.CamtrapSourceUseCases.fetch_archive", side_effect=RuntimeError("boom")):
         with TestClient(app) as client:
             start = client.post("/api/camtrapdp/fetch-archive", json={"url": "https://example.org/camtrapdp-remote.zip"})
             task_id = start.json()["task_id"]
             _poll_fetch(client, task_id)
 
-    with patch("wildintel_publisher.web.services.camtrapdp_source_service.fetch_camtrap_dp_archive", return_value=Path("/tmp/out")) as mock_fetch:
+    with patch("wildintel_publisher.modules.sources.application.camtrapdp.CamtrapSourceUseCases.fetch_archive", return_value=Path("/tmp/out")) as mock_fetch:
         with TestClient(app) as client:
             resume = client.post(f"/api/camtrapdp/fetch-archive/{task_id}/resume")
             assert resume.status_code == 200, resume.text
@@ -117,7 +117,7 @@ def test_resume_fetch_archive_replays_the_original_url():
 
     assert body["status"] == "done"
     assert mock_fetch.call_args.args[0] == "https://example.org/camtrapdp-remote.zip"
-    assert session_store.read_manifest(task_id)["phase"] == "fetched"
+    assert wiring.build_sessions().read_manifest(task_id)["phase"] == "fetched"
 
 
 def test_resume_fetch_archive_rejects_an_unknown_task_id():
@@ -127,7 +127,7 @@ def test_resume_fetch_archive_rejects_an_unknown_task_id():
 
 def test_resolve_local_source_returns_the_working_dir_and_a_fresh_task_id_on_success():
     with patch(
-        "wildintel_publisher.web.services.camtrapdp_source_service.resolve_local_camtrapdp_source",
+        "wildintel_publisher.modules.sources.application.camtrapdp.CamtrapSourceUseCases.copy_local_source",
         return_value=Path("/app/sessions/xyz/source"),
     ) as mock_resolve:
         response = _client().post("/api/camtrapdp/resolve-local-source", json={"path": "/data/camtrapdp"})
@@ -149,21 +149,21 @@ def test_resolve_local_source_returns_the_working_dir_and_a_fresh_task_id_on_suc
 
 def test_resolve_local_source_persists_a_session_that_lands_on_fetched():
     """Regression test: a Local Directory source used to skip session_store
-    entirely (see services.session_store's own docstring) — the working
+    entirely (see modules.sessions's own docstring) — the working
     copy lived in a generic, path-keyed scratch folder that a later,
     unrelated resolve of the SAME path could recreate from scratch,
     silently discarding a metadata.json a preprocessing step had already
     written into it. Every source now gets a session, this one included."""
-    from wildintel_publisher.web.services import session_store
+    from wildintel_publisher.entrypoints import wiring
 
     with patch(
-        "wildintel_publisher.web.services.camtrapdp_source_service.resolve_local_camtrapdp_source",
+        "wildintel_publisher.modules.sources.application.camtrapdp.CamtrapSourceUseCases.copy_local_source",
         return_value=Path("/app/sessions/xyz/source/abc123"),
     ):
         response = _client().post("/api/camtrapdp/resolve-local-source", json={"path": "/data/camtrapdp"})
     task_id = response.json()["taskId"]
 
-    manifest = session_store.read_manifest(task_id)
+    manifest = wiring.build_sessions().read_manifest(task_id)
     assert manifest["phase"] == "fetched"
     assert manifest["status"] == "done"
     assert manifest["product_type"] == "camtrapdp"
@@ -178,29 +178,29 @@ def test_resolve_local_source_reuses_the_given_session_task_id_instead_of_mintin
     LocalDirectoryForm's own live preview) — passing back the taskId a
     prior call already minted must land in the SAME session, not litter a
     fresh one per keystroke."""
-    from wildintel_publisher.web.services import session_store
+    from wildintel_publisher.entrypoints import wiring
 
-    with patch("wildintel_publisher.web.services.camtrapdp_source_service.resolve_local_camtrapdp_source", return_value=Path("/app/sessions/xyz/source/abc123")):
+    with patch("wildintel_publisher.modules.sources.application.camtrapdp.CamtrapSourceUseCases.copy_local_source", return_value=Path("/app/sessions/xyz/source/abc123")):
         first = _client().post("/api/camtrapdp/resolve-local-source", json={"path": "/data/camtrapdp"})
     task_id = first.json()["taskId"]
 
-    with patch("wildintel_publisher.web.services.camtrapdp_source_service.resolve_local_camtrapdp_source", return_value=Path("/app/sessions/xyz/source/def456")) as mock_resolve:
+    with patch("wildintel_publisher.modules.sources.application.camtrapdp.CamtrapSourceUseCases.copy_local_source", return_value=Path("/app/sessions/xyz/source/def456")) as mock_resolve:
         second = _client().post(
             "/api/camtrapdp/resolve-local-source", json={"path": "/data/camtrapdp-renamed", "session_task_id": task_id},
         )
 
     assert second.json()["taskId"] == task_id
-    manifest = session_store.read_manifest(task_id)
+    manifest = wiring.build_sessions().read_manifest(task_id)
     assert manifest["fetch"]["params"] == {"path": "/data/camtrapdp-renamed"}
     assert manifest["fetch"]["input_dir"] == "/app/sessions/xyz/source/def456"
     # The second call's own output_dir was still derived from this SAME
     # session_dir — not a freshly minted one.
-    assert mock_resolve.call_args.args[1] == session_store.session_dir(task_id) / "source"
+    assert mock_resolve.call_args.args[1] == wiring.build_sessions().session_dir(task_id) / "source"
 
 
 def test_resolve_local_source_reports_invalid_status_on_failure():
     with patch(
-        "wildintel_publisher.web.services.camtrapdp_source_service.resolve_local_camtrapdp_source",
+        "wildintel_publisher.modules.sources.application.camtrapdp.CamtrapSourceUseCases.copy_local_source",
         side_effect=RuntimeError("datapackage.json not found."),
     ):
         response = _client().post("/api/camtrapdp/resolve-local-source", json={"path": "/not/a/camtrapdp"})
@@ -218,18 +218,18 @@ def test_resolve_local_source_persists_the_error_but_keeps_the_session_resumable
     resolve_local_source's own docstring) — status "error" lets the web
     app's "resume this?" screen offer another attempt against the exact
     same task_id, pre-filling the path the user already typed."""
-    from wildintel_publisher.web.services import session_store
+    from wildintel_publisher.entrypoints import wiring
 
     with patch(
-        "wildintel_publisher.web.services.camtrapdp_source_service.resolve_local_camtrapdp_source",
+        "wildintel_publisher.modules.sources.application.camtrapdp.CamtrapSourceUseCases.copy_local_source",
         side_effect=RuntimeError("datapackage.json not found."),
     ):
         response = _client().post("/api/camtrapdp/resolve-local-source", json={"path": "/not/a/camtrapdp"})
     task_id = response.json()["taskId"]
 
-    manifest = session_store.read_manifest(task_id)
+    manifest = wiring.build_sessions().read_manifest(task_id)
     assert manifest["status"] == "error"
     assert manifest["error"] == "datapackage.json not found."
     assert manifest["source_type"] == "local"
     assert manifest["fetch"]["params"] == {"path": "/not/a/camtrapdp"}
-    assert task_id in {s["task_id"] for s in session_store.list_sessions()}
+    assert task_id in {s["task_id"] for s in wiring.build_sessions().list_sessions()}

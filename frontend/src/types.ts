@@ -1,3 +1,7 @@
+import type { components } from './api.generated'
+
+type Schemas = components['schemas']
+
 export type ProductType = 'camtrapdp' | 'yolo' | 'software' | 'ai_model' | 'ebv' | 'image_gallery'
 
 export interface ResearchProject {
@@ -49,14 +53,7 @@ export interface ProductPublisher {
 
 /** GET /api/version — whether a newer release of the web app exists. `error`
  * is set when that couldn't be found out (offline...), distinct from "up to date". */
-export interface VersionCheck {
-  current: string
-  latest: string | null
-  update_available: boolean
-  release_url: string | null
-  download_url: string | null
-  error: string | null
-}
+export type VersionCheck = Schemas['VersionCheckAnswer']
 
 /** One settings file the app can run on (see the backend's core.config.ConfigInfo). */
 export interface ConfigInfo {
@@ -194,6 +191,11 @@ export interface AppSettings {
     /** Whether the welcome page is shown when the app opens. */
     show_welcome: boolean
   }
+  AGOUTI: {
+    base_url: string
+    has_api_key: boolean
+    export_timeout_minutes: number
+  }
   TRAPPER: {
     base_url: string | null
     user_name: string | null
@@ -269,6 +271,7 @@ export interface AppSettings {
 export interface AppSettingsUpdate {
   GENERAL: { log_level: LogLevel; reports_dir: string | null; sessions_dir: string | null; show_welcome: boolean }
   CAMTRAPDP: AppSettings['CAMTRAPDP']
+  AGOUTI: Omit<AppSettings['AGOUTI'], 'has_api_key'> & { api_key: string | null }
   TRAPPER: Omit<AppSettings['TRAPPER'], 'has_user_password'> & {
     user_name: string | null
     user_password: string | null
@@ -355,17 +358,10 @@ export function missingRequiredFields(summary: DatapackageSummary): RequiredSumm
   return missing
 }
 
-export interface BrowseEntry {
-  name: string
-  path: string
-}
+export type BrowseEntry = Schemas['FolderEntry']
 
 /** Result of browsing one directory with the local directory picker. */
-export interface BrowseResult {
-  current: string
-  parent: string | null
-  dirs: BrowseEntry[]
-}
+export type BrowseResult = Schemas['BrowseAnswer']
 
 /** What a publish task's final output_dir is (used to chain the next repo's
  * inputDir when publishing to more than one repository):
@@ -657,4 +653,15 @@ export interface DeepCheckResult {
   truncated: boolean
   /** What is wrong with each of them. */
   failure_message: string
+}
+
+// ── Agouti ──────────────────────────────────────────────────────────────
+
+export type AgoutiProject = Schemas['AgoutiProjectAnswer']
+
+/** What to download from Agouti; a blank apiKey is the saved one. */
+export interface AgoutiDownloadSelection {
+  url: string
+  apiKey: string
+  projectId: string
 }

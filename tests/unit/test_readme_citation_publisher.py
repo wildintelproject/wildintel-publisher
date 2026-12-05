@@ -8,8 +8,9 @@ import csv
 
 import pytest
 
-from wildintel_publisher.core.config import B2ShareSettings, HFHSettings, ZenodoSettings
-from wildintel_publisher.core.services import b2share, common, hfh, product, zenodo
+from wildintel_publisher.entrypoints.config import B2ShareSettings, HFHSettings, ZenodoSettings
+from wildintel_publisher.modules.products.infrastructure import common, product
+from wildintel_publisher.entrypoints import wiring
 
 AUTHORS = [{"name": "Jane Doe"}]
 PUBLISHER = {"name": "WildINTEL", "website": "https://wildintel.eu/", "email": "wildintelproject@gmail.com"}
@@ -33,8 +34,8 @@ def _citation_line(readme_text: str) -> str:
 
 
 def test_hfh_readme_cites_the_contributor_publisher_and_copyright_holders(tmp_path):
-    path = hfh.write_readme(
-        tmp_path, HFHSettings(), "1.0.0", product.get_adapter(product.CAMTRAPDP),
+    path = wiring.build_hfh().write_readme(
+        tmp_path, HFHSettings(), "1.0.0", product.CAMTRAPDP,
         title="T", description="D", license_id="CC-BY-NC-4.0",
         authors=AUTHORS, date_released="2026-01-01",
         publisher=PUBLISHER, copyright_holders=COPYRIGHT_HOLDERS,
@@ -46,8 +47,8 @@ def test_hfh_readme_cites_the_contributor_publisher_and_copyright_holders(tmp_pa
 
 
 def test_hfh_readme_falls_back_to_hugging_face_when_no_contributor_publisher(tmp_path):
-    path = hfh.write_readme(
-        tmp_path, HFHSettings(), "1.0.0", product.get_adapter(product.CAMTRAPDP),
+    path = wiring.build_hfh().write_readme(
+        tmp_path, HFHSettings(), "1.0.0", product.CAMTRAPDP,
         title="T", description="D", license_id="CC-BY-NC-4.0",
         authors=AUTHORS, date_released="2026-01-01",
     )
@@ -57,8 +58,8 @@ def test_hfh_readme_falls_back_to_hugging_face_when_no_contributor_publisher(tmp
 
 
 def test_zenodo_readme_cites_the_contributor_publisher_and_copyright_holders(tmp_path):
-    path = zenodo.write_readme(
-        tmp_path, ZenodoSettings(), "1.0.0", product.get_adapter(product.CAMTRAPDP), self_contained=True,
+    path = wiring.build_zenodo().write_readme(
+        tmp_path, "1.0.0", product.CAMTRAPDP, self_contained=True,
         title="T", description="D", license_id="CC-BY-NC-4.0",
         authors=AUTHORS, date_released="2026-01-01", hfh_repo_id=None,
         publisher=PUBLISHER, copyright_holders=COPYRIGHT_HOLDERS,
@@ -70,8 +71,8 @@ def test_zenodo_readme_cites_the_contributor_publisher_and_copyright_holders(tmp
 
 
 def test_zenodo_readme_falls_back_to_zenodo_when_no_contributor_publisher(tmp_path):
-    path = zenodo.write_readme(
-        tmp_path, ZenodoSettings(), "1.0.0", product.get_adapter(product.CAMTRAPDP), self_contained=True,
+    path = wiring.build_zenodo().write_readme(
+        tmp_path, "1.0.0", product.CAMTRAPDP, self_contained=True,
         title="T", description="D", license_id="CC-BY-NC-4.0",
         authors=AUTHORS, date_released="2026-01-01", hfh_repo_id=None,
     )
@@ -81,8 +82,8 @@ def test_zenodo_readme_falls_back_to_zenodo_when_no_contributor_publisher(tmp_pa
 
 
 def test_b2share_readme_cites_the_contributor_publisher_and_copyright_holders(tmp_path):
-    path = b2share.write_readme(
-        tmp_path, "1.0.0", product.get_adapter(product.CAMTRAPDP), self_contained=True,
+    path = wiring.build_b2share().write_readme(
+        tmp_path, "1.0.0", product.CAMTRAPDP, self_contained=True,
         title="T", description="D", license_id="CC-BY-NC-4.0",
         authors=AUTHORS, date_released="2026-01-01", hfh_repo_id=None,
         publisher=PUBLISHER, copyright_holders=COPYRIGHT_HOLDERS,
@@ -97,8 +98,8 @@ def test_b2share_readme_cites_the_contributor_publisher_and_copyright_holders(tm
 
 
 def test_b2share_readme_falls_back_to_b2share_when_no_contributor_publisher(tmp_path):
-    path = b2share.write_readme(
-        tmp_path, "1.0.0", product.get_adapter(product.CAMTRAPDP), self_contained=True,
+    path = wiring.build_b2share().write_readme(
+        tmp_path, "1.0.0", product.CAMTRAPDP, self_contained=True,
         title="T", description="D", license_id="CC-BY-NC-4.0",
         authors=AUTHORS, date_released="2026-01-01", hfh_repo_id=None,
     )

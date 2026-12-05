@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import httpx
 
-from wildintel_publisher.core.services.common import _image_bucket, download_public_images
+from wildintel_publisher.modules.products.infrastructure.common import _image_bucket, download_public_images
 
 
 def _write_media_csv(output_dir: Path, *, file_path: str, file_name: str = "m1.jpg") -> None:

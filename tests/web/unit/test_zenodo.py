@@ -1,6 +1,6 @@
 """Unit tests for the /api/zenodo/* endpoints — zenodo_service's Zenodo/
 HuggingFace Hub calls are mocked out (no real network), but settings.toml
-reads/writes go through the real wildintel_publisher.core.config
+reads/writes go through the real wildintel_publisher.entrypoints.config
 machinery, isolated to a throwaway HOME by conftest.py."""
 import time
 import json
@@ -52,7 +52,7 @@ def _reset_zenodo_config():
     tests here save a real ZENODO token, and without this it'd leak into
     whichever test runs next."""
     from dynaconf import loaders
-    from wildintel_publisher.core.config import DEFAULT_CONFIG_FILE, Settings
+    from wildintel_publisher.entrypoints.config import DEFAULT_CONFIG_FILE, Settings
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), Settings().model_dump(mode="json"), merge=False)
     yield
 
@@ -68,7 +68,7 @@ def test_get_config_defaults_to_sandbox_and_no_token_when_unset():
 
 def test_test_token_success_saves_config():
     fake_response = MagicMock(status_code=200)
-    with patch("wildintel_publisher.web.services.zenodo_service.httpx.get", return_value=fake_response):
+    with patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_api.httpx.get", return_value=fake_response):
         response = _client().post("/api/zenodo/test-token", json={"token": "zen_x", "environment": "production"})
     assert response.status_code == 200
     assert response.json() == {"ok": True}
@@ -86,7 +86,7 @@ def test_test_token_reports_400_when_nothing_saved():
 
 def test_test_token_maps_invalid_token_to_401():
     fake_response = MagicMock(status_code=401)
-    with patch("wildintel_publisher.web.services.zenodo_service.httpx.get", return_value=fake_response):
+    with patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_api.httpx.get", return_value=fake_response):
         response = _client().post("/api/zenodo/test-token", json={"token": "zen_bad"})
     assert response.status_code == 401
 
@@ -96,13 +96,13 @@ def test_test_token_maps_unexpected_server_error_to_502():
     reported as 'incorrect or expired token' — it's a different problem the
     user can't fix by retyping the token."""
     fake_response = MagicMock(status_code=500)
-    with patch("wildintel_publisher.web.services.zenodo_service.httpx.get", return_value=fake_response):
+    with patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_api.httpx.get", return_value=fake_response):
         response = _client().post("/api/zenodo/test-token", json={"token": "zen_x"})
     assert response.status_code == 502
 
 
 def test_test_token_maps_network_error_to_502():
-    with patch("wildintel_publisher.web.services.zenodo_service.httpx.get", side_effect=RuntimeError("connection refused")):
+    with patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_api.httpx.get", side_effect=RuntimeError("connection refused")):
         response = _client().post("/api/zenodo/test-token", json={"token": "zen_x"})
     assert response.status_code == 502
 
@@ -133,9 +133,9 @@ def test_publish_mirror_mode_start_and_poll_until_done(tmp_path):
         return output_dir
 
     with (
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.prepare_zenodo_export", side_effect=fake_prepare) as mock_prepare,
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.upload_to_zenodo", return_value={"deposition_id": 123}) as mock_upload,
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.release_on_zenodo", return_value=fake_record) as mock_release,
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare) as mock_prepare,
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", return_value={"deposition_id": 123}) as mock_upload,
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", return_value=fake_record) as mock_release,
     ):
         with TestClient(app) as client:
             start = client.post("/api/zenodo/publish", json={
@@ -168,9 +168,9 @@ def test_publish_link_mode_passes_through_hfh_repo_id(tmp_path):
     fake_output_dir = tmp_path / "zenodo"
 
     with (
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.prepare_zenodo_export", return_value=fake_output_dir) as mock_prepare,
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.upload_to_zenodo", return_value={}),
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.release_on_zenodo", return_value={"doi": "d", "record_url": "u"}),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", return_value=fake_output_dir) as mock_prepare,
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", return_value={}),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", return_value={"doi": "d", "record_url": "u"}),
     ):
         with TestClient(app) as client:
             start = client.post("/api/zenodo/publish", json={
@@ -193,9 +193,9 @@ def test_publish_output_mode_passthrough_reports_input_dir_as_output(tmp_path):
         return output_dir
 
     with (
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.prepare_zenodo_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.upload_to_zenodo", return_value={"deposition_id": 123}),
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.release_on_zenodo", return_value={"doi": "d", "record_url": "u"}),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", return_value={"deposition_id": 123}),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", return_value={"doi": "d", "record_url": "u"}),
     ):
         with TestClient(app) as client:
             start = client.post("/api/zenodo/publish", json={
@@ -211,7 +211,7 @@ def test_publish_output_mode_passthrough_reports_input_dir_as_output(tmp_path):
 def test_publish_reports_error_status_on_failure(tmp_path):
     from wildintel_publisher.web.main import app
 
-    with patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.prepare_zenodo_export", side_effect=RuntimeError("boom")):
+    with patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=RuntimeError("boom")):
         with TestClient(app) as client:
             start = client.post("/api/zenodo/publish", json={"input_dir": "/tmp/camtrapdp", "token": "zen_x"})
             task_id = start.json()["task_id"]
@@ -227,13 +227,13 @@ def test_publish_falls_back_to_saved_token_when_blank(tmp_path):
     from wildintel_publisher.web.main import app
 
     fake_response = MagicMock(status_code=200)
-    with patch("wildintel_publisher.web.services.zenodo_service.httpx.get", return_value=fake_response):
+    with patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_api.httpx.get", return_value=fake_response):
         _client().post("/api/zenodo/test-token", json={"token": "zen_saved"})
 
     with (
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.prepare_zenodo_export", return_value=None),
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.upload_to_zenodo", return_value={}) as mock_upload,
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.release_on_zenodo", return_value={"doi": "d", "record_url": "u"}),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.prepare", return_value=None),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.upload", return_value={}) as mock_upload,
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.release", return_value={"doi": "d", "record_url": "u"}),
     ):
         with TestClient(app) as client:
             start = client.post("/api/zenodo/publish", json={"input_dir": "/tmp/camtrapdp"})
@@ -246,14 +246,14 @@ def test_publish_falls_back_to_saved_token_when_blank(tmp_path):
 def test_depositions_returns_the_results():
     fake_depositions = [{"id": "111", "title": "Camera Trap Survey v1"}, {"id": "222", "title": "(untitled)"}]
     with patch(
-        "wildintel_publisher.web.services.zenodo_service.zenodo_service.search_my_depositions", return_value=fake_depositions,
+        "wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.search_depositions", return_value=fake_depositions,
     ) as mock_search:
         response = _client().post("/api/zenodo/depositions", json={
             "environment": "sandbox", "token": "zen_x", "query": "camera trap",
         })
     assert response.status_code == 200
     assert response.json() == fake_depositions
-    mock_search.assert_called_once_with("https://sandbox.zenodo.org/api", "zen_x", query="camera trap")
+    mock_search.assert_called_once_with("sandbox", "zen_x", "camera trap")
 
 
 def test_depositions_requires_a_token_when_none_saved():
@@ -263,7 +263,7 @@ def test_depositions_requires_a_token_when_none_saved():
 
 def test_depositions_maps_runtime_error_to_400():
     with patch(
-        "wildintel_publisher.web.services.zenodo_service.zenodo_service.search_my_depositions",
+        "wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.search_depositions",
         side_effect=RuntimeError("List existing Zenodo depositions failed. HTTP status=401."),
     ):
         response = _client().post("/api/zenodo/depositions", json={"environment": "sandbox", "token": "zen_bad"})
@@ -294,10 +294,10 @@ def _fake_hub_download(files: dict[str, str]):
 
 def test_sync_doi_success():
     with (
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.get_deposition", return_value=PUBLISHED_DEPOSITION),
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.sync_doi_to_hfh", return_value="10.5281/zenodo.123") as mock_sync,
-        patch("wildintel_publisher.web.services.hfh_service.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
-        patch("wildintel_publisher.web.services.hfh_service.upload_file") as mock_upload_file,
+        patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_api.HttpZenodoApi.get", return_value=PUBLISHED_DEPOSITION),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.sync_doi", return_value="10.5281/zenodo.123") as mock_sync,
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_file") as mock_upload_file,
     ):
         response = _client().post("/api/zenodo/sync-doi", json=SYNC_BODY)
 
@@ -325,16 +325,16 @@ def test_sync_doi_edits_the_files_in_the_hub_repo_and_keeps_its_other_checksums(
         uploaded[path_in_repo] = Path(path_or_fileobj).read_text(encoding="utf-8")
 
     with (
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.get_deposition", return_value=PUBLISHED_DEPOSITION),
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.sync_doi_to_hfh", side_effect=fake_core_sync),
-        patch("wildintel_publisher.web.services.hfh_service.hf_hub_download", side_effect=_fake_hub_download(repo_files)),
-        patch("wildintel_publisher.web.services.hfh_service.upload_file", side_effect=fake_upload),
+        patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_api.HttpZenodoApi.get", return_value=PUBLISHED_DEPOSITION),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.sync_doi", side_effect=fake_core_sync),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download(repo_files)),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_file", side_effect=fake_upload),
     ):
         response = _client().post("/api/zenodo/sync-doi", json=SYNC_BODY)
 
     assert response.status_code == 200, response.text
     assert uploaded["CITATION.cff"] == "new cff" and uploaded["README.md"] == "new readme"
-    from wildintel_publisher.core.services.common import sha256_file
+    from wildintel_publisher.modules.products.infrastructure.common import sha256_file
     lines = uploaded["checksums-sha256.txt"].splitlines()
     assert lines[0] == "aaa  data.yaml"
     assert lines[1].endswith("  CITATION.cff") and not lines[1].startswith("bbb")
@@ -349,10 +349,10 @@ def test_sync_doi_does_not_invent_checksums_when_the_repo_has_none():
         return "10.5281/zenodo.123"
 
     with (
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.get_deposition", return_value=PUBLISHED_DEPOSITION),
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.sync_doi_to_hfh", side_effect=fake_core_sync),
-        patch("wildintel_publisher.web.services.hfh_service.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
-        patch("wildintel_publisher.web.services.hfh_service.upload_file", side_effect=lambda **kw: uploaded.append(kw["path_in_repo"])),
+        patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_api.HttpZenodoApi.get", return_value=PUBLISHED_DEPOSITION),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.sync_doi", side_effect=fake_core_sync),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_file", side_effect=lambda **kw: uploaded.append(kw["path_in_repo"])),
     ):
         response = _client().post("/api/zenodo/sync-doi", json=SYNC_BODY)
 
@@ -362,9 +362,9 @@ def test_sync_doi_does_not_invent_checksums_when_the_repo_has_none():
 
 def test_sync_doi_fails_when_the_hub_repo_has_no_citation():
     with (
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.get_deposition", return_value=PUBLISHED_DEPOSITION),
-        patch("wildintel_publisher.web.services.hfh_service.hf_hub_download", side_effect=_fake_hub_download({})),
-        patch("wildintel_publisher.web.services.hfh_service.upload_file") as mock_upload_file,
+        patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_api.HttpZenodoApi.get", return_value=PUBLISHED_DEPOSITION),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({})),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.upload_file") as mock_upload_file,
     ):
         response = _client().post("/api/zenodo/sync-doi", json=SYNC_BODY)
 
@@ -375,9 +375,9 @@ def test_sync_doi_fails_when_the_hub_repo_has_no_citation():
 
 def test_sync_doi_maps_runtime_error_to_400():
     with (
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.get_deposition", return_value=PUBLISHED_DEPOSITION),
-        patch("wildintel_publisher.web.services.hfh_service.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
-        patch("wildintel_publisher.web.services.zenodo_service.zenodo_service.sync_doi_to_hfh", side_effect=RuntimeError("not published yet")),
+        patch("wildintel_publisher.modules.zenodo.infrastructure.zenodo_api.HttpZenodoApi.get", return_value=PUBLISHED_DEPOSITION),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.hf_hub_download", side_effect=_fake_hub_download({"CITATION.cff": "cff"})),
+        patch("wildintel_publisher.modules.zenodo.application.use_cases.ZenodoUseCases.sync_doi", side_effect=RuntimeError("not published yet")),
     ):
         response = _client().post("/api/zenodo/sync-doi", json=SYNC_BODY)
 

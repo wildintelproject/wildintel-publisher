@@ -18,7 +18,20 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 
 ## Upcoming release
 
+### Changed
+- Web: the errors of the API are problem details ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)), as in
+  wildintel-uploader: every error is answered as `application/problem+json` with its kind (`type`, an entry of the new
+  page *API errors*), a `title`, the `status`, the same `detail` as before and the address asked. A request that does
+  not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
+
 ### Added
+- A Camtrap DP can be fetched from an Agouti project, with an API key of Agouti.
+- The `LICENSE` file (GPL v3.0 or later), which the README already linked to, and the license in the package's
+  data and the *About* page of the manual, as in wildintel-uploader.
+- Web: the header shows the ring of the WildINTEL project beside the app's icon, and the footer links to
+  the project on GitHub, Bluesky, Facebook and its website, with the copyright linking to the website.
+  The welcome screen and the *About* card of the settings say "A tool of the WildINTEL project" — all
+  as in wildintel-uploader.
 - CLI/Web: Zenodo records now get the **copyright** (the same "© <year> <rights holders>" text as the
   `CITATION.cff`, from `copyright_holders`) and, when known, a **"Collected" date** with the data
   collection period under *Dates*. The period comes from Camtrap DP's `temporal` or, for a YOLO
@@ -219,6 +232,31 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- The web API rejects an environment that is not `sandbox` or `production`. One saved by mistake left
+  `settings.toml` unreadable.
+- S3 remotes copied by hand in `settings.toml` with the same `id` no longer share their keys.
+- Web app: the browser opens once the server answers, not after a fixed wait.
+- Finding a previous version works for a Hugging Face dataset without `CITATION.cff`, and with no environment
+  configured for Zenodo or B2SHARE.
+- A publish can no longer leave `metadata.json` or a record half written, and a damaged session says it cannot be
+  resumed.
+- A zip with entries named to climb out of its folder is rejected instead of writing there.
+- Reports saved at the same moment no longer overwrite each other, and keep their order across a change of time.
+- Zenodo, B2SHARE and GBIF settings with no environment use the sandbox one instead of failing.
+- Web on Windows: the app no longer picks a port another program is using.
+- Web (Camtrap DP): the question about uploading the images to S3 must be answered before leaving its step. It could
+  be skipped, which left Continue disabled on the next step with nothing saying why.
+- Web: downloading the log from the settings no longer fails because the app writes in it while it is being sent.
+- Before extracting a downloaded zip, the app checks that its contents fit on the disk, instead of filling it up.
+- A publish stops if `metadata.json` is there but cannot be read, instead of going on without checking that the
+  repository takes that type of product.
+- Secrets (tokens and passwords) are no longer part of what the settings print of themselves, so they cannot end up in a log or a traceback.
+- Getting a software project from a git repository no longer stops to ask for a user name or password in the
+  terminal: it fails with git's message. Saved credentials still work.
+- CLI: `b2share release` uses the token of the environment the record was uploaded to, not the one the
+  settings say now: a production record released while `sandbox` was configured used the sandbox token.
+- Web: a session id that is not one (such as `..`) is now refused, so discarding a session can't remove a
+  folder outside the sessions folder.
 - CLI: `zenodo release` used the token of the environment currently set in the settings instead of the
   one the record was uploaded to, so releasing a production record while `ZENODO.environment` was still
   `sandbox` failed with a 403. It now reads the environment from `zenodo_record.json`.

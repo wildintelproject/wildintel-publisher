@@ -17,6 +17,7 @@ const APP_SETTINGS: AppSettings = {
     license_url: 'https://creativecommons.org/licenses/by-nc/4.0/', dataset_slug: 'wildintel-camtrapdp',
     dataset_name: 'Wildintel Camtrapdp', description: null,
   },
+  AGOUTI: { base_url: 'https://api.agouti.eu', has_api_key: false, export_timeout_minutes: 240 },
   TRAPPER: {
     base_url: 'https://trapper.example.org', user_name: 'jane@example.org', has_user_password: true, project_id: 12,
     download_workers: 4, retry_attempts: 3, retry_wait_seconds: 2,
@@ -61,6 +62,7 @@ beforeEach(() => {
   mockedApi.saveSettings.mockImplementation(async (update) => ({
     GENERAL: { ...APP_SETTINGS.GENERAL, ...update.GENERAL },
     CAMTRAPDP: { ...APP_SETTINGS.CAMTRAPDP, ...update.CAMTRAPDP },
+    AGOUTI: { ...APP_SETTINGS.AGOUTI, ...update.AGOUTI, has_api_key: !!update.AGOUTI.api_key },
     TRAPPER: { ...APP_SETTINGS.TRAPPER, ...update.TRAPPER, has_user_password: !!update.TRAPPER.user_password },
     HFH: { ...APP_SETTINGS.HFH, ...update.HFH, has_token: !!update.HFH.token },
     ZENODO: { ...APP_SETTINGS.ZENODO, ...update.ZENODO, has_sandbox_token: !!update.ZENODO.sandbox_token, has_production_token: !!update.ZENODO.production_token },
@@ -383,7 +385,7 @@ describe('SettingsPage', () => {
 
   it('lists the reports, shows one and deletes it', async () => {
     const summary = {
-      id: '20261021-101500_publication_ds', kind: 'publication', title: 'Publication of DS', created_at: '2026-10-21T10:15:00+00:00',
+      id: '20261021-101500_publication_ds', kind: 'publication' as const, title: 'Publication of DS', created_at: '2026-10-21T10:15:00+00:00',
       source_dir: '/data/ds', product_type: 'yolo', checked: 1, totals: { entries: 2, ok: 1, failed: 1, warnings: 0 },
     }
     mockedApi.listReports.mockResolvedValue([summary])
@@ -562,5 +564,19 @@ describe('SettingsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Test connection' }))
     expect(await screen.findByText(/connection successful/i)).toBeInTheDocument()
     expect(mockedApi.s3TestConnection).toHaveBeenCalledWith(expect.objectContaining({ remoteId: 'r1', bucket: 'public' }))
+  })
+
+  it('keeps the Agouti section when saving something else, and a blank key keeping the saved one', async () => {
+    const user = userEvent.setup()
+    render(<SettingsPage onClose={vi.fn()} />)
+    await user.click(await screen.findByRole('button', { name: 'Agouti' }))
+    await user.clear(screen.getByRole('textbox', { name: 'Minutes to wait for an export' }))
+    await user.type(screen.getByRole('textbox', { name: 'Minutes to wait for an export' }), '30')
+    await user.click(screen.getByRole('button', { name: /^save$/i }))
+
+    await waitFor(() => expect(mockedApi.saveSettings).toHaveBeenCalled())
+    expect(mockedApi.saveSettings.mock.calls[0][0].AGOUTI).toEqual({
+      base_url: 'https://api.agouti.eu', api_key: null, export_timeout_minutes: 30,
+    })
   })
 })

@@ -9,10 +9,14 @@ import zipfile
 from pathlib import Path
 from unittest.mock import ANY, patch
 
-from wildintel_publisher.core.config import Settings, TrapperSettings
-from wildintel_publisher.core.services import common
-from wildintel_publisher.core.services.camtrapdp_adapter import CAMTRAPDP_DESCRIPTION_FOOTER, CamtrapDPAdapter
+from wildintel_publisher.entrypoints import wiring  # noqa: F401 — registers the Camtrap DP adapter
+from wildintel_publisher.entrypoints.config import Settings, TrapperSettings
+from wildintel_publisher.modules.products.infrastructure import common, product
+from wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter import CAMTRAPDP_DESCRIPTION_FOOTER, CamtrapDPAdapter
 
+
+def _adapter() -> CamtrapDPAdapter:
+    return CamtrapDPAdapter(download_workers=lambda: 4)
 
 def test_readme_context_reports_hf_discovery_fields_sized_from_media_csv(tmp_path):
     with (tmp_path / common.MEDIA_CSV_FILENAME).open("w", newline="", encoding="utf-8") as f:
@@ -20,7 +24,7 @@ def test_readme_context_reports_hf_discovery_fields_sized_from_media_csv(tmp_pat
         writer.writeheader()
         writer.writerows({"mediaID": f"m{i}"} for i in range(3))
 
-    context = CamtrapDPAdapter().readme_context(tmp_path)
+    context = _adapter().readme_context(tmp_path)
 
     assert context == {
         "task_categories": ["image-classification"],
@@ -38,7 +42,7 @@ def _write_minimal_datapackage(root: Path, *, description) -> Path:
 def test_extract_metadata_appends_wildintel_footer_to_a_real_description(tmp_path):
     _write_minimal_datapackage(tmp_path, description="A real description of the dataset.")
 
-    metadata = CamtrapDPAdapter().extract_metadata(tmp_path)
+    metadata = _adapter().extract_metadata(tmp_path)
 
     assert metadata["description"] == f"A real description of the dataset.\n\n{CAMTRAPDP_DESCRIPTION_FOOTER}"
 
@@ -46,7 +50,7 @@ def test_extract_metadata_appends_wildintel_footer_to_a_real_description(tmp_pat
 def test_extract_metadata_uses_only_the_footer_when_there_is_no_description(tmp_path):
     _write_minimal_datapackage(tmp_path, description=None)
 
-    metadata = CamtrapDPAdapter().extract_metadata(tmp_path)
+    metadata = _adapter().extract_metadata(tmp_path)
 
     assert metadata["description"] == CAMTRAPDP_DESCRIPTION_FOOTER
 
@@ -58,7 +62,7 @@ def test_extract_metadata_does_not_duplicate_the_footer_if_already_present(tmp_p
     # already ends with the footer (e.g. datapackage.json edited by hand).
     _write_minimal_datapackage(tmp_path, description=f"Some text.\n\n{CAMTRAPDP_DESCRIPTION_FOOTER}")
 
-    metadata = CamtrapDPAdapter().extract_metadata(tmp_path)
+    metadata = _adapter().extract_metadata(tmp_path)
 
     assert metadata["description"] == f"Some text.\n\n{CAMTRAPDP_DESCRIPTION_FOOTER}"
     assert metadata["description"].count(CAMTRAPDP_DESCRIPTION_FOOTER) == 1
@@ -75,7 +79,7 @@ def test_extract_metadata_splits_contact_from_authors(tmp_path):
         ],
     }), encoding="utf-8")
 
-    metadata = CamtrapDPAdapter().extract_metadata(tmp_path)
+    metadata = _adapter().extract_metadata(tmp_path)
 
     assert metadata["contact"] == [{"name": "Contact Person", "affiliation": ""}]
     assert metadata["authors"] == [{"name": "The PI", "affiliation": ""}]
@@ -97,7 +101,7 @@ def test_extract_metadata_extracts_publisher_and_copyright_holders_from_contribu
         ],
     }), encoding="utf-8")
 
-    metadata = CamtrapDPAdapter().extract_metadata(tmp_path)
+    metadata = _adapter().extract_metadata(tmp_path)
 
     assert metadata["authors"] == [{"name": "University of Huelva", "affiliation": ""}]
     assert metadata["copyright_holders"] == ["University of Huelva"]
@@ -109,7 +113,7 @@ def test_extract_metadata_extracts_publisher_and_copyright_holders_from_contribu
 def test_checkout_release_noops(tmp_path):
     # Camtrap DP's raw source isn't a git checkout — never raises, never
     # touches the directory.
-    result = CamtrapDPAdapter().checkout_release(tmp_path, version="1.0")
+    result = _adapter().checkout_release(tmp_path, version="1.0")
     assert result is None
     assert list(tmp_path.iterdir()) == []
 
@@ -126,7 +130,7 @@ def _write_deployments_csv(root: Path) -> Path:
 def test_anonymize_coordinates_rounds_deployments_csv_in_place(tmp_path):
     input_dir = _write_deployments_csv(tmp_path)
 
-    CamtrapDPAdapter().anonymize_coordinates(input_dir, decimals=2)
+    _adapter().anonymize_coordinates(input_dir, decimals=2)
 
     with (input_dir / "deployments.csv").open(newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
@@ -146,7 +150,7 @@ def _write_media_csv(root: Path) -> Path:
 def test_randomize_media_ids_replaces_media_csv_ids_in_place(tmp_path):
     input_dir = _write_media_csv(tmp_path)
 
-    CamtrapDPAdapter().randomize_media_ids(input_dir)
+    _adapter().randomize_media_ids(input_dir)
 
     with (input_dir / "media.csv").open(newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
@@ -173,9 +177,9 @@ def test_prepare_appends_the_footer_to_the_published_datapackage_json(tmp_path):
     output_dir = tmp_path / "output"
     output_dir.mkdir()
 
-    with patch("wildintel_publisher.core.services.camtrapdp_adapter.common.validate_camtrap_dp"), \
-         patch("wildintel_publisher.core.services.camtrapdp_adapter.common.download_public_images"):
-        CamtrapDPAdapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
+    with patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.validate_camtrap_dp"), \
+         patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images"):
+        _adapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
 
     output_data = json.loads((output_dir / "datapackage.json").read_text(encoding="utf-8"))
     assert output_data["description"] == CAMTRAPDP_DESCRIPTION_FOOTER
@@ -195,10 +199,10 @@ def test_prepare_mirrors_from_media_dir_when_given(tmp_path):
     output_dir.mkdir()
 
     settings = Settings(TRAPPER=TrapperSettings(download_workers=7))
-    with patch("wildintel_publisher.core.services.camtrapdp_adapter.common.validate_camtrap_dp"), \
-         patch("wildintel_publisher.core.services.camtrapdp_adapter.load_settings", return_value=settings), \
-         patch("wildintel_publisher.core.services.camtrapdp_adapter.common.download_public_images") as mock_download:
-        CamtrapDPAdapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60, media_dir=media_dir)
+    with patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.validate_camtrap_dp"), \
+         patch("wildintel_publisher.entrypoints.config.load_settings", return_value=settings), \
+         patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images") as mock_download:
+        product.get_adapter(product.CAMTRAPDP).prepare(input_dir, output_dir, mirror=True, image_timeout=60, media_dir=media_dir)
 
     # workers comes from the active TRAPPER.download_workers setting.
     mock_download.assert_called_once_with(output_dir, input_dir=media_dir, timeout=60, cache_dir=None, workers=7)
@@ -211,9 +215,9 @@ def test_prepare_mirrors_from_input_dir_when_media_dir_not_given(tmp_path):
     output_dir = tmp_path / "output"
     output_dir.mkdir()
 
-    with patch("wildintel_publisher.core.services.camtrapdp_adapter.common.validate_camtrap_dp"), \
-         patch("wildintel_publisher.core.services.camtrapdp_adapter.common.download_public_images") as mock_download:
-        CamtrapDPAdapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
+    with patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.validate_camtrap_dp"), \
+         patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images") as mock_download:
+        _adapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
 
     mock_download.assert_called_once_with(output_dir, input_dir=input_dir, timeout=60, cache_dir=None, workers=ANY)
 
@@ -227,9 +231,9 @@ def test_prepare_passes_media_cache_dir_through_to_download_public_images(tmp_pa
     output_dir.mkdir()
     cache_dir = tmp_path / "media-cache"
 
-    with patch("wildintel_publisher.core.services.camtrapdp_adapter.common.validate_camtrap_dp"), \
-         patch("wildintel_publisher.core.services.camtrapdp_adapter.common.download_public_images") as mock_download:
-        CamtrapDPAdapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60, media_cache_dir=cache_dir)
+    with patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.validate_camtrap_dp"), \
+         patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images") as mock_download:
+        _adapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60, media_cache_dir=cache_dir)
 
     mock_download.assert_called_once_with(output_dir, input_dir=input_dir, timeout=60, cache_dir=cache_dir, workers=ANY)
 
@@ -248,7 +252,7 @@ def test_extract_core_files_strips_the_self_contained_zips_root_folder(tmp_path)
         zf.writestr("camtrapdp/images/m1.jpg", b"fake-bytes")
 
     target_dir = tmp_path / "chain"
-    CamtrapDPAdapter().extract_core_files(output_dir, target_dir)
+    _adapter().extract_core_files(output_dir, target_dir)
 
     assert (target_dir / "datapackage.json").is_file()
     assert (target_dir / "media.csv").is_file()
@@ -260,11 +264,11 @@ def test_extract_metadata_reads_the_temporal_coverage_as_the_collection_period(t
     (tmp_path / "datapackage.json").write_text(json.dumps({
         "title": "T", "temporal": {"start": "2020-10-19", "end": "2023-03-17"},
     }), encoding="utf-8")
-    assert CamtrapDPAdapter().extract_metadata(tmp_path)["collection_period"] == {
+    assert _adapter().extract_metadata(tmp_path)["collection_period"] == {
         "start": "2020-10-19", "end": "2023-03-17",
     }
 
 
 def test_extract_metadata_has_no_collection_period_without_temporal(tmp_path):
     (tmp_path / "datapackage.json").write_text(json.dumps({"title": "T"}), encoding="utf-8")
-    assert CamtrapDPAdapter().extract_metadata(tmp_path)["collection_period"] is None
+    assert _adapter().extract_metadata(tmp_path)["collection_period"] is None

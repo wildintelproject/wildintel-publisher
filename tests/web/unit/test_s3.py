@@ -1,7 +1,6 @@
-"""Unit tests for the /api/s3/* endpoints and services.s3_service.
-run_s3_image_upload — s3_service's boto3 calls are mocked out (no real
+"""Unit tests for the /api/s3/* endpoints and S3Service.run_upload — the boto3 calls are mocked out (no real
 network), but settings.toml reads/writes go through the real
-wildintel_publisher.core.config machinery, isolated to a throwaway HOME by
+wildintel_publisher.entrypoints.config machinery, isolated to a throwaway HOME by
 conftest.py."""
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -31,7 +30,7 @@ def _save_remotes(*remotes: dict) -> None:
     """Replaces settings.toml's S3 remotes with the given ones (each a dict of
     S3Remote fields)."""
     from dynaconf import loaders
-    from wildintel_publisher.core.config import DEFAULT_CONFIG_FILE, S3Remote, Settings
+    from wildintel_publisher.entrypoints.config import DEFAULT_CONFIG_FILE, S3Remote, Settings
     settings = Settings()
     settings.S3.remotes = [S3Remote(**remote) for remote in remotes]
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), settings.model_dump(mode="json"), merge=False)
@@ -48,7 +47,7 @@ def _reset_s3_config():
 
 def test_get_config_lists_the_default_wildintel_remote():
     from dynaconf import loaders
-    from wildintel_publisher.core.config import DEFAULT_CONFIG_FILE, Settings
+    from wildintel_publisher.entrypoints.config import DEFAULT_CONFIG_FILE, Settings
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), Settings().model_dump(mode="json"), merge=False)
     response = _client().get("/api/s3/config")
     assert response.status_code == 200
@@ -65,7 +64,7 @@ def test_get_config_lists_the_default_wildintel_remote():
 
 def test_test_connection_success():
     fake_client = MagicMock()
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=fake_client):
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=fake_client):
         response = _client().post("/api/s3/test-connection", json={
             "bucket": "my-bucket", "access_key": "AKIA...", "secret_key": "s3cr3t", "region": "eu-west-1",
         })
@@ -77,7 +76,7 @@ def test_test_connection_success():
 def test_test_connection_uses_the_credentials_saved_for_a_remote():
     _save_remotes({"id": "r1", "name": "A", "bucket": "saved-bucket", "access_key": "AK", "secret_key": "SK"})
     fake_client = MagicMock()
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=fake_client) as build:
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=fake_client) as build:
         response = _client().post("/api/s3/test-connection", json={"remote_id": "r1"})
     assert response.status_code == 200
     assert build.call_args.kwargs["aws_access_key_id"] == "AK"
@@ -95,7 +94,7 @@ def test_test_connection_maps_access_denied_to_400():
     fake_client.head_bucket.side_effect = ClientError(
         {"Error": {"Code": "403"}, "ResponseMetadata": {"HTTPStatusCode": 403}}, "HeadBucket",
     )
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=fake_client):
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=fake_client):
         response = _client().post("/api/s3/test-connection", json={
             "bucket": "my-bucket", "access_key": "bad", "secret_key": "bad",
         })
@@ -103,16 +102,16 @@ def test_test_connection_maps_access_denied_to_400():
     assert "Access denied" in response.json()["detail"]
 
 
-def test_run_s3_image_upload_downloads_uploads_and_rewrites_media_csv_with_a_content_hash_key(tmp_path):
-    from wildintel_publisher.web.services import s3_service
-    from wildintel_publisher.core.services.common import read_csv, sha1_file
+def test_run_upload_downloads_uploads_and_rewrites_media_csv_with_a_content_hash_key(tmp_path):
+    from wildintel_publisher.entrypoints import wiring
+    from wildintel_publisher.modules.products.infrastructure.common import read_csv, sha1_file
 
     input_dir = tmp_path / "product"
     _write_fake_camtrapdp(input_dir, content=b"fake-image-bytes")
 
     fake_client = MagicMock()
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=fake_client):
-        result = s3_service.run_s3_image_upload(
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=fake_client):
+        result = wiring.build_s3().run_upload(
             input_dir=input_dir, dry_run=False, bucket="my-bucket", access_key="AKIA...", secret_key="s3cr3t",
             region="eu-west-1", prefix="wildintel",
         )
@@ -131,27 +130,27 @@ def test_run_s3_image_upload_downloads_uploads_and_rewrites_media_csv_with_a_con
     assert rows[0]["filePath"] == f"https://my-bucket.s3.eu-west-1.amazonaws.com/{expected_key}"
 
 
-def test_run_s3_image_upload_reports_error_when_no_bucket_configured(tmp_path):
-    from wildintel_publisher.web.services import s3_service
+def test_run_upload_reports_error_when_no_bucket_configured(tmp_path):
+    from wildintel_publisher.entrypoints import wiring
 
     input_dir = tmp_path / "product"
     _write_fake_camtrapdp(input_dir)
     with pytest.raises(ValueError):
-        s3_service.run_s3_image_upload(
+        wiring.build_s3().run_upload(
             input_dir=input_dir, dry_run=False, access_key="AKIA...", secret_key="s3cr3t",
         )
 
 
-def test_run_s3_image_upload_dry_run_skips_the_real_upload_but_still_rewrites_media_csv(tmp_path):
-    from wildintel_publisher.web.services import s3_service
-    from wildintel_publisher.core.services.common import read_csv, sha1_file
+def test_run_upload_dry_run_skips_the_real_upload_but_still_rewrites_media_csv(tmp_path):
+    from wildintel_publisher.entrypoints import wiring
+    from wildintel_publisher.modules.products.infrastructure.common import read_csv, sha1_file
 
     input_dir = tmp_path / "product"
     _write_fake_camtrapdp(input_dir, content=b"fake-image-bytes")
 
     fake_client = MagicMock()
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=fake_client):
-        result = s3_service.run_s3_image_upload(
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=fake_client):
+        result = wiring.build_s3().run_upload(
             input_dir=input_dir, dry_run=True, bucket="my-bucket", access_key="AKIA...", secret_key="s3cr3t",
             region="eu-west-1", prefix="wildintel",
         )
@@ -165,8 +164,8 @@ def test_run_s3_image_upload_dry_run_skips_the_real_upload_but_still_rewrites_me
     assert rows[0]["filePath"] == f"https://my-bucket.s3.eu-west-1.amazonaws.com/{expected_key}"
 
 
-def test_run_s3_image_upload_uploads_duplicate_content_only_once(tmp_path):
-    from wildintel_publisher.web.services import s3_service
+def test_run_upload_uploads_duplicate_content_only_once(tmp_path):
+    from wildintel_publisher.entrypoints import wiring
 
     input_dir = tmp_path / "product"
     input_dir.mkdir(parents=True, exist_ok=True)
@@ -180,8 +179,8 @@ def test_run_s3_image_upload_uploads_duplicate_content_only_once(tmp_path):
     )
 
     fake_client = MagicMock()
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=fake_client):
-        result = s3_service.run_s3_image_upload(
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=fake_client):
+        result = wiring.build_s3().run_upload(
             input_dir=input_dir, dry_run=False, bucket="my-bucket", access_key="AKIA...", secret_key="s3cr3t",
         )
 
@@ -189,10 +188,10 @@ def test_run_s3_image_upload_uploads_duplicate_content_only_once(tmp_path):
     fake_client.upload_file.assert_called_once()
 
 
-def test_run_s3_image_upload_resolves_local_images_from_media_dir(tmp_path):
+def test_run_upload_resolves_local_images_from_media_dir(tmp_path):
     """A local Camtrap DP source: input_dir is only a working copy of the core
     files, the real images stayed at the user's original directory."""
-    from wildintel_publisher.web.services import s3_service
+    from wildintel_publisher.entrypoints import wiring
 
     input_dir = tmp_path / "working-copy"
     input_dir.mkdir()
@@ -204,16 +203,16 @@ def test_run_s3_image_upload_resolves_local_images_from_media_dir(tmp_path):
     (media_dir / "IMG_0001.JPG").write_bytes(b"fake-image-bytes")
 
     fake_client = MagicMock()
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=fake_client):
-        result = s3_service.run_s3_image_upload(
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=fake_client):
+        result = wiring.build_s3().run_upload(
             input_dir=input_dir, media_dir=media_dir, bucket="my-bucket", access_key="AKIA...", secret_key="s3cr3t",
         )
 
     assert result == {"downloaded_images": 1, "uploaded": 1, "rewritten": 1}
 
 
-def test_run_s3_image_upload_reports_total_as_unique_objects_when_uploading(tmp_path):
-    from wildintel_publisher.web.services import s3_service
+def test_run_upload_reports_total_as_unique_objects_when_uploading(tmp_path):
+    from wildintel_publisher.entrypoints import wiring
 
     input_dir = tmp_path / "product"
     input_dir.mkdir()
@@ -224,8 +223,8 @@ def test_run_s3_image_upload_reports_total_as_unique_objects_when_uploading(tmp_
     )
 
     updates: list[dict] = []
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=MagicMock()):
-        s3_service.run_s3_image_upload(
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=MagicMock()):
+        wiring.build_s3().run_upload(
             input_dir=input_dir, bucket="my-bucket", access_key="AKIA...", secret_key="s3cr3t",
             progress=updates.append,
         )
@@ -247,7 +246,7 @@ def _poll_upload(client: TestClient, task_id: str) -> dict:
 
 
 def test_upload_endpoint_runs_the_upload_in_the_background_and_rewrites_media_csv(tmp_path):
-    from wildintel_publisher.core.services.common import read_csv
+    from wildintel_publisher.modules.products.infrastructure.common import read_csv
 
     input_dir = tmp_path / "product"
     _write_fake_camtrapdp(input_dir)
@@ -257,7 +256,7 @@ def test_upload_endpoint_runs_the_upload_in_the_background_and_rewrites_media_cs
         "region": "eu-west-1", "prefix": "wildintel", "endpoint_url": None, "public_base_url": None,
     })
     fake_client = MagicMock()
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=fake_client):
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=fake_client):
         with _client() as client:
             start = client.post("/api/s3/upload", json={"input_dir": str(input_dir), "remote_id": "r1"})
             assert start.status_code == 200, start.text
@@ -302,23 +301,23 @@ def test_upload_status_of_an_unknown_task_is_404():
     assert _client().get("/api/s3/upload/does-not-exist").status_code == 404
 
 
-def test_run_s3_image_upload_retries_a_transient_upload_error(tmp_path):
+def test_run_upload_retries_a_transient_upload_error(tmp_path):
     from botocore.exceptions import EndpointConnectionError
-    from wildintel_publisher.web.services import s3_service
+    from wildintel_publisher.entrypoints import wiring
 
     input_dir = tmp_path / "product"
     _write_fake_camtrapdp(input_dir)
 
     from dynaconf import loaders
-    from wildintel_publisher.core.config import DEFAULT_CONFIG_FILE, Settings
+    from wildintel_publisher.entrypoints.config import DEFAULT_CONFIG_FILE, Settings
     fast_retry_settings = Settings()
     fast_retry_settings.S3.retry_wait_seconds = 0.0
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), fast_retry_settings.model_dump(mode="json"), merge=False)
 
     fake_client = MagicMock()
     fake_client.upload_file.side_effect = [EndpointConnectionError(endpoint_url="https://example.test"), None]
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=fake_client):
-        result = s3_service.run_s3_image_upload(
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=fake_client):
+        result = wiring.build_s3().run_upload(
             input_dir=input_dir, dry_run=False, bucket="my-bucket", access_key="AKIA...", secret_key="s3cr3t",
         )
 
@@ -326,15 +325,15 @@ def test_run_s3_image_upload_retries_a_transient_upload_error(tmp_path):
     assert fake_client.upload_file.call_count == 2
 
 
-def test_run_s3_image_upload_dry_run_reports_each_file_with_its_key(tmp_path):
-    from wildintel_publisher.web.services import s3_service
-    from wildintel_publisher.core.services.common import sha1_file
+def test_run_upload_dry_run_reports_each_file_with_its_key(tmp_path):
+    from wildintel_publisher.entrypoints import wiring
+    from wildintel_publisher.modules.products.infrastructure.common import sha1_file
 
     input_dir = tmp_path / "product"
     _write_fake_camtrapdp(input_dir, content=b"fake-image-bytes")
     updates: list[dict] = []
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=MagicMock()):
-        s3_service.run_s3_image_upload(
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=MagicMock()):
+        wiring.build_s3().run_upload(
             input_dir=input_dir, dry_run=True, bucket="my-bucket", access_key="AKIA...", secret_key="s3cr3t",
             prefix="wildintel", progress=updates.append,
         )
@@ -346,7 +345,7 @@ def test_run_s3_image_upload_dry_run_reports_each_file_with_its_key(tmp_path):
 
 
 def test_test_connection_can_skip_ssl_verification():
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=MagicMock()) as build:
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=MagicMock()) as build:
         response = _client().post("/api/s3/test-connection", json={
             "bucket": "my-bucket", "access_key": "AKIA...", "secret_key": "s3cr3t", "verify_ssl": False,
         })
@@ -355,20 +354,20 @@ def test_test_connection_can_skip_ssl_verification():
     assert build.call_args.kwargs["verify"] is False
 
 
-def test_run_s3_image_upload_passes_verify_ssl_to_the_client(tmp_path):
-    from wildintel_publisher.web.services import s3_service
+def test_run_upload_passes_verify_ssl_to_the_client(tmp_path):
+    from wildintel_publisher.entrypoints import wiring
 
     input_dir = tmp_path / "product"
     _write_fake_camtrapdp(input_dir)
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=MagicMock()) as build:
-        s3_service.run_s3_image_upload(
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=MagicMock()) as build:
+        wiring.build_s3().run_upload(
             input_dir=input_dir, bucket="my-bucket", access_key="AKIA...", secret_key="s3cr3t", verify_ssl=False,
         )
     assert build.call_args.kwargs["verify"] is False
 
 
-def test_run_s3_image_upload_skips_non_public_media(tmp_path):
-    from wildintel_publisher.web.services import s3_service
+def test_run_upload_skips_non_public_media(tmp_path):
+    from wildintel_publisher.entrypoints import wiring
 
     input_dir = tmp_path / "product"
     input_dir.mkdir()
@@ -378,8 +377,8 @@ def test_run_s3_image_upload_skips_non_public_media(tmp_path):
         "mediaID,fileName,filePath,filePublic\nm1,pub.jpg,pub.jpg,true\nm2,priv.jpg,priv.jpg,false\n", encoding="utf-8",
     )
     fake_client = MagicMock()
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=fake_client):
-        result = s3_service.run_s3_image_upload(
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=fake_client):
+        result = wiring.build_s3().run_upload(
             input_dir=input_dir, bucket="my-bucket", access_key="AKIA...", secret_key="s3cr3t",
         )
 
@@ -387,16 +386,16 @@ def test_run_s3_image_upload_skips_non_public_media(tmp_path):
     fake_client.upload_file.assert_called_once()
 
 
-def test_run_s3_image_upload_fails_clearly_when_no_image_can_be_fetched(tmp_path):
-    from wildintel_publisher.web.services import s3_service
+def test_run_upload_fails_clearly_when_no_image_can_be_fetched(tmp_path):
+    from wildintel_publisher.entrypoints import wiring
 
     input_dir = tmp_path / "product"
     input_dir.mkdir()
     (input_dir / "media.csv").write_text(
         "mediaID,fileName,filePath,filePublic\nm1,a.jpg,images/a.jpg,true\n", encoding="utf-8",
     )
-    with patch("wildintel_publisher.web.services.s3_service.boto3.client", return_value=MagicMock()):
+    with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=MagicMock()):
         with pytest.raises(ValueError, match="a.jpg.*local file not found"):
-            s3_service.run_s3_image_upload(
+            wiring.build_s3().run_upload(
                 input_dir=input_dir, dry_run=True, bucket="my-bucket", access_key="AKIA...", secret_key="s3cr3t",
             )

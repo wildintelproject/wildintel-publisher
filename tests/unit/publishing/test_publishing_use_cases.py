@@ -1,0 +1,222 @@
+"""The rules of a publication to several repositories, over ports in memory (see fakes.py)."""
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+
+from tests.unit.publishing.fakes import B2SHARE, GBIF, HFH, INPUT, SESSIONS, ZENODO, World, repos
+
+
+def publish(world: World, chosen: list[dict], **options) -> str:
+    async def run():
+        task_id = world.publishing.start(input_dir=INPUT, repos=chosen, **{"primary_doi_source": None, **options})
+        await asyncio.gather(*world.running)
+        return task_id
+    return asyncio.run(run())
+
+
+def resume(world: World, task_id: str, chosen: list[dict]) -> None:
+    async def run():
+        world.publishing.resume(task_id, chosen)
+        await asyncio.gather(*world.running)
+    asyncio.run(run())
+
+
+def actions(world: World, *wanted: str) -> list[tuple[str, str]]:
+    return [(repo, action) for repo, action in world.log if action.split()[0] in wanted]
+
+
+def test_nothing_is_released_before_every_repository_has_its_files():
+    world = World()
+
+    task_id = publish(world, repos(ZENODO, B2SHARE, HFH), primary_doi_source="zenodo")
+
+    status = world.publishing.status(task_id)
+    assert status["status"] == "done", status
+    last_upload = max(i for i, (_, action) in enumerate(world.log) if action == "upload")
+    first_release = min(i for i, (_, action) in enumerate(world.log) if action == "release" or action.startswith("tag"))
+    assert last_upload < first_release
+    assert [repo for repo, _ in actions(world, "release")] == ["zenodo", "b2share", "hfh"]
+    assert status["repos"]["zenodo"]["doi"] == "10.5281/zenodo.7"
+    assert status["repos"]["b2share"]["pid"] == "10.23728/b2share.r1"
+
+
+def test_each_repository_is_uploaded_again_once_it_cites_the_others():
+    world = World()
+
+    publish(world, repos(ZENODO, HFH), primary_doi_source="zenodo")
+
+    # HFH has the DOI of Zenodo to add; Zenodo has nothing to add, HFH having none.
+    assert [repo for repo, _ in actions(world, "upload")] == ["zenodo", "hfh", "hfh"]
+
+
+@pytest.mark.parametrize("product_type, primary", [("yolo", "zenodo"), ("camtrapdp", None)])
+def test_the_primary_doi_is_zenodos_without_being_told_except_for_a_camtrap_dp(product_type, primary):
+    world = World(product_type)
+    world.calls.pending[("zenodo", "release")] = "stop here, with the session kept"
+
+    task_id = publish(world, repos(ZENODO, HFH))
+
+    assert world.sessions.read_manifest(task_id)["primary_doi_source"] == primary
+
+
+def test_a_software_is_not_accepted_by_hugging_face():
+    world = World("software")
+
+    task_id = publish(world, repos(HFH))
+
+    status = world.publishing.status(task_id)
+    assert status["status"] == "error"
+    assert "does not accept 'software'" in status["error"]
+    assert world.log == []
+
+
+def test_a_dry_run_prepares_everything_and_touches_no_repository():
+    world = World()
+
+    task_id = publish(world, repos(ZENODO, B2SHARE, HFH), primary_doi_source="zenodo", dry_run=True)
+
+    status = world.publishing.status(task_id)
+    assert status["status"] == "done", status
+    assert {action for _, action in world.log} == {"prepare"}
+    assert status["repos"]["zenodo"]["doi"].startswith("10.0000/dry-run")
+    assert world.reports.saved[0]["dry_run"] is True
+
+
+def test_a_finished_run_removes_its_session_and_keeps_its_report():
+    world = World()
+
+    task_id = publish(world, repos(ZENODO))
+
+    assert not world.files.is_directory(SESSIONS / task_id)
+    assert world.reports.saved[0]["title"] == "Publication of Wolves"
+
+
+def test_an_upload_that_fails_releases_nothing_and_leaves_a_session_without_secrets():
+    world = World()
+    world.calls.pending[("hfh", "upload")] = "the Hub is down"
+
+    task_id = publish(world, repos(ZENODO, HFH))
+
+    status = world.publishing.status(task_id)
+    assert (status["status"], status["error"]) == ("error", "the Hub is down")
+    assert status["repos"]["hfh"]["status"] == "error"
+    assert not actions(world, "release", "tag")
+    manifest = world.sessions.read_manifest(task_id)
+    assert manifest["status"] == "error"
+    assert "secret" not in str(manifest)
+
+
+def test_resuming_does_not_upload_again_what_was_already_uploaded():
+    world = World()
+    world.calls.pending[("hfh", "upload")] = "the Hub is down"
+    task_id = publish(world, repos(ZENODO, HFH), primary_doi_source="zenodo")
+    world.log.clear()
+
+    resume(world, task_id, repos(ZENODO, HFH))
+
+    assert world.publishing.status(task_id)["status"] == "done"
+    assert ("zenodo", "upload") not in world.log and ("zenodo", "prepare") not in world.log
+    assert ("zenodo", "release") in world.log and ("hfh", "release") in world.log
+
+
+def test_resuming_after_a_failed_release_does_not_release_twice():
+    world = World()
+    world.calls.pending[("b2share", "release")] = "moderation is closed"
+    task_id = publish(world, repos(ZENODO, B2SHARE))
+    assert actions(world, "release") == [("zenodo", "release")]
+    world.log.clear()
+
+    resume(world, task_id, repos(ZENODO, B2SHARE))
+
+    assert world.publishing.status(task_id)["status"] == "done"
+    assert world.log == [("b2share", "release")]
+
+
+@pytest.mark.parametrize("chosen", [repos(HFH, ZENODO), repos(ZENODO)])
+def test_a_run_is_resumed_only_with_its_own_repositories_in_their_order(chosen):
+    world = World()
+    world.calls.pending[("hfh", "upload")] = "the Hub is down"
+    task_id = publish(world, repos(ZENODO, HFH))
+
+    with pytest.raises(RuntimeError, match="same order"):
+        world.publishing.resume(task_id, chosen)
+
+
+def test_there_is_nothing_to_resume_without_a_session():
+    with pytest.raises(RuntimeError, match="No interrupted publish session"):
+        World().publishing.resume("unknown", repos(ZENODO))
+
+
+def test_stopping_leaves_nothing_released_and_a_session_to_go_on_from():
+    world = World()
+    upload = world.zenodo.upload
+
+    def upload_then_press_stop(build_dir, **options):
+        upload(build_dir, **options)
+        assert world.publishing.cancel(next(iter(world.tasks)))
+
+    world.zenodo.upload = upload_then_press_stop
+    task_id = publish(world, repos(ZENODO, HFH))
+
+    assert world.publishing.status(task_id)["status"] == "cancelled"
+    assert world.log == [("zenodo", "prepare"), ("zenodo", "upload")]
+    assert world.sessions.read_manifest(task_id)["status"] == "cancelled"
+    assert world.reports.saved == []
+
+    world.zenodo.upload = upload
+    resume(world, task_id, repos(ZENODO, HFH))
+    assert world.publishing.status(task_id)["status"] == "done"
+    assert world.log.count(("zenodo", "upload")) == 1
+
+
+def test_a_run_that_is_not_going_cannot_be_stopped():
+    world = World()
+    task_id = publish(world, repos(ZENODO))
+
+    assert world.publishing.cancel(task_id) is False
+    assert world.publishing.cancel("unknown") is False
+
+
+def test_a_report_that_cannot_be_written_does_not_break_the_publication():
+    world = World()
+    world.reports.broken = True
+
+    task_id = publish(world, repos(ZENODO))
+
+    assert world.publishing.status(task_id)["status"] == "done"
+
+
+def test_the_doi_of_gbif_reaches_hugging_face_before_its_tag_and_gbif_ends_pointing_at_the_tag():
+    world = World()
+    world.gbif.doi = "10.15468/gbif1"
+
+    task_id = publish(world, repos(HFH, GBIF))
+
+    status = world.publishing.status(task_id)
+    assert status["status"] == "done", status
+    tag = next(i for i, (_, action) in enumerate(world.log) if action.startswith("tag"))
+    assert world.log.index(("gbif", "doi to hfh")) < tag
+    assert world.gbif.endpoints[-1].endswith("/resolve/1.0/camtrapdp.zip")
+    assert status["repos"]["gbif"]["doi_synced_to_hfh"] and status["repos"]["gbif"]["archive_repointed_to_tag"]
+
+
+def test_what_is_extra_of_gbif_failing_does_not_fail_the_run():
+    world = World()
+    world.gbif.doi = "10.15468/gbif1"
+    world.calls.pending[("gbif", "doi to hfh")] = "no"
+
+    task_id = publish(world, repos(HFH, GBIF))
+
+    status = world.publishing.status(task_id)
+    assert status["status"] == "done", status
+    assert status["repos"]["gbif"]["doi_synced_to_hfh"] is False
+
+
+def test_gbif_only_takes_a_camtrap_dp():
+    world = World("yolo")
+
+    task_id = publish(world, repos(GBIF))
+
+    assert "only accepts Camtrap DP" in world.publishing.status(task_id)["error"]

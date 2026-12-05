@@ -7,8 +7,16 @@ import json
 
 import yaml
 
-from wildintel_publisher.core.services.common import sha256_file
-from wildintel_publisher.core.services.doi_populate import collect_identifiers, populate
+from wildintel_publisher.modules.products.infrastructure.common import sha256_file
+from wildintel_publisher.entrypoints import wiring
+
+
+def collect_identifiers(outputs):
+    return wiring.build_publishing().collect_identifiers(outputs)
+
+
+def populate(outputs, **options):
+    return wiring.build_publishing().populate(outputs, **options)
 
 
 def _write_citation(output_dir, data):

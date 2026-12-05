@@ -7,14 +7,31 @@ import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from dishka.integrations.fastapi import setup_dishka
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.entrypoints.api import problems, reports
 from wildintel_publisher.web.settings import configure_logging, settings
-from wildintel_publisher.web.api.routers import (
-    app_settings, b2share, camtrapdp, camtrapdp_source, fs, gbif, health, hfh, product, publish, s3, software,
-    reports, trapper, yolo, zenodo,
+from wildintel_publisher.entrypoints.api import (
+    agouti,
+    app_settings,
+    b2share,
+    camtrapdp,
+    camtrapdp_source,
+    fs,
+    gbif,
+    health,
+    hfh,
+    product,
+    publish,
+    s3,
+    software,
+    trapper,
+    yolo,
+    zenodo,
 )
 
 configure_logging()
@@ -34,10 +51,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+problems.install(app)  # every error is a problem detail (RFC 9457)
+
 for _router in [
     health.router,
     app_settings.router,
     trapper.router,
+    agouti.router,
     camtrapdp.router,
     camtrapdp_source.router,
     fs.router,
@@ -53,6 +73,9 @@ for _router in [
     reports.router,
 ]:
     app.include_router(_router)
+
+# The modules, given to the routers that ask for them as FromDishka[...] (see entrypoints/wiring).
+setup_dishka(wiring.make_app_container(), app)
 
 
 def _static_dir() -> Path | None:

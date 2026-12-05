@@ -57,38 +57,53 @@ step afterwards.
 
 ```
 src/wildintel_publisher/
-├── core/                             ← all the logic, shared by the CLI and the web app
-│   ├── config.py / logging_setup.py  ← settings.toml (Dynaconf + Pydantic) and the app log
-│   └── services/
-│       ├── product.py                ← ProductAdapter protocol + metadata.json envelope
-│       ├── camtrapdp_adapter.py      ← ProductAdapter for Camtrap DP
-│       ├── yolo_adapter.py           ← ProductAdapter for YOLO
-│       ├── common.py                 ← shared helpers (README/CITATION.cff rendering, checksums, zip bundling...)
-│       ├── doi_populate.py           ← cross-repository DOI reflection (web app only)
-│       ├── hfh.py / zenodo.py / b2share.py  ← one module per repository integration
-│       └── trapper.py                ← Trapper API client (Camtrap DP fetching only)
-├── cli/                              ← the command-line app (Typer)
-│   ├── app.py                        ← entry point (`wildintel-publisher`)
-│   └── commands/                     ← command groups (trapper, product, hfh, zenodo, b2share, gbif)
-├── web/                              ← the web app's FastAPI backend
-│   ├── main.py / app_entry.py        ← the app / the bundled executable's entry point
-│   ├── api/routers/                  ← one router per feature
-│   ├── schemas/                      ← request models
-│   └── services/                     ← thin wrappers around core.services.*
-│       └── publish_orchestrator.py   ← multi-repo upload-all → populate → lock-all sequencing
-└── wpcli.py                          ← project management (`wpcli`): dev, tests, docs, packages
+├── modules/                 ← what the app does, one folder per concern
+│   ├── reports/             ← domain/ · application/ · infrastructure/
+│   ├── products/            ← product types and their adapters (Camtrap DP, YOLO, software)
+│   ├── sources/             ← where products come from: TRAPPER, archives, git
+│   ├── hfh/ zenodo/ b2share/ gbif/ s3/  ← one module per external service
+│   ├── publishing/          ← multi-repository sequencing, DOIs, previous versions
+│   ├── sessions/            ← the wizard's sessions (domain/ · application/ · infrastructure/)
+│   └── settings/            ← settings.toml (Dynaconf + Pydantic; domain/ · application/ · infrastructure/)
+├── shared/                  ← the app's folders, logging, the system's folder dialog, safe zip extraction
+├── entrypoints/
+│   ├── api/                 ← FastAPI routers and request models
+│   ├── cli/                 ← the command-line app (Typer): app.py and its commands
+│   └── wiring/              ← where the modules are put together (Dishka)
+│   ├── config.py            ← the settings, for the entry points
+├── web/                     ← the FastAPI app, the executable's entry point, server settings
+└── wpcli.py                 ← project management (`wpcli`): dev, tests, docs, packages
 
-frontend/src/                         ← the web app's wizard UI (React + Vite)
-templates/                            ← Jinja templates for the READMEs / CITATION.cff / LICENSE
-tests/                                ← unit/ (core), integration/ (CLI), web/ (backend)
+frontend/src/                ← the web app's wizard UI (React + Vite)
+templates/                   ← Jinja templates for the READMEs / CITATION.cff / LICENSE
+tests/                       ← unit/, integration/ (CLI), web/ (backend)
 ```
 
-The web backend does not reimplement any publishing logic — it calls straight into
-`wildintel_publisher.core.services.*`, wrapping each blocking call in `asyncio.to_thread` so
-the CLI's own synchronous functions can run from FastAPI's async routes. A new product
-type or repository integration written in `core/services/` is
-automatically available to both the CLI and the web app — there is nothing to
-duplicate on the web side beyond a router/schema/UI form for it.
+The CLI and the web app drive the same modules: a product type or repository integration written in a module is available
+to both, and the web side only adds a router, a request model and a UI form.
+
+---
+
+## Architecture
+
+The package is organised as a **hexagonal architecture** (ports and adapters), the one of
+[wildintel-uploader](https://github.com/wildintelproject/wildintel-uploader). Each module has up to three layers, and
+**a layer only looks inwards**:
+
+- `domain/` — plain Python: its rules, its contract (`ReportsService`) and its ports out (`ports.py`).
+- `application/` — the use cases: the contract implemented over the ports.
+- `infrastructure/` — the adapters: files, remote services, the models of its web API.
+
+A module uses another only through its domain. `entrypoints/wiring/` is the one place that chooses each adapter and gives
+the contracts to the entry points (Dishka: `FromDishka[ReportsService]` in a router).
+
+Every module is separated this way. `tests/unit/app/test_architecture.py` holds the rules between layers and between
+modules: no two may reach each other in a ring (the versions of a product are compared in
+`products/domain/versions.py`, so that no repository depends on `publishing`).
+
+**Errors.** What the app refuses or cannot do is raised as one of the classes of `shared/errors.py`, with a message for
+the person. A router raises an `HTTPException` *from* it, and `entrypoints/api/problems.py` answers it as a problem
+detail (see [API errors](errors.md)); a new class needs its kind there and its entry in that page.
 
 ---
 
@@ -132,13 +147,13 @@ prebuilt release binary instead (see the
 A **product type** (`camtrapdp`, `yolo`, ...) is anything `wildintel-publisher` can turn
 into a publishable export. Every repository integration (`hfh.py`/`zenodo.py`/
 `b2share.py`) is written against the generic `metadata.json` envelope described in
-`src/wildintel_publisher/core/services/product.py` — it never inspects the raw product's own
+`src/wildintel_publisher/modules/products/infrastructure/product.py` — it never inspects the raw product's own
 format directly. This is what lets `hfh prepare --product-type yolo` and
 `hfh prepare --product-type camtrapdp` share the exact same command implementation.
 
 ### 1. Implement the `ProductAdapter` protocol
 
-A `ProductAdapter` (see the `Protocol` class in `services/product.py`) is one class with
+A `ProductAdapter` (see the `Protocol` class in `modules/products/infrastructure/product.py`) is one class with
 a fixed set of methods, implemented once per product type
 (`camtrapdp_adapter.CamtrapDPAdapter`, `yolo_adapter.YoloAdapter`):
 
@@ -185,55 +200,35 @@ type does not require touching `hfh.py`, `zenodo.py`, or `b2share.py` at all.
 
 ## Adding a new repository integration
 
-A **repository integration** (`hfh.py`, `zenodo.py`, `b2share.py`) is one module per
-external service, each exposing the same shape of commands
-(`prepare_*_export`/`upload_to_*`/`release_on_*`) so the CLI's `commands/*.py` and the
-web backend's orchestrator can drive any of them identically.
+A **repository integration** (`modules/hfh`, `modules/zenodo`, `modules/b2share`) is one module per external service.
+Each has its contract (`HFHService`, `ZenodoService`, `B2ShareService`) with the same shape of steps — `prepare`,
+`upload`, `release` — so the CLI and the publication to several repositories drive them alike.
 
 ### Conventions every repository module follows
 
-- **`prepare_<repo>_export(input_dir, output_dir, *, product_type, ...)`** — resolves the
-  adapter via `product.get_adapter(product_type)`, calls its `prepare()`, then generates
-  that repository's own `README.md`/`CITATION.cff`/`LICENSE`/`checksums-sha256.txt` on
-  top (each module has its own `write_readme`, rendered via
-  `common.render_text_template`; see `common.write_citation`/`write_checksums`).
-- **`upload_to_<repo>(output_dir, *, token, ...)`** — creates the remote repository/
-  draft/deposition if it doesn't exist yet, uploads every file, and writes a local
-  record file (`RECORD_FILENAME`, e.g. `zenodo_record.json`/`b2share_record.json`) into
-  `output_dir` so a later step (release, `sync-doi`, cross-repo DOI reflection) can find
-  the remote id again without re-deriving it.
-- **`release_on_<repo>(output_dir, *, token)`** — the "lock" step; see
-  [Locking a publish](publishing-guide.md#locking-a-publish) for how differently this
-  behaves per repository.
+- **`prepare(...)`** — builds the product's files and the repository's own `README.md`/`CITATION.cff`/`LICENSE`/
+  `checksums-sha256.txt`, all through `ProductExport` of `products`.
+- **`upload(output_dir, *, token, ...)`** — creates the remote repository, draft or deposition if there is none, uploads
+  the files and writes a record file (`RECORD_FILENAME`, e.g. `zenodo_record.json`) in `output_dir`, so that a later step
+  finds the remote id. Calling it again must reuse what is there.
+- **`release(...)`** — the "lock" step; see [Locking a publish](publishing-guide.md#locking-a-publish) for how
+  differently this behaves per repository.
 
 ### DOI capability: `PROVIDES_DOI`
 
-Each module declares a module-level `PROVIDES_DOI: bool` — `True` for Zenodo/B2SHARE
-(both mint their own DOI/PID), `False` for Hugging Face Hub (it never does). This is what
-lets generic, repository-agnostic code (`doi_populate.py`) ask "which of the repositories
-in this publish can ever be a DOI *source*?" without hardcoding repository names.
-
-If your new repository *does* provide its own DOI/PID:
+The domain of each module declares `PROVIDES_DOI`: `True` for Zenodo and B2SHARE (they mint a DOI/PID), `False` for
+Hugging Face Hub. If your repository does:
 
 1. Set `PROVIDES_DOI = True`.
-2. Reserve the DOI as early as possible — ideally as a side effect of creating the
-   draft/deposition, before any file upload (see `zenodo.update_deposition_metadata` and
-   `b2share.reserve_doi`) — and immediately patch it into `CITATION.cff` via
-   `common.patch_citation_with_identifier(citation_path, value=doi, kind="doi", url=doi_url, description="<Repo> DOI")`.
-   This is what lets `doi_populate.populate()` run once, after every repository has
-   uploaded, with every DOI already known.
-3. Write the reserved id into your own `RECORD_FILENAME` (e.g.
-   `<repo>_record.json`) so `doi_populate._read_identifier` can find it — add your
-   repository to `doi_populate.REPO_MODULES`/`REPO_LABELS`.
-4. Optionally define `PLACEHOLDER_CITATION_URL`, a string your `write_readme` leaves in
-   the README when no DOI is known yet — `doi_populate.populate()` replaces it with the
-   real DOI URL once one becomes available from another repository.
+2. Reserve the DOI as early as possible, before uploading any file, and write it in `CITATION.cff` with
+   `ProductExport.add_identifier`. That is what lets `PublishingService.populate` run once, after every repository has
+   uploaded, with every DOI known.
+3. Write the id in your record file, and teach `modules/publishing/domain/doi.py` to read it (`REPO_RULES`,
+   `REPO_LABELS`, `identifier_of`).
+4. Optionally leave a placeholder in the README while there is no DOI.
 
-If it doesn't provide a DOI (like Hugging Face Hub), leave `PROVIDES_DOI = False` and
-skip all of the above — `doi_populate.populate()` treats your repository purely as a DOI
-*destination*, cross-referencing others' DOIs into your `CITATION.cff`, with one of them
-as primary (`primary_doi_source` — Zenodo's, else B2SHARE's, by default; see
-`publish_orchestrator._default_primary_doi_source`; the wizard asks only for Camtrap DP).
+If it does not, `populate` only writes the others' DOIs into your `CITATION.cff`, one of them as primary (by default
+Zenodo's, else B2SHARE's; see `default_primary_doi_source`; the wizard asks only for Camtrap DP).
 
 ### `common.py` helpers to reuse rather than reimplement
 
@@ -250,16 +245,15 @@ as primary (`primary_doi_source` — Zenodo's, else B2SHARE's, by default; see
   this any time a later step patches a file that's already been checksummed.
 - `zip_directory` / `write_local_zip` — generic zip bundling for self-contained exports.
 
-### Wiring it into the CLI and web app
+### Wiring it up
 
-- **CLI**: add `src/wildintel_publisher/cli/commands/<repo>.py`, following `hfh.py`/`zenodo.py`/
-  `b2share.py` for the `prepare`/`upload`/`release` (and `sync-doi`-equivalent, if your
-  repository provides a DOI) command shape, and register the Typer app in `cli/app.py`.
-- **Web app**: add `src/wildintel_publisher/web/services/<repo>_service.py`
-  (thin `asyncio.to_thread` wrappers) and `web/api/routers/<repo>.py`, then add the
-  repository to `publish_orchestrator.py`'s upload/populate/lock phases and
-  `web/schemas/requests.py`'s `RepoPublishConfig`, and add a config form on the frontend
-  (see `HFHPublishForm.tsx`/`ZenodoPublishForm.tsx`/`B2SharePublishForm.tsx`).
+- **Module**: `modules/<repo>/` with `domain/` (rules and `ports.py`), `application/` (use cases), `infrastructure/`
+  (the adapter of its API) and a README listing the contract's operations; follow `modules/zenodo`.
+- **Wiring**: `entrypoints/wiring/<repo>.py`, added to the container.
+- **CLI**: `entrypoints/cli/<repo>.py`, registered in `entrypoints/cli/app.py`.
+- **Web app**: `entrypoints/api/<repo>.py`; add the repository to the steps of
+  `modules/publishing/application/repositories.py` (its steps), to `publish.py` and to `domain/plan.py`, to `RepoPublishConfig` in
+  the module's `infrastructure/api_schemas.py`, and a form on the frontend (see `ZenodoPublishForm.tsx`).
 
 ### Write the docs and tests
 
@@ -270,3 +264,17 @@ as primary (`primary_doi_source` — Zenodo's, else B2SHARE's, by default; see
 - Unit tests mocking the repository's HTTP API (see `tests/unit/test_zenodo_service.py`/
   `test_b2share_service.py`), plus integration-style CLI tests (see
   `tests/integration/test_hfh_cli.py`).
+
+## The types of the API's answers
+
+A route declares what it answers (`response_model=XAnswer, response_model_exclude_unset=True`), with the schema in its
+module's `infrastructure/api_schemas.py`, or in `entrypoints/api/api_schemas.py` for those of no module. The schema is an
+`ExactAnswer` (a key it does not say is refused) or an `Answer` (passed on), from `shared/answers.py`. A test fails for a
+route that declares none and does not answer a file.
+
+After changing one, make the OpenAPI and the frontend's types again; a test and the CI fail if they are out of date:
+
+```bash
+uv run python -m wildintel_publisher.web.openapi
+cd frontend && npm run api:types
+```

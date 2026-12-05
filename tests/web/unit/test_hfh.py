@@ -1,6 +1,6 @@
 """Unit tests for the /api/hfh/* endpoints — hfh_service's HuggingFace Hub
 calls are mocked out (no real network / no live HF account needed), but
-settings.toml reads/writes go through the real wildintel_publisher.core.config
+settings.toml reads/writes go through the real wildintel_publisher.entrypoints.config
 machinery, isolated to a throwaway HOME by conftest.py."""
 import time
 from pathlib import Path
@@ -60,7 +60,7 @@ def _reset_hfh_config():
     tests here save a real HFH token/repo_id, and without this they'd leak
     into whichever test runs next."""
     from dynaconf import loaders
-    from wildintel_publisher.core.config import DEFAULT_CONFIG_FILE, Settings
+    from wildintel_publisher.entrypoints.config import DEFAULT_CONFIG_FILE, Settings
     loaders.toml_loader.write(str(DEFAULT_CONFIG_FILE), Settings().model_dump(mode="json"), merge=False)
     yield
 
@@ -79,7 +79,7 @@ def test_test_token_success_saves_only_the_username_and_the_token():
     title, which the wizard now slugifies to prefill the repository name
     field instead), so it would be wrong to carry it over to the next
     product published through the wizard."""
-    with patch("wildintel_publisher.web.services.hfh_service.whoami", return_value={"name": "alice"}):
+    with patch("wildintel_publisher.modules.hfh.infrastructure.hub.whoami", return_value={"name": "alice"}):
         response = _client().post("/api/hfh/test-token", json={"repo_id": "alice/dataset", "token": "hf_x"})
     assert response.status_code == 200
     assert response.json() == {"ok": True, "username": "alice", "version_conflict": False}
@@ -94,8 +94,8 @@ def test_test_token_warns_when_the_version_was_already_published(tmp_path):
     """A heads-up before the user even starts publishing — the real
     enforcement happens in hfh.upload_to_huggingface's own tag_exists
     check, this is just so they can notice and bump the version first."""
-    with patch("wildintel_publisher.web.services.hfh_service.whoami", return_value={"name": "alice"}), \
-         patch("wildintel_publisher.core.services.hfh.tag_exists", return_value=True) as mock_tag_exists:
+    with patch("wildintel_publisher.modules.hfh.infrastructure.hub.whoami", return_value={"name": "alice"}), \
+         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_exists", return_value=True) as mock_tag_exists:
         response = _client().post("/api/hfh/test-token", json={
             "repo_id": "alice/dataset", "token": "hf_x", "version": "1.0",
         })
@@ -105,8 +105,8 @@ def test_test_token_warns_when_the_version_was_already_published(tmp_path):
 
 
 def test_test_token_reports_no_conflict_when_the_version_is_new():
-    with patch("wildintel_publisher.web.services.hfh_service.whoami", return_value={"name": "alice"}), \
-         patch("wildintel_publisher.core.services.hfh.tag_exists", return_value=False):
+    with patch("wildintel_publisher.modules.hfh.infrastructure.hub.whoami", return_value={"name": "alice"}), \
+         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_exists", return_value=False):
         response = _client().post("/api/hfh/test-token", json={
             "repo_id": "alice/dataset", "token": "hf_x", "version": "2.0",
         })
@@ -115,8 +115,8 @@ def test_test_token_reports_no_conflict_when_the_version_is_new():
 
 
 def test_test_token_skips_the_version_check_when_version_is_not_given():
-    with patch("wildintel_publisher.web.services.hfh_service.whoami", return_value={"name": "alice"}), \
-         patch("wildintel_publisher.core.services.hfh.tag_exists") as mock_tag_exists:
+    with patch("wildintel_publisher.modules.hfh.infrastructure.hub.whoami", return_value={"name": "alice"}), \
+         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_exists") as mock_tag_exists:
         response = _client().post("/api/hfh/test-token", json={"repo_id": "alice/dataset", "token": "hf_x"})
     assert response.status_code == 200
     assert response.json()["version_conflict"] is False
@@ -129,7 +129,7 @@ def test_test_token_reports_400_when_nothing_saved():
 
 
 def test_test_token_maps_invalid_token_to_401():
-    with patch("wildintel_publisher.web.services.hfh_service.whoami", side_effect=_hf_hub_http_error(401)):
+    with patch("wildintel_publisher.modules.hfh.infrastructure.hub.whoami", side_effect=_hf_hub_http_error(401)):
         response = _client().post("/api/hfh/test-token", json={"token": "hf_bad"})
     assert response.status_code == 401
 
@@ -138,7 +138,7 @@ def test_test_token_maps_unexpected_hf_hub_error_to_502():
     """A non-auth HTTP error from Hugging Face Hub (e.g. a 500 during an
     outage) must not be reported as 'incorrect or expired token' — it's a
     different problem the user can't fix by retyping the token."""
-    with patch("wildintel_publisher.web.services.hfh_service.whoami", side_effect=_hf_hub_http_error(500)):
+    with patch("wildintel_publisher.modules.hfh.infrastructure.hub.whoami", side_effect=_hf_hub_http_error(500)):
         response = _client().post("/api/hfh/test-token", json={"token": "hf_x"})
     assert response.status_code == 502
 
@@ -146,13 +146,13 @@ def test_test_token_maps_unexpected_hf_hub_error_to_502():
 def test_test_token_maps_network_error_to_502():
     """A connection failure (no internet, DNS issue, etc.) must not be
     reported as 'incorrect or expired token' either."""
-    with patch("wildintel_publisher.web.services.hfh_service.whoami", side_effect=RuntimeError("connection refused")):
+    with patch("wildintel_publisher.modules.hfh.infrastructure.hub.whoami", side_effect=RuntimeError("connection refused")):
         response = _client().post("/api/hfh/test-token", json={"token": "hf_x"})
     assert response.status_code == 502
 
 
 def test_publish_requires_repo_id():
-    with patch("wildintel_publisher.web.services.hfh_service.whoami", return_value={"name": "alice"}):
+    with patch("wildintel_publisher.modules.hfh.infrastructure.hub.whoami", return_value={"name": "alice"}):
         _client().post("/api/hfh/test-token", json={"token": "hf_x"})
 
     response = _client().post("/api/hfh/publish", json={"input_dir": "/tmp/camtrapdp"})
@@ -180,10 +180,10 @@ def test_publish_start_and_poll_until_done(tmp_path):
         return output_dir
 
     with (
-        patch("wildintel_publisher.web.services.hfh_service.hfh_service.prepare_hfh_export", side_effect=fake_prepare) as mock_prepare,
-        patch("wildintel_publisher.web.services.hfh_service.hfh_service.upload_to_huggingface", return_value="https://huggingface.co/datasets/alice/dataset") as mock_upload,
-        patch("wildintel_publisher.web.services.hfh_service.hfh_service.tag_release_on_huggingface", return_value=None) as mock_tag,
-        patch("wildintel_publisher.web.services.hfh_service.hfh_service.release_on_huggingface", return_value=True) as mock_release,
+        patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.prepare", side_effect=fake_prepare) as mock_prepare,
+        patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload", return_value="https://huggingface.co/datasets/alice/dataset") as mock_upload,
+        patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release", return_value=None) as mock_tag,
+        patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release", return_value=True) as mock_release,
     ):
         with TestClient(app) as client:
             start = client.post("/api/hfh/publish", json={
@@ -223,10 +223,10 @@ def test_publish_passes_through_link_mode(tmp_path):
         return output_dir
 
     with (
-        patch("wildintel_publisher.web.services.hfh_service.hfh_service.prepare_hfh_export", side_effect=fake_prepare) as mock_prepare,
-        patch("wildintel_publisher.web.services.hfh_service.hfh_service.upload_to_huggingface", return_value="url") as mock_upload,
-        patch("wildintel_publisher.web.services.hfh_service.hfh_service.tag_release_on_huggingface", return_value=None),
-        patch("wildintel_publisher.web.services.hfh_service.hfh_service.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.prepare", side_effect=fake_prepare) as mock_prepare,
+        patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload", return_value="url") as mock_upload,
+        patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release", return_value=None),
+        patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release", return_value=True),
     ):
         with TestClient(app) as client:
             start = client.post("/api/hfh/publish", json={
@@ -249,10 +249,10 @@ def test_publish_output_mode_passthrough_reports_input_dir_as_output(tmp_path):
         return output_dir
 
     with (
-        patch("wildintel_publisher.web.services.hfh_service.hfh_service.prepare_hfh_export", side_effect=fake_prepare),
-        patch("wildintel_publisher.web.services.hfh_service.hfh_service.upload_to_huggingface", return_value="url") as mock_upload,
-        patch("wildintel_publisher.web.services.hfh_service.hfh_service.tag_release_on_huggingface", return_value=None),
-        patch("wildintel_publisher.web.services.hfh_service.hfh_service.release_on_huggingface", return_value=True),
+        patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.prepare", side_effect=fake_prepare),
+        patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload", return_value="url") as mock_upload,
+        patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release", return_value=None),
+        patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release", return_value=True),
     ):
         with TestClient(app) as client:
             start = client.post("/api/hfh/publish", json={
@@ -269,7 +269,7 @@ def test_publish_output_mode_passthrough_reports_input_dir_as_output(tmp_path):
 def test_publish_reports_error_status_on_failure(tmp_path):
     from wildintel_publisher.web.main import app
 
-    with patch("wildintel_publisher.web.services.hfh_service.hfh_service.prepare_hfh_export", side_effect=RuntimeError("boom")):
+    with patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.prepare", side_effect=RuntimeError("boom")):
         with TestClient(app) as client:
             start = client.post("/api/hfh/publish", json={
                 "input_dir": "/tmp/camtrapdp", "repo_id": "alice/dataset", "token": "hf_x",
@@ -284,17 +284,17 @@ def test_publish_reports_error_status_on_failure(tmp_path):
 def test_publish_falls_back_to_saved_token_when_blank(tmp_path):
     from wildintel_publisher.web.main import app
 
-    with patch("wildintel_publisher.web.services.hfh_service.whoami", return_value={"name": "alice"}):
+    with patch("wildintel_publisher.modules.hfh.infrastructure.hub.whoami", return_value={"name": "alice"}):
         _client().post("/api/hfh/test-token", json={"token": "hf_saved"})
 
     def fake_prepare(*, input_dir, output_dir, **kwargs):
         _write_fake_metadata_json(output_dir)
         return output_dir
 
-    with patch("wildintel_publisher.web.services.hfh_service.hfh_service.prepare_hfh_export", side_effect=fake_prepare), \
-         patch("wildintel_publisher.web.services.hfh_service.hfh_service.upload_to_huggingface", return_value="url") as mock_upload, \
-         patch("wildintel_publisher.web.services.hfh_service.hfh_service.tag_release_on_huggingface", return_value=None), \
-         patch("wildintel_publisher.web.services.hfh_service.hfh_service.release_on_huggingface", return_value=True):
+    with patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.prepare", side_effect=fake_prepare), \
+         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.upload", return_value="url") as mock_upload, \
+         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.tag_release", return_value=None), \
+         patch("wildintel_publisher.modules.hfh.application.use_cases.HFHUseCases.release", return_value=True):
         with TestClient(app) as client:
             start = client.post("/api/hfh/publish", json={"input_dir": "/tmp/camtrapdp", "repo_id": "alice/dataset"})
             task_id = start.json()["task_id"]
@@ -310,7 +310,7 @@ def test_copy_prepared_output_files_keeps_readme_alongside_citation_and_checksum
     patch_readme_citation_url) on a local copy, but there was nothing to
     re-upload: the file simply didn't exist in the user's configured
     output_dir, so it silently never changed on Hugging Face Hub either."""
-    from wildintel_publisher.web.services.hfh_service import copy_prepared_output_files
+    from wildintel_publisher.entrypoints import wiring
 
     build_dir = tmp_path / "build"
     _write_fake_metadata_json(build_dir)
@@ -321,7 +321,7 @@ def test_copy_prepared_output_files_keeps_readme_alongside_citation_and_checksum
     (build_dir / "LICENSE").write_text("license", encoding="utf-8")
 
     target_dir = tmp_path / "output"
-    copy_prepared_output_files(output_dir=build_dir, target_dir=target_dir)
+    wiring.build_hfh().copy_prepared_output(output_dir=build_dir, target_dir=target_dir)
 
     names = {p.name for p in target_dir.iterdir()}
     assert {"CITATION.cff", "checksums-sha256.txt", "README.md"} <= names
@@ -332,7 +332,7 @@ def test_repo_exists_reports_whether_the_dataset_is_already_there():
     from fastapi.testclient import TestClient
     from wildintel_publisher.web.main import app
 
-    with patch("wildintel_publisher.web.services.hfh_service.hfh_service._repo_exists", side_effect=lambda api, repo_id, token: repo_id == "alice/taken"):
+    with patch("wildintel_publisher.modules.hfh.infrastructure.hub.HuggingFaceHub.repo_exists", side_effect=lambda repo_id, token: repo_id == "alice/taken"):
         client = TestClient(app)
         assert client.get("/api/hfh/repo-exists", params={"repo_id": "alice/taken"}).json() == {"exists": True}
         assert client.get("/api/hfh/repo-exists", params={"repo_id": "alice/free"}).json() == {"exists": False}
@@ -360,8 +360,8 @@ def test_my_datasets_lists_the_users_and_its_organizations_datasets(monkeypatch)
         if repo_id == "alice/zeta" else [],
     )
     with (
-        patch("wildintel_publisher.web.services.hfh_service.whoami", return_value={"name": "alice", "orgs": [{"name": "wildintel"}]}),
-        patch("wildintel_publisher.web.services.hfh_service.HfApi", return_value=api),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.whoami", return_value={"name": "alice", "orgs": [{"name": "wildintel"}]}),
+        patch("wildintel_publisher.modules.hfh.infrastructure.hub.HfApi", return_value=api),
     ):
         response = TestClient(app).get("/api/hfh/datasets")
 

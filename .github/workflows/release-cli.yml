@@ -39,7 +39,7 @@ jobs:
 
       - name: Build executable
         run: |
-          uv run pyinstaller src/wildintel_publisher/cli/app.py \
+          uv run pyinstaller src/wildintel_publisher/entrypoints/cli/app.py \
             --paths src \
             --collect-submodules wildintel_publisher \
             --onefile \
@@ -98,7 +98,7 @@ jobs:
       - name: Build executable
         shell: bash
         run: |
-          uv run pyinstaller src/wildintel_publisher/cli/app.py \
+          uv run pyinstaller src/wildintel_publisher/entrypoints/cli/app.py \
             --paths src \
             --collect-submodules wildintel_publisher \
             --onefile \
@@ -156,7 +156,7 @@ jobs:
 
       - name: Build executable
         run: |
-          uv run pyinstaller src/wildintel_publisher/cli/app.py \
+          uv run pyinstaller src/wildintel_publisher/entrypoints/cli/app.py \
             --paths src \
             --collect-submodules wildintel_publisher \
             --onefile \

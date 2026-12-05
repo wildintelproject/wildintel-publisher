@@ -2,7 +2,7 @@
 resolve_contact/format_apa_*."""
 import pytest
 
-from wildintel_publisher.core.services.common import (
+from wildintel_publisher.modules.products.infrastructure.common import (
     format_apa_author,
     format_apa_citation,
     format_copyright,

@@ -112,7 +112,7 @@ def _npm(*args: str) -> None:
 def _uvicorn_args(port: int, *, reload: bool) -> list[str]:
     args = ["uvicorn", "wildintel_publisher.web.main:app", "--port", str(port)]
     if reload:
-        # PACKAGE_DIR cubre core/, cli/ y web/: editar cualquiera recarga el backend.
+        # PACKAGE_DIR cubre modules/, shared/, entrypoints/ y web/: editar cualquiera recarga el backend.
         return [*args, "--reload", "--reload-dir", str(PACKAGE_DIR), "--log-level", settings.log_level.lower()]
     return [*args, "--log-level", "warning", "--workers", "2"]
 
@@ -324,6 +324,7 @@ def dev(
     )
 
     def _stream(proc: subprocess.Popen, label: str, color: str) -> None:
+        assert proc.stdout is not None  # started with stdout=PIPE
         for raw in iter(proc.stdout.readline, b""):
             line = raw.decode(errors="replace").rstrip()
             if line:

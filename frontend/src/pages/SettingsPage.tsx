@@ -4,6 +4,7 @@ import { api } from '../api'
 import { DOCS_URL, REPO_URL } from '../components/Navbar'
 import ReportsList from '../components/ReportsList'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
+import ToolOfWildintel from '../components/ToolOfWildintel'
 import type { AppSettings, AppSettingsUpdate, ConfigInfo, VersionCheck, GBIFInstallation, LogLevel, Organization, ProductAuthor, S3Remote } from '../types'
 
 // Same look as wildintel-zooniverse's settings page: filled, rounded boxes with the
@@ -173,6 +174,9 @@ type Environment = 'sandbox' | 'production'
  * (GBIF.installations, PRODUCT.organizations, PRODUCT.authors) are kept as their own
  * structured arrays instead. */
 interface Draft {
+  agoutiUrl: string
+  agoutiApiKey: string
+  agoutiTimeout: string
   trapperUrl: string
   trapperUserName: string
   trapperUserPassword: string
@@ -237,6 +241,9 @@ interface Draft {
 
 function toDraft(s: AppSettings): Draft {
   return {
+    agoutiUrl: s.AGOUTI.base_url,
+    agoutiApiKey: '',
+    agoutiTimeout: String(s.AGOUTI.export_timeout_minutes),
     trapperUrl: s.TRAPPER.base_url ?? '',
     trapperUserName: s.TRAPPER.user_name ?? '',
     trapperUserPassword: '',
@@ -361,7 +368,13 @@ function toUpdate(d: Draft): AppSettingsUpdate | null {
   if (!retryAttemptsValid(d.trapperRetryAttempts) || !retryWaitValid(d.trapperRetryWaitSeconds)) return null
   if (!retryAttemptsValid(d.s3RetryAttempts) || !retryWaitValid(d.s3RetryWaitSeconds)) return null
   if (d.s3Remotes.some((r) => r.name.trim() === '')) return null
+  if (d.agoutiUrl.trim() === '' || !(Number.isInteger(Number(d.agoutiTimeout)) && Number(d.agoutiTimeout) >= 1)) return null
   return {
+    AGOUTI: {
+      base_url: d.agoutiUrl.trim(),
+      api_key: d.agoutiApiKey || null,
+      export_timeout_minutes: Number(d.agoutiTimeout),
+    },
     TRAPPER: {
       base_url: orNull(d.trapperUrl),
       user_name: orNull(d.trapperUserName),
@@ -449,12 +462,13 @@ const LOG_LEVELS: { value: LogLevel; label: string; hint: string }[] = [
   { value: 'DEBUG', label: 'Debug', hint: 'Everything: each image uploaded to the bucket, full tracebacks. Big logs — for tracking a problem down.' },
 ]
 
-type SectionId = 'config' | 'reports' | 'general' | 'trapper' | 'products' | 'repositories' | 's3' | 'product' | 'authors'
+type SectionId = 'config' | 'reports' | 'general' | 'trapper' | 'agouti' | 'products' | 'repositories' | 's3' | 'product' | 'authors'
 type RepoId = 'hfh' | 'zenodo' | 'b2share' | 'gbif'
 
 const SECTIONS: { id: SectionId; label: string; icon: () => ReactNode }[] = [
   { id: 'general', label: 'General', icon: SlidersIcon },
   { id: 'trapper', label: 'Trapper', icon: CameraIcon },
+  { id: 'agouti', label: 'Agouti', icon: CameraIcon },
   { id: 'products', label: 'Products', icon: PackageIcon },
   { id: 'repositories', label: 'Repositories', icon: LayersIcon },
   { id: 's3', label: 'S3 image hosting', icon: CloudIcon },
@@ -969,13 +983,14 @@ function AboutBlock() {
     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6 py-6" aria-label="About the app" role="group">
       <div>
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-3xl">📦</span>
+          <img src="/logo.svg" alt="" aria-hidden="true" width={56} height={56} className="h-14 w-14 rounded-2xl" />
           <div>
             <h4 className="text-2xl font-semibold leading-tight">WildINTEL Publisher</h4>
             {shownVersion && <p className="text-sm text-zinc-500 dark:text-zinc-400 font-mono" aria-label="Version">{shownVersion}</p>}
           </div>
         </div>
         <div className="mt-5 space-y-2"><UpdateCheckButton /></div>
+        <ToolOfWildintel className="mt-5" />
       </div>
       <ul className="space-y-1">
         {links.map((l) => (
@@ -1643,6 +1658,23 @@ export default function SettingsPage({ onClose }: Props) {
               <RetryFields
                 attempts={draft.trapperRetryAttempts} wait={draft.trapperRetryWaitSeconds} attemptsLabel="Attempts per call"
                 onAttemptsChange={(v) => set('trapperRetryAttempts', v)} onWaitChange={(v) => set('trapperRetryWaitSeconds', v)}
+              />
+            </Row>
+          </div>
+        )}
+
+        {draft && saved && section === 'agouti' && (
+          <div className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
+            <Row label="API" description="The address of Agouti’s API.">
+              <TextBox label="Agouti API URL" value={draft.agoutiUrl} onChange={(v) => set('agoutiUrl', v)} mono />
+            </Row>
+            <Row label="Key" description={passwordHint(saved.AGOUTI.has_api_key, 'API key')}>
+              <TextBox label="Agouti API key" type="password" value={draft.agoutiApiKey} onChange={(v) => set('agoutiApiKey', v)} />
+            </Row>
+            <Row label="Exports" description="How long to wait for Agouti to prepare an export, which may take hours.">
+              <TextBox
+                label="Minutes to wait for an export" value={draft.agoutiTimeout} onChange={(v) => set('agoutiTimeout', v)}
+                error={Number.isInteger(Number(draft.agoutiTimeout)) && Number(draft.agoutiTimeout) >= 1 ? null : 'A whole number of minutes.'}
               />
             </Row>
           </div>

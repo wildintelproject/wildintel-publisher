@@ -6,13 +6,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from wildintel_publisher.core.services.gbif import (
-    RECORD_FILENAME,
-    build_dataset_payload,
-    register_gbif_dataset,
-    search_organization_datasets,
-    validate_camtrap_dp_archive,
-)
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.modules.gbif.domain.registry import RECORD_FILENAME, build_dataset_payload
 
 
 def test_build_dataset_payload_shape():
@@ -62,26 +57,26 @@ def _register_kwargs(**overrides):
 
 def test_register_rejects_non_http_archive_url(tmp_path):
     with pytest.raises(RuntimeError, match="http"):
-        register_gbif_dataset("ftp://example.org/x.zip", tmp_path, **_register_kwargs())
+        wiring.build_gbif().register("ftp://example.org/x.zip", tmp_path, **_register_kwargs())
 
 
 def test_register_rejects_unknown_environment(tmp_path):
     with pytest.raises(RuntimeError, match="sandbox"):
-        register_gbif_dataset(
+        wiring.build_gbif().register(
             "https://example.org/x.zip", tmp_path, **_register_kwargs(environment="staging"),
         )
 
 
 def test_register_requires_organization_and_installation_keys(tmp_path):
     with pytest.raises(RuntimeError, match="publishing_organization_key"):
-        register_gbif_dataset(
+        wiring.build_gbif().register(
             "https://example.org/x.zip", tmp_path, **_register_kwargs(publishing_organization_key=None),
         )
 
 
 def test_register_requires_credentials(tmp_path):
     with pytest.raises(RuntimeError, match="credentials"):
-        register_gbif_dataset(
+        wiring.build_gbif().register(
             "https://example.org/x.zip", tmp_path, **_register_kwargs(username=None, password=None),
         )
 
@@ -89,7 +84,7 @@ def test_register_requires_credentials(tmp_path):
 def test_register_dry_run_makes_no_http_calls_and_writes_no_record(tmp_path):
     with patch("httpx.post") as fake_post, patch("httpx.put") as fake_put, \
          patch("httpx.get") as fake_get, patch("httpx.delete") as fake_delete:
-        result = register_gbif_dataset(
+        result = wiring.build_gbif().register(
             "https://example.org/x.zip", tmp_path, **_register_kwargs(dry_run=True),
         )
     fake_post.assert_not_called()
@@ -105,7 +100,7 @@ def test_register_dry_run_reports_update_when_a_record_already_exists(tmp_path):
         json.dumps({"dataset_key": "existing-key", "environment": "sandbox"}), encoding="utf-8",
     )
     with patch("httpx.post") as fake_post, patch("httpx.put") as fake_put:
-        result = register_gbif_dataset(
+        result = wiring.build_gbif().register(
             "https://example.org/x.zip", tmp_path, **_register_kwargs(dry_run=True),
         )
     fake_post.assert_not_called()
@@ -123,7 +118,7 @@ def test_register_explicit_dataset_key_takes_priority_over_the_local_record(tmp_
         json.dumps({"dataset_key": "stale-local-key", "environment": "sandbox"}), encoding="utf-8",
     )
     with patch("httpx.post") as fake_post, patch("httpx.put") as fake_put:
-        result = register_gbif_dataset(
+        result = wiring.build_gbif().register(
             "https://example.org/x.zip", tmp_path, **_register_kwargs(dataset_key="chosen-key", dry_run=True),
         )
     fake_post.assert_not_called()
@@ -132,7 +127,7 @@ def test_register_explicit_dataset_key_takes_priority_over_the_local_record(tmp_
 
 
 def test_register_explicit_dataset_key_used_even_with_no_local_record_at_all(tmp_path):
-    result = register_gbif_dataset(
+    result = wiring.build_gbif().register(
         "https://example.org/x.zip", tmp_path, **_register_kwargs(dataset_key="chosen-key", dry_run=True),
     )
     assert result["dataset_key"] == "chosen-key"
@@ -141,7 +136,7 @@ def test_register_explicit_dataset_key_used_even_with_no_local_record_at_all(tmp
 
 def test_search_organization_datasets_rejects_unknown_environment():
     with pytest.raises(RuntimeError, match="sandbox"):
-        search_organization_datasets("org-1", "staging")
+        wiring.build_gbif().search_organization_datasets("org-1", "staging")
 
 
 def test_search_organization_datasets_returns_key_and_title():
@@ -153,7 +148,7 @@ def test_search_organization_datasets_returns_key_and_title():
         ],
     }
     with patch("httpx.get", return_value=MagicMock(status_code=200, json=lambda: page)) as fake_get:
-        result = search_organization_datasets("org-1", "sandbox")
+        result = wiring.build_gbif().search_organization_datasets("org-1", "sandbox")
 
     assert result == [
         {"key": "uuid-1", "title": "Dataset One", "published": "2026-05-01"},  # its pubDate
@@ -168,7 +163,7 @@ def test_search_organization_datasets_returns_key_and_title():
 def test_search_organization_datasets_falls_back_to_untitled():
     page = {"offset": 0, "limit": 100, "endOfRecords": True, "count": 1, "results": [{"key": "uuid-1"}]}
     with patch("httpx.get", return_value=MagicMock(status_code=200, json=lambda: page)):
-        result = search_organization_datasets("org-1", "sandbox")
+        result = wiring.build_gbif().search_organization_datasets("org-1", "sandbox")
 
     assert result == [{"key": "uuid-1", "title": "(untitled)", "published": None}]
 
@@ -185,7 +180,7 @@ def test_search_organization_datasets_pages_through_multiple_requests():
     with patch("httpx.get", side_effect=[
         MagicMock(status_code=200, json=lambda: page1), MagicMock(status_code=200, json=lambda: page2),
     ]):
-        result = search_organization_datasets("org-1", "sandbox")
+        result = wiring.build_gbif().search_organization_datasets("org-1", "sandbox")
 
     assert [(d["key"], d["title"]) for d in result] == [("uuid-1", "Dataset One"), ("uuid-2", "Dataset Two")]
 
@@ -205,13 +200,13 @@ def _fake_stream_response(status_code: int, body: bytes) -> MagicMock:
 
 def test_validate_camtrap_dp_archive_rejects_non_http_url():
     with pytest.raises(RuntimeError, match="http"):
-        validate_camtrap_dp_archive("ftp://example.org/archive.zip")
+        wiring.build_gbif().validate_archive("ftp://example.org/archive.zip")
 
 
 def test_validate_camtrap_dp_archive_rejects_a_failed_download():
     with patch("httpx.stream", return_value=_fake_stream_response(404, b"")):
         with pytest.raises(RuntimeError, match="Could not download"):
-            validate_camtrap_dp_archive("https://example.org/archive.zip")
+            wiring.build_gbif().validate_archive("https://example.org/archive.zip")
 
 
 def test_validate_camtrap_dp_archive_rejects_content_that_is_not_a_zip():
@@ -221,7 +216,7 @@ def test_validate_camtrap_dp_archive_rejects_content_that_is_not_a_zip():
     not_a_zip = json.dumps({"name": "test"}).encode("utf-8")
     with patch("httpx.stream", return_value=_fake_stream_response(200, not_a_zip)):
         with pytest.raises(RuntimeError, match="not a valid zip archive"):
-            validate_camtrap_dp_archive("https://example.org/datapackage.json")
+            wiring.build_gbif().validate_archive("https://example.org/datapackage.json")
 
 
 def test_validate_camtrap_dp_archive_passes_for_a_valid_camtrap_dp_zip(camtrapdp_dir, tmp_path):
@@ -237,7 +232,7 @@ def test_validate_camtrap_dp_archive_passes_for_a_valid_camtrap_dp_zip(camtrapdp
             zf.write(input_dir / filename, filename)
 
     with patch("httpx.stream", return_value=_fake_stream_response(200, zip_path.read_bytes())):
-        validate_camtrap_dp_archive("https://example.org/camtrapdp-local.zip")  # must not raise
+        wiring.build_gbif().validate_archive("https://example.org/camtrapdp-local.zip")  # must not raise
 
 
 def test_validate_camtrap_dp_archive_passes_for_a_zip_nested_in_a_single_top_level_folder(camtrapdp_dir, tmp_path):
@@ -253,7 +248,7 @@ def test_validate_camtrap_dp_archive_passes_for_a_zip_nested_in_a_single_top_lev
             zf.write(input_dir / filename, f"camtrapdp-remote/{filename}")
 
     with patch("httpx.stream", return_value=_fake_stream_response(200, zip_path.read_bytes())):
-        validate_camtrap_dp_archive("https://example.org/camtrapdp-remote.zip")  # must not raise
+        wiring.build_gbif().validate_archive("https://example.org/camtrapdp-remote.zip")  # must not raise
 
 
 def test_validate_camtrap_dp_archive_rejects_relative_media_filepaths(camtrapdp_dir, tmp_path):
@@ -274,7 +269,7 @@ def test_validate_camtrap_dp_archive_rejects_relative_media_filepaths(camtrapdp_
 
     with patch("httpx.stream", return_value=_fake_stream_response(200, zip_path.read_bytes())):
         with pytest.raises(RuntimeError, match="filePath value.*http\\(s\\) URL"):
-            validate_camtrap_dp_archive("https://example.org/camtrapdp.zip")
+            wiring.build_gbif().validate_archive("https://example.org/camtrapdp.zip")
 
 
 def test_validate_camtrap_dp_archive_rejects_local_absolute_media_filepaths(camtrapdp_dir, tmp_path):
@@ -291,7 +286,7 @@ def test_validate_camtrap_dp_archive_rejects_local_absolute_media_filepaths(camt
 
     with patch("httpx.stream", return_value=_fake_stream_response(200, zip_path.read_bytes())):
         with pytest.raises(RuntimeError, match="filePath value.*http\\(s\\) URL"):
-            validate_camtrap_dp_archive("https://example.org/camtrapdp.zip")
+            wiring.build_gbif().validate_archive("https://example.org/camtrapdp.zip")
 
 
 def test_validate_camtrap_dp_archive_disables_profile_patching(camtrapdp_dir, tmp_path, monkeypatch):
@@ -308,9 +303,9 @@ def test_validate_camtrap_dp_archive_disables_profile_patching(camtrapdp_dir, tm
             zf.write(input_dir / filename, filename)
 
     fake_validate = MagicMock()
-    monkeypatch.setattr("wildintel_publisher.core.services.gbif.common.validate_camtrap_dp", fake_validate)
+    monkeypatch.setattr("wildintel_publisher.modules.products.infrastructure.export_files.common.validate_camtrap_dp", fake_validate)
     with patch("httpx.stream", return_value=_fake_stream_response(200, zip_path.read_bytes())):
-        validate_camtrap_dp_archive("https://example.org/camtrapdp-local.zip")
+        wiring.build_gbif().validate_archive("https://example.org/camtrapdp-local.zip")
 
     fake_validate.assert_called_once()
     assert fake_validate.call_args.kwargs.get("patch_missing_profile") is False
@@ -330,9 +325,9 @@ def test_validate_camtrap_dp_archive_propagates_a_schema_validation_failure(camt
             zf.write(input_dir / filename, filename)
 
     monkeypatch.setattr(
-        "wildintel_publisher.core.services.gbif.common.validate_camtrap_dp",
+        "wildintel_publisher.modules.products.infrastructure.export_files.common.validate_camtrap_dp",
         MagicMock(side_effect=RuntimeError("does not pass Camtrap DP validation")),
     )
     with patch("httpx.stream", return_value=_fake_stream_response(200, zip_path.read_bytes())):
         with pytest.raises(RuntimeError, match="does not pass Camtrap DP validation"):
-            validate_camtrap_dp_archive("https://example.org/camtrapdp-local.zip")
+            wiring.build_gbif().validate_archive("https://example.org/camtrapdp-local.zip")

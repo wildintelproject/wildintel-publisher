@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from wildintel_publisher.core.services.camtrapdp_source import fetch_camtrap_dp_archive, resolve_local_camtrapdp_source
+from wildintel_publisher.entrypoints import wiring
 
 
 def _fake_stream_response(status_code: int, body: bytes) -> MagicMock:
@@ -26,20 +26,20 @@ def _fake_stream_response(status_code: int, body: bytes) -> MagicMock:
 
 def test_fetch_rejects_non_http_url(tmp_path):
     with pytest.raises(RuntimeError, match="http"):
-        fetch_camtrap_dp_archive("ftp://example.org/archive.zip", tmp_path)
+        wiring.build_camtrap_source().fetch_archive("ftp://example.org/archive.zip", tmp_path)
 
 
 def test_fetch_rejects_a_failed_download(tmp_path):
     with patch("httpx.stream", return_value=_fake_stream_response(404, b"")):
         with pytest.raises(RuntimeError, match="Could not download"):
-            fetch_camtrap_dp_archive("https://example.org/archive.zip", tmp_path)
+            wiring.build_camtrap_source().fetch_archive("https://example.org/archive.zip", tmp_path)
 
 
 def test_fetch_rejects_content_that_is_not_a_zip(tmp_path):
     not_a_zip = json.dumps({"name": "test"}).encode("utf-8")
     with patch("httpx.stream", return_value=_fake_stream_response(200, not_a_zip)):
         with pytest.raises(RuntimeError, match="not a valid zip archive"):
-            fetch_camtrap_dp_archive("https://example.org/datapackage.json", tmp_path)
+            wiring.build_camtrap_source().fetch_archive("https://example.org/datapackage.json", tmp_path)
 
 
 def test_fetch_extracts_and_persists_a_valid_camtrap_dp_zip(camtrapdp_dir, tmp_path):
@@ -54,7 +54,7 @@ def test_fetch_extracts_and_persists_a_valid_camtrap_dp_zip(camtrapdp_dir, tmp_p
 
     output_dir = tmp_path / "output"
     with patch("httpx.stream", return_value=_fake_stream_response(200, zip_path.read_bytes())):
-        result = fetch_camtrap_dp_archive(
+        result = wiring.build_camtrap_source().fetch_archive(
             "https://example.org/camtrapdp-remote.zip", output_dir,
         )
 
@@ -77,7 +77,7 @@ def test_fetch_extracts_a_zip_nested_inside_a_single_top_level_folder(camtrapdp_
 
     output_dir = tmp_path / "output"
     with patch("httpx.stream", return_value=_fake_stream_response(200, zip_path.read_bytes())):
-        result = fetch_camtrap_dp_archive(
+        result = wiring.build_camtrap_source().fetch_archive(
             "https://example.org/camtrapdp-remote.zip", output_dir,
         )
 
@@ -94,7 +94,7 @@ def test_fetch_reuses_an_existing_extraction_without_re_downloading(tmp_path):
     (destination / "datapackage.json").write_text("{}", encoding="utf-8")
 
     with patch("httpx.stream") as fake_stream:
-        result = fetch_camtrap_dp_archive("https://example.org/camtrapdp-remote.zip", tmp_path / "output")
+        result = wiring.build_camtrap_source().fetch_archive("https://example.org/camtrapdp-remote.zip", tmp_path / "output")
 
     fake_stream.assert_not_called()
     assert result == destination
@@ -108,7 +108,7 @@ def test_resolve_local_source_copies_only_the_four_core_files(camtrapdp_dir, tmp
     (source_dir / "images" / "m1.jpg").write_bytes(b"not-a-real-image")
 
     output_dir = tmp_path / "local-source"
-    result = resolve_local_camtrapdp_source(source_dir, output_dir)
+    result = wiring.build_camtrap_source().copy_local_source(source_dir, output_dir)
 
     assert result == output_dir / hashlib.sha1(str(source_dir.resolve()).encode("utf-8")).hexdigest()[:16]
     assert sorted(p.name for p in result.iterdir()) == ["datapackage.json", "deployments.csv", "media.csv", "observations.csv"]
@@ -135,7 +135,7 @@ def test_resolve_local_source_decompresses_gzipped_tables(camtrapdp_dir, tmp_pat
         original.unlink()
 
     output_dir = tmp_path / "local-source"
-    result = resolve_local_camtrapdp_source(source_dir, output_dir)
+    result = wiring.build_camtrap_source().copy_local_source(source_dir, output_dir)
 
     assert sorted(p.name for p in result.iterdir()) == ["datapackage.json", "deployments.csv", "media.csv", "observations.csv"]
     assert (result / "media.csv").read_bytes() == original_media_csv
@@ -153,15 +153,13 @@ def test_resolve_local_source_patches_trappers_private_license_placeholder(camtr
     the wizard had to ask for one by hand, even though downloading the very
     same package with 'trapper download' directly would never have hit
     that."""
-    from wildintel_publisher.core.services import camtrapdp_source
-
-    from wildintel_publisher.core.config import Settings
+    from wildintel_publisher.entrypoints.config import Settings
 
     configured = Settings()
     configured.CAMTRAPDP.license_id = "MIT"
     configured.CAMTRAPDP.license_name = "MIT License"
     configured.CAMTRAPDP.license_url = "https://opensource.org/license/mit"
-    monkeypatch.setattr(camtrapdp_source, "load_settings", lambda: configured)
+    monkeypatch.setattr("wildintel_publisher.entrypoints.config.load_settings", lambda: configured)
 
     source_dir = camtrapdp_dir()
     datapackage_path = source_dir / "datapackage.json"
@@ -170,7 +168,7 @@ def test_resolve_local_source_patches_trappers_private_license_placeholder(camtr
     datapackage_path.write_text(json.dumps(data), encoding="utf-8")
 
     output_dir = tmp_path / "local-source"
-    result = resolve_local_camtrapdp_source(source_dir, output_dir)
+    result = wiring.build_camtrap_source().copy_local_source(source_dir, output_dir)
 
     patched = json.loads((result / "datapackage.json").read_text(encoding="utf-8"))
     scopes = {lic["scope"]: lic["name"] for lic in patched["licenses"]}
@@ -181,7 +179,7 @@ def test_resolve_local_source_patches_trappers_private_license_placeholder(camtr
 
 def test_resolve_local_source_rejects_a_missing_directory(tmp_path):
     with pytest.raises(RuntimeError, match="does not exist"):
-        resolve_local_camtrapdp_source(tmp_path / "nope", tmp_path / "output")
+        wiring.build_camtrap_source().copy_local_source(tmp_path / "nope", tmp_path / "output")
 
 
 def test_resolve_local_source_always_recopies_ignoring_any_stale_destination(camtrapdp_dir, tmp_path):
@@ -191,7 +189,7 @@ def test_resolve_local_source_always_recopies_ignoring_any_stale_destination(cam
     destination.mkdir(parents=True)
     (destination / "stale.txt").write_text("old", encoding="utf-8")
 
-    result = resolve_local_camtrapdp_source(source_dir, output_dir)
+    result = wiring.build_camtrap_source().copy_local_source(source_dir, output_dir)
 
     assert result == destination
     assert not (destination / "stale.txt").exists()
@@ -207,7 +205,7 @@ def test_resolve_local_source_use_hash_subdir_false_writes_straight_into_output_
     source_dir = camtrapdp_dir()
     output_dir = tmp_path / "session-1" / "source"
 
-    result = resolve_local_camtrapdp_source(source_dir, output_dir, use_hash_subdir=False)
+    result = wiring.build_camtrap_source().copy_local_source(source_dir, output_dir, use_hash_subdir=False)
 
     assert result == output_dir
     assert sorted(p.name for p in result.iterdir()) == ["datapackage.json", "deployments.csv", "media.csv", "observations.csv"]
@@ -218,7 +216,7 @@ def test_resolve_local_source_never_mutates_the_original_directory(tmp_path):
     validate/anonymize/randomize steps, run against the returned working
     copy, must never touch source_dir — regression test for the bug this
     refactor fixes (a local Camtrap DP source used to be mutated in place)."""
-    from wildintel_publisher.core.services import product
+    from wildintel_publisher.modules.products.infrastructure import product
 
     source_dir = tmp_path / "original"
     source_dir.mkdir()
@@ -237,7 +235,7 @@ def test_resolve_local_source_never_mutates_the_original_directory(tmp_path):
     original_entries = sorted(p.name for p in source_dir.iterdir())
 
     output_dir = tmp_path / "local-source"
-    working_dir = resolve_local_camtrapdp_source(source_dir, output_dir)
+    working_dir = wiring.build_camtrap_source().copy_local_source(source_dir, output_dir)
     product.generate_metadata_json(
         product.CAMTRAPDP, working_dir,
         anonymize_coordinates=True, coordinate_decimals=1, randomize_media_ids=True,
@@ -268,7 +266,7 @@ def test_fetch_clear_cache_forces_a_fresh_download(camtrapdp_dir, tmp_path):
             zf.write(input_dir / filename, filename)
 
     with patch("httpx.stream", return_value=_fake_stream_response(200, zip_path.read_bytes())):
-        result = fetch_camtrap_dp_archive(
+        result = wiring.build_camtrap_source().fetch_archive(
             "https://example.org/camtrapdp-remote.zip", tmp_path / "output", clear_cache=True,
         )
 

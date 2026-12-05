@@ -1,0 +1,26 @@
+"""Where the modules are put together: the one place that chooses each adapter."""
+from wildintel_publisher.entrypoints.wiring.container import make_app_container
+from wildintel_publisher.entrypoints.wiring.gbif import GBIFProvider, build_gbif
+from wildintel_publisher.entrypoints.wiring.hfh import HFHProvider, build_hfh
+from wildintel_publisher.entrypoints.wiring.reports import ReportsProvider, build_reports
+from wildintel_publisher.entrypoints.wiring.s3 import S3Provider, build_s3
+from wildintel_publisher.entrypoints.wiring.sessions import SessionsProvider, build_sessions
+from wildintel_publisher.entrypoints.wiring.settings import SettingsProvider, build_settings
+
+from wildintel_publisher.entrypoints.wiring.sources import (
+    SourcesProvider,
+    build_camtrap_source,
+    build_software_source,
+    build_trapper,
+)
+
+from wildintel_publisher.entrypoints.wiring.zenodo import ZenodoProvider, build_zenodo
+
+from wildintel_publisher.entrypoints.wiring.b2share import B2ShareProvider, build_b2share
+
+from wildintel_publisher.entrypoints.wiring.publishing import PublishingProvider, build_publishing
+
+from wildintel_publisher.entrypoints.wiring.products import ProductsProvider, build_product_metadata, build_yolo
+
+__all__ = ["ProductsProvider", "build_product_metadata", "build_yolo", "PublishingProvider", "build_publishing", "B2ShareProvider", "build_b2share", "ZenodoProvider", "build_zenodo", "HFHProvider", "build_hfh", "SourcesProvider", "build_camtrap_source", "build_software_source", "build_trapper", "GBIFProvider", "build_gbif", "ReportsProvider", "S3Provider", "SessionsProvider", "SettingsProvider", "build_reports", "build_s3", "build_sessions",
+           "build_settings", "make_app_container"]
