@@ -115,6 +115,24 @@ class TrapperSettings(BaseModel):
 
 
 
+class AgoutiSettings(BaseModel):
+    """Where a Camtrap DP is fetched from in Agouti (https://docs.agouti.eu/api/endpoints.html)."""
+    base_url: str = Field(
+        default="https://api.agouti.eu", description="Address of Agouti's API. (AGOUTI.base_url)",
+    )
+    api_key: Optional[str] = Field(
+        default=None,
+        description="API key of Agouti, sent as X-API-KEY. The AGOUTI_API_KEY environment variable is used if this is "
+                    "blank. (AGOUTI.api_key)",
+        json_schema_extra={"secret": True},
+        repr=False,
+    )
+    export_timeout_minutes: int = Field(
+        default=240, ge=1,
+        description="How long to wait for Agouti to prepare an export, which may take hours. (AGOUTI.export_timeout_minutes)",
+    )
+
+
 class CamtrapDPSettings(BaseModel):
     """Valores por defecto de cualquier Camtrap DP, venga de Trapper, de un
     directorio local o de una URL pública.
@@ -767,6 +785,7 @@ class ProductSettings(BaseModel):
 class Settings(BaseModel):
     GENERAL: GeneralSettings = Field(default_factory=GeneralSettings)
     TRAPPER: TrapperSettings = Field(default_factory=TrapperSettings)
+    AGOUTI: AgoutiSettings = Field(default_factory=AgoutiSettings)
     CAMTRAPDP: CamtrapDPSettings = Field(default_factory=CamtrapDPSettings)
     HFH: HFHSettings = Field(default_factory=HFHSettings)
     ZENODO: ZenodoSettings = Field(default_factory=ZenodoSettings)

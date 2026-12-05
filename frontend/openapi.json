@@ -1,6 +1,170 @@
 {
   "components": {
     "schemas": {
+      "AgoutiConfigAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "base_url": {
+            "title": "Base Url",
+            "type": "string"
+          },
+          "has_api_key": {
+            "title": "Has Api Key",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "base_url",
+          "has_api_key"
+        ],
+        "title": "AgoutiConfigAnswer",
+        "type": "object"
+      },
+      "AgoutiCredentials": {
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "format": "uri",
+                "maxLength": 2083,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          }
+        },
+        "title": "AgoutiCredentials",
+        "type": "object"
+      },
+      "AgoutiDownloadRequest": {
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "format": "uri",
+                "maxLength": 2083,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "clear_cache": {
+            "default": false,
+            "title": "Clear Cache",
+            "type": "boolean"
+          },
+          "project_id": {
+            "minLength": 1,
+            "pattern": "^[0-9A-Za-z_-]+$",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "title": "AgoutiDownloadRequest",
+        "type": "object"
+      },
+      "AgoutiProjectAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "AgoutiProjectAnswer",
+        "type": "object"
+      },
+      "AgoutiProjectsAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/AgoutiProjectAnswer"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "AgoutiProjectsAnswer",
+        "type": "object"
+      },
+      "AgoutiSettings": {
+        "description": "Where a Camtrap DP is fetched from in Agouti (https://docs.agouti.eu/api/endpoints.html).",
+        "properties": {
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "API key of Agouti, sent as X-API-KEY. The AGOUTI_API_KEY environment variable is used if this is blank. (AGOUTI.api_key)",
+            "secret": true,
+            "title": "Api Key"
+          },
+          "base_url": {
+            "default": "https://api.agouti.eu",
+            "description": "Address of Agouti's API. (AGOUTI.base_url)",
+            "title": "Base Url",
+            "type": "string"
+          },
+          "export_timeout_minutes": {
+            "default": 240,
+            "description": "How long to wait for Agouti to prepare an export, which may take hours. (AGOUTI.export_timeout_minutes)",
+            "minimum": 1.0,
+            "title": "Export Timeout Minutes",
+            "type": "integer"
+          }
+        },
+        "title": "AgoutiSettings",
+        "type": "object"
+      },
       "Author": {
         "description": "One selectable entry of PRODUCT.authors below — the web wizard's\nmetadata-editing step offers these as quick-add options for a product's\nauthors (same {name, affiliation} shape as metadata.json's own authors).\nAn author is always editable in the wizard after adding it.",
         "properties": {
@@ -3928,6 +4092,9 @@
       },
       "Settings": {
         "properties": {
+          "AGOUTI": {
+            "$ref": "#/components/schemas/AgoutiSettings"
+          },
           "B2SHARE": {
             "$ref": "#/components/schemas/B2ShareSettings"
           },
@@ -3963,6 +4130,11 @@
         "additionalProperties": true,
         "description": "The settings, section by section, with each secret as has_<name>. What a section holds is the settings schema's to\nsay; only what the web adds is declared apart from it.",
         "properties": {
+          "AGOUTI": {
+            "additionalProperties": true,
+            "title": "Agouti",
+            "type": "object"
+          },
           "B2SHARE": {
             "additionalProperties": true,
             "title": "B2Share",
@@ -4014,6 +4186,7 @@
           "CAMTRAPDP",
           "PRODUCT",
           "TRAPPER",
+          "AGOUTI",
           "HFH",
           "ZENODO",
           "B2SHARE",
@@ -5341,6 +5514,207 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/agouti/config": {
+      "get": {
+        "description": "The saved address and whether there is a key (never the key itself).",
+        "operationId": "get_config_api_agouti_config_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgoutiConfigAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Config",
+        "tags": [
+          "agouti"
+        ]
+      }
+    },
+    "/api/agouti/download": {
+      "post": {
+        "description": "Starts fetching the project's Camtrap DP; poll GET /api/agouti/download/{task_id}.",
+        "operationId": "download_api_agouti_download_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgoutiDownloadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download",
+        "tags": [
+          "agouti"
+        ]
+      }
+    },
+    "/api/agouti/download/{task_id}": {
+      "get": {
+        "operationId": "download_status_api_agouti_download__task_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FetchStatusAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Status",
+        "tags": [
+          "agouti"
+        ]
+      }
+    },
+    "/api/agouti/download/{task_id}/resume": {
+      "post": {
+        "description": "Repeats an interrupted fetch: the project is in the session, the key is given anew or is the saved one.",
+        "operationId": "resume_download_api_agouti_download__task_id__resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgoutiCredentials"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume Download",
+        "tags": [
+          "agouti"
+        ]
+      }
+    },
+    "/api/agouti/projects": {
+      "post": {
+        "description": "The projects of the key's user. A connection that works is saved.",
+        "operationId": "projects_api_agouti_projects_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgoutiCredentials"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgoutiProjectsAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Projects",
+        "tags": [
+          "agouti"
+        ]
+      }
+    },
     "/api/b2share/config": {
       "get": {
         "description": "Current B2SHARE defaults from settings.toml (no token value).",

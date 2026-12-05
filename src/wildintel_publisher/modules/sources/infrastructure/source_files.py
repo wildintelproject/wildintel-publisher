@@ -38,6 +38,20 @@ class DiskSourceFiles(SourceFiles):
             extract_all(zf, destination)
 
     @contextmanager
+    def scratch(self) -> Iterator[Path]:
+        with tempfile.TemporaryDirectory(prefix="source-fetch-") as tmp:
+            yield Path(tmp)
+
+    @contextmanager
+    def extracted(self, archive: Path) -> Iterator[Path]:
+        if not zipfile.is_zipfile(archive):
+            raise InvalidProduct("What was downloaded is not a zip archive.")
+        with self.scratch() as folder:
+            with zipfile.ZipFile(archive) as zf:
+                extract_all(zf, folder)
+            yield folder
+
+    @contextmanager
     def downloaded_archive(self, url: str, timeout: int) -> Iterator[Path]:
         with tempfile.TemporaryDirectory(prefix="camtrapdp-archive-fetch-") as tmp:
             zip_path = Path(tmp) / "archive.zip"

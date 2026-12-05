@@ -16,6 +16,7 @@ from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.api import problems, reports
 from wildintel_publisher.web.settings import configure_logging, settings
 from wildintel_publisher.entrypoints.api import (
+    agouti,
     app_settings,
     b2share,
     camtrapdp,
@@ -56,6 +57,7 @@ for _router in [
     health.router,
     app_settings.router,
     trapper.router,
+    agouti.router,
     camtrapdp.router,
     camtrapdp_source.router,
     fs.router,

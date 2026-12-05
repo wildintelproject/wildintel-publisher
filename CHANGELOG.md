@@ -25,6 +25,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- A Camtrap DP can be fetched from an Agouti project, with an API key of Agouti (web API).
 - The `LICENSE` file (GPL v3.0 or later), which the README already linked to, and the license in the package's
   data and the *About* page of the manual, as in wildintel-uploader.
 - Web: the header shows the ring of the WildINTEL project beside the app's icon, and the footer links to

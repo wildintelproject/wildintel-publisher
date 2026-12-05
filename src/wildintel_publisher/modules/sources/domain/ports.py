@@ -1,4 +1,4 @@
-"""The contracts of the sources — Trapper, an archive or a folder with a Camtrap DP, and a git repository — and what
+"""The contracts of the sources — Trapper, Agouti, an archive or a folder with a Camtrap DP, and a git repository — and what
 they need."""
 from __future__ import annotations
 
@@ -79,6 +79,101 @@ class TrapperService(ABC):
 
     @abstractmethod
     def download_status(self, task_id: str) -> dict[str, Any] | None: ...
+
+
+@dataclass(frozen=True)
+class AgoutiConnection:
+    base_url: str
+    api_key: str | None
+
+
+@dataclass(frozen=True)
+class AgoutiExport:
+    """An export of a project, as Agouti says it. It is ready once `completed`, and lost once `error` says why."""
+    id: str
+    completed: bool
+    error: str | None = None
+
+
+class AgoutiService(ABC):
+    @abstractmethod
+    def connection_defaults(self) -> dict:
+        """{"base_url", "has_api_key"}: of the key, only whether there is one."""
+
+    @abstractmethod
+    def resolve_connection(self, base_url: str | None, api_key: str | None) -> AgoutiConnection:
+        """Fills the blanks from the settings. The saved key is only used with the saved address.
+
+        Raises:
+            MissingCredentials: there is no key to use.
+        """
+
+    @abstractmethod
+    def save_connection(self, connection: AgoutiConnection) -> None:
+        """Saves a connection that has worked."""
+
+    @abstractmethod
+    def list_projects(self, connection: AgoutiConnection) -> list[dict]:
+        """The projects of the key's user, as {"id", "name"}."""
+
+    @abstractmethod
+    def fetch_package(
+        self, connection: AgoutiConnection, project_id: str, output_dir: Path, *, clear_cache: bool = False,
+    ) -> Path:
+        """Asks Agouti for the Camtrap DP export of a whole project, waits for it, and keeps it extracted and validated in
+        output_dir/agouti-<project>. A package already there is returned without touching the network, unless
+        `clear_cache`; an export Agouti is still preparing is waited for instead of asking for another.
+
+        Raises:
+            RuntimeError: Agouti could not be reached or could not make the export, it took too long, or the package is
+                not a valid Camtrap DP.
+        """
+
+    @abstractmethod
+    def start_download(self, connection: AgoutiConnection, project_id: str, *, clear_cache: bool = False) -> str:
+        """`fetch_package` in the background, in a new session; returns its id. Needs a running event loop."""
+
+    @abstractmethod
+    def resume_download(self, task_id: str, connection: AgoutiConnection) -> str:
+        """Repeats an interrupted download. Raises RuntimeError if the session is not one."""
+
+    @abstractmethod
+    def download_status(self, task_id: str) -> dict[str, Any] | None: ...
+
+
+class AgoutiGateway(ABC):
+    """Agouti's API. Every operation raises RuntimeError saying why it could not."""
+
+    @abstractmethod
+    def projects(self, connection: AgoutiConnection) -> list[dict]: ...
+
+    @abstractmethod
+    def exports(self, connection: AgoutiConnection, project_id: str) -> list[AgoutiExport]: ...
+
+    @abstractmethod
+    def create_export(self, connection: AgoutiConnection, project_id: str) -> AgoutiExport: ...
+
+    @abstractmethod
+    def export(self, connection: AgoutiConnection, project_id: str, export_id: str) -> AgoutiExport: ...
+
+    @abstractmethod
+    def download(self, connection: AgoutiConnection, project_id: str, export_id: str, target: Path) -> bool:
+        """Writes the zip of an export to `target`; False if Agouti has nothing to give yet."""
+
+
+class AgoutiConfig(ABC):
+    @abstractmethod
+    def connection(self) -> AgoutiConnection:
+        """The saved address and key."""
+
+    @abstractmethod
+    def environment_key(self) -> str | None: ...
+
+    @abstractmethod
+    def save_connection(self, connection: AgoutiConnection) -> None: ...
+
+    @abstractmethod
+    def export_timeout_seconds(self) -> float: ...
 
 
 class CamtrapSourceService(ABC):
@@ -165,6 +260,14 @@ class SourceFiles(ABC):
     @abstractmethod
     def extract(self, content: bytes, destination: Path, zip_name: str) -> None:
         """Keeps the zip in `destination` and extracts it there."""
+
+    @abstractmethod
+    def extracted(self, archive: Path) -> AbstractContextManager[Path]:
+        """A temporary folder with the zip file `archive` extracted. Raises RuntimeError if it is not a zip."""
+
+    @abstractmethod
+    def scratch(self) -> AbstractContextManager[Path]:
+        """An empty temporary folder, removed afterwards."""
 
     @abstractmethod
     def downloaded_archive(self, url: str, timeout: int) -> AbstractContextManager[Path]:

@@ -35,3 +35,8 @@ def trapper_slug(project_id: int, deployment_id: str, include_events: bool) -> s
     license are not part of it: changing them from the CLI without --clear-cache serves the cached copy."""
     deployment = re.sub(r"[^\w.-]", "-", deployment_id).strip("-") or "all"
     return f"project-{project_id}-{deployment}-events{int(include_events)}"
+
+
+def agouti_slug(project_id: str) -> str:
+    """The folder of an Agouti project's package; never a path, whatever the id holds."""
+    return "agouti-" + re.sub(r"[^0-9A-Za-z_-]+", "-", project_id)

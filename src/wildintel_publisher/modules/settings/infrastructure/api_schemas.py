@@ -20,6 +20,7 @@ class SettingsAnswer(Answer):
     CAMTRAPDP: dict
     PRODUCT: dict
     TRAPPER: dict
+    AGOUTI: dict
     HFH: dict
     ZENODO: dict
     B2SHARE: dict

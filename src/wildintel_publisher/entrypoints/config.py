@@ -25,6 +25,7 @@ from wildintel_publisher.modules.settings.infrastructure.schema import (  # noqa
     S3Settings,
     Settings,
     TrapperSettings,
+    AgoutiSettings,
     ZenodoSettings,
     slug_to_dataset_name,
 )

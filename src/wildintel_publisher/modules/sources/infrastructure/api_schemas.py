@@ -1,7 +1,7 @@
 """The Pydantic schemas the API takes for sources."""
 from typing import Any, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, HttpUrl
 
 from wildintel_publisher.shared.answers import Answer, ExactAnswer
 
@@ -90,3 +90,28 @@ class ClassificationProjectsAnswer(ExactAnswer):
 
 class DeploymentsAnswer(ExactAnswer):
     results: list[DeploymentAnswer]
+
+
+class AgoutiCredentials(BaseModel):
+    # Blank: what is saved. The saved key is only used with the saved address.
+    base_url: Optional[HttpUrl] = None
+    api_key: Optional[str] = None
+
+
+class AgoutiDownloadRequest(AgoutiCredentials):
+    project_id: str = Field(min_length=1, pattern=r"^[0-9A-Za-z_-]+$")
+    clear_cache: bool = False
+
+
+class AgoutiConfigAnswer(ExactAnswer):
+    base_url: str
+    has_api_key: bool
+
+
+class AgoutiProjectAnswer(ExactAnswer):
+    id: str
+    name: str
+
+
+class AgoutiProjectsAnswer(ExactAnswer):
+    results: list[AgoutiProjectAnswer]

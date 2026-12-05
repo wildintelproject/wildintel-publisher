@@ -4,6 +4,103 @@
  */
 
 export interface paths {
+    "/api/agouti/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Config
+         * @description The saved address and whether there is a key (never the key itself).
+         */
+        get: operations["get_config_api_agouti_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agouti/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Download
+         * @description Starts fetching the project's Camtrap DP; poll GET /api/agouti/download/{task_id}.
+         */
+        post: operations["download_api_agouti_download_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agouti/download/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Status */
+        get: operations["download_status_api_agouti_download__task_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agouti/download/{task_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume Download
+         * @description Repeats an interrupted fetch: the project is in the session, the key is given anew or is the saved one.
+         */
+        post: operations["resume_download_api_agouti_download__task_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agouti/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Projects
+         * @description The projects of the key's user. A connection that works is saved.
+         */
+        post: operations["projects_api_agouti_projects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/b2share/config": {
         parameters: {
             query?: never;
@@ -1723,6 +1820,69 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AgoutiConfigAnswer */
+        AgoutiConfigAnswer: {
+            /** Base Url */
+            base_url: string;
+            /** Has Api Key */
+            has_api_key: boolean;
+        };
+        /** AgoutiCredentials */
+        AgoutiCredentials: {
+            /** Api Key */
+            api_key?: string | null;
+            /** Base Url */
+            base_url?: string | null;
+        };
+        /** AgoutiDownloadRequest */
+        AgoutiDownloadRequest: {
+            /** Api Key */
+            api_key?: string | null;
+            /** Base Url */
+            base_url?: string | null;
+            /**
+             * Clear Cache
+             * @default false
+             */
+            clear_cache: boolean;
+            /** Project Id */
+            project_id: string;
+        };
+        /** AgoutiProjectAnswer */
+        AgoutiProjectAnswer: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** AgoutiProjectsAnswer */
+        AgoutiProjectsAnswer: {
+            /** Results */
+            results: components["schemas"]["AgoutiProjectAnswer"][];
+        };
+        /**
+         * AgoutiSettings
+         * @description Where a Camtrap DP is fetched from in Agouti (https://docs.agouti.eu/api/endpoints.html).
+         */
+        AgoutiSettings: {
+            /**
+             * Api Key
+             * @description API key of Agouti, sent as X-API-KEY. The AGOUTI_API_KEY environment variable is used if this is blank. (AGOUTI.api_key)
+             */
+            api_key?: string | null;
+            /**
+             * Base Url
+             * @description Address of Agouti's API. (AGOUTI.base_url)
+             * @default https://api.agouti.eu
+             */
+            base_url: string;
+            /**
+             * Export Timeout Minutes
+             * @description How long to wait for Agouti to prepare an export, which may take hours. (AGOUTI.export_timeout_minutes)
+             * @default 240
+             */
+            export_timeout_minutes: number;
+        };
         /**
          * Author
          * @description One selectable entry of PRODUCT.authors below — the web wizard's
@@ -3257,6 +3417,7 @@ export interface components {
         };
         /** Settings */
         Settings: {
+            AGOUTI?: components["schemas"]["AgoutiSettings"];
             B2SHARE?: components["schemas"]["B2ShareSettings"];
             CAMTRAPDP?: components["schemas"]["CamtrapDPSettings"];
             GBIF?: components["schemas"]["GBIFSettings"];
@@ -3273,6 +3434,10 @@ export interface components {
          *     say; only what the web adds is declared apart from it.
          */
         SettingsAnswer: {
+            /** Agouti */
+            AGOUTI: {
+                [key: string]: unknown;
+            };
             /** B2Share */
             B2SHARE: {
                 [key: string]: unknown;
@@ -3754,6 +3919,158 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_config_api_agouti_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgoutiConfigAnswer"];
+                };
+            };
+        };
+    };
+    download_api_agouti_download_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgoutiDownloadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_status_api_agouti_download__task_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FetchStatusAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_download_api_agouti_download__task_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgoutiCredentials"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    projects_api_agouti_projects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgoutiCredentials"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgoutiProjectsAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_config_api_b2share_config_get: {
         parameters: {
             query?: never;
