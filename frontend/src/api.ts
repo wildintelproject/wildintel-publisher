@@ -1,4 +1,5 @@
 import type {
+  AgoutiProject,
   AppSettings, AppSettingsUpdate,
   BrowseResult, Organization, ClassificationProject, DatapackageFields, DatapackageSummary, Deployment,
   YoloDataYamlFields, YoloDataYamlMetadata, PreviousVersion, ProductAuthor,
@@ -65,6 +66,16 @@ export const api = {
   activateConfig: (id: string) => post<ConfigInfo[]>(`/api/settings/configs/${encodeURIComponent(id)}/activate`, {}),
   openConfigFolder: (id: string) => post<{ ok: boolean }>(`/api/settings/configs/${encodeURIComponent(id)}/open-folder`, {}),
   clearLog: () => req<{ deleted: number }>('/api/settings/log', { method: 'DELETE' }),
+
+  agoutiGetConfig: () => req<{ base_url: string; has_api_key: boolean }>('/api/agouti/config'),
+  agoutiProjects: (url: string, apiKey: string) =>
+    post<{ results: AgoutiProject[] }>('/api/agouti/projects', { base_url: url || null, api_key: apiKey || null }),
+  agoutiStartDownload: (url: string, apiKey: string, projectId: string) =>
+    post<{ task_id: string }>('/api/agouti/download', { base_url: url || null, api_key: apiKey || null, project_id: projectId }),
+  agoutiDownloadStatus: (taskId: string) =>
+    req<{ status: 'running' | 'done' | 'error'; path: string | null; error: string | null }>(`/api/agouti/download/${taskId}`),
+  agoutiResumeDownload: (taskId: string, url: string) =>
+    post<{ task_id: string }>(`/api/agouti/download/${taskId}/resume`, { base_url: url || null, api_key: null }),
 
   trapperGetConfig: () =>
     req<{ base_url: string | null; user_name: string | null; has_password: boolean }>('/api/trapper/config'),

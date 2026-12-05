@@ -191,6 +191,11 @@ export interface AppSettings {
     /** Whether the welcome page is shown when the app opens. */
     show_welcome: boolean
   }
+  AGOUTI: {
+    base_url: string
+    has_api_key: boolean
+    export_timeout_minutes: number
+  }
   TRAPPER: {
     base_url: string | null
     user_name: string | null
@@ -266,6 +271,7 @@ export interface AppSettings {
 export interface AppSettingsUpdate {
   GENERAL: { log_level: LogLevel; reports_dir: string | null; sessions_dir: string | null; show_welcome: boolean }
   CAMTRAPDP: AppSettings['CAMTRAPDP']
+  AGOUTI: Omit<AppSettings['AGOUTI'], 'has_api_key'> & { api_key: string | null }
   TRAPPER: Omit<AppSettings['TRAPPER'], 'has_user_password'> & {
     user_name: string | null
     user_password: string | null
@@ -647,4 +653,15 @@ export interface DeepCheckResult {
   truncated: boolean
   /** What is wrong with each of them. */
   failure_message: string
+}
+
+// ── Agouti ──────────────────────────────────────────────────────────────
+
+export type AgoutiProject = Schemas['AgoutiProjectAnswer']
+
+/** What to download from Agouti; a blank apiKey is the saved one. */
+export interface AgoutiDownloadSelection {
+  url: string
+  apiKey: string
+  projectId: string
 }

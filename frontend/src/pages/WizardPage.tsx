@@ -20,6 +20,7 @@ import RepoPanel from '../components/RepoPanel'
 import ReorderList from '../components/ReorderList'
 import WizardStep from '../components/WizardStep'
 import type { LocalSourceSelection } from '../components/LocalDirectoryForm'
+import AgoutiConnectionForm from '../components/AgoutiConnectionForm'
 import TrapperConnectionForm from '../components/TrapperConnectionForm'
 import YoloMetadataEditor from '../components/YoloMetadataEditor'
 import ZenodoPublishForm, { SyncDoiSection } from '../components/ZenodoPublishForm'
@@ -40,7 +41,7 @@ import { missingRequiredFields } from '../types'
 import { CAMTRAPDP_CONTRIBUTOR_ROLES } from '../types'
 import type {
   Organization, ProductAuthor, DatapackageContributor, DatapackageSummary, ProductType, PublishSessionSummary,
-  Publication, SessionFetch, SessionPreprocessing, SessionSummary, TrapperDownloadSelection, YoloDataYamlFields,
+  Publication, SessionFetch, SessionPreprocessing, SessionSummary, AgoutiDownloadSelection, TrapperDownloadSelection, YoloDataYamlFields,
   YoloDataYamlMetadata,
 } from '../types'
 
@@ -82,7 +83,7 @@ const PRODUCT_OPTIONS: ProductChoice[] = [
   { value: 'image_gallery', title: 'Image Gallery', description: 'A curated gallery of camera-trap images.', available: false },
 ]
 
-type SourceType = 'local' | 'trapper' | 'git' | 'archive'
+type SourceType = 'local' | 'trapper' | 'agouti' | 'git' | 'archive'
 
 interface SourceOption {
   value: SourceType
@@ -100,6 +101,7 @@ const SOURCE_OPTIONS_BY_PRODUCT_TYPE: Record<ProductType, SourceOption[]> = {
   camtrapdp: [
     { value: 'local', emoji: '📁', title: 'Local Directory', description: 'Use a Camtrap DP package already available on this machine.', available: true },
     { value: 'trapper', emoji: '🌐', title: 'Trapper Instance', description: 'Fetch a Camtrap DP package from a Trapper classification project.', available: true },
+    { value: 'agouti', emoji: '🦌', title: 'Agouti Project', description: 'Fetch the Camtrap DP export of an Agouti project.', available: true },
     { value: 'archive', emoji: '🔗', title: 'Public URL', description: 'Fetch an already-published Camtrap DP zip archive from a public URL.', available: true },
   ],
   yolo: [
@@ -368,6 +370,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
   const [productType, setProductType] = useState<ProductType | null>(resumeSession?.product_type ?? null)
   const [sourceType, setSourceType] = useState<SourceType | null>((resumeSession?.source_type ?? null) as SourceType | null)
   const [trapperSelection, setTrapperSelection] = useState<TrapperDownloadSelection | null>(null)
+  const [agoutiSelection, setAgoutiSelection] = useState<AgoutiDownloadSelection | null>(null)
   const [localSelection, setLocalSelection] = useState<LocalSourceSelection | null>(null)
   // The metadata step of a Camtrap DP or a YOLO dataset has two parts: what is being published, then its metadata.
   // For a new version there is one more in between: finding the publication it follows.
@@ -642,7 +645,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
     })
   }, [productType])
 
-  const canProceed = (sourceType === 'trapper' && trapperSelection !== null) || (sourceType === 'local' && localSelection !== null) || (sourceType === 'git' && gitUrl !== null) || (sourceType === 'archive' && archiveSourceUrl !== null)
+  const canProceed = (sourceType === 'trapper' && trapperSelection !== null) || (sourceType === 'agouti' && agoutiSelection !== null) || (sourceType === 'local' && localSelection !== null) || (sourceType === 'git' && gitUrl !== null) || (sourceType === 'archive' && archiveSourceUrl !== null)
   const isDownloading = download.status === 'running'
   const supportedRepos = productType ? REPOS_BY_PRODUCT_TYPE[productType] : []
   const sourceOptions = productType ? SOURCE_OPTIONS_BY_PRODUCT_TYPE[productType] : []
@@ -755,6 +758,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
     setProductType(null)
     setSourceType(null)
     setTrapperSelection(null)
+    setAgoutiSelection(null)
     setLocalSelection(null)
     setGitUrl(null)
     setArchiveSourceUrl(null)
@@ -1235,6 +1239,30 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
       }
       return
     }
+    if (sourceType === 'agouti') {
+      if (!agoutiSelection) return
+      setDownload({ status: 'running', path: null, sourcePath: null, error: null })
+      try {
+        const { task_id } = await api.agoutiStartDownload(agoutiSelection.url, agoutiSelection.apiKey, agoutiSelection.projectId)
+        setSessionTaskId(task_id)
+        while (true) {
+          await sleep(2000)
+          const status = await api.agoutiDownloadStatus(task_id)
+          if (status.status === 'done') {
+            setDownload({ status: 'done', path: status.path, sourcePath: status.path, error: null })
+            setStep(2)
+            break
+          }
+          if (status.status === 'error') {
+            setDownload({ status: 'error', path: null, sourcePath: null, error: status.error ?? 'The download failed.' })
+            break
+          }
+        }
+      } catch (e) {
+        setDownload({ status: 'error', path: null, sourcePath: null, error: e instanceof Error ? e.message : 'Could not start the download.' })
+      }
+      return
+    }
     if (!trapperSelection) return
     setDownload({ status: 'running', path: null, sourcePath: null, error: null })
     try {
@@ -1309,6 +1337,24 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
         return
       }
       const url = String(sessionFetch(resumeSession)?.params.url ?? '')
+      if (sourceType === 'agouti') {
+        const { task_id } = await api.agoutiResumeDownload(sessionTaskId, url)
+        while (true) {
+          await sleep(2000)
+          const status = await api.agoutiDownloadStatus(task_id)
+          if (status.status === 'done') {
+            setDownload({ status: 'done', path: status.path, sourcePath: status.path, error: null })
+            setResumingFetch(false)
+            setStep(2)
+            break
+          }
+          if (status.status === 'error') {
+            setDownload({ status: 'error', path: null, sourcePath: null, error: status.error ?? 'The download failed.' })
+            break
+          }
+        }
+        return
+      }
       const { task_id } = await api.trapperResumeDownload(sessionTaskId, url, resumeFetchUsername, resumeFetchPassword)
       while (true) {
         await sleep(2000)
@@ -1419,6 +1465,8 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
           <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
             {sourceType === 'trapper'
               ? "This session was fetching from Trapper when it was interrupted — already-downloaded files won't be redone. Credentials are never saved, so re-enter them to continue."
+              : sourceType === 'agouti'
+              ? "This session was waiting for an Agouti export when it was interrupted — the same export is picked up, with the saved API key."
               : sourceType === 'git'
               ? "This session was cloning a git repository when it was interrupted — already-cloned files won't be redone."
               : "This session was fetching a Camtrap DP archive when it was interrupted — already-downloaded files won't be redone."}
@@ -1491,7 +1539,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
           <h4 className="text-lg font-semibold mb-1">Where is it located?</h4>
           <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">Choose where to fetch the package from.</p>
 
-          <div className={`grid grid-cols-1 gap-4 ${sourceOptions.length >= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+          <div className={`grid grid-cols-1 gap-4 ${sourceOptions.length >= 4 ? 'sm:grid-cols-2' : sourceOptions.length >= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
             {sourceOptions.map((option) => (
               <button
                 key={option.value}
@@ -1518,6 +1566,13 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
             <div className="mt-8">
               <div className="border-t border-zinc-200 dark:border-zinc-700 mb-6" />
               <TrapperConnectionForm onSelectionChange={setTrapperSelection} />
+            </div>
+          )}
+
+          {sourceType === 'agouti' && (
+            <div className="mt-8">
+              <div className="border-t border-zinc-200 dark:border-zinc-700 mb-6" />
+              <AgoutiConnectionForm onSelectionChange={setAgoutiSelection} />
             </div>
           )}
 

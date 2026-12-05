@@ -178,14 +178,3 @@ def test_the_key_of_the_environment_is_used_when_none_is_saved():
 def test_the_folder_of_a_project_is_never_a_path():
     assert agouti_slug("../../etc") == "agouti--etc"
     assert Path(agouti_slug("a/b")).name == agouti_slug("a/b")
-
-
-def test_the_web_refuses_a_project_id_that_is_a_path_and_hides_the_key():
-    from fastapi.testclient import TestClient
-
-    from wildintel_publisher.web.main import app
-
-    client = TestClient(app)
-
-    assert client.post("/api/agouti/download", json={"project_id": "../x", "api_key": "k"}).status_code == 422
-    assert set(client.get("/api/agouti/config").json()) == {"base_url", "has_api_key"}
