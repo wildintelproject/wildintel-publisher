@@ -15,3 +15,29 @@ class ExactAnswer(BaseModel):
     route fail when the two part."""
 
     model_config = ConfigDict(extra="forbid")
+
+
+class OkAnswer(ExactAnswer):
+    ok: bool
+
+
+class TaskAnswer(ExactAnswer):
+    """Of a route that starts something in the background."""
+
+    task_id: str
+
+
+class FetchStatusAnswer(ExactAnswer):
+    status: str
+    path: str | None
+    error: str | None
+
+
+class LocalSourceAnswer(ExactAnswer):
+    """A working copy of a local product: "invalid" says why in `error`, and keeps its session."""
+
+    status: str
+    workingDir: str | None
+    sourceDir: str
+    taskId: str
+    error: str | None

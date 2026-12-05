@@ -1742,6 +1742,15 @@ export interface components {
              */
             name: string;
         };
+        /** AuthorAnswer */
+        AuthorAnswer: {
+            /** Affiliation */
+            affiliation?: string | null;
+            /** Name */
+            name: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** B2SharePublishRequest */
         B2SharePublishRequest: {
             /** Community Id */
@@ -1938,6 +1947,22 @@ export interface components {
              */
             license_url: string | null;
         };
+        /** ClassificationProjectAnswer */
+        ClassificationProjectAnswer: {
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Name */
+            name?: string | null;
+            /** Pk */
+            pk: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ClassificationProjectsAnswer */
+        ClassificationProjectsAnswer: {
+            /** Results */
+            results: components["schemas"]["ClassificationProjectAnswer"][];
+        };
         /** ClassificationProjectsRequest */
         ClassificationProjectsRequest: {
             /** Password */
@@ -1960,6 +1985,60 @@ export interface components {
             /** Path */
             path: string;
         };
+        /**
+         * DataYamlFieldsAnswer
+         * @description The metadata of data.yaml as it is, with what is read of the dataset.
+         */
+        DataYamlFieldsAnswer: {
+            /** Class Names */
+            class_names: unknown[];
+            /** Split Image Counts */
+            split_image_counts: {
+                [key: string]: number;
+            };
+            /** Warnings */
+            warnings: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * DatapackageFieldsAnswer
+         * @description As datapackage.json has them, whatever they are.
+         */
+        DatapackageFieldsAnswer: {
+            /** Contributors */
+            contributors?: unknown;
+            /** Description */
+            description?: unknown;
+            /** Homepage */
+            homepage?: unknown;
+            /** Name */
+            name?: unknown;
+            /** Title */
+            title?: unknown;
+            /** Version */
+            version?: unknown;
+        };
+        /** DeepCheckAnswer */
+        DeepCheckAnswer: {
+            /** Check */
+            check: string;
+            /** Label */
+            label: string;
+            /** Message */
+            message: string;
+            /** Ok */
+            ok: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** DeepChecksAnswer */
+        DeepChecksAnswer: {
+            /** Report Id */
+            report_id: string | null;
+            /** Results */
+            results: components["schemas"]["DeepCheckAnswer"][];
+        };
         /** DeletedLogAnswer */
         DeletedLogAnswer: {
             /** Deleted */
@@ -1969,6 +2048,22 @@ export interface components {
         DeletedReportAnswer: {
             /** Status */
             status: string;
+        };
+        /** DeploymentAnswer */
+        DeploymentAnswer: {
+            /** Deployment Id */
+            deployment_id?: string | null;
+            /** Location Id */
+            location_id?: unknown;
+            /** Pk */
+            pk: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** DeploymentsAnswer */
+        DeploymentsAnswer: {
+            /** Results */
+            results: components["schemas"]["DeploymentAnswer"][];
         };
         /** DeploymentsRequest */
         DeploymentsRequest: {
@@ -2003,6 +2098,15 @@ export interface components {
             url?: string | null;
             /** Username */
             username?: string | null;
+        };
+        /** FetchStatusAnswer */
+        FetchStatusAnswer: {
+            /** Error */
+            error: string | null;
+            /** Path */
+            path: string | null;
+            /** Status */
+            status: string;
         };
         /** FolderEntry */
         FolderEntry: {
@@ -2344,6 +2448,22 @@ export interface components {
             /** Status */
             status: string;
         };
+        /**
+         * LocalSourceAnswer
+         * @description A working copy of a local product: "invalid" says why in `error`, and keeps its session.
+         */
+        LocalSourceAnswer: {
+            /** Error */
+            error: string | null;
+            /** Sourcedir */
+            sourceDir: string;
+            /** Status */
+            status: string;
+            /** Taskid */
+            taskId: string;
+            /** Workingdir */
+            workingDir: string | null;
+        };
         /** LocalSourceResolveRequest */
         LocalSourceResolveRequest: {
             /** Path */
@@ -2351,10 +2471,58 @@ export interface components {
             /** Session Task Id */
             session_task_id?: string | null;
         };
+        /**
+         * MetadataAnswer
+         * @description What a product's metadata.json says. It is a file the person may have edited: what it holds is passed on.
+         */
+        MetadataAnswer: {
+            /** Authors */
+            authors?: unknown;
+            /** Description */
+            description?: unknown;
+            /** Homepage */
+            homepage?: unknown;
+            /** License */
+            license?: unknown;
+            /** Product Type */
+            product_type?: unknown;
+            /** Title */
+            title?: unknown;
+            /** Version */
+            version?: unknown;
+        } & {
+            [key: string]: unknown;
+        };
+        /** MetadataSummaryAnswer */
+        MetadataSummaryAnswer: {
+            /** Authors */
+            authors?: unknown;
+            /** Description */
+            description?: unknown;
+            /** Hfh Repo Id */
+            hfh_repo_id?: string | null;
+            /** Homepage */
+            homepage?: unknown;
+            /** License */
+            license?: unknown;
+            /** Product Type */
+            product_type?: unknown;
+            /** Title */
+            title?: unknown;
+            /** Version */
+            version?: unknown;
+        } & {
+            [key: string]: unknown;
+        };
         /** NewConfigRequest */
         NewConfigRequest: {
             /** Name */
             name: string;
+        };
+        /** OkAnswer */
+        OkAnswer: {
+            /** Ok */
+            ok: boolean;
         };
         /** OpenDirectoryAnswer */
         OpenDirectoryAnswer: {
@@ -2413,6 +2581,17 @@ export interface components {
              * @description Organization name, written as-is as the publisher/rights holder's own name.
              */
             title: string;
+        };
+        /** OrganizationAnswer */
+        OrganizationAnswer: {
+            /** Email */
+            email?: string | null;
+            /** Path */
+            path?: string | null;
+            /** Title */
+            title: string;
+        } & {
+            [key: string]: unknown;
         };
         /** PickDirectoryAnswer */
         PickDirectoryAnswer: {
@@ -2699,6 +2878,22 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ResearchProjectAnswer */
+        ResearchProjectAnswer: {
+            /** Acronym */
+            acronym?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Pk */
+            pk: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ResearchProjectsAnswer */
+        ResearchProjectsAnswer: {
+            /** Results */
+            results: components["schemas"]["ResearchProjectAnswer"][];
+        };
         /**
          * ResumePublishRequest
          * @description Resumes a publish session an earlier interrupted run left on disk
@@ -2847,11 +3042,6 @@ export interface components {
              */
             retry_wait_seconds: number;
         };
-        /** S3TaskAnswer */
-        S3TaskAnswer: {
-            /** Task Id */
-            task_id: string;
-        };
         /** S3TestConnectionRequest */
         S3TestConnectionRequest: {
             /** Access Key */
@@ -2993,6 +3183,50 @@ export interface components {
             clear_cache: boolean;
             /** Url */
             url: string;
+        };
+        /** StructureCheckAnswer */
+        StructureCheckAnswer: {
+            /** Check */
+            check: string;
+            /** Label */
+            label: string;
+            /** Message */
+            message: string;
+            /** Ok */
+            ok: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** StructureChecksAnswer */
+        StructureChecksAnswer: {
+            /** Checks */
+            checks: components["schemas"]["StructureCheckAnswer"][];
+            /** Ok */
+            ok: boolean;
+        };
+        /**
+         * TaskAnswer
+         * @description Of a route that starts something in the background.
+         */
+        TaskAnswer: {
+            /** Task Id */
+            task_id: string;
+        };
+        /** TrapperConfigAnswer */
+        TrapperConfigAnswer: {
+            /** Base Url */
+            base_url: string | null;
+            /** Has Password */
+            has_password: boolean;
+            /** User Name */
+            user_name: string | null;
+        };
+        /** TrapperConnectionAnswer */
+        TrapperConnectionAnswer: {
+            /** Ok */
+            ok: boolean;
+            /** Research Projects Count */
+            research_projects_count: number;
         };
         /** TrapperCredentials */
         TrapperCredentials: {
@@ -3538,9 +3772,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["MetadataAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -3571,9 +3803,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DatapackageFieldsAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -3637,9 +3867,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -3670,9 +3898,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["FetchStatusAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -3703,9 +3929,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -3738,9 +3962,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["MetadataAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -3773,9 +3995,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["OkAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -3808,9 +4028,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["LocalSourceAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -3841,9 +4059,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["MetadataSummaryAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -3876,9 +4092,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["OkAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -4388,9 +4602,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["AuthorAnswer"][];
                 };
             };
         };
@@ -4410,9 +4622,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["OrganizationAnswer"][];
                 };
             };
         };
@@ -4830,7 +5040,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["S3TaskAnswer"];
+                    "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5166,9 +5376,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5199,9 +5407,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["FetchStatusAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5232,9 +5438,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5267,9 +5471,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ClassificationProjectsAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5298,9 +5500,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TrapperConfigAnswer"];
                 };
             };
         };
@@ -5324,9 +5524,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DeploymentsAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5359,9 +5557,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5392,9 +5588,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["FetchStatusAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5429,9 +5623,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5464,9 +5656,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ResearchProjectsAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5499,9 +5689,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TrapperConnectionAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5572,9 +5760,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DataYamlFieldsAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5607,9 +5793,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DeepChecksAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5642,9 +5826,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["LocalSourceAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5677,9 +5859,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["StructureChecksAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5712,9 +5892,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["OkAnswer"];
                 };
             };
             /** @description Validation Error */

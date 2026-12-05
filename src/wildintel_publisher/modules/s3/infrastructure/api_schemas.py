@@ -60,10 +60,6 @@ class S3ConnectionAnswer(ExactAnswer):
     ok: bool
 
 
-class S3TaskAnswer(ExactAnswer):
-    task_id: str
-
-
 class S3UploadStatusAnswer(Answer):
     """The counts grow as the upload goes; what its end adds is passed on."""
 

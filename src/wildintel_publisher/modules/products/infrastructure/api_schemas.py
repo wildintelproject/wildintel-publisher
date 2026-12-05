@@ -6,6 +6,8 @@ from pydantic import BaseModel
 from wildintel_publisher.modules.products.infrastructure.product import ProductAuthor, ProductLicense
 from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloEditableMetadata
 
+from wildintel_publisher.shared.answers import Answer, ExactAnswer
+
 
 class OpenFolderRequest(BaseModel):
     path: str
@@ -133,3 +135,73 @@ class OpenDirectoryRequest(BaseModel):
 class PickDirectoryRequest(BaseModel):
     initial_path: Optional[str] = None
     title: Optional[str] = None
+
+
+class MetadataAnswer(Answer):
+    """What a product's metadata.json says. It is a file the person may have edited: what it holds is passed on."""
+
+    product_type: Any = None
+    title: Any = None
+    description: Any = None
+    version: Any = None
+    license: Any = None
+    authors: Any = None
+    homepage: Any = None
+
+
+class MetadataSummaryAnswer(MetadataAnswer):
+    hfh_repo_id: str | None = None
+
+
+class DatapackageFieldsAnswer(ExactAnswer):
+    """As datapackage.json has them, whatever they are."""
+
+    name: Any = None
+    title: Any = None
+    description: Any = None
+    version: Any = None
+    homepage: Any = None
+    contributors: Any = None
+
+
+class DataYamlFieldsAnswer(Answer):
+    """The metadata of data.yaml as it is, with what is read of the dataset."""
+
+    class_names: list
+    split_image_counts: dict[str, int]
+    warnings: list[str]
+
+
+class StructureCheckAnswer(Answer):
+    check: str
+    label: str
+    ok: bool
+    message: str
+
+
+class StructureChecksAnswer(ExactAnswer):
+    checks: list[StructureCheckAnswer]
+    ok: bool
+
+
+class DeepCheckAnswer(Answer):
+    check: str
+    label: str
+    ok: bool
+    message: str
+
+
+class DeepChecksAnswer(ExactAnswer):
+    results: list[DeepCheckAnswer]
+    report_id: str | None
+
+
+class OrganizationAnswer(Answer):
+    title: str
+    path: str | None = None
+    email: str | None = None
+
+
+class AuthorAnswer(Answer):
+    name: str
+    affiliation: str | None = None

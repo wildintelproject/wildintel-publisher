@@ -1,7 +1,9 @@
 """The Pydantic schemas the API takes for sources."""
-from typing import Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel
+
+from wildintel_publisher.shared.answers import Answer, ExactAnswer
 
 
 class TrapperCredentials(BaseModel):
@@ -47,3 +49,44 @@ class CamtrapDPArchiveFetchRequest(BaseModel):
     # fetch_camtrap_dp_archive) — same "clear_cache" contract as Trapper's/
     # software's own source-fetching requests.
     clear_cache: bool = False
+
+
+class TrapperConfigAnswer(ExactAnswer):
+    base_url: str | None
+    user_name: str | None
+    has_password: bool
+
+
+class TrapperConnectionAnswer(ExactAnswer):
+    ok: bool
+    research_projects_count: int
+
+
+class ResearchProjectAnswer(Answer):
+    pk: int
+    name: str | None = None
+    acronym: str | None = None
+
+
+class ClassificationProjectAnswer(Answer):
+    pk: int
+    name: str | None = None
+    is_active: bool | None = None
+
+
+class DeploymentAnswer(Answer):
+    pk: int
+    deployment_id: str | None = None
+    location_id: Any = None
+
+
+class ResearchProjectsAnswer(ExactAnswer):
+    results: list[ResearchProjectAnswer]
+
+
+class ClassificationProjectsAnswer(ExactAnswer):
+    results: list[ClassificationProjectAnswer]
+
+
+class DeploymentsAnswer(ExactAnswer):
+    results: list[DeploymentAnswer]

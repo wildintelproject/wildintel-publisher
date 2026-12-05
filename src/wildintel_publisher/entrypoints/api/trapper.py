@@ -17,6 +17,17 @@ from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
     TrapperCredentials,
 )
 from wildintel_publisher.modules.sources.domain.ports import TrapperService
+from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
+    ClassificationProjectsAnswer,
+    DeploymentsAnswer,
+    ResearchProjectsAnswer,
+    TrapperConfigAnswer,
+    TrapperConnectionAnswer,
+)
+from wildintel_publisher.shared.answers import (
+    FetchStatusAnswer,
+    TaskAnswer,
+)
 
 router = APIRouter(prefix="/api/trapper", tags=["trapper"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
@@ -45,13 +56,13 @@ def _resolve(trapper: TrapperService, req: TrapperCredentials) -> tuple[str, str
         raise HTTPException(400, str(exc)) from exc
 
 
-@router.get("/config")
+@router.get("/config", response_model=TrapperConfigAnswer, response_model_exclude_unset=True)
 def get_config(trapper: FromDishka[TrapperService]) -> dict:
     """Current TRAPPER connection defaults from settings.toml (no password value)."""
     return trapper.connection_defaults()
 
 
-@router.post("/test-connection")
+@router.post("/test-connection", response_model=TrapperConnectionAnswer, response_model_exclude_unset=True)
 def test_connection(req: TrapperCredentials, trapper: FromDishka[TrapperService]) -> dict:
     """Verify Trapper credentials (without selecting any project yet), and
     save them to settings.toml once verified — so they don't need to be
@@ -67,7 +78,7 @@ def test_connection(req: TrapperCredentials, trapper: FromDishka[TrapperService]
     return result
 
 
-@router.post("/research-projects")
+@router.post("/research-projects", response_model=ResearchProjectsAnswer, response_model_exclude_unset=True)
 def research_projects(req: TrapperCredentials, trapper: FromDishka[TrapperService]) -> dict:
     """List research projects accessible to the given Trapper user."""
     url, username, password = _resolve(trapper, req)
@@ -77,7 +88,7 @@ def research_projects(req: TrapperCredentials, trapper: FromDishka[TrapperServic
         raise _http_exc(exc) from exc
 
 
-@router.post("/classification-projects")
+@router.post("/classification-projects", response_model=ClassificationProjectsAnswer, response_model_exclude_unset=True)
 def classification_projects(req: ClassificationProjectsRequest, trapper: FromDishka[TrapperService]) -> dict:
     """List classification projects belonging to a research project."""
     url, username, password = _resolve(trapper, req)
@@ -89,7 +100,7 @@ def classification_projects(req: ClassificationProjectsRequest, trapper: FromDis
         raise _http_exc(exc) from exc
 
 
-@router.post("/deployments")
+@router.post("/deployments", response_model=DeploymentsAnswer, response_model_exclude_unset=True)
 def deployments(req: DeploymentsRequest, trapper: FromDishka[TrapperService]) -> dict:
     """List deployments belonging to a classification project."""
     url, username, password = _resolve(trapper, req)
@@ -101,7 +112,7 @@ def deployments(req: DeploymentsRequest, trapper: FromDishka[TrapperService]) ->
         raise _http_exc(exc) from exc
 
 
-@router.post("/download")
+@router.post("/download", response_model=TaskAnswer, response_model_exclude_unset=True)
 async def download(req: DownloadRequest, trapper: FromDishka[TrapperService]) -> dict:
     """Start fetching the Camtrap DP package as a background task.
     Returns a task_id; poll GET /api/trapper/download/{task_id} for status."""
@@ -118,7 +129,7 @@ async def download(req: DownloadRequest, trapper: FromDishka[TrapperService]) ->
     return {"task_id": task_id}
 
 
-@router.get("/download/{task_id}")
+@router.get("/download/{task_id}", response_model=FetchStatusAnswer, response_model_exclude_unset=True)
 def download_status(task_id: str, trapper: FromDishka[TrapperService]) -> dict:
     """Poll the status of a Camtrap DP download task."""
     status = trapper.download_status(task_id)
@@ -127,7 +138,7 @@ def download_status(task_id: str, trapper: FromDishka[TrapperService]) -> dict:
     return status
 
 
-@router.post("/download/{task_id}/resume")
+@router.post("/download/{task_id}/resume", response_model=TaskAnswer, response_model_exclude_unset=True)
 async def resume_download(task_id: str, req: TrapperCredentials, trapper: FromDishka[TrapperService]) -> dict:
     """Resumes an interrupted Trapper fetch — same project/deployment as
     the original request (persisted in the session; url isn't secret, so

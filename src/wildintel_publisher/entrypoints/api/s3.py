@@ -11,11 +11,11 @@ from wildintel_publisher.modules.s3.infrastructure.api_schemas import (
     S3UploadRequest,
 )
 from wildintel_publisher.modules.s3.domain.ports import S3Service
+from wildintel_publisher.shared.answers import TaskAnswer
 from wildintel_publisher.shared.errors import InvalidRequest
 from wildintel_publisher.modules.s3.infrastructure.api_schemas import (
     S3ConfigAnswer,
     S3ConnectionAnswer,
-    S3TaskAnswer,
     S3UploadStatusAnswer,
 )
 
@@ -45,7 +45,7 @@ def test_connection(req: S3TestConnectionRequest, s3: FromDishka[S3Service]) -> 
         raise HTTPException(502, f"Could not verify the S3 connection: {exc}") from exc
 
 
-@router.post("/upload", response_model=S3TaskAnswer, response_model_exclude_unset=True)
+@router.post("/upload", response_model=TaskAnswer, response_model_exclude_unset=True)
 async def start_upload(req: S3UploadRequest, s3: FromDishka[S3Service]) -> dict:
     """Starts downloading every public image of the package in input_dir and uploading it to the saved remote remote_id,
     rewriting media.csv's filePath to the public URLs. Returns a task_id; poll GET /api/s3/upload/{task_id}. A missing

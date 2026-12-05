@@ -16,12 +16,20 @@ from wildintel_publisher.modules.products.infrastructure.api_schemas import (
 )
 from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
+from wildintel_publisher.modules.products.infrastructure.api_schemas import (
+    DatapackageFieldsAnswer,
+    MetadataAnswer,
+    MetadataSummaryAnswer,
+)
+from wildintel_publisher.shared.answers import (
+    OkAnswer,
+)
 
 router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
 
 
-@router.post("/generate-metadata")
+@router.post("/generate-metadata", response_model=MetadataAnswer, response_model_exclude_unset=True)
 def generate_metadata(req: GenerateMetadataRequest, sessions_service: FromDishka[SessionsService], products: FromDishka[ProductMetadataService]) -> dict:
     """The "before the flow starts" step: validates the product and writes
     metadata.json into req.input_dir (see
@@ -52,7 +60,7 @@ def generate_metadata(req: GenerateMetadataRequest, sessions_service: FromDishka
     return result
 
 
-@router.post("/complete-metadata")
+@router.post("/complete-metadata", response_model=MetadataAnswer, response_model_exclude_unset=True)
 def complete_metadata(req: UpdateMetadataRequest, products: FromDishka[ProductMetadataService]) -> dict:
     """Fills in whatever generate-metadata's best-effort extraction
     couldn't determine from the product itself (see
@@ -66,7 +74,7 @@ def complete_metadata(req: UpdateMetadataRequest, products: FromDishka[ProductMe
         raise HTTPException(400, str(exc)) from exc
 
 
-@router.get("/datapackage-fields")
+@router.get("/datapackage-fields", response_model=DatapackageFieldsAnswer, response_model_exclude_unset=True)
 def datapackage_fields(path: str, products: FromDishka[ProductMetadataService]) -> dict:
     """name/title/description/version/homepage/contributors straight from
     <path>/datapackage.json itself — unlike /summary above, works even
@@ -76,7 +84,7 @@ def datapackage_fields(path: str, products: FromDishka[ProductMetadataService]) 
     return products.read_datapackage_fields(Path(path))
 
 
-@router.post("/update-datapackage")
+@router.post("/update-datapackage", response_model=OkAnswer, response_model_exclude_unset=True)
 def update_datapackage(req: UpdateDatapackageRequest, products: FromDishka[ProductMetadataService]) -> dict:
     """Patches <req.input_dir>/datapackage.json itself (not metadata.json —
     see /complete-metadata above) with whatever fields are provided. Meant
@@ -91,7 +99,7 @@ def update_datapackage(req: UpdateDatapackageRequest, products: FromDishka[Produ
     return {"ok": True}
 
 
-@router.get("/summary")
+@router.get("/summary", response_model=MetadataSummaryAnswer, response_model_exclude_unset=True)
 def summary(path: str, products: FromDishka[ProductMetadataService]) -> dict:
     """Title/description/version/license/authors/homepage/product_type from
     <path>/metadata.json (see generate_metadata)."""
@@ -111,7 +119,7 @@ def download(path: str, products: FromDishka[ProductMetadataService]) -> FileRes
     return FileResponse(file_path, filename="datapackage.json", media_type="application/json")
 
 
-@router.post("/open-folder")
+@router.post("/open-folder", response_model=OkAnswer, response_model_exclude_unset=True)
 def open_folder(req: OpenFolderRequest, products: FromDishka[ProductMetadataService]) -> dict:
     """Opens <path> in the OS's native file manager."""
     try:

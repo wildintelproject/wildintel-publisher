@@ -28,6 +28,31 @@
         "title": "Author",
         "type": "object"
       },
+      "AuthorAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "affiliation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliation"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "AuthorAnswer",
+        "type": "object"
+      },
       "B2SharePublishRequest": {
         "properties": {
           "community_id": {
@@ -507,6 +532,59 @@
         "title": "CamtrapDPSettings",
         "type": "object"
       },
+      "ClassificationProjectAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "pk": {
+            "title": "Pk",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pk"
+        ],
+        "title": "ClassificationProjectAnswer",
+        "type": "object"
+      },
+      "ClassificationProjectsAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ClassificationProjectAnswer"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "ClassificationProjectsAnswer",
+        "type": "object"
+      },
       "ClassificationProjectsRequest": {
         "properties": {
           "password": {
@@ -582,6 +660,122 @@
         "title": "ConfigFileAnswer",
         "type": "object"
       },
+      "DataYamlFieldsAnswer": {
+        "additionalProperties": true,
+        "description": "The metadata of data.yaml as it is, with what is read of the dataset.",
+        "properties": {
+          "class_names": {
+            "items": {},
+            "title": "Class Names",
+            "type": "array"
+          },
+          "split_image_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Split Image Counts",
+            "type": "object"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "class_names",
+          "split_image_counts",
+          "warnings"
+        ],
+        "title": "DataYamlFieldsAnswer",
+        "type": "object"
+      },
+      "DatapackageFieldsAnswer": {
+        "additionalProperties": false,
+        "description": "As datapackage.json has them, whatever they are.",
+        "properties": {
+          "contributors": {
+            "title": "Contributors"
+          },
+          "description": {
+            "title": "Description"
+          },
+          "homepage": {
+            "title": "Homepage"
+          },
+          "name": {
+            "title": "Name"
+          },
+          "title": {
+            "title": "Title"
+          },
+          "version": {
+            "title": "Version"
+          }
+        },
+        "title": "DatapackageFieldsAnswer",
+        "type": "object"
+      },
+      "DeepCheckAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "check": {
+            "title": "Check",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "check",
+          "label",
+          "ok",
+          "message"
+        ],
+        "title": "DeepCheckAnswer",
+        "type": "object"
+      },
+      "DeepChecksAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "report_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Id"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/DeepCheckAnswer"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results",
+          "report_id"
+        ],
+        "title": "DeepChecksAnswer",
+        "type": "object"
+      },
       "DeletedLogAnswer": {
         "additionalProperties": false,
         "properties": {
@@ -608,6 +802,51 @@
           "status"
         ],
         "title": "DeletedReportAnswer",
+        "type": "object"
+      },
+      "DeploymentAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "deployment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deployment Id"
+          },
+          "location_id": {
+            "title": "Location Id"
+          },
+          "pk": {
+            "title": "Pk",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pk"
+        ],
+        "title": "DeploymentAnswer",
+        "type": "object"
+      },
+      "DeploymentsAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/DeploymentAnswer"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "DeploymentsAnswer",
         "type": "object"
       },
       "DeploymentsRequest": {
@@ -715,6 +954,44 @@
           "deployment_id"
         ],
         "title": "DownloadRequest",
+        "type": "object"
+      },
+      "FetchStatusAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "path",
+          "error"
+        ],
+        "title": "FetchStatusAnswer",
         "type": "object"
       },
       "FolderEntry": {
@@ -1492,6 +1769,55 @@
         "title": "HealthAnswer",
         "type": "object"
       },
+      "LocalSourceAnswer": {
+        "additionalProperties": false,
+        "description": "A working copy of a local product: \"invalid\" says why in `error`, and keeps its session.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "sourceDir": {
+            "title": "Sourcedir",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "taskId": {
+            "title": "Taskid",
+            "type": "string"
+          },
+          "workingDir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workingdir"
+          }
+        },
+        "required": [
+          "status",
+          "workingDir",
+          "sourceDir",
+          "taskId",
+          "error"
+        ],
+        "title": "LocalSourceAnswer",
+        "type": "object"
+      },
       "LocalSourceResolveRequest": {
         "properties": {
           "path": {
@@ -1516,6 +1842,74 @@
         "title": "LocalSourceResolveRequest",
         "type": "object"
       },
+      "MetadataAnswer": {
+        "additionalProperties": true,
+        "description": "What a product's metadata.json says. It is a file the person may have edited: what it holds is passed on.",
+        "properties": {
+          "authors": {
+            "title": "Authors"
+          },
+          "description": {
+            "title": "Description"
+          },
+          "homepage": {
+            "title": "Homepage"
+          },
+          "license": {
+            "title": "License"
+          },
+          "product_type": {
+            "title": "Product Type"
+          },
+          "title": {
+            "title": "Title"
+          },
+          "version": {
+            "title": "Version"
+          }
+        },
+        "title": "MetadataAnswer",
+        "type": "object"
+      },
+      "MetadataSummaryAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "authors": {
+            "title": "Authors"
+          },
+          "description": {
+            "title": "Description"
+          },
+          "hfh_repo_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hfh Repo Id"
+          },
+          "homepage": {
+            "title": "Homepage"
+          },
+          "license": {
+            "title": "License"
+          },
+          "product_type": {
+            "title": "Product Type"
+          },
+          "title": {
+            "title": "Title"
+          },
+          "version": {
+            "title": "Version"
+          }
+        },
+        "title": "MetadataSummaryAnswer",
+        "type": "object"
+      },
       "NewConfigRequest": {
         "properties": {
           "name": {
@@ -1527,6 +1921,20 @@
           "name"
         ],
         "title": "NewConfigRequest",
+        "type": "object"
+      },
+      "OkAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "OkAnswer",
         "type": "object"
       },
       "OpenDirectoryAnswer": {
@@ -1644,6 +2052,42 @@
           "title"
         ],
         "title": "Organization",
+        "type": "object"
+      },
+      "OrganizationAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "OrganizationAnswer",
         "type": "object"
       },
       "PickDirectoryAnswer": {
@@ -2515,6 +2959,59 @@
         "title": "ReportTotals",
         "type": "object"
       },
+      "ResearchProjectAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "acronym": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acronym"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "pk": {
+            "title": "Pk",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pk"
+        ],
+        "title": "ResearchProjectAnswer",
+        "type": "object"
+      },
+      "ResearchProjectsAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ResearchProjectAnswer"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "ResearchProjectsAnswer",
+        "type": "object"
+      },
       "ResumePublishRequest": {
         "description": "Resumes a publish session an earlier interrupted run left on disk\n(see PublishingService.resume) — the\ntask_id comes from the URL path, not this body. `repos` must name the\nsame repos, in the same order, as the original run; session.json never\nstores credentials (by design — see the module docstring), so `token`/\n`password` must always be re-supplied here. `version`/`timeout` apply\nonly to whichever repos hadn't finished uploading yet — same meaning as\nPublishAllRequest's own fields; the frontend pre-fills them from the\nsession's own summary.",
         "properties": {
@@ -2818,20 +3315,6 @@
           }
         },
         "title": "S3Settings",
-        "type": "object"
-      },
-      "S3TaskAnswer": {
-        "additionalProperties": false,
-        "properties": {
-          "task_id": {
-            "title": "Task Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "task_id"
-        ],
-        "title": "S3TaskAnswer",
         "type": "object"
       },
       "S3TestConnectionRequest": {
@@ -3190,6 +3673,129 @@
           "url"
         ],
         "title": "SoftwareCloneRequest",
+        "type": "object"
+      },
+      "StructureCheckAnswer": {
+        "additionalProperties": true,
+        "properties": {
+          "check": {
+            "title": "Check",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "check",
+          "label",
+          "ok",
+          "message"
+        ],
+        "title": "StructureCheckAnswer",
+        "type": "object"
+      },
+      "StructureChecksAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/StructureCheckAnswer"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "checks",
+          "ok"
+        ],
+        "title": "StructureChecksAnswer",
+        "type": "object"
+      },
+      "TaskAnswer": {
+        "additionalProperties": false,
+        "description": "Of a route that starts something in the background.",
+        "properties": {
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "title": "TaskAnswer",
+        "type": "object"
+      },
+      "TrapperConfigAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "has_password": {
+            "title": "Has Password",
+            "type": "boolean"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          }
+        },
+        "required": [
+          "base_url",
+          "user_name",
+          "has_password"
+        ],
+        "title": "TrapperConfigAnswer",
+        "type": "object"
+      },
+      "TrapperConnectionAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "research_projects_count": {
+            "title": "Research Projects Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "research_projects_count"
+        ],
+        "title": "TrapperConnectionAnswer",
         "type": "object"
       },
       "TrapperCredentials": {
@@ -4455,9 +5061,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Complete Metadata Api Camtrapdp Complete Metadata Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/MetadataAnswer"
                 }
               }
             },
@@ -4500,9 +5104,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Datapackage Fields Api Camtrapdp Datapackage Fields Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/DatapackageFieldsAnswer"
                 }
               }
             },
@@ -4585,9 +5187,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Fetch Archive Api Camtrapdp Fetch Archive Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TaskAnswer"
                 }
               }
             },
@@ -4630,9 +5230,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Fetch Archive Status Api Camtrapdp Fetch Archive  Task Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/FetchStatusAnswer"
                 }
               }
             },
@@ -4675,9 +5273,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Resume Fetch Archive Api Camtrapdp Fetch Archive  Task Id  Resume Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TaskAnswer"
                 }
               }
             },
@@ -4719,9 +5315,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Generate Metadata Api Camtrapdp Generate Metadata Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/MetadataAnswer"
                 }
               }
             },
@@ -4763,9 +5357,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Open Folder Api Camtrapdp Open Folder Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/OkAnswer"
                 }
               }
             },
@@ -4807,9 +5399,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Resolve Local Source Api Camtrapdp Resolve Local Source Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/LocalSourceAnswer"
                 }
               }
             },
@@ -4852,9 +5442,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Summary Api Camtrapdp Summary Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/MetadataSummaryAnswer"
                 }
               }
             },
@@ -4896,9 +5484,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Update Datapackage Api Camtrapdp Update Datapackage Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/OkAnswer"
                 }
               }
             },
@@ -5539,8 +6125,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/AuthorAnswer"
                   },
                   "title": "Response Authors Api Product Authors Get",
                   "type": "array"
@@ -5566,8 +6151,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/OrganizationAnswer"
                   },
                   "title": "Response Organizations Api Product Organizations Get",
                   "type": "array"
@@ -6128,7 +6712,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S3TaskAnswer"
+                  "$ref": "#/components/schemas/TaskAnswer"
                 }
               }
             },
@@ -6557,9 +7141,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Clone Api Software Clone Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TaskAnswer"
                 }
               }
             },
@@ -6602,9 +7184,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Clone Status Api Software Clone  Task Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/FetchStatusAnswer"
                 }
               }
             },
@@ -6647,9 +7227,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Resume Clone Api Software Clone  Task Id  Resume Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TaskAnswer"
                 }
               }
             },
@@ -6691,9 +7269,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Classification Projects Api Trapper Classification Projects Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ClassificationProjectsAnswer"
                 }
               }
             },
@@ -6725,9 +7301,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Config Api Trapper Config Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TrapperConfigAnswer"
                 }
               }
             },
@@ -6759,9 +7333,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Deployments Api Trapper Deployments Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/DeploymentsAnswer"
                 }
               }
             },
@@ -6803,9 +7375,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Download Api Trapper Download Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TaskAnswer"
                 }
               }
             },
@@ -6848,9 +7418,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Download Status Api Trapper Download  Task Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/FetchStatusAnswer"
                 }
               }
             },
@@ -6903,9 +7471,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Resume Download Api Trapper Download  Task Id  Resume Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TaskAnswer"
                 }
               }
             },
@@ -6947,9 +7513,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Research Projects Api Trapper Research Projects Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ResearchProjectsAnswer"
                 }
               }
             },
@@ -6991,9 +7555,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Test Connection Api Trapper Test Connection Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TrapperConnectionAnswer"
                 }
               }
             },
@@ -7079,9 +7641,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Data Yaml Fields Api Yolo Data Yaml Fields Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/DataYamlFieldsAnswer"
                 }
               }
             },
@@ -7123,9 +7683,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Deep Checks Api Yolo Deep Checks Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/DeepChecksAnswer"
                 }
               }
             },
@@ -7167,9 +7725,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Resolve Local Source Api Yolo Resolve Local Source Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/LocalSourceAnswer"
                 }
               }
             },
@@ -7211,9 +7767,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Structure Check Api Yolo Structure Check Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/StructureChecksAnswer"
                 }
               }
             },
@@ -7255,9 +7809,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Update Data Yaml Api Yolo Update Data Yaml Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/OkAnswer"
                 }
               }
             },
