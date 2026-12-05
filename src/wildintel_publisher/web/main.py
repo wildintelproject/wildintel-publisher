@@ -40,6 +40,11 @@ configure_logging()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    """Nothing is done at start or stop.
+
+    Args:
+        _app: The app.
+    """
     yield
 
 
@@ -83,6 +88,11 @@ setup_dishka(wiring.make_app_container(), app)
 
 
 def _static_dir() -> Path | None:
+    """Where the built frontend is.
+
+    Returns:
+        The folder, or None if it was not built.
+    """
     if getattr(sys, "frozen", False):
         candidate = Path(sys._MEIPASS) / "static"  # type: ignore[attr-defined]
     else:

@@ -3,6 +3,7 @@
     "schemas": {
       "AgoutiConfigAnswer": {
         "additionalProperties": false,
+        "description": "The saved connection to Agouti.",
         "properties": {
           "base_url": {
             "title": "Base Url",
@@ -21,6 +22,7 @@
         "type": "object"
       },
       "AgoutiCredentials": {
+        "description": "A connection to Agouti; blank takes the saved one.",
         "properties": {
           "api_key": {
             "anyOf": [
@@ -52,6 +54,7 @@
         "type": "object"
       },
       "AgoutiDownloadRequest": {
+        "description": "A project of Agouti to fetch.",
         "properties": {
           "api_key": {
             "anyOf": [
@@ -98,6 +101,7 @@
       },
       "AgoutiProjectAnswer": {
         "additionalProperties": false,
+        "description": "A project of Agouti.",
         "properties": {
           "id": {
             "title": "Id",
@@ -117,6 +121,7 @@
       },
       "AgoutiProjectsAnswer": {
         "additionalProperties": false,
+        "description": "The projects of the key's user.",
         "properties": {
           "results": {
             "items": {
@@ -166,7 +171,7 @@
         "type": "object"
       },
       "Author": {
-        "description": "One selectable entry of PRODUCT.authors below — the web wizard's\nmetadata-editing step offers these as quick-add options for a product's\nauthors (same {name, affiliation} shape as metadata.json's own authors).\nAn author is always editable in the wizard after adding it.",
+        "description": "An author to add to a product; it can be edited once added.",
         "properties": {
           "affiliation": {
             "anyOf": [
@@ -194,6 +199,7 @@
       },
       "AuthorAnswer": {
         "additionalProperties": true,
+        "description": "An author to add.",
         "properties": {
           "affiliation": {
             "anyOf": [
@@ -437,7 +443,7 @@
         "type": "object"
       },
       "B2ShareSettings": {
-        "description": "Valores por defecto reutilizados entre ejecuciones de 'b2share upload'/\n'b2share release'/'b2share sync-pid'. Igual que ZenodoSettings: título,\ndescripción, licencia y autores salen siempre de datapackage.json — solo\nlo que B2SHARE necesita y no existe en el estándar Camtrap DP vive aquí.\nA diferencia de Zenodo/HFH, B2SHARE no da PID/DOI hasta que un moderador\nde la comunidad EUDAT aprueba el registro — puede quedar pendiente tras\n'b2share release'.",
+        "description": "What B2SHARE needs that a Camtrap DP does not say, and its limits.\n\nThe sandbox and production are separate accounts, each with its token and community. B2SHARE gives no PID or DOI until a\nmoderator of the community approves the record, so it may still be pending after a release.",
         "properties": {
           "environment": {
             "anyOf": [
@@ -663,6 +669,7 @@
       },
       "BrowseAnswer": {
         "additionalProperties": false,
+        "description": "A folder, its parent and the folders inside it.",
         "properties": {
           "current": {
             "title": "Current",
@@ -696,6 +703,7 @@
         "type": "object"
       },
       "CamtrapDPArchiveFetchRequest": {
+        "description": "A zip with a Camtrap DP to fetch.",
         "properties": {
           "clear_cache": {
             "default": false,
@@ -714,7 +722,7 @@
         "type": "object"
       },
       "CamtrapDPSettings": {
-        "description": "Valores por defecto de cualquier Camtrap DP, venga de Trapper, de un\ndirectorio local o de una URL pública.\n\ndataset_slug/dataset_name/description son la \"semilla\" que 'trapper\ndownload' pasa a Trapper (--title/--description) para que datapackage.json\nnazca ya con esos valores — 'hfh prepare' los lee de datapackage.json y NO\ntiene su propio fallback: si el camtrapdp no los trae, falla en vez de\nsustituirlos en silencio (ver services/hfh.py). license_* parchea la\nlicencia \"private\" de cualquier Camtrap DP (ver\nCamtrapSourceUseCases._fix_license).",
+        "description": "The defaults of any Camtrap DP, whether it comes from Trapper, a local folder or a public URL.\n\n``dataset_slug``, ``dataset_name`` and ``description`` are given to Trapper when the package is asked for, so that its\n``datapackage.json`` is born with them. ``license_*`` replace a licence left as private. By the policy of WildINTEL every\ndataset is published under CC-BY-NC-4.0.",
         "properties": {
           "dataset_name": {
             "anyOf": [
@@ -798,6 +806,7 @@
       },
       "ClassificationProjectAnswer": {
         "additionalProperties": true,
+        "description": "A classification project.",
         "properties": {
           "is_active": {
             "anyOf": [
@@ -834,6 +843,7 @@
       },
       "ClassificationProjectsAnswer": {
         "additionalProperties": false,
+        "description": "The classification projects.",
         "properties": {
           "results": {
             "items": {
@@ -850,6 +860,7 @@
         "type": "object"
       },
       "ClassificationProjectsRequest": {
+        "description": "The classification projects of a research project are asked for.",
         "properties": {
           "password": {
             "anyOf": [
@@ -897,6 +908,7 @@
       },
       "ConfigFileAnswer": {
         "additionalProperties": false,
+        "description": "A config the user can switch to.",
         "properties": {
           "active": {
             "title": "Active",
@@ -984,6 +996,7 @@
       },
       "DeepCheckAnswer": {
         "additionalProperties": true,
+        "description": "One deeper check.",
         "properties": {
           "check": {
             "title": "Check",
@@ -1013,6 +1026,7 @@
       },
       "DeepChecksAnswer": {
         "additionalProperties": false,
+        "description": "The deeper checks and their report.",
         "properties": {
           "report_id": {
             "anyOf": [
@@ -1042,6 +1056,7 @@
       },
       "DeletedLogAnswer": {
         "additionalProperties": false,
+        "description": "How many log files were deleted.",
         "properties": {
           "deleted": {
             "title": "Deleted",
@@ -1071,6 +1086,7 @@
       },
       "DeploymentAnswer": {
         "additionalProperties": true,
+        "description": "A deployment.",
         "properties": {
           "deployment_id": {
             "anyOf": [
@@ -1099,6 +1115,7 @@
       },
       "DeploymentsAnswer": {
         "additionalProperties": false,
+        "description": "The deployments.",
         "properties": {
           "results": {
             "items": {
@@ -1115,6 +1132,7 @@
         "type": "object"
       },
       "DeploymentsRequest": {
+        "description": "The deployments of a classification project are asked for.",
         "properties": {
           "classification_project_pk": {
             "title": "Classification Project Pk",
@@ -1161,6 +1179,7 @@
         "type": "object"
       },
       "DownloadRequest": {
+        "description": "A package of Trapper to fetch.",
         "properties": {
           "clear_cache": {
             "default": false,
@@ -1223,6 +1242,7 @@
       },
       "FetchStatusAnswer": {
         "additionalProperties": false,
+        "description": "Where a background fetch stands, with the folder it left or its error.",
         "properties": {
           "error": {
             "anyOf": [
@@ -1261,6 +1281,7 @@
       },
       "FolderEntry": {
         "additionalProperties": false,
+        "description": "A folder of the picker.",
         "properties": {
           "name": {
             "title": "Name",
@@ -1279,7 +1300,7 @@
         "type": "object"
       },
       "FoundGbif": {
-        "description": "GBIF datasets have no versions: a new one updates this same dataset.",
+        "description": "A dataset found on GBIF. It has no versions: a new one updates this same dataset.\n\nAttributes:\n    dataset_key: Its key.\n    environment: Sandbox or production.\n    url: Its page.\n    doi: Its DOI.\n    title: Its title.",
         "properties": {
           "dataset_key": {
             "title": "Dataset Key",
@@ -1329,6 +1350,7 @@
         "type": "object"
       },
       "FoundHfh": {
+        "description": "A dataset found on Hugging Face.\n\nAttributes:\n    repo_id: ``owner/name``.\n    url: Its page.\n    version: Its highest version tag: the version last published there.",
         "properties": {
           "repo_id": {
             "title": "Repo Id",
@@ -1358,6 +1380,7 @@
         "type": "object"
       },
       "FoundRecord": {
+        "description": "A record found on Zenodo or B2SHARE.\n\nAttributes:\n    record_id: Always that of the latest version, from which a new one is made.\n    environment: Sandbox or production.\n    url: Its page.\n    doi: Its DOI.\n    title: Its title.\n    version: Its version.",
         "properties": {
           "doi": {
             "anyOf": [
@@ -1498,7 +1521,7 @@
         "type": "object"
       },
       "GBIFInstallation": {
-        "description": "Una instalación GBIF ya registrada y seleccionable — a diferencia de\nPRODUCT.organizations (una organización real-world, compartida con el\neditor de publisher/rightsHolder del wizard), una instalación es un\nconcepto exclusivo de GBIF (el sistema/software que sirve los datos —\nen este caso, esta misma app actuando de fuente) sin ningún equivalente\nen los productos, así que vive aquí, no ahí. sandbox/production son\nRegistries independientes con su propio UUID cada uno para la MISMA\ninstalación real — nunca se derivan el uno del otro.",
+        "description": "An installation registered in GBIF, to choose from.\n\nIt is the system that serves the data. The sandbox and production registries are independent, so the same installation has a\nkey in each, never derived from the other.",
         "properties": {
           "production_installation_key": {
             "anyOf": [
@@ -1574,7 +1597,7 @@
         "type": "object"
       },
       "GBIFSettings": {
-        "description": "Valores por defecto reutilizados entre ejecuciones de 'gbif register'.\nA diferencia de HFH/Zenodo/B2SHARE, GBIF no aloja ningún fichero: solo\nregistra en su Registry un dataset que apunta a una URL donde el\ncamtrapdp YA está publicado (HuggingFace Hub, Zenodo, B2SHARE, o\ncualquier otro sitio público) — por eso no hay aquí ni token de subida\nni modo self-contained/hfh-repo-id. Título/descripción/licencia salen,\nigual que en los demás, de metadata.json (ver services.product) — solo\nlo que la Registry API de GBIF exige y no existe en el estándar Camtrap\nDP vive aquí. publishing_organization_key/installation_key no se pueden\nadivinar: hacen falta una organización e instalación ya registradas y\nendosadas a mano en gbif.org (o su sandbox, gbif-test.org) — ver el\nmensaje que imprime 'gbif register' si faltan. La Registry API usa\nBasic Auth (username/password de tu cuenta gbif.org), no un token único\ncomo Zenodo/B2SHARE.",
+        "description": "What the Registry of GBIF needs to register a dataset.\n\nGBIF holds no file: it registers a dataset that points to where it is already published. The publishing organisation and the\ninstallation have to be registered and endorsed beforehand, in each environment. The Registry takes the user and password of\nthe account, not a token.",
         "properties": {
           "environment": {
             "anyOf": [
@@ -1839,6 +1862,7 @@
         "type": "object"
       },
       "GeneralSettings": {
+        "description": "The section of the app itself: its log, its folders and its welcome page.",
         "properties": {
           "log_level": {
             "default": "INFO",
@@ -1887,6 +1911,7 @@
         "type": "object"
       },
       "GenerateMetadataRequest": {
+        "description": "A product to write the metadata of.",
         "properties": {
           "anonymize_coordinates": {
             "default": false,
@@ -2081,7 +2106,7 @@
         "type": "object"
       },
       "HFHSettings": {
-        "description": "Valores por defecto reutilizados entre ejecuciones de 'hfh upload'/'hfh\nrelease' — solo lo que de verdad no puede salir del propio camtrapdp\n(message/repository_code no existen en el estándar Camtrap DP; repo_id/\ntoken son específicos de HuggingFace Hub). El resto (título, descripción,\nlicencia, autores) se lee siempre de datapackage.json — si no está,\n'hfh prepare' falla en vez de sustituirlo por un valor de configuración.",
+        "description": "What Hugging Face Hub needs that a Camtrap DP does not say, reused from a run to the next.\n\nThe title, description, licence and authors always come from ``datapackage.json``: there is no fallback here.",
         "properties": {
           "message": {
             "anyOf": [
@@ -2237,6 +2262,7 @@
       },
       "HealthAnswer": {
         "additionalProperties": false,
+        "description": "That the app answers.",
         "properties": {
           "status": {
             "title": "Status",
@@ -2299,6 +2325,7 @@
         "type": "object"
       },
       "LocalSourceResolveRequest": {
+        "description": "A local folder to take as source.",
         "properties": {
           "path": {
             "title": "Path",
@@ -2353,6 +2380,7 @@
       },
       "MetadataSummaryAnswer": {
         "additionalProperties": true,
+        "description": "The summary of a product.",
         "properties": {
           "authors": {
             "title": "Authors"
@@ -2391,6 +2419,7 @@
         "type": "object"
       },
       "NewConfigRequest": {
+        "description": "The name of a new config.",
         "properties": {
           "name": {
             "title": "Name",
@@ -2405,6 +2434,7 @@
       },
       "OkAnswer": {
         "additionalProperties": false,
+        "description": "A route that only says it was done.",
         "properties": {
           "ok": {
             "title": "Ok",
@@ -2419,6 +2449,7 @@
       },
       "OpenDirectoryAnswer": {
         "additionalProperties": false,
+        "description": "That the folder was shown.",
         "properties": {
           "opened": {
             "title": "Opened",
@@ -2432,6 +2463,7 @@
         "type": "object"
       },
       "OpenDirectoryRequest": {
+        "description": "A folder to open.",
         "properties": {
           "path": {
             "title": "Path",
@@ -2445,6 +2477,7 @@
         "type": "object"
       },
       "OpenFolderRequest": {
+        "description": "A folder to open.",
         "properties": {
           "path": {
             "title": "Path",
@@ -2459,6 +2492,7 @@
       },
       "OpenedConfigFolderAnswer": {
         "additionalProperties": false,
+        "description": "That the folder of a config was opened.",
         "properties": {
           "ok": {
             "title": "Ok",
@@ -2472,7 +2506,7 @@
         "type": "object"
       },
       "Organization": {
-        "description": "One selectable entry of PRODUCT.organizations below — the web\nwizard's metadata-editing step (WizardPage.tsx) offers these as the\noptions for BOTH the product's \"publisher\" and its rights holder\n(Camtrap DP: datapackage.json's \"publisher\"/\"rightsHolder\" contributor\nroles; YOLO: data.yaml's \"publisher\"/\"copyright_holders\"), so one shared\nlist covers both instead of two. Also offered, separately, as the\n\"Publishing organization UUID\" dropdown in GBIFPublishForm.tsx — see\ngbif_sandbox_organization_key/gbif_production_organization_key below.",
+        "description": "An organisation to choose as publisher or rights holder of a product, of whichever type.\n\nIts GBIF keys fill in the publishing organisation of a registration.",
         "properties": {
           "email": {
             "anyOf": [
@@ -2536,6 +2570,7 @@
       },
       "OrganizationAnswer": {
         "additionalProperties": true,
+        "description": "An organisation to choose.",
         "properties": {
           "email": {
             "anyOf": [
@@ -2572,6 +2607,7 @@
       },
       "PickDirectoryAnswer": {
         "additionalProperties": false,
+        "description": "The folder chosen in the dialog.",
         "properties": {
           "path": {
             "anyOf": [
@@ -2592,6 +2628,7 @@
         "type": "object"
       },
       "PickDirectoryRequest": {
+        "description": "Where to open the folder picker.",
         "properties": {
           "initial_path": {
             "anyOf": [
@@ -2620,6 +2657,7 @@
         "type": "object"
       },
       "PreviousVersion": {
+        "description": "What was published of an earlier version of a dataset.\n\nAttributes:\n    title: Its title.\n    version: The highest version found.\n    hfh: What Hugging Face has, or None.\n    zenodo: What Zenodo has, or None.\n    b2share: What B2SHARE has, or None.\n    gbif: What GBIF has, or None.\n    warnings: What was linked to and could not be read.",
         "properties": {
           "b2share": {
             "anyOf": [
@@ -2695,6 +2733,7 @@
         "type": "object"
       },
       "PreviousVersionRequest": {
+        "description": "An identifier of an already published dataset.",
         "properties": {
           "identifier": {
             "minLength": 1,
@@ -2721,7 +2760,7 @@
       },
       "ProductAuthor": {
         "additionalProperties": false,
-        "description": "Shape of one entry in metadata.json's \"authors\" — matches\nservices.common.resolve_authors's return value.",
+        "description": "One entry of ``authors`` of metadata.json.",
         "properties": {
           "affiliation": {
             "anyOf": [
@@ -2751,7 +2790,7 @@
       },
       "ProductLicense": {
         "additionalProperties": false,
-        "description": "Shape of metadata.json's \"license\" — matches\nservices.common.resolve_license's return value.",
+        "description": "The ``license`` of metadata.json.",
         "properties": {
           "id": {
             "anyOf": [
@@ -2791,7 +2830,7 @@
         "type": "object"
       },
       "ProductSettings": {
-        "description": "Settings shared by every product type. organizations: selectable as\na product's own publisher/rights holder in the web wizard's\nmetadata-editing step — hand-edit settings.toml's own\n[[PRODUCT.organizations]] array-of-tables to add/remove one, no\nfrontend change needed. The same list also backs GBIFPublishForm's own\n\"Publishing organization UUID\" quick-fill dropdown (see each entry's\nown gbif_sandbox_organization_key/gbif_production_organization_key).\nThe CLI's own 'trapper download'/'gbif register' never read this —\nneither has an equivalent organization-picking step of its own.\n\nFormerly CAMTRAPDP.organizations — see Settings's own migration.",
+        "description": "What every type of product shares: the organisations and authors to choose from.\n\nThey are added and removed by editing ``[[PRODUCT.organizations]]`` and ``[[PRODUCT.authors]]`` in the file.",
         "properties": {
           "authors": {
             "description": "Selectable authors the web wizard's metadata-editing step can add to a product. (PRODUCT.authors)",
@@ -2815,6 +2854,7 @@
       },
       "PublicationStateAnswer": {
         "additionalProperties": false,
+        "description": "What was done with a publication.",
         "properties": {
           "status": {
             "title": "Status",
@@ -3540,6 +3580,7 @@
       },
       "ResearchProjectAnswer": {
         "additionalProperties": true,
+        "description": "A research project.",
         "properties": {
           "acronym": {
             "anyOf": [
@@ -3576,6 +3617,7 @@
       },
       "ResearchProjectsAnswer": {
         "additionalProperties": false,
+        "description": "The research projects.",
         "properties": {
           "results": {
             "items": {
@@ -3664,7 +3706,7 @@
         "type": "object"
       },
       "S3Remote": {
-        "description": "Un remoto S3-compatible con nombre — las conexiones guardadas entre las que\nelige el paso opcional del wizard (ver S3Settings.remotes). Cada remoto es un\nrepositorio S3-compatible (AWS S3, MinIO, cualquier otro que hable el\nmismo API) — el paso opcional del wizard \"¿Subir las imágenes a un\nrepositorio público?\" (ver modules.s3). Independiente de a qué\nrepositorio(s) de metadatos se publique después (HFH/Zenodo/B2SHARE/\nGBIF): al terminar la subida, media.csv's filePath queda apuntando a la\nURL pública de cada imagen en el bucket, así que cada repo posterior la\ntrata como ya-públicamente-alojada (modo Link) igual que si HFH la\nhubiera alojado (ver common.rewrite_media_filepaths_to_hfh).",
+        "description": "A saved S3-compatible remote the images of a package can be uploaded to.",
         "properties": {
           "access_key": {
             "anyOf": [
@@ -3873,7 +3915,7 @@
         "type": "object"
       },
       "S3Settings": {
-        "description": "The \"S3 image hosting\" section: the saved remotes the wizard can upload\na package's public images to, and how its network calls are retried.",
+        "description": "The S3 image hosting: the saved remotes, and how its network calls are retried.",
         "properties": {
           "remotes": {
             "description": "Saved S3-compatible remotes the wizard's image upload step chooses between. (S3.remotes)",
@@ -4117,6 +4159,7 @@
         "type": "object"
       },
       "Settings": {
+        "description": "The whole of a settings file, a field for each section.",
         "properties": {
           "AGOUTI": {
             "$ref": "#/components/schemas/AgoutiSettings"
@@ -4224,6 +4267,7 @@
       },
       "ShowWelcomeAnswer": {
         "additionalProperties": false,
+        "description": "What was saved about the welcome page.",
         "properties": {
           "show_welcome": {
             "title": "Show Welcome",
@@ -4237,6 +4281,7 @@
         "type": "object"
       },
       "ShowWelcomeRequest": {
+        "description": "Whether the welcome page is shown.",
         "properties": {
           "show": {
             "title": "Show",
@@ -4250,6 +4295,7 @@
         "type": "object"
       },
       "SoftwareCloneRequest": {
+        "description": "A repository to clone.",
         "properties": {
           "clear_cache": {
             "default": false,
@@ -4269,6 +4315,7 @@
       },
       "StructureCheckAnswer": {
         "additionalProperties": true,
+        "description": "One structural requirement.",
         "properties": {
           "check": {
             "title": "Check",
@@ -4298,6 +4345,7 @@
       },
       "StructureChecksAnswer": {
         "additionalProperties": false,
+        "description": "Every structural requirement.",
         "properties": {
           "checks": {
             "items": {
@@ -4394,6 +4442,7 @@
       },
       "TrapperConfigAnswer": {
         "additionalProperties": false,
+        "description": "The saved connection to Trapper.",
         "properties": {
           "base_url": {
             "anyOf": [
@@ -4432,6 +4481,7 @@
       },
       "TrapperConnectionAnswer": {
         "additionalProperties": false,
+        "description": "A connection that works.",
         "properties": {
           "ok": {
             "title": "Ok",
@@ -4450,6 +4500,7 @@
         "type": "object"
       },
       "TrapperCredentials": {
+        "description": "A connection to Trapper; a blank field takes the saved one.",
         "properties": {
           "password": {
             "anyOf": [
@@ -4489,7 +4540,7 @@
         "type": "object"
       },
       "TrapperSettings": {
-        "description": "Valores por defecto reutilizados entre ejecuciones de 'prepare'.\n\nIgual que GBIFSettings en donadataset (Basic Auth con user_name/user_password):\nlas variables de entorno WILDINTEL_BASE_URL/WILDINTEL_USER_NAME/\nWILDINTEL_USER_PASSWORD, si están definidas, tienen prioridad sobre estos\nvalores — ver commands/camtrapdp.py, donde son el envvar= de cada flag.\n\nLos valores por defecto del propio Camtrap DP (título, descripción,\nlicencia) viven en CamtrapDPSettings.",
+        "description": "Where a Camtrap DP is fetched from in Trapper, reused from a run to the next.\n\nThe environment variables ``WILDINTEL_BASE_URL``, ``WILDINTEL_USER_NAME`` and ``WILDINTEL_USER_PASSWORD`` take priority over\nthese values. The defaults of the package itself are in ``CamtrapDPSettings``.",
         "properties": {
           "base_url": {
             "anyOf": [
@@ -4566,6 +4617,7 @@
       },
       "UpdateDataYamlRequest": {
         "additionalProperties": false,
+        "description": "The keys to write in data.yaml.",
         "properties": {
           "acknowledgements": {
             "anyOf": [
@@ -4680,6 +4732,7 @@
         "type": "object"
       },
       "UpdateDatapackageRequest": {
+        "description": "Fields to change in datapackage.json.",
         "properties": {
           "contributors": {
             "anyOf": [
@@ -4763,6 +4816,7 @@
         "type": "object"
       },
       "UpdateMetadataRequest": {
+        "description": "What the user fills in of the metadata.",
         "properties": {
           "authors": {
             "anyOf": [
@@ -4885,6 +4939,7 @@
       },
       "VersionAnswer": {
         "additionalProperties": false,
+        "description": "The version that runs.",
         "properties": {
           "current": {
             "title": "Current",
@@ -4899,6 +4954,7 @@
       },
       "VersionCheckAnswer": {
         "additionalProperties": false,
+        "description": "Whether there is a newer version of the web app.",
         "properties": {
           "current": {
             "title": "Current",
@@ -4965,6 +5021,7 @@
         "type": "object"
       },
       "YoloAuthor": {
+        "description": "An author of data.yaml.",
         "properties": {
           "affiliation": {
             "anyOf": [
@@ -4990,6 +5047,7 @@
         "type": "object"
       },
       "YoloDeepChecksRequest": {
+        "description": "The deeper checks to run on it.",
         "properties": {
           "checks": {
             "items": {
@@ -5011,6 +5069,7 @@
         "type": "object"
       },
       "YoloLicense": {
+        "description": "The ``license`` of data.yaml as a mapping.",
         "properties": {
           "id": {
             "anyOf": [
@@ -5081,6 +5140,7 @@
         "type": "object"
       },
       "YoloStructureCheckRequest": {
+        "description": "A working copy to check.",
         "properties": {
           "input_dir": {
             "title": "Input Dir",
@@ -5313,7 +5373,7 @@
         "type": "object"
       },
       "ZenodoSettings": {
-        "description": "Valores por defecto reutilizados entre ejecuciones de 'zenodo upload'/\n'zenodo release'/'zenodo sync-doi'. Igual que HFHSettings: título,\ndescripción, licencia y autores salen siempre de datapackage.json — solo\nlo que Zenodo necesita y no existe en el estándar Camtrap DP vive aquí.",
+        "description": "What Zenodo needs that a Camtrap DP does not say, and its limits.\n\nThe sandbox and production are separate accounts, each with its token and communities.",
         "properties": {
           "environment": {
             "anyOf": [
@@ -5547,7 +5607,7 @@
   "paths": {
     "/api/agouti/config": {
       "get": {
-        "description": "The saved address and whether there is a key (never the key itself).",
+        "description": "The saved address of Agouti and whether there is a key, never the key itself.",
         "operationId": "get_config_api_agouti_config_get",
         "responses": {
           "200": {
@@ -5569,7 +5629,7 @@
     },
     "/api/agouti/download": {
       "post": {
-        "description": "Starts fetching the project's Camtrap DP; poll GET /api/agouti/download/{task_id}.",
+        "description": "Starts fetching the Camtrap DP of a project; poll ``GET /api/agouti/download/{task_id}``.",
         "operationId": "download_api_agouti_download_post",
         "requestBody": {
           "content": {
@@ -5611,6 +5671,7 @@
     },
     "/api/agouti/download/{task_id}": {
       "get": {
+        "description": "How a download goes.",
         "operationId": "download_status_api_agouti_download__task_id__get",
         "parameters": [
           {
@@ -5653,7 +5714,7 @@
     },
     "/api/agouti/download/{task_id}/resume": {
       "post": {
-        "description": "Repeats an interrupted fetch: the project is in the session, the key is given anew or is the saved one.",
+        "description": "Repeats an interrupted fetch; the key is given anew or is the saved one.",
         "operationId": "resume_download_api_agouti_download__task_id__resume_post",
         "parameters": [
           {
@@ -5985,7 +6046,7 @@
     },
     "/api/camtrapdp/complete-metadata": {
       "post": {
-        "description": "Fills in whatever generate-metadata's best-effort extraction\ncouldn't determine from the product itself (see\nmissing_required_fields) — the wizard calls this once\nthe user has supplied the missing fields, merging only what's actually\nprovided into the existing metadata.json.",
+        "description": "Fills in what could not be read from the product itself.\n\nOnly what is sent is merged into metadata.json.",
         "operationId": "complete_metadata_api_camtrapdp_complete_metadata_post",
         "requestBody": {
           "content": {
@@ -6027,7 +6088,7 @@
     },
     "/api/camtrapdp/datapackage-fields": {
       "get": {
-        "description": "name/title/description/version/homepage/contributors straight from\n<path>/datapackage.json itself — unlike /summary above, works even\nbefore generate-metadata has ever run (no metadata.json needed), so the\nwizard's metadata-editing step can pre-fill its form right after the\nsource is downloaded/resolved.",
+        "description": "The main fields of datapackage.json.\n\nIt works before metadata.json is generated, to fill in the form.",
         "operationId": "datapackage_fields_api_camtrapdp_datapackage_fields_get",
         "parameters": [
           {
@@ -6070,7 +6131,7 @@
     },
     "/api/camtrapdp/download": {
       "get": {
-        "description": "Serves <path>/datapackage.json for download.",
+        "description": "Serves datapackage.json for download.",
         "operationId": "download_api_camtrapdp_download_get",
         "parameters": [
           {
@@ -6111,7 +6172,7 @@
     },
     "/api/camtrapdp/fetch-archive": {
       "post": {
-        "description": "Start fetching req.url as a background task. Returns a task_id; poll\nGET /api/camtrapdp/fetch-archive/{task_id} for status.",
+        "description": "Starts fetching a zip with a Camtrap DP; poll ``GET /api/camtrapdp/fetch-archive/{task_id}``.",
         "operationId": "fetch_archive_api_camtrapdp_fetch_archive_post",
         "requestBody": {
           "content": {
@@ -6153,7 +6214,7 @@
     },
     "/api/camtrapdp/fetch-archive/{task_id}": {
       "get": {
-        "description": "Poll the status of a Camtrap DP archive fetch task.",
+        "description": "How a fetch goes.",
         "operationId": "fetch_archive_status_api_camtrapdp_fetch_archive__task_id__get",
         "parameters": [
           {
@@ -6196,7 +6257,7 @@
     },
     "/api/camtrapdp/fetch-archive/{task_id}/resume": {
       "post": {
-        "description": "Resumes an interrupted public-URL fetch — same url as the original\nrequest (persisted in the session); no credentials to re-enter.",
+        "description": "Repeats an interrupted fetch of a zip, from the same address.",
         "operationId": "resume_fetch_archive_api_camtrapdp_fetch_archive__task_id__resume_post",
         "parameters": [
           {
@@ -6239,7 +6300,7 @@
     },
     "/api/camtrapdp/generate-metadata": {
       "post": {
-        "description": "The \"before the flow starts\" step: validates the product and writes\nmetadata.json into req.input_dir (see\nProductMetadataService.generate) — required once, right after a\nproduct is obtained (download finishes, or a local directory is picked),\nbefore any publish step or /summary call can use it.\n\nreq.session_task_id (absent for a Local Directory source, or any\nrequest that predates this feature) flips that session's own phase to\n\"preprocessing\"/\"preprocessed\" on the way in/out — a no-op if no session\nwith that task_id exists on disk (see session_store.write_preprocessing_phase).",
+        "description": "The \"before the flow starts\" step: validates the product and writes its metadata.json.\n\nIt is needed once, as soon as a product is obtained, before any publish step or summary. With a session, its preprocessing\nphase is kept up to date.",
         "operationId": "generate_metadata_api_camtrapdp_generate_metadata_post",
         "requestBody": {
           "content": {
@@ -6281,7 +6342,7 @@
     },
     "/api/camtrapdp/open-folder": {
       "post": {
-        "description": "Opens <path> in the OS's native file manager.",
+        "description": "Opens a folder in the file manager of this machine.",
         "operationId": "open_folder_api_camtrapdp_open_folder_post",
         "requestBody": {
           "content": {
@@ -6323,7 +6384,7 @@
     },
     "/api/camtrapdp/resolve-local-source": {
       "post": {
-        "description": "Copies req.path's core Camtrap DP files into an app-owned working\ndirectory (inside a session — see modules.sessions) and validates\nit. Synchronous — unlike fetch-archive/Trapper's download, this never\ntouches the network, so it returns immediately instead of a task_id to\npoll; the response's own \"taskId\" is what the caller should thread\nthrough as req.session_task_id on every later call for this same form,\nand into generate-metadata/publish-start afterwards.",
+        "description": "Copies the files of a Camtrap DP folder into a session and validates them, at once. The ``taskId`` it answers is given back on the later calls of the same form.",
         "operationId": "resolve_local_source_api_camtrapdp_resolve_local_source_post",
         "requestBody": {
           "content": {
@@ -6365,7 +6426,7 @@
     },
     "/api/camtrapdp/summary": {
       "get": {
-        "description": "Title/description/version/license/authors/homepage/product_type from\n<path>/metadata.json (see generate_metadata).",
+        "description": "The main fields of metadata.json.",
         "operationId": "summary_api_camtrapdp_summary_get",
         "parameters": [
           {
@@ -6408,7 +6469,7 @@
     },
     "/api/camtrapdp/update-datapackage": {
       "post": {
-        "description": "Patches <req.input_dir>/datapackage.json itself (not metadata.json —\nsee /complete-metadata above) with whatever fields are provided. Meant\nto be called BEFORE /generate-metadata (see\nservices.common.update_datapackage_fields's docstring for why that\nordering is enough to sync metadata.json for free).",
+        "description": "Changes fields of datapackage.json itself.\n\nIt is meant to be called before generating the metadata, which reads them from there.",
         "operationId": "update_datapackage_api_camtrapdp_update_datapackage_post",
         "requestBody": {
           "content": {
@@ -6450,7 +6511,7 @@
     },
     "/api/fs/browse": {
       "get": {
-        "description": "Subdirectories of `path`, for the directory picker.\n\nNo `path` (or one that doesn't exist / isn't a directory) walks up to\nthe nearest valid ancestor, falling back to the user's home directory —\nthe picker never errors out on a stale starting path, it just corrects\nto somewhere sensible.",
+        "description": "The folders inside a path, for the folder picker.\n\nA path that is no longer there is corrected to the nearest one that is, or to the home folder.",
         "operationId": "browse_api_fs_browse_get",
         "parameters": [
           {
@@ -6494,7 +6555,7 @@
     },
     "/api/fs/open-directory": {
       "post": {
-        "description": "Shows a folder in this machine's file manager. 404 if it isn't a folder; 501 when there is no way to open one here.",
+        "description": "Shows a folder in the file manager of this machine.",
         "operationId": "open_directory_api_fs_open_directory_post",
         "requestBody": {
           "content": {
@@ -6536,7 +6597,7 @@
     },
     "/api/fs/pick-directory": {
       "post": {
-        "description": "Opens the operating system's own folder dialog (see\nservices.native_dialog) and returns the chosen path — {\"path\": null}\nwhen the user cancels. 501 when this machine can't open one, so the\nfrontend falls back to its in-page browser.",
+        "description": "Opens the folder dialog of the operating system.",
         "operationId": "pick_directory_api_fs_pick_directory_post",
         "requestBody": {
           "content": {
@@ -6798,6 +6859,7 @@
     },
     "/api/health": {
       "get": {
+        "description": "Whether the app answers.",
         "operationId": "health_api_health_get",
         "responses": {
           "200": {
@@ -7037,7 +7099,7 @@
     },
     "/api/product/authors": {
       "get": {
-        "description": "settings.toml's own PRODUCT.authors, offered in the wizard's\nmetadata-editing step as quick-add options for a product's authors —\nhand-edit settings.toml's own [[PRODUCT.authors]] (or the settings\npage's Authors section) to add/remove one.",
+        "description": "The authors of the settings, to add to a product.",
         "operationId": "authors_api_product_authors_get",
         "responses": {
           "200": {
@@ -7063,7 +7125,7 @@
     },
     "/api/product/organizations": {
       "get": {
-        "description": "wildintel_publisher.web.settings.toml's own PRODUCT.organizations, offered as the options for\nBOTH the product's publisher and its rights holder in the wizard's\nmetadata-editing step (Camtrap DP and YOLO alike), and as GBIF's\n\"Publishing organization UUID\" quick-fill — hand-edit settings.toml's\nown [[PRODUCT.organizations]] to add/remove one.",
+        "description": "The organisations of the settings, to choose publisher, rights holder and GBIF's publisher from.",
         "operationId": "organizations_api_product_organizations_get",
         "responses": {
           "200": {
@@ -7089,7 +7151,7 @@
     },
     "/api/publish/previous-version": {
       "post": {
-        "description": "For the wizard's \"new version of an already published dataset\":\nfinds that dataset's latest version on every repository it can reach\nfrom req's one identifier (see PublishingService.find_previous_version).",
+        "description": "Finds the latest version of an already published dataset on every repository it can reach from one identifier.",
         "operationId": "previous_version_api_publish_previous_version_post",
         "requestBody": {
           "content": {
@@ -7131,7 +7193,7 @@
     },
     "/api/publish/sessions": {
       "get": {
-        "description": "Publish sessions an earlier interrupted run left on disk — offered by\nthe web app on startup so the user can resume (or discard) instead of\nstarting over. Never includes credentials (session.json never stores\nthem — see PublishingService).",
+        "description": "The publications left unfinished, offered on startup to be resumed or discarded. They never hold credentials.",
         "operationId": "sessions_api_publish_sessions_get",
         "responses": {
           "200": {
@@ -7157,7 +7219,7 @@
     },
     "/api/publish/sessions/{task_id}": {
       "delete": {
-        "description": "Permanently discards an interrupted session instead of resuming it.",
+        "description": "Discards an interrupted publication for good.",
         "operationId": "discard_api_publish_sessions__task_id__delete",
         "parameters": [
           {
@@ -7200,7 +7262,7 @@
     },
     "/api/publish/sessions/{task_id}/resume": {
       "post": {
-        "description": "Resumes an interrupted session — same repos/order as the original\nrun, with freshly-supplied credentials (never persisted, so always\nrequired again here). Already-finished repos, already-downloaded\nimages, and (for Zenodo/B2SHARE) already-uploaded files are skipped —\nsee PublishingService.",
+        "description": "Resumes an interrupted publication: the same repositories in the same order, with the credentials given again. What is already done is not done again.",
         "operationId": "resume_api_publish_sessions__task_id__resume_post",
         "parameters": [
           {
@@ -7253,7 +7315,7 @@
     },
     "/api/publish/start": {
       "post": {
-        "description": "Starts the whole multi-repo publish as one background task. Returns\na task_id; poll GET /api/publish/{task_id} for a per-repo status dict.",
+        "description": "Starts publishing to several repositories in the background; poll ``GET /api/publish/{task_id}``.",
         "operationId": "start_api_publish_start_post",
         "requestBody": {
           "content": {
@@ -7295,7 +7357,7 @@
     },
     "/api/publish/{task_id}": {
       "get": {
-        "description": "Poll the status of a multi-repo publish task — {\"status\", \"repos\":\n{repo: {\"status\", \"stage\", \"error\", \"repo_url\", \"doi\", \"pid\",\n\"output_dir\", \"doi_synced_to_hfh\"}}, \"error\", \"created_at\", \"finished_at\"}.",
+        "description": "Where a publication stands, and each of its repositories.",
         "operationId": "status_api_publish__task_id__get",
         "parameters": [
           {
@@ -7338,7 +7400,7 @@
     },
     "/api/publish/{task_id}/cancel": {
       "post": {
-        "description": "Stop button: the run ends before the next repository starts (see PublishingService.cancel).",
+        "description": "Stop button: the run ends before the next upload or release.",
         "operationId": "cancel_api_publish__task_id__cancel_post",
         "parameters": [
           {
@@ -7691,6 +7753,7 @@
     },
     "/api/settings": {
       "get": {
+        "description": "The settings, without their secrets.",
         "operationId": "get_settings_api_settings_get",
         "responses": {
           "200": {
@@ -7710,7 +7773,7 @@
         ]
       },
       "put": {
-        "description": "Replaces every setting — except a secret field left blank, which\nkeeps the saved one (an S3 remote's, by its id).",
+        "description": "Replaces every setting, except a secret left blank, which keeps the saved one (an S3 remote's, by its id).",
         "operationId": "update_settings_api_settings_put",
         "requestBody": {
           "content": {
@@ -7776,7 +7839,7 @@
         ]
       },
       "post": {
-        "description": "Writes a new settings file with the default values (it doesn't become\nthe active one) and returns the updated list.",
+        "description": "Writes a new settings file with the default values, without making it the active one.",
         "operationId": "add_config_api_settings_configs_post",
         "requestBody": {
           "content": {
@@ -7822,7 +7885,7 @@
     },
     "/api/settings/configs/{config_id}/activate": {
       "post": {
-        "description": "Makes `config_id` the settings file the whole app reads and saves.",
+        "description": "Makes a config the settings file the whole app reads and saves.",
         "operationId": "activate_config_api_settings_configs__config_id__activate_post",
         "parameters": [
           {
@@ -7869,7 +7932,7 @@
     },
     "/api/settings/configs/{config_id}/download": {
       "get": {
-        "description": "The settings file itself, as saved — secrets (tokens, passwords)\nincluded, since it's a backup of the file; it's the user's own file, on\ntheir own machine.",
+        "description": "The settings file itself, as saved, secrets included: it is a backup of the user's own file.",
         "operationId": "download_config_api_settings_configs__config_id__download_get",
         "parameters": [
           {
@@ -7910,7 +7973,7 @@
     },
     "/api/settings/configs/{config_id}/open-folder": {
       "post": {
-        "description": "Opens the directory holding that settings file in the OS's file manager.",
+        "description": "Opens the folder of a settings file in the file manager of the computer.",
         "operationId": "open_config_folder_api_settings_configs__config_id__open_folder_post",
         "parameters": [
           {
@@ -7953,7 +8016,7 @@
     },
     "/api/settings/log": {
       "delete": {
-        "description": "Deletes the log file and its rotated copies — logging goes on, into a\nnew one.",
+        "description": "Deletes the log file and its rotated copies; logging goes on, into a new one.",
         "operationId": "delete_log_api_settings_log_delete",
         "responses": {
           "200": {
@@ -7973,7 +8036,7 @@
         ]
       },
       "get": {
-        "description": "The current log file — to attach to a bug report.",
+        "description": "The current log file, to attach to a bug report.",
         "operationId": "download_log_api_settings_log_get",
         "responses": {
           "200": {
@@ -7993,7 +8056,7 @@
     },
     "/api/settings/show-welcome": {
       "put": {
-        "description": "Changes only whether the welcome page is shown when the app opens — what its tick does.",
+        "description": "Changes only whether the welcome page is shown when the app opens: what its tick does.",
         "operationId": "set_show_welcome_api_settings_show_welcome_put",
         "requestBody": {
           "content": {
@@ -8035,7 +8098,7 @@
     },
     "/api/software/clone": {
       "post": {
-        "description": "Start cloning req.url as a background task. Returns a task_id; poll\nGET /api/software/clone/{task_id} for status.",
+        "description": "Starts cloning a repository; poll ``GET /api/software/clone/{task_id}``.",
         "operationId": "clone_api_software_clone_post",
         "requestBody": {
           "content": {
@@ -8077,7 +8140,7 @@
     },
     "/api/software/clone/{task_id}": {
       "get": {
-        "description": "Poll the status of a git clone task.",
+        "description": "How a clone goes.",
         "operationId": "clone_status_api_software_clone__task_id__get",
         "parameters": [
           {
@@ -8120,7 +8183,7 @@
     },
     "/api/software/clone/{task_id}/resume": {
       "post": {
-        "description": "Resumes an interrupted git clone — same url as the original request\n(persisted in the session); no credentials to re-enter.",
+        "description": "Repeats an interrupted clone, from the same address.",
         "operationId": "resume_clone_api_software_clone__task_id__resume_post",
         "parameters": [
           {
@@ -8163,7 +8226,7 @@
     },
     "/api/trapper/classification-projects": {
       "post": {
-        "description": "List classification projects belonging to a research project.",
+        "description": "The classification projects of a research project.",
         "operationId": "classification_projects_api_trapper_classification_projects_post",
         "requestBody": {
           "content": {
@@ -8205,7 +8268,7 @@
     },
     "/api/trapper/config": {
       "get": {
-        "description": "Current TRAPPER connection defaults from settings.toml (no password value).",
+        "description": "The saved connection to Trapper, without its password.",
         "operationId": "get_config_api_trapper_config_get",
         "responses": {
           "200": {
@@ -8227,7 +8290,7 @@
     },
     "/api/trapper/deployments": {
       "post": {
-        "description": "List deployments belonging to a classification project.",
+        "description": "The deployments of a classification project.",
         "operationId": "deployments_api_trapper_deployments_post",
         "requestBody": {
           "content": {
@@ -8269,7 +8332,7 @@
     },
     "/api/trapper/download": {
       "post": {
-        "description": "Start fetching the Camtrap DP package as a background task.\nReturns a task_id; poll GET /api/trapper/download/{task_id} for status.",
+        "description": "Starts fetching the Camtrap DP of a project; poll ``GET /api/trapper/download/{task_id}``.",
         "operationId": "download_api_trapper_download_post",
         "requestBody": {
           "content": {
@@ -8311,7 +8374,7 @@
     },
     "/api/trapper/download/{task_id}": {
       "get": {
-        "description": "Poll the status of a Camtrap DP download task.",
+        "description": "How a download goes.",
         "operationId": "download_status_api_trapper_download__task_id__get",
         "parameters": [
           {
@@ -8354,7 +8417,7 @@
     },
     "/api/trapper/download/{task_id}/resume": {
       "post": {
-        "description": "Resumes an interrupted Trapper fetch — same project/deployment as\nthe original request (persisted in the session; url isn't secret, so\nit's reused from there too), with freshly-supplied username/password\n(never persisted — see modules.sessions).",
+        "description": "Repeats an interrupted download, with the user and password given again.",
         "operationId": "resume_download_api_trapper_download__task_id__resume_post",
         "parameters": [
           {
@@ -8407,7 +8470,7 @@
     },
     "/api/trapper/research-projects": {
       "post": {
-        "description": "List research projects accessible to the given Trapper user.",
+        "description": "The research projects the user can see.",
         "operationId": "research_projects_api_trapper_research_projects_post",
         "requestBody": {
           "content": {
@@ -8449,7 +8512,7 @@
     },
     "/api/trapper/test-connection": {
       "post": {
-        "description": "Verify Trapper credentials (without selecting any project yet), and\nsave them to settings.toml once verified — so they don't need to be\nretyped next time.",
+        "description": "Checks a connection to Trapper and, once it works, saves it.",
         "operationId": "test_connection_api_trapper_test_connection_post",
         "requestBody": {
           "content": {
@@ -8491,6 +8554,7 @@
     },
     "/api/version": {
       "get": {
+        "description": "The version of the app that runs.",
         "operationId": "version_api_version_get",
         "responses": {
           "200": {
@@ -8512,7 +8576,7 @@
     },
     "/api/version/check": {
       "get": {
-        "description": "Whether a newer web-app release exists (see shared.releases.check_for_update).",
+        "description": "Whether a newer release of the web app exists.",
         "operationId": "version_check_api_version_check_get",
         "responses": {
           "200": {
@@ -8534,7 +8598,7 @@
     },
     "/api/yolo/data-yaml-fields": {
       "get": {
-        "description": "title/description/version/homepage/license/authors from\n<path>/data.yaml, plus its classes, images per split and validation\nwarnings — works before generate-metadata has ever run.",
+        "description": "The editable keys of data.yaml, with the classes, the images per split and the warnings.",
         "operationId": "data_yaml_fields_api_yolo_data_yaml_fields_get",
         "parameters": [
           {
@@ -8577,7 +8641,7 @@
     },
     "/api/yolo/deep-checks": {
       "post": {
-        "description": "Runs the deeper checks over every image (see yolo_adapter.DEEP_CHECKS) and keeps the report of the run.",
+        "description": "Runs the deeper checks over every image and keeps the report.",
         "operationId": "deep_checks_api_yolo_deep_checks_post",
         "requestBody": {
           "content": {
@@ -8619,7 +8683,7 @@
     },
     "/api/yolo/resolve-local-source": {
       "post": {
-        "description": "Copies req.path's data.yaml into a session-owned working directory\n(images/labels stay where they are) and validates the dataset — same\ncontract as /api/camtrapdp/resolve-local-source.",
+        "description": "Takes a local YOLO dataset as source, and validates it.\n\nOnly data.yaml is copied to a working folder of the session; images and labels stay where they are.",
         "operationId": "resolve_local_source_api_yolo_resolve_local_source_post",
         "requestBody": {
           "content": {
@@ -8661,7 +8725,7 @@
     },
     "/api/yolo/structure-check": {
       "post": {
-        "description": "How the dataset stands on each requirement of a YOLO structure (data.yaml, its splits and classes, the\nimages, the label files) — one entry each, so the wizard can show what was read and what is wrong.",
+        "description": "How the dataset stands on each requirement of a YOLO structure.",
         "operationId": "structure_check_api_yolo_structure_check_post",
         "requestBody": {
           "content": {
@@ -8703,7 +8767,7 @@
     },
     "/api/yolo/update-data-yaml": {
       "post": {
-        "description": "Writes the edited metadata keys into <req.input_dir>/data.yaml (the\nworking copy). Meant to be called BEFORE /api/camtrapdp/generate-metadata,\nwhich re-reads them from there.",
+        "description": "Writes the edited keys in the working copy of data.yaml.\n\nIt is meant to be called before generating the metadata.",
         "operationId": "update_data_yaml_api_yolo_update_data_yaml_post",
         "requestBody": {
           "content": {

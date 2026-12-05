@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 
 
 class PublishingUseCases(PublishingService):
-    """The use cases of publishing, over the services of each repository."""
+    """Publishing over the services of each repository. See ``PublishingService``."""
 
     def __init__(
         self, *, hfh: HFHService, zenodo: ZenodoService, b2share: B2ShareService, gbif: GBIFService,
@@ -57,7 +57,17 @@ class PublishingUseCases(PublishingService):
         """Puts the phases together.
 
         Args:
-            tasks: The state of every run, kept in memory by the process; the session on disk is what survives it.
+            hfh: Hugging Face Hub.
+            zenodo: Zenodo.
+            b2share: B2SHARE.
+            gbif: GBIF.
+            sessions: The sessions.
+            reports: The reports.
+            export: The files of an export.
+            files: The folders of a run.
+            config: The settings.
+            previous: Finds earlier versions.
+            tasks: The state of every run, in the memory of the process; the session on disk is what survives it.
             running: The runs going on, held so that they are not collected before they end.
         """
         self._sessions, self._reports, self._export, self._files = sessions, reports, export, files
@@ -87,7 +97,10 @@ class PublishingUseCases(PublishingService):
     def prepare_repos(
         self, repos: list[dict], *, version: str | None, timeout: int | None, dry_run: bool, input_dir: Path | None,
     ) -> list[dict]:
-        """Checks the order, completes each repository and leaves a YOLO's last one without output folder."""
+        """See ``PublishingService.prepare_repos``.
+
+        The last repository of a YOLO dataset gets no output folder.
+        """
         require_order([cfg["repo"] for cfg in repos])
         completed = [
             self._configuration.complete(cfg, version=version, timeout=timeout, dry_run=dry_run) for cfg in repos
@@ -97,11 +110,11 @@ class PublishingUseCases(PublishingService):
         return completed
 
     def status(self, task_id: str) -> dict[str, Any] | None:
-        """The state of a run, or None if this process knows none with that id."""
+        """See ``PublishingService.status``."""
         return self._tasks.get(task_id)
 
     def cancel(self, task_id: str) -> bool:
-        """Asks a run to stop; False if it is not going."""
+        """See ``PublishingService.cancel``."""
         task = self._tasks.get(task_id)
         if task is None or task["status"] != "running":
             return False
@@ -111,31 +124,31 @@ class PublishingUseCases(PublishingService):
     def unfinished_sessions(self) -> list[dict[str, Any]]:
         # Every phase's, not only publishing: a run that finishes removes its session, so what is left is going or was
         # interrupted.
-        """The sessions that have not finished."""
+        """See ``PublishingService.unfinished_sessions``."""
         return self._sessions.list_sessions()
 
     def discard_session(self, task_id: str) -> None:
-        """Removes a session for good."""
+        """See ``PublishingService.discard_session``."""
         self._sessions.discard_session(task_id)
 
     def collect_identifiers(self, outputs: dict[str, Path]) -> list[RepoIdentifier]:
-        """The DOIs reserved in each folder."""
+        """See ``PublishingService.collect_identifiers``."""
         return self._doi.collect_identifiers(outputs)
 
     def populate(
         self, outputs: dict[str, Path], *, primary_doi_source: Optional[str] = None,
         checksums_paths: Optional[dict[str, Path]] = None,
     ) -> dict[str, bool]:
-        """Crosses the DOIs between folders (see DoiCrossing.populate)."""
+        """See ``PublishingService.populate``."""
         return self._doi.populate(outputs, primary_doi_source=primary_doi_source, checksums_paths=checksums_paths)
 
     def find_previous_version(self, repo: Repo, identifier: str) -> PreviousVersion:
-        """What was published of an earlier version."""
+        """See ``PublishingService.find_previous_version``."""
         return self._previous.lookup(repo, identifier)
 
     def keep_report(self, task: dict, *, input_dir: Path, dry_run: bool) -> None:
         # Best-effort: a report never breaks the publication it is about.
-        """Saves the report of a run; a failure only goes to the log."""
+        """See ``PublishingService.keep_report``."""
         try:
             try:
                 metadata = self._export.metadata(input_dir)
@@ -151,6 +164,15 @@ class PublishingUseCases(PublishingService):
     # ── starting ──
 
     def _default_primary_doi_source(self, input_dir: Path, repos: list[dict]) -> str | None:
+        """The main DOI when none was chosen.
+
+        Args:
+            input_dir: The product.
+            repos: The configurations.
+
+        Returns:
+            See ``default_primary_doi_source``; None without metadata.
+        """
         try:
             product_type = self._export.metadata(input_dir)["product_type"]
         except RuntimeError:
@@ -158,6 +180,12 @@ class PublishingUseCases(PublishingService):
         return default_primary_doi_source(product_type, repos)
 
     def _launch(self, task_id: str, **run: Any) -> None:
+        """Starts a run in the background, with the settings as they are now.
+
+        Args:
+            task_id: The run, and its session.
+            **run: Passed to ``_run``.
+        """
         task = asyncio.create_task(self._run(task_id, settings=self._config.settings(), **run))
         self._running.add(task)
         task.add_done_callback(self._running.discard)
@@ -166,7 +194,7 @@ class PublishingUseCases(PublishingService):
         self, *, input_dir: Path, repos: list[dict], primary_doi_source: str | None, dry_run: bool = False,
         media_dir: Path | None = None, task_id: str | None = None,
     ) -> str:
-        """Starts a run in the background and gives its id."""
+        """See ``PublishingService.start``."""
         task_id = task_id or self._sessions.new_task_id()
         primary_doi_source = primary_doi_source or self._default_primary_doi_source(input_dir, repos)
         self._tasks[task_id] = {
@@ -179,11 +207,9 @@ class PublishingUseCases(PublishingService):
         return task_id
 
     def resume(self, task_id: str, repos: list[dict]) -> str:
-        """Goes on with an interrupted run.
+        """See ``PublishingService.resume``.
 
-        Raises:
-            NotPrepared: there is no such run.
-            InvalidRequest: the repositories are not the same ones, in the same order.
+        What was going when the process died is done again, taking what is on disk and at the remote.
         """
         manifest = self._sessions.read_manifest(task_id)
         if manifest is None or "repos" not in manifest:
@@ -217,8 +243,17 @@ class PublishingUseCases(PublishingService):
     # ── the run ──
 
     def _write_session_manifest(self, task_id: str, job: Job, *, media_dir: Path | None, created_at: str) -> None:
-        """Writes what resuming needs. It is merged into the manifest there is, which keeps what the earlier phases of the
-        session wrote (the fetch and the preprocessing); secrets are never written."""
+        """Writes what resuming needs.
+
+        It is merged into the manifest there is, which keeps what the earlier phases of the session wrote (the fetch and the
+        preprocessing); secrets are never written.
+
+        Args:
+            task_id: The run, and its session.
+            job: The run.
+            media_dir: Where the local images are.
+            created_at: When it began.
+        """
         existing = self._sessions.read_manifest(task_id) or {}
         self._sessions.write_manifest(task_id, {
             **existing,
@@ -238,6 +273,12 @@ class PublishingUseCases(PublishingService):
         })
 
     def _restore_folders(self, task_id: str, job: Job) -> None:
+        """Gives a resumed run the folders it had: the build folders that are still there, and the inputs.
+
+        Args:
+            task_id: The run, and its session.
+            job: The run.
+        """
         manifest = self._sessions.read_manifest(task_id) or {}
         for repo, path in manifest.get("build_dirs", {}).items():
             if self._files.is_directory(Path(path)):
@@ -251,7 +292,18 @@ class PublishingUseCases(PublishingService):
         task_id: str, *, input_dir: Path, repos: list[dict], primary_doi_source: str | None,
         dry_run: bool, media_dir: Path | None, settings, resume: bool,
     ) -> None:
-        """The three phases of a run, and what is done however it ends."""
+        """The three phases of a run, and what is done however it ends.
+
+        Args:
+            task_id: The run, and its session.
+            input_dir: The product.
+            repos: The configurations.
+            primary_doi_source: The main DOI.
+            dry_run: Whether nothing is published.
+            media_dir: Where the local images are.
+            settings: The settings.
+            resume: Whether it goes on from before.
+        """
         task = self._tasks[task_id]
         session_dir = self._sessions.session_dir(task_id)
         self._files.make_folder(session_dir)

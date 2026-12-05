@@ -11,6 +11,16 @@ PAGE_SIZE = 100
 
 
 def _check(response: httpx.Response, expected: tuple, context: str) -> None:
+    """Refuses an answer that was not expected.
+
+    Args:
+        response: The answer.
+        expected: The statuses that are fine.
+        context: What was being done, for the message.
+
+    Raises:
+        RepositoryError: with the status and what GBIF said.
+    """
     if response.status_code in expected:
         return
     try:

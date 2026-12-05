@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * Get Config
-         * @description The saved address and whether there is a key (never the key itself).
+         * @description The saved address of Agouti and whether there is a key, never the key itself.
          */
         get: operations["get_config_api_agouti_config_get"];
         put?: never;
@@ -35,7 +35,7 @@ export interface paths {
         put?: never;
         /**
          * Download
-         * @description Starts fetching the project's Camtrap DP; poll GET /api/agouti/download/{task_id}.
+         * @description Starts fetching the Camtrap DP of a project; poll ``GET /api/agouti/download/{task_id}``.
          */
         post: operations["download_api_agouti_download_post"];
         delete?: never;
@@ -51,7 +51,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Download Status */
+        /**
+         * Download Status
+         * @description How a download goes.
+         */
         get: operations["download_status_api_agouti_download__task_id__get"];
         put?: never;
         post?: never;
@@ -72,7 +75,7 @@ export interface paths {
         put?: never;
         /**
          * Resume Download
-         * @description Repeats an interrupted fetch: the project is in the session, the key is given anew or is the saved one.
+         * @description Repeats an interrupted fetch; the key is given anew or is the saved one.
          */
         post: operations["resume_download_api_agouti_download__task_id__resume_post"];
         delete?: never;
@@ -239,11 +242,9 @@ export interface paths {
         put?: never;
         /**
          * Complete Metadata
-         * @description Fills in whatever generate-metadata's best-effort extraction
-         *     couldn't determine from the product itself (see
-         *     missing_required_fields) — the wizard calls this once
-         *     the user has supplied the missing fields, merging only what's actually
-         *     provided into the existing metadata.json.
+         * @description Fills in what could not be read from the product itself.
+         *
+         *     Only what is sent is merged into metadata.json.
          */
         post: operations["complete_metadata_api_camtrapdp_complete_metadata_post"];
         delete?: never;
@@ -261,11 +262,9 @@ export interface paths {
         };
         /**
          * Datapackage Fields
-         * @description name/title/description/version/homepage/contributors straight from
-         *     <path>/datapackage.json itself — unlike /summary above, works even
-         *     before generate-metadata has ever run (no metadata.json needed), so the
-         *     wizard's metadata-editing step can pre-fill its form right after the
-         *     source is downloaded/resolved.
+         * @description The main fields of datapackage.json.
+         *
+         *     It works before metadata.json is generated, to fill in the form.
          */
         get: operations["datapackage_fields_api_camtrapdp_datapackage_fields_get"];
         put?: never;
@@ -285,7 +284,7 @@ export interface paths {
         };
         /**
          * Download
-         * @description Serves <path>/datapackage.json for download.
+         * @description Serves datapackage.json for download.
          */
         get: operations["download_api_camtrapdp_download_get"];
         put?: never;
@@ -307,8 +306,7 @@ export interface paths {
         put?: never;
         /**
          * Fetch Archive
-         * @description Start fetching req.url as a background task. Returns a task_id; poll
-         *     GET /api/camtrapdp/fetch-archive/{task_id} for status.
+         * @description Starts fetching a zip with a Camtrap DP; poll ``GET /api/camtrapdp/fetch-archive/{task_id}``.
          */
         post: operations["fetch_archive_api_camtrapdp_fetch_archive_post"];
         delete?: never;
@@ -326,7 +324,7 @@ export interface paths {
         };
         /**
          * Fetch Archive Status
-         * @description Poll the status of a Camtrap DP archive fetch task.
+         * @description How a fetch goes.
          */
         get: operations["fetch_archive_status_api_camtrapdp_fetch_archive__task_id__get"];
         put?: never;
@@ -348,8 +346,7 @@ export interface paths {
         put?: never;
         /**
          * Resume Fetch Archive
-         * @description Resumes an interrupted public-URL fetch — same url as the original
-         *     request (persisted in the session); no credentials to re-enter.
+         * @description Repeats an interrupted fetch of a zip, from the same address.
          */
         post: operations["resume_fetch_archive_api_camtrapdp_fetch_archive__task_id__resume_post"];
         delete?: never;
@@ -369,16 +366,10 @@ export interface paths {
         put?: never;
         /**
          * Generate Metadata
-         * @description The "before the flow starts" step: validates the product and writes
-         *     metadata.json into req.input_dir (see
-         *     ProductMetadataService.generate) — required once, right after a
-         *     product is obtained (download finishes, or a local directory is picked),
-         *     before any publish step or /summary call can use it.
+         * @description The "before the flow starts" step: validates the product and writes its metadata.json.
          *
-         *     req.session_task_id (absent for a Local Directory source, or any
-         *     request that predates this feature) flips that session's own phase to
-         *     "preprocessing"/"preprocessed" on the way in/out — a no-op if no session
-         *     with that task_id exists on disk (see session_store.write_preprocessing_phase).
+         *     It is needed once, as soon as a product is obtained, before any publish step or summary. With a session, its preprocessing
+         *     phase is kept up to date.
          */
         post: operations["generate_metadata_api_camtrapdp_generate_metadata_post"];
         delete?: never;
@@ -398,7 +389,7 @@ export interface paths {
         put?: never;
         /**
          * Open Folder
-         * @description Opens <path> in the OS's native file manager.
+         * @description Opens a folder in the file manager of this machine.
          */
         post: operations["open_folder_api_camtrapdp_open_folder_post"];
         delete?: never;
@@ -418,13 +409,7 @@ export interface paths {
         put?: never;
         /**
          * Resolve Local Source
-         * @description Copies req.path's core Camtrap DP files into an app-owned working
-         *     directory (inside a session — see modules.sessions) and validates
-         *     it. Synchronous — unlike fetch-archive/Trapper's download, this never
-         *     touches the network, so it returns immediately instead of a task_id to
-         *     poll; the response's own "taskId" is what the caller should thread
-         *     through as req.session_task_id on every later call for this same form,
-         *     and into generate-metadata/publish-start afterwards.
+         * @description Copies the files of a Camtrap DP folder into a session and validates them, at once. The ``taskId`` it answers is given back on the later calls of the same form.
          */
         post: operations["resolve_local_source_api_camtrapdp_resolve_local_source_post"];
         delete?: never;
@@ -442,8 +427,7 @@ export interface paths {
         };
         /**
          * Summary
-         * @description Title/description/version/license/authors/homepage/product_type from
-         *     <path>/metadata.json (see generate_metadata).
+         * @description The main fields of metadata.json.
          */
         get: operations["summary_api_camtrapdp_summary_get"];
         put?: never;
@@ -465,11 +449,9 @@ export interface paths {
         put?: never;
         /**
          * Update Datapackage
-         * @description Patches <req.input_dir>/datapackage.json itself (not metadata.json —
-         *     see /complete-metadata above) with whatever fields are provided. Meant
-         *     to be called BEFORE /generate-metadata (see
-         *     services.common.update_datapackage_fields's docstring for why that
-         *     ordering is enough to sync metadata.json for free).
+         * @description Changes fields of datapackage.json itself.
+         *
+         *     It is meant to be called before generating the metadata, which reads them from there.
          */
         post: operations["update_datapackage_api_camtrapdp_update_datapackage_post"];
         delete?: never;
@@ -487,12 +469,9 @@ export interface paths {
         };
         /**
          * Browse
-         * @description Subdirectories of `path`, for the directory picker.
+         * @description The folders inside a path, for the folder picker.
          *
-         *     No `path` (or one that doesn't exist / isn't a directory) walks up to
-         *     the nearest valid ancestor, falling back to the user's home directory —
-         *     the picker never errors out on a stale starting path, it just corrects
-         *     to somewhere sensible.
+         *     A path that is no longer there is corrected to the nearest one that is, or to the home folder.
          */
         get: operations["browse_api_fs_browse_get"];
         put?: never;
@@ -514,7 +493,7 @@ export interface paths {
         put?: never;
         /**
          * Open Directory
-         * @description Shows a folder in this machine's file manager. 404 if it isn't a folder; 501 when there is no way to open one here.
+         * @description Shows a folder in the file manager of this machine.
          */
         post: operations["open_directory_api_fs_open_directory_post"];
         delete?: never;
@@ -534,10 +513,7 @@ export interface paths {
         put?: never;
         /**
          * Pick Directory
-         * @description Opens the operating system's own folder dialog (see
-         *     services.native_dialog) and returns the chosen path — {"path": null}
-         *     when the user cancels. 501 when this machine can't open one, so the
-         *     frontend falls back to its in-page browser.
+         * @description Opens the folder dialog of the operating system.
          */
         post: operations["pick_directory_api_fs_pick_directory_post"];
         delete?: never;
@@ -686,7 +662,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
+        /**
+         * Health
+         * @description Whether the app answers.
+         */
         get: operations["health_api_health_get"];
         put?: never;
         post?: never;
@@ -831,10 +810,7 @@ export interface paths {
         };
         /**
          * Authors
-         * @description settings.toml's own PRODUCT.authors, offered in the wizard's
-         *     metadata-editing step as quick-add options for a product's authors —
-         *     hand-edit settings.toml's own [[PRODUCT.authors]] (or the settings
-         *     page's Authors section) to add/remove one.
+         * @description The authors of the settings, to add to a product.
          */
         get: operations["authors_api_product_authors_get"];
         put?: never;
@@ -854,11 +830,7 @@ export interface paths {
         };
         /**
          * Organizations
-         * @description wildintel_publisher.web.settings.toml's own PRODUCT.organizations, offered as the options for
-         *     BOTH the product's publisher and its rights holder in the wizard's
-         *     metadata-editing step (Camtrap DP and YOLO alike), and as GBIF's
-         *     "Publishing organization UUID" quick-fill — hand-edit settings.toml's
-         *     own [[PRODUCT.organizations]] to add/remove one.
+         * @description The organisations of the settings, to choose publisher, rights holder and GBIF's publisher from.
          */
         get: operations["organizations_api_product_organizations_get"];
         put?: never;
@@ -880,9 +852,7 @@ export interface paths {
         put?: never;
         /**
          * Previous Version
-         * @description For the wizard's "new version of an already published dataset":
-         *     finds that dataset's latest version on every repository it can reach
-         *     from req's one identifier (see PublishingService.find_previous_version).
+         * @description Finds the latest version of an already published dataset on every repository it can reach from one identifier.
          */
         post: operations["previous_version_api_publish_previous_version_post"];
         delete?: never;
@@ -900,10 +870,7 @@ export interface paths {
         };
         /**
          * Sessions
-         * @description Publish sessions an earlier interrupted run left on disk — offered by
-         *     the web app on startup so the user can resume (or discard) instead of
-         *     starting over. Never includes credentials (session.json never stores
-         *     them — see PublishingService).
+         * @description The publications left unfinished, offered on startup to be resumed or discarded. They never hold credentials.
          */
         get: operations["sessions_api_publish_sessions_get"];
         put?: never;
@@ -926,7 +893,7 @@ export interface paths {
         post?: never;
         /**
          * Discard
-         * @description Permanently discards an interrupted session instead of resuming it.
+         * @description Discards an interrupted publication for good.
          */
         delete: operations["discard_api_publish_sessions__task_id__delete"];
         options?: never;
@@ -945,11 +912,7 @@ export interface paths {
         put?: never;
         /**
          * Resume
-         * @description Resumes an interrupted session — same repos/order as the original
-         *     run, with freshly-supplied credentials (never persisted, so always
-         *     required again here). Already-finished repos, already-downloaded
-         *     images, and (for Zenodo/B2SHARE) already-uploaded files are skipped —
-         *     see PublishingService.
+         * @description Resumes an interrupted publication: the same repositories in the same order, with the credentials given again. What is already done is not done again.
          */
         post: operations["resume_api_publish_sessions__task_id__resume_post"];
         delete?: never;
@@ -969,8 +932,7 @@ export interface paths {
         put?: never;
         /**
          * Start
-         * @description Starts the whole multi-repo publish as one background task. Returns
-         *     a task_id; poll GET /api/publish/{task_id} for a per-repo status dict.
+         * @description Starts publishing to several repositories in the background; poll ``GET /api/publish/{task_id}``.
          */
         post: operations["start_api_publish_start_post"];
         delete?: never;
@@ -988,9 +950,7 @@ export interface paths {
         };
         /**
          * Status
-         * @description Poll the status of a multi-repo publish task — {"status", "repos":
-         *     {repo: {"status", "stage", "error", "repo_url", "doi", "pid",
-         *     "output_dir", "doi_synced_to_hfh"}}, "error", "created_at", "finished_at"}.
+         * @description Where a publication stands, and each of its repositories.
          */
         get: operations["status_api_publish__task_id__get"];
         put?: never;
@@ -1012,7 +972,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel
-         * @description Stop button: the run ends before the next repository starts (see PublishingService.cancel).
+         * @description Stop button: the run ends before the next upload or release.
          */
         post: operations["cancel_api_publish__task_id__cancel_post"];
         delete?: never;
@@ -1175,12 +1135,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Settings */
+        /**
+         * Get Settings
+         * @description The settings, without their secrets.
+         */
         get: operations["get_settings_api_settings_get"];
         /**
          * Update Settings
-         * @description Replaces every setting — except a secret field left blank, which
-         *     keeps the saved one (an S3 remote's, by its id).
+         * @description Replaces every setting, except a secret left blank, which keeps the saved one (an S3 remote's, by its id).
          */
         put: operations["update_settings_api_settings_put"];
         post?: never;
@@ -1205,8 +1167,7 @@ export interface paths {
         put?: never;
         /**
          * Add Config
-         * @description Writes a new settings file with the default values (it doesn't become
-         *     the active one) and returns the updated list.
+         * @description Writes a new settings file with the default values, without making it the active one.
          */
         post: operations["add_config_api_settings_configs_post"];
         delete?: never;
@@ -1226,7 +1187,7 @@ export interface paths {
         put?: never;
         /**
          * Activate Config
-         * @description Makes `config_id` the settings file the whole app reads and saves.
+         * @description Makes a config the settings file the whole app reads and saves.
          */
         post: operations["activate_config_api_settings_configs__config_id__activate_post"];
         delete?: never;
@@ -1244,9 +1205,7 @@ export interface paths {
         };
         /**
          * Download Config
-         * @description The settings file itself, as saved — secrets (tokens, passwords)
-         *     included, since it's a backup of the file; it's the user's own file, on
-         *     their own machine.
+         * @description The settings file itself, as saved, secrets included: it is a backup of the user's own file.
          */
         get: operations["download_config_api_settings_configs__config_id__download_get"];
         put?: never;
@@ -1268,7 +1227,7 @@ export interface paths {
         put?: never;
         /**
          * Open Config Folder
-         * @description Opens the directory holding that settings file in the OS's file manager.
+         * @description Opens the folder of a settings file in the file manager of the computer.
          */
         post: operations["open_config_folder_api_settings_configs__config_id__open_folder_post"];
         delete?: never;
@@ -1286,15 +1245,14 @@ export interface paths {
         };
         /**
          * Download Log
-         * @description The current log file — to attach to a bug report.
+         * @description The current log file, to attach to a bug report.
          */
         get: operations["download_log_api_settings_log_get"];
         put?: never;
         post?: never;
         /**
          * Delete Log
-         * @description Deletes the log file and its rotated copies — logging goes on, into a
-         *     new one.
+         * @description Deletes the log file and its rotated copies; logging goes on, into a new one.
          */
         delete: operations["delete_log_api_settings_log_delete"];
         options?: never;
@@ -1312,7 +1270,7 @@ export interface paths {
         get?: never;
         /**
          * Set Show Welcome
-         * @description Changes only whether the welcome page is shown when the app opens — what its tick does.
+         * @description Changes only whether the welcome page is shown when the app opens: what its tick does.
          */
         put: operations["set_show_welcome_api_settings_show_welcome_put"];
         post?: never;
@@ -1333,8 +1291,7 @@ export interface paths {
         put?: never;
         /**
          * Clone
-         * @description Start cloning req.url as a background task. Returns a task_id; poll
-         *     GET /api/software/clone/{task_id} for status.
+         * @description Starts cloning a repository; poll ``GET /api/software/clone/{task_id}``.
          */
         post: operations["clone_api_software_clone_post"];
         delete?: never;
@@ -1352,7 +1309,7 @@ export interface paths {
         };
         /**
          * Clone Status
-         * @description Poll the status of a git clone task.
+         * @description How a clone goes.
          */
         get: operations["clone_status_api_software_clone__task_id__get"];
         put?: never;
@@ -1374,8 +1331,7 @@ export interface paths {
         put?: never;
         /**
          * Resume Clone
-         * @description Resumes an interrupted git clone — same url as the original request
-         *     (persisted in the session); no credentials to re-enter.
+         * @description Repeats an interrupted clone, from the same address.
          */
         post: operations["resume_clone_api_software_clone__task_id__resume_post"];
         delete?: never;
@@ -1395,7 +1351,7 @@ export interface paths {
         put?: never;
         /**
          * Classification Projects
-         * @description List classification projects belonging to a research project.
+         * @description The classification projects of a research project.
          */
         post: operations["classification_projects_api_trapper_classification_projects_post"];
         delete?: never;
@@ -1413,7 +1369,7 @@ export interface paths {
         };
         /**
          * Get Config
-         * @description Current TRAPPER connection defaults from settings.toml (no password value).
+         * @description The saved connection to Trapper, without its password.
          */
         get: operations["get_config_api_trapper_config_get"];
         put?: never;
@@ -1435,7 +1391,7 @@ export interface paths {
         put?: never;
         /**
          * Deployments
-         * @description List deployments belonging to a classification project.
+         * @description The deployments of a classification project.
          */
         post: operations["deployments_api_trapper_deployments_post"];
         delete?: never;
@@ -1455,8 +1411,7 @@ export interface paths {
         put?: never;
         /**
          * Download
-         * @description Start fetching the Camtrap DP package as a background task.
-         *     Returns a task_id; poll GET /api/trapper/download/{task_id} for status.
+         * @description Starts fetching the Camtrap DP of a project; poll ``GET /api/trapper/download/{task_id}``.
          */
         post: operations["download_api_trapper_download_post"];
         delete?: never;
@@ -1474,7 +1429,7 @@ export interface paths {
         };
         /**
          * Download Status
-         * @description Poll the status of a Camtrap DP download task.
+         * @description How a download goes.
          */
         get: operations["download_status_api_trapper_download__task_id__get"];
         put?: never;
@@ -1496,10 +1451,7 @@ export interface paths {
         put?: never;
         /**
          * Resume Download
-         * @description Resumes an interrupted Trapper fetch — same project/deployment as
-         *     the original request (persisted in the session; url isn't secret, so
-         *     it's reused from there too), with freshly-supplied username/password
-         *     (never persisted — see modules.sessions).
+         * @description Repeats an interrupted download, with the user and password given again.
          */
         post: operations["resume_download_api_trapper_download__task_id__resume_post"];
         delete?: never;
@@ -1519,7 +1471,7 @@ export interface paths {
         put?: never;
         /**
          * Research Projects
-         * @description List research projects accessible to the given Trapper user.
+         * @description The research projects the user can see.
          */
         post: operations["research_projects_api_trapper_research_projects_post"];
         delete?: never;
@@ -1539,9 +1491,7 @@ export interface paths {
         put?: never;
         /**
          * Test Connection
-         * @description Verify Trapper credentials (without selecting any project yet), and
-         *     save them to settings.toml once verified — so they don't need to be
-         *     retyped next time.
+         * @description Checks a connection to Trapper and, once it works, saves it.
          */
         post: operations["test_connection_api_trapper_test_connection_post"];
         delete?: never;
@@ -1557,7 +1507,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Version */
+        /**
+         * Version
+         * @description The version of the app that runs.
+         */
         get: operations["version_api_version_get"];
         put?: never;
         post?: never;
@@ -1576,7 +1529,7 @@ export interface paths {
         };
         /**
          * Version Check
-         * @description Whether a newer web-app release exists (see shared.releases.check_for_update).
+         * @description Whether a newer release of the web app exists.
          */
         get: operations["version_check_api_version_check_get"];
         put?: never;
@@ -1596,9 +1549,7 @@ export interface paths {
         };
         /**
          * Data Yaml Fields
-         * @description title/description/version/homepage/license/authors from
-         *     <path>/data.yaml, plus its classes, images per split and validation
-         *     warnings — works before generate-metadata has ever run.
+         * @description The editable keys of data.yaml, with the classes, the images per split and the warnings.
          */
         get: operations["data_yaml_fields_api_yolo_data_yaml_fields_get"];
         put?: never;
@@ -1620,7 +1571,7 @@ export interface paths {
         put?: never;
         /**
          * Deep Checks
-         * @description Runs the deeper checks over every image (see yolo_adapter.DEEP_CHECKS) and keeps the report of the run.
+         * @description Runs the deeper checks over every image and keeps the report.
          */
         post: operations["deep_checks_api_yolo_deep_checks_post"];
         delete?: never;
@@ -1640,9 +1591,9 @@ export interface paths {
         put?: never;
         /**
          * Resolve Local Source
-         * @description Copies req.path's data.yaml into a session-owned working directory
-         *     (images/labels stay where they are) and validates the dataset — same
-         *     contract as /api/camtrapdp/resolve-local-source.
+         * @description Takes a local YOLO dataset as source, and validates it.
+         *
+         *     Only data.yaml is copied to a working folder of the session; images and labels stay where they are.
          */
         post: operations["resolve_local_source_api_yolo_resolve_local_source_post"];
         delete?: never;
@@ -1662,8 +1613,7 @@ export interface paths {
         put?: never;
         /**
          * Structure Check
-         * @description How the dataset stands on each requirement of a YOLO structure (data.yaml, its splits and classes, the
-         *     images, the label files) — one entry each, so the wizard can show what was read and what is wrong.
+         * @description How the dataset stands on each requirement of a YOLO structure.
          */
         post: operations["structure_check_api_yolo_structure_check_post"];
         delete?: never;
@@ -1683,9 +1633,9 @@ export interface paths {
         put?: never;
         /**
          * Update Data Yaml
-         * @description Writes the edited metadata keys into <req.input_dir>/data.yaml (the
-         *     working copy). Meant to be called BEFORE /api/camtrapdp/generate-metadata,
-         *     which re-reads them from there.
+         * @description Writes the edited keys in the working copy of data.yaml.
+         *
+         *     It is meant to be called before generating the metadata.
          */
         post: operations["update_data_yaml_api_yolo_update_data_yaml_post"];
         delete?: never;
@@ -1826,21 +1776,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AgoutiConfigAnswer */
+        /**
+         * AgoutiConfigAnswer
+         * @description The saved connection to Agouti.
+         */
         AgoutiConfigAnswer: {
             /** Base Url */
             base_url: string;
             /** Has Api Key */
             has_api_key: boolean;
         };
-        /** AgoutiCredentials */
+        /**
+         * AgoutiCredentials
+         * @description A connection to Agouti; blank takes the saved one.
+         */
         AgoutiCredentials: {
             /** Api Key */
             api_key?: string | null;
             /** Base Url */
             base_url?: string | null;
         };
-        /** AgoutiDownloadRequest */
+        /**
+         * AgoutiDownloadRequest
+         * @description A project of Agouti to fetch.
+         */
         AgoutiDownloadRequest: {
             /** Api Key */
             api_key?: string | null;
@@ -1854,14 +1813,20 @@ export interface components {
             /** Project Id */
             project_id: string;
         };
-        /** AgoutiProjectAnswer */
+        /**
+         * AgoutiProjectAnswer
+         * @description A project of Agouti.
+         */
         AgoutiProjectAnswer: {
             /** Id */
             id: string;
             /** Name */
             name: string;
         };
-        /** AgoutiProjectsAnswer */
+        /**
+         * AgoutiProjectsAnswer
+         * @description The projects of the key's user.
+         */
         AgoutiProjectsAnswer: {
             /** Results */
             results: components["schemas"]["AgoutiProjectAnswer"][];
@@ -1891,10 +1856,7 @@ export interface components {
         };
         /**
          * Author
-         * @description One selectable entry of PRODUCT.authors below — the web wizard's
-         *     metadata-editing step offers these as quick-add options for a product's
-         *     authors (same {name, affiliation} shape as metadata.json's own authors).
-         *     An author is always editable in the wizard after adding it.
+         * @description An author to add to a product; it can be edited once added.
          */
         Author: {
             /**
@@ -1908,7 +1870,10 @@ export interface components {
              */
             name: string;
         };
-        /** AuthorAnswer */
+        /**
+         * AuthorAnswer
+         * @description An author to add.
+         */
         AuthorAnswer: {
             /** Affiliation */
             affiliation?: string | null;
@@ -1993,13 +1958,10 @@ export interface components {
         };
         /**
          * B2ShareSettings
-         * @description Valores por defecto reutilizados entre ejecuciones de 'b2share upload'/
-         *     'b2share release'/'b2share sync-pid'. Igual que ZenodoSettings: título,
-         *     descripción, licencia y autores salen siempre de datapackage.json — solo
-         *     lo que B2SHARE necesita y no existe en el estándar Camtrap DP vive aquí.
-         *     A diferencia de Zenodo/HFH, B2SHARE no da PID/DOI hasta que un moderador
-         *     de la comunidad EUDAT aprueba el registro — puede quedar pendiente tras
-         *     'b2share release'.
+         * @description What B2SHARE needs that a Camtrap DP does not say, and its limits.
+         *
+         *     The sandbox and production are separate accounts, each with its token and community. B2SHARE gives no PID or DOI until a
+         *     moderator of the community approves the record, so it may still be pending after a release.
          */
         B2ShareSettings: {
             /**
@@ -2085,7 +2047,10 @@ export interface components {
             /** Token */
             token?: string | null;
         };
-        /** BrowseAnswer */
+        /**
+         * BrowseAnswer
+         * @description A folder, its parent and the folders inside it.
+         */
         BrowseAnswer: {
             /** Current */
             current: string;
@@ -2094,7 +2059,10 @@ export interface components {
             /** Parent */
             parent: string | null;
         };
-        /** CamtrapDPArchiveFetchRequest */
+        /**
+         * CamtrapDPArchiveFetchRequest
+         * @description A zip with a Camtrap DP to fetch.
+         */
         CamtrapDPArchiveFetchRequest: {
             /**
              * Clear Cache
@@ -2106,16 +2074,11 @@ export interface components {
         };
         /**
          * CamtrapDPSettings
-         * @description Valores por defecto de cualquier Camtrap DP, venga de Trapper, de un
-         *     directorio local o de una URL pública.
+         * @description The defaults of any Camtrap DP, whether it comes from Trapper, a local folder or a public URL.
          *
-         *     dataset_slug/dataset_name/description son la "semilla" que 'trapper
-         *     download' pasa a Trapper (--title/--description) para que datapackage.json
-         *     nazca ya con esos valores — 'hfh prepare' los lee de datapackage.json y NO
-         *     tiene su propio fallback: si el camtrapdp no los trae, falla en vez de
-         *     sustituirlos en silencio (ver services/hfh.py). license_* parchea la
-         *     licencia "private" de cualquier Camtrap DP (ver
-         *     CamtrapSourceUseCases._fix_license).
+         *     ``dataset_slug``, ``dataset_name`` and ``description`` are given to Trapper when the package is asked for, so that its
+         *     ``datapackage.json`` is born with them. ``license_*`` replace a licence left as private. By the policy of WildINTEL every
+         *     dataset is published under CC-BY-NC-4.0.
          */
         CamtrapDPSettings: {
             /**
@@ -2153,7 +2116,10 @@ export interface components {
              */
             license_url: string | null;
         };
-        /** ClassificationProjectAnswer */
+        /**
+         * ClassificationProjectAnswer
+         * @description A classification project.
+         */
         ClassificationProjectAnswer: {
             /** Is Active */
             is_active?: boolean | null;
@@ -2164,12 +2130,18 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** ClassificationProjectsAnswer */
+        /**
+         * ClassificationProjectsAnswer
+         * @description The classification projects.
+         */
         ClassificationProjectsAnswer: {
             /** Results */
             results: components["schemas"]["ClassificationProjectAnswer"][];
         };
-        /** ClassificationProjectsRequest */
+        /**
+         * ClassificationProjectsRequest
+         * @description The classification projects of a research project are asked for.
+         */
         ClassificationProjectsRequest: {
             /** Password */
             password?: string | null;
@@ -2180,7 +2152,10 @@ export interface components {
             /** Username */
             username?: string | null;
         };
-        /** ConfigFileAnswer */
+        /**
+         * ConfigFileAnswer
+         * @description A config the user can switch to.
+         */
         ConfigFileAnswer: {
             /** Active */
             active: boolean;
@@ -2225,7 +2200,10 @@ export interface components {
             /** Version */
             version?: unknown;
         };
-        /** DeepCheckAnswer */
+        /**
+         * DeepCheckAnswer
+         * @description One deeper check.
+         */
         DeepCheckAnswer: {
             /** Check */
             check: string;
@@ -2238,14 +2216,20 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** DeepChecksAnswer */
+        /**
+         * DeepChecksAnswer
+         * @description The deeper checks and their report.
+         */
         DeepChecksAnswer: {
             /** Report Id */
             report_id: string | null;
             /** Results */
             results: components["schemas"]["DeepCheckAnswer"][];
         };
-        /** DeletedLogAnswer */
+        /**
+         * DeletedLogAnswer
+         * @description How many log files were deleted.
+         */
         DeletedLogAnswer: {
             /** Deleted */
             deleted: number;
@@ -2258,7 +2242,10 @@ export interface components {
             /** Status */
             status: string;
         };
-        /** DeploymentAnswer */
+        /**
+         * DeploymentAnswer
+         * @description A deployment.
+         */
         DeploymentAnswer: {
             /** Deployment Id */
             deployment_id?: string | null;
@@ -2269,12 +2256,18 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** DeploymentsAnswer */
+        /**
+         * DeploymentsAnswer
+         * @description The deployments.
+         */
         DeploymentsAnswer: {
             /** Results */
             results: components["schemas"]["DeploymentAnswer"][];
         };
-        /** DeploymentsRequest */
+        /**
+         * DeploymentsRequest
+         * @description The deployments of a classification project are asked for.
+         */
         DeploymentsRequest: {
             /** Classification Project Pk */
             classification_project_pk: number;
@@ -2285,7 +2278,10 @@ export interface components {
             /** Username */
             username?: string | null;
         };
-        /** DownloadRequest */
+        /**
+         * DownloadRequest
+         * @description A package of Trapper to fetch.
+         */
         DownloadRequest: {
             /**
              * Clear Cache
@@ -2308,7 +2304,10 @@ export interface components {
             /** Username */
             username?: string | null;
         };
-        /** FetchStatusAnswer */
+        /**
+         * FetchStatusAnswer
+         * @description Where a background fetch stands, with the folder it left or its error.
+         */
         FetchStatusAnswer: {
             /** Error */
             error: string | null;
@@ -2317,7 +2316,10 @@ export interface components {
             /** Status */
             status: string;
         };
-        /** FolderEntry */
+        /**
+         * FolderEntry
+         * @description A folder of the picker.
+         */
         FolderEntry: {
             /** Name */
             name: string;
@@ -2326,7 +2328,14 @@ export interface components {
         };
         /**
          * FoundGbif
-         * @description GBIF datasets have no versions: a new one updates this same dataset.
+         * @description A dataset found on GBIF. It has no versions: a new one updates this same dataset.
+         *
+         *     Attributes:
+         *         dataset_key: Its key.
+         *         environment: Sandbox or production.
+         *         url: Its page.
+         *         doi: Its DOI.
+         *         title: Its title.
          */
         FoundGbif: {
             /** Dataset Key */
@@ -2343,7 +2352,15 @@ export interface components {
             /** Url */
             url: string;
         };
-        /** FoundHfh */
+        /**
+         * FoundHfh
+         * @description A dataset found on Hugging Face.
+         *
+         *     Attributes:
+         *         repo_id: ``owner/name``.
+         *         url: Its page.
+         *         version: Its highest version tag: the version last published there.
+         */
         FoundHfh: {
             /** Repo Id */
             repo_id: string;
@@ -2352,7 +2369,18 @@ export interface components {
             /** Version */
             version?: string | null;
         };
-        /** FoundRecord */
+        /**
+         * FoundRecord
+         * @description A record found on Zenodo or B2SHARE.
+         *
+         *     Attributes:
+         *         record_id: Always that of the latest version, from which a new one is made.
+         *         environment: Sandbox or production.
+         *         url: Its page.
+         *         doi: Its DOI.
+         *         title: Its title.
+         *         version: Its version.
+         */
         FoundRecord: {
             /** Doi */
             doi?: string | null;
@@ -2400,14 +2428,10 @@ export interface components {
         };
         /**
          * GBIFInstallation
-         * @description Una instalación GBIF ya registrada y seleccionable — a diferencia de
-         *     PRODUCT.organizations (una organización real-world, compartida con el
-         *     editor de publisher/rightsHolder del wizard), una instalación es un
-         *     concepto exclusivo de GBIF (el sistema/software que sirve los datos —
-         *     en este caso, esta misma app actuando de fuente) sin ningún equivalente
-         *     en los productos, así que vive aquí, no ahí. sandbox/production son
-         *     Registries independientes con su propio UUID cada uno para la MISMA
-         *     instalación real — nunca se derivan el uno del otro.
+         * @description An installation registered in GBIF, to choose from.
+         *
+         *     It is the system that serves the data. The sandbox and production registries are independent, so the same installation has a
+         *     key in each, never derived from the other.
          */
         GBIFInstallation: {
             /**
@@ -2454,20 +2478,11 @@ export interface components {
         };
         /**
          * GBIFSettings
-         * @description Valores por defecto reutilizados entre ejecuciones de 'gbif register'.
-         *     A diferencia de HFH/Zenodo/B2SHARE, GBIF no aloja ningún fichero: solo
-         *     registra en su Registry un dataset que apunta a una URL donde el
-         *     camtrapdp YA está publicado (HuggingFace Hub, Zenodo, B2SHARE, o
-         *     cualquier otro sitio público) — por eso no hay aquí ni token de subida
-         *     ni modo self-contained/hfh-repo-id. Título/descripción/licencia salen,
-         *     igual que en los demás, de metadata.json (ver services.product) — solo
-         *     lo que la Registry API de GBIF exige y no existe en el estándar Camtrap
-         *     DP vive aquí. publishing_organization_key/installation_key no se pueden
-         *     adivinar: hacen falta una organización e instalación ya registradas y
-         *     endosadas a mano en gbif.org (o su sandbox, gbif-test.org) — ver el
-         *     mensaje que imprime 'gbif register' si faltan. La Registry API usa
-         *     Basic Auth (username/password de tu cuenta gbif.org), no un token único
-         *     como Zenodo/B2SHARE.
+         * @description What the Registry of GBIF needs to register a dataset.
+         *
+         *     GBIF holds no file: it registers a dataset that points to where it is already published. The publishing organisation and the
+         *     installation have to be registered and endorsed beforehand, in each environment. The Registry takes the user and password of
+         *     the account, not a token.
          */
         GBIFSettings: {
             /**
@@ -2572,7 +2587,10 @@ export interface components {
             /** Archive Url */
             archive_url: string;
         };
-        /** GeneralSettings */
+        /**
+         * GeneralSettings
+         * @description The section of the app itself: its log, its folders and its welcome page.
+         */
         GeneralSettings: {
             /**
              * Log Level
@@ -2598,7 +2616,10 @@ export interface components {
              */
             show_welcome: boolean;
         };
-        /** GenerateMetadataRequest */
+        /**
+         * GenerateMetadataRequest
+         * @description A product to write the metadata of.
+         */
         GenerateMetadataRequest: {
             /**
              * Anonymize Coordinates
@@ -2687,12 +2708,9 @@ export interface components {
         };
         /**
          * HFHSettings
-         * @description Valores por defecto reutilizados entre ejecuciones de 'hfh upload'/'hfh
-         *     release' — solo lo que de verdad no puede salir del propio camtrapdp
-         *     (message/repository_code no existen en el estándar Camtrap DP; repo_id/
-         *     token son específicos de HuggingFace Hub). El resto (título, descripción,
-         *     licencia, autores) se lee siempre de datapackage.json — si no está,
-         *     'hfh prepare' falla en vez de sustituirlo por un valor de configuración.
+         * @description What Hugging Face Hub needs that a Camtrap DP does not say, reused from a run to the next.
+         *
+         *     The title, description, licence and authors always come from ``datapackage.json``: there is no fallback here.
          */
         HFHSettings: {
             /**
@@ -2752,7 +2770,10 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** HealthAnswer */
+        /**
+         * HealthAnswer
+         * @description That the app answers.
+         */
         HealthAnswer: {
             /** Status */
             status: string;
@@ -2773,7 +2794,10 @@ export interface components {
             /** Workingdir */
             workingDir: string | null;
         };
-        /** LocalSourceResolveRequest */
+        /**
+         * LocalSourceResolveRequest
+         * @description A local folder to take as source.
+         */
         LocalSourceResolveRequest: {
             /** Path */
             path: string;
@@ -2802,7 +2826,10 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** MetadataSummaryAnswer */
+        /**
+         * MetadataSummaryAnswer
+         * @description The summary of a product.
+         */
         MetadataSummaryAnswer: {
             /** Authors */
             authors?: unknown;
@@ -2823,46 +2850,59 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** NewConfigRequest */
+        /**
+         * NewConfigRequest
+         * @description The name of a new config.
+         */
         NewConfigRequest: {
             /** Name */
             name: string;
         };
-        /** OkAnswer */
+        /**
+         * OkAnswer
+         * @description A route that only says it was done.
+         */
         OkAnswer: {
             /** Ok */
             ok: boolean;
         };
-        /** OpenDirectoryAnswer */
+        /**
+         * OpenDirectoryAnswer
+         * @description That the folder was shown.
+         */
         OpenDirectoryAnswer: {
             /** Opened */
             opened: boolean;
         };
-        /** OpenDirectoryRequest */
+        /**
+         * OpenDirectoryRequest
+         * @description A folder to open.
+         */
         OpenDirectoryRequest: {
             /** Path */
             path: string;
         };
-        /** OpenFolderRequest */
+        /**
+         * OpenFolderRequest
+         * @description A folder to open.
+         */
         OpenFolderRequest: {
             /** Path */
             path: string;
         };
-        /** OpenedConfigFolderAnswer */
+        /**
+         * OpenedConfigFolderAnswer
+         * @description That the folder of a config was opened.
+         */
         OpenedConfigFolderAnswer: {
             /** Ok */
             ok: boolean;
         };
         /**
          * Organization
-         * @description One selectable entry of PRODUCT.organizations below — the web
-         *     wizard's metadata-editing step (WizardPage.tsx) offers these as the
-         *     options for BOTH the product's "publisher" and its rights holder
-         *     (Camtrap DP: datapackage.json's "publisher"/"rightsHolder" contributor
-         *     roles; YOLO: data.yaml's "publisher"/"copyright_holders"), so one shared
-         *     list covers both instead of two. Also offered, separately, as the
-         *     "Publishing organization UUID" dropdown in GBIFPublishForm.tsx — see
-         *     gbif_sandbox_organization_key/gbif_production_organization_key below.
+         * @description An organisation to choose as publisher or rights holder of a product, of whichever type.
+         *
+         *     Its GBIF keys fill in the publishing organisation of a registration.
          */
         Organization: {
             /**
@@ -2891,7 +2931,10 @@ export interface components {
              */
             title: string;
         };
-        /** OrganizationAnswer */
+        /**
+         * OrganizationAnswer
+         * @description An organisation to choose.
+         */
         OrganizationAnswer: {
             /** Email */
             email?: string | null;
@@ -2902,19 +2945,37 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** PickDirectoryAnswer */
+        /**
+         * PickDirectoryAnswer
+         * @description The folder chosen in the dialog.
+         */
         PickDirectoryAnswer: {
             /** Path */
             path: string | null;
         };
-        /** PickDirectoryRequest */
+        /**
+         * PickDirectoryRequest
+         * @description Where to open the folder picker.
+         */
         PickDirectoryRequest: {
             /** Initial Path */
             initial_path?: string | null;
             /** Title */
             title?: string | null;
         };
-        /** PreviousVersion */
+        /**
+         * PreviousVersion
+         * @description What was published of an earlier version of a dataset.
+         *
+         *     Attributes:
+         *         title: Its title.
+         *         version: The highest version found.
+         *         hfh: What Hugging Face has, or None.
+         *         zenodo: What Zenodo has, or None.
+         *         b2share: What B2SHARE has, or None.
+         *         gbif: What GBIF has, or None.
+         *         warnings: What was linked to and could not be read.
+         */
         PreviousVersion: {
             b2share?: components["schemas"]["FoundRecord"] | null;
             gbif?: components["schemas"]["FoundGbif"] | null;
@@ -2927,7 +2988,10 @@ export interface components {
             warnings?: string[];
             zenodo?: components["schemas"]["FoundRecord"] | null;
         };
-        /** PreviousVersionRequest */
+        /**
+         * PreviousVersionRequest
+         * @description An identifier of an already published dataset.
+         */
         PreviousVersionRequest: {
             /** Identifier */
             identifier: string;
@@ -2939,8 +3003,7 @@ export interface components {
         };
         /**
          * ProductAuthor
-         * @description Shape of one entry in metadata.json's "authors" — matches
-         *     services.common.resolve_authors's return value.
+         * @description One entry of ``authors`` of metadata.json.
          */
         ProductAuthor: {
             /** Affiliation */
@@ -2950,8 +3013,7 @@ export interface components {
         };
         /**
          * ProductLicense
-         * @description Shape of metadata.json's "license" — matches
-         *     services.common.resolve_license's return value.
+         * @description The ``license`` of metadata.json.
          */
         ProductLicense: {
             /** Id */
@@ -2963,17 +3025,9 @@ export interface components {
         };
         /**
          * ProductSettings
-         * @description Settings shared by every product type. organizations: selectable as
-         *     a product's own publisher/rights holder in the web wizard's
-         *     metadata-editing step — hand-edit settings.toml's own
-         *     [[PRODUCT.organizations]] array-of-tables to add/remove one, no
-         *     frontend change needed. The same list also backs GBIFPublishForm's own
-         *     "Publishing organization UUID" quick-fill dropdown (see each entry's
-         *     own gbif_sandbox_organization_key/gbif_production_organization_key).
-         *     The CLI's own 'trapper download'/'gbif register' never read this —
-         *     neither has an equivalent organization-picking step of its own.
+         * @description What every type of product shares: the organisations and authors to choose from.
          *
-         *     Formerly CAMTRAPDP.organizations — see Settings's own migration.
+         *     They are added and removed by editing ``[[PRODUCT.organizations]]`` and ``[[PRODUCT.authors]]`` in the file.
          */
         ProductSettings: {
             /**
@@ -2987,7 +3041,10 @@ export interface components {
              */
             organizations?: components["schemas"]["Organization"][];
         };
-        /** PublicationStateAnswer */
+        /**
+         * PublicationStateAnswer
+         * @description What was done with a publication.
+         */
         PublicationStateAnswer: {
             /** Status */
             status: string;
@@ -3252,7 +3309,10 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** ResearchProjectAnswer */
+        /**
+         * ResearchProjectAnswer
+         * @description A research project.
+         */
         ResearchProjectAnswer: {
             /** Acronym */
             acronym?: string | null;
@@ -3263,7 +3323,10 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** ResearchProjectsAnswer */
+        /**
+         * ResearchProjectsAnswer
+         * @description The research projects.
+         */
         ResearchProjectsAnswer: {
             /** Results */
             results: components["schemas"]["ResearchProjectAnswer"][];
@@ -3306,16 +3369,7 @@ export interface components {
         };
         /**
          * S3Remote
-         * @description Un remoto S3-compatible con nombre — las conexiones guardadas entre las que
-         *     elige el paso opcional del wizard (ver S3Settings.remotes). Cada remoto es un
-         *     repositorio S3-compatible (AWS S3, MinIO, cualquier otro que hable el
-         *     mismo API) — el paso opcional del wizard "¿Subir las imágenes a un
-         *     repositorio público?" (ver modules.s3). Independiente de a qué
-         *     repositorio(s) de metadatos se publique después (HFH/Zenodo/B2SHARE/
-         *     GBIF): al terminar la subida, media.csv's filePath queda apuntando a la
-         *     URL pública de cada imagen en el bucket, así que cada repo posterior la
-         *     trata como ya-públicamente-alojada (modo Link) igual que si HFH la
-         *     hubiera alojado (ver common.rewrite_media_filepaths_to_hfh).
+         * @description A saved S3-compatible remote the images of a package can be uploaded to.
          */
         S3Remote: {
             /**
@@ -3403,8 +3457,7 @@ export interface components {
         };
         /**
          * S3Settings
-         * @description The "S3 image hosting" section: the saved remotes the wizard can upload
-         *     a package's public images to, and how its network calls are retried.
+         * @description The S3 image hosting: the saved remotes, and how its network calls are retried.
          */
         S3Settings: {
             /**
@@ -3490,7 +3543,10 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** Settings */
+        /**
+         * Settings
+         * @description The whole of a settings file, a field for each section.
+         */
         Settings: {
             AGOUTI?: components["schemas"]["AgoutiSettings"];
             B2SHARE?: components["schemas"]["B2ShareSettings"];
@@ -3552,17 +3608,26 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** ShowWelcomeAnswer */
+        /**
+         * ShowWelcomeAnswer
+         * @description What was saved about the welcome page.
+         */
         ShowWelcomeAnswer: {
             /** Show Welcome */
             show_welcome: boolean;
         };
-        /** ShowWelcomeRequest */
+        /**
+         * ShowWelcomeRequest
+         * @description Whether the welcome page is shown.
+         */
         ShowWelcomeRequest: {
             /** Show */
             show: boolean;
         };
-        /** SoftwareCloneRequest */
+        /**
+         * SoftwareCloneRequest
+         * @description A repository to clone.
+         */
         SoftwareCloneRequest: {
             /**
              * Clear Cache
@@ -3572,7 +3637,10 @@ export interface components {
             /** Url */
             url: string;
         };
-        /** StructureCheckAnswer */
+        /**
+         * StructureCheckAnswer
+         * @description One structural requirement.
+         */
         StructureCheckAnswer: {
             /** Check */
             check: string;
@@ -3585,7 +3653,10 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** StructureChecksAnswer */
+        /**
+         * StructureChecksAnswer
+         * @description Every structural requirement.
+         */
         StructureChecksAnswer: {
             /** Checks */
             checks: components["schemas"]["StructureCheckAnswer"][];
@@ -3618,7 +3689,10 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** TrapperConfigAnswer */
+        /**
+         * TrapperConfigAnswer
+         * @description The saved connection to Trapper.
+         */
         TrapperConfigAnswer: {
             /** Base Url */
             base_url: string | null;
@@ -3627,14 +3701,20 @@ export interface components {
             /** User Name */
             user_name: string | null;
         };
-        /** TrapperConnectionAnswer */
+        /**
+         * TrapperConnectionAnswer
+         * @description A connection that works.
+         */
         TrapperConnectionAnswer: {
             /** Ok */
             ok: boolean;
             /** Research Projects Count */
             research_projects_count: number;
         };
-        /** TrapperCredentials */
+        /**
+         * TrapperCredentials
+         * @description A connection to Trapper; a blank field takes the saved one.
+         */
         TrapperCredentials: {
             /** Password */
             password?: string | null;
@@ -3645,15 +3725,10 @@ export interface components {
         };
         /**
          * TrapperSettings
-         * @description Valores por defecto reutilizados entre ejecuciones de 'prepare'.
+         * @description Where a Camtrap DP is fetched from in Trapper, reused from a run to the next.
          *
-         *     Igual que GBIFSettings en donadataset (Basic Auth con user_name/user_password):
-         *     las variables de entorno WILDINTEL_BASE_URL/WILDINTEL_USER_NAME/
-         *     WILDINTEL_USER_PASSWORD, si están definidas, tienen prioridad sobre estos
-         *     valores — ver commands/camtrapdp.py, donde son el envvar= de cada flag.
-         *
-         *     Los valores por defecto del propio Camtrap DP (título, descripción,
-         *     licencia) viven en CamtrapDPSettings.
+         *     The environment variables ``WILDINTEL_BASE_URL``, ``WILDINTEL_USER_NAME`` and ``WILDINTEL_USER_PASSWORD`` take priority over
+         *     these values. The defaults of the package itself are in ``CamtrapDPSettings``.
          */
         TrapperSettings: {
             /**
@@ -3695,7 +3770,10 @@ export interface components {
              */
             user_password?: string | null;
         };
-        /** UpdateDataYamlRequest */
+        /**
+         * UpdateDataYamlRequest
+         * @description The keys to write in data.yaml.
+         */
         UpdateDataYamlRequest: {
             /** Acknowledgements */
             acknowledgements?: string | null;
@@ -3718,7 +3796,10 @@ export interface components {
             /** Version */
             version?: string | null;
         };
-        /** UpdateDatapackageRequest */
+        /**
+         * UpdateDatapackageRequest
+         * @description Fields to change in datapackage.json.
+         */
         UpdateDatapackageRequest: {
             /** Contributors */
             contributors?: {
@@ -3737,7 +3818,10 @@ export interface components {
             /** Version */
             version?: string | null;
         };
-        /** UpdateMetadataRequest */
+        /**
+         * UpdateMetadataRequest
+         * @description What the user fills in of the metadata.
+         */
         UpdateMetadataRequest: {
             /** Authors */
             authors?: components["schemas"]["ProductAuthor"][] | null;
@@ -3766,12 +3850,18 @@ export interface components {
             /** Error Type */
             type: string;
         };
-        /** VersionAnswer */
+        /**
+         * VersionAnswer
+         * @description The version that runs.
+         */
         VersionAnswer: {
             /** Current */
             current: string;
         };
-        /** VersionCheckAnswer */
+        /**
+         * VersionCheckAnswer
+         * @description Whether there is a newer version of the web app.
+         */
         VersionCheckAnswer: {
             /** Current */
             current: string;
@@ -3786,21 +3876,30 @@ export interface components {
             /** Update Available */
             update_available: boolean;
         };
-        /** YoloAuthor */
+        /**
+         * YoloAuthor
+         * @description An author of data.yaml.
+         */
         YoloAuthor: {
             /** Affiliation */
             affiliation?: string | null;
             /** Name */
             name: string;
         };
-        /** YoloDeepChecksRequest */
+        /**
+         * YoloDeepChecksRequest
+         * @description The deeper checks to run on it.
+         */
         YoloDeepChecksRequest: {
             /** Checks */
             checks: string[];
             /** Input Dir */
             input_dir: string;
         };
-        /** YoloLicense */
+        /**
+         * YoloLicense
+         * @description The ``license`` of data.yaml as a mapping.
+         */
         YoloLicense: {
             /** Id */
             id?: string | null;
@@ -3826,7 +3925,10 @@ export interface components {
             /** Website */
             website?: string | null;
         };
-        /** YoloStructureCheckRequest */
+        /**
+         * YoloStructureCheckRequest
+         * @description A working copy to check.
+         */
         YoloStructureCheckRequest: {
             /** Input Dir */
             input_dir: string;
@@ -3907,10 +4009,9 @@ export interface components {
         };
         /**
          * ZenodoSettings
-         * @description Valores por defecto reutilizados entre ejecuciones de 'zenodo upload'/
-         *     'zenodo release'/'zenodo sync-doi'. Igual que HFHSettings: título,
-         *     descripción, licencia y autores salen siempre de datapackage.json — solo
-         *     lo que Zenodo necesita y no existe en el estándar Camtrap DP vive aquí.
+         * @description What Zenodo needs that a Camtrap DP does not say, and its limits.
+         *
+         *     The sandbox and production are separate accounts, each with its token and communities.
          */
         ZenodoSettings: {
             /**

@@ -1,5 +1,4 @@
-"""Comandos CLI del grupo 'general' — el log de la aplicación: su nivel
-(GENERAL.log_level), dónde está, y borrarlo. Ver logging_setup."""
+"""The commands of ``general``: the log of the app, its level (``GENERAL.log_level``), where it is and clearing it."""
 import typer
 from rich.console import Console
 

@@ -20,6 +20,14 @@ class Copies:
     def __init__(
         self, files: PublicationFiles, export: ProductExport, session: SessionFiles, steps: dict[str, RepositorySteps],
     ) -> None:
+        """Sets up the copies.
+
+        Args:
+            files: The folders of a run.
+            export: The files of an export.
+            session: The files of the session.
+            steps: What each repository does.
+        """
         self._files, self._export, self._session, self._steps = files, export, session, steps
 
     async def chain_input(self, build_dir: Path, chain_dir: Path) -> Path:
@@ -68,14 +76,29 @@ class Copies:
         return found if self._files.is_file(found) else None
 
     async def download(self, cfg: dict, *, session_dir: Path, build_dir: Path, target_dir: Path) -> None:
-        """Gets back from the repository what it has just been given, before it is released."""
+        """Gets back from a repository what it has just been given, before it is released.
+
+        Args:
+            cfg: The configuration of the repository.
+            session_dir: The folder of the session.
+            build_dir: Its build folder.
+            target_dir: Where to put it.
+        """
         await self._steps[cfg["repo"]].download(cfg, session_dir=session_dir, build_dir=build_dir, target_dir=target_dir)
 
     async def checksums(self, cfg: dict, *, session_dir: Path, build_dir: Path) -> Path:
         """The checksums file to update when a repository's citation is patched.
 
+        Args:
+            cfg: The configuration of the repository.
+            session_dir: The folder of the session.
+            build_dir: Its build folder.
+
+        Returns:
+            Where it is.
+
         Raises:
-            RuntimeError: there is none anywhere.
+            NotPrepared: there is none anywhere.
         """
         cached = self._session.checksums_cache(session_dir, cfg["repo"])
         if self._files.is_file(cached):

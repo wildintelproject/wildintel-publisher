@@ -17,10 +17,25 @@ class Closing:
 
     def __init__(self, *, files: PublicationFiles, session: SessionFiles, steps: dict[str, RepositorySteps],
                  gbif: GbifSteps) -> None:
+        """Puts the phase together.
+
+        Args:
+            files: The folders of a run.
+            session: The files of the session.
+            steps: What each repository does.
+            gbif: The steps of GBIF.
+        """
         self._files, self._session, self._steps, self._gbif = files, session, steps, gbif
 
     async def run(self, job: Job) -> None:
-        """Finalizes every repository, then releases them in order."""
+        """Finalizes every repository, then releases them in order, and moves GBIF to the tag.
+
+        Args:
+            job: The run.
+
+        Raises:
+            Cancelled: the user pressed Stop.
+        """
         await self._finalize_all(job)
         await self._release_all(job)
         if not job.dry_run:
@@ -56,6 +71,14 @@ class Closing:
         return str(output_dir)
 
     async def _finalize_all(self, job: Job) -> None:
+        """Fills every output folder and lets the build folders go.
+
+        Args:
+            job: The run.
+
+        Raises:
+            Cancelled: the user pressed Stop.
+        """
         job.check_not_cancelled()
         previous_output_dir = str(job.input_dir)
         for cfg in job.repos:
@@ -79,6 +102,14 @@ class Closing:
         self._files.remove_tree(job.session_dir / "media-cache")
 
     async def _release_all(self, job: Job) -> None:
+        """Releases each repository that is not released yet; never twice.
+
+        Args:
+            job: The run.
+
+        Raises:
+            Cancelled: the user pressed Stop.
+        """
         for cfg in job.repos:
             repo = cfg["repo"]
             status = job.status_of(repo)
@@ -95,8 +126,13 @@ class Closing:
             job.persist()
 
     async def _move_gbif_to_the_tag(self, job: Job) -> None:
-        """Points GBIF at the tag Hugging Face has just got instead of its "main" branch, which a later version would
-        change. A failure does not stop the run: the dataset still works against "main"."""
+        """Points GBIF at the tag Hugging Face has just got instead of its ``main`` branch.
+
+        A later version would change ``main``. A failure does not stop the run: the dataset still works against it.
+
+        Args:
+            job: The run.
+        """
         gbif_cfg, hfh_cfg = job.config_of("gbif"), job.config_of("hfh")
         status = job.task["repos"].get("gbif")
         if gbif_cfg is None or status is None or hfh_cfg is None or status.get("archive_repointed_to_tag") is not None:

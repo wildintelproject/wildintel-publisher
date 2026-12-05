@@ -39,7 +39,15 @@ class ReportFiles(KeptReports):
 
     @staticmethod
     def _claim(root: Path, wanted: str) -> str:
-        """An id nobody else has, taken by creating its file: looking first and writing later lets two take the same."""
+        """An id nobody else has, taken by creating its file: looking first and writing later lets two take the same one.
+
+        Args:
+            root: Folder of the reports.
+            wanted: The id wished for.
+
+        Returns:
+            It, or it with a number.
+        """
         report_id, n = wanted, 1
         while True:
             try:

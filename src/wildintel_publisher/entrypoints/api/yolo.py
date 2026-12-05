@@ -28,17 +28,38 @@ router = APIRouter(prefix="/api/yolo", tags=["yolo"], route_class=DishkaSyncRout
 
 @router.post("/resolve-local-source", response_model=LocalSourceAnswer, response_model_exclude_unset=True)
 def resolve_local_source(req: LocalSourceResolveRequest, yolo: FromDishka[YoloService]) -> dict:
-    """Copies req.path's data.yaml into a session-owned working directory
-    (images/labels stay where they are) and validates the dataset — same
-    contract as /api/camtrapdp/resolve-local-source."""
+    """Takes a local YOLO dataset as source, and validates it.
+
+    Only data.yaml is copied to a working folder of the session; images and labels stay where they are.
+
+    \f
+
+    Args:
+        req: The request.
+        yolo: The YOLO use cases.
+
+    Returns:
+        See ``YoloService.resolve_local_source``.
+    """
     return yolo.resolve_local_source(req.path, task_id=req.session_task_id)
 
 
 @router.get("/data-yaml-fields", response_model=DataYamlFieldsAnswer, response_model_exclude_unset=True)
 def data_yaml_fields(path: str, yolo: FromDishka[YoloService]) -> dict:
-    """title/description/version/homepage/license/authors from
-    <path>/data.yaml, plus its classes, images per split and validation
-    warnings — works before generate-metadata has ever run."""
+    """The editable keys of data.yaml, with the classes, the images per split and the warnings.
+
+    \f
+
+    Args:
+        path: The working copy.
+        yolo: The YOLO use cases.
+
+    Returns:
+        Them.
+
+    Raises:
+        HTTPException: 400, the dataset cannot be read.
+    """
     try:
         return yolo.read_data_yaml_fields(Path(path))
     except RuntimeError as exc:
@@ -47,9 +68,22 @@ def data_yaml_fields(path: str, yolo: FromDishka[YoloService]) -> dict:
 
 @router.post("/update-data-yaml", response_model=OkAnswer, response_model_exclude_unset=True)
 def update_data_yaml(req: UpdateDataYamlRequest, yolo: FromDishka[YoloService]) -> dict:
-    """Writes the edited metadata keys into <req.input_dir>/data.yaml (the
-    working copy). Meant to be called BEFORE /api/camtrapdp/generate-metadata,
-    which re-reads them from there."""
+    """Writes the edited keys in the working copy of data.yaml.
+
+    It is meant to be called before generating the metadata.
+
+    \f
+
+    Args:
+        req: The request.
+        yolo: The YOLO use cases.
+
+    Returns:
+        ``ok``.
+
+    Raises:
+        HTTPException: 400.
+    """
     try:
         yolo.update_data_yaml(Path(req.input_dir), req.fields())
     except RuntimeError as exc:
@@ -59,14 +93,36 @@ def update_data_yaml(req: UpdateDataYamlRequest, yolo: FromDishka[YoloService]) 
 
 @router.post("/structure-check", response_model=StructureChecksAnswer, response_model_exclude_unset=True)
 def structure_check(req: YoloStructureCheckRequest, yolo: FromDishka[YoloService]) -> dict:
-    """How the dataset stands on each requirement of a YOLO structure (data.yaml, its splits and classes, the
-    images, the label files) — one entry each, so the wizard can show what was read and what is wrong."""
+    """How the dataset stands on each requirement of a YOLO structure.
+
+    \f
+
+    Args:
+        req: The request.
+        yolo: The YOLO use cases.
+
+    Returns:
+        One entry each.
+    """
     return yolo.structure_checks(Path(req.input_dir))
 
 
 @router.post("/deep-checks", response_model=DeepChecksAnswer, response_model_exclude_unset=True)
 def deep_checks(req: YoloDeepChecksRequest, yolo: FromDishka[YoloService]) -> dict:
-    """Runs the deeper checks over every image (see yolo_adapter.DEEP_CHECKS) and keeps the report of the run."""
+    """Runs the deeper checks over every image and keeps the report.
+
+    \f
+
+    Args:
+        req: The request.
+        yolo: The YOLO use cases.
+
+    Returns:
+        The results.
+
+    Raises:
+        HTTPException: 400.
+    """
     try:
         return yolo.run_deep_checks(Path(req.input_dir), req.checks)
     except RuntimeError as exc:

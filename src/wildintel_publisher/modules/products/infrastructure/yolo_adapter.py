@@ -99,14 +99,29 @@ logger = logging.getLogger(__name__)
 
 
 def _data_yaml_path(directory: Path) -> Path:
+    """Where data.yaml goes.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        The file.
+    """
     return directory / DATA_YAML_FILENAME
 
 
 def _link_or_copy(source: str, target: str) -> str:
-    """Hardlinks `target` to `source`, so the (possibly huge) images take no extra disk space nor
-    time; copies instead when a hardlink is not possible (another filesystem, say). Nothing in this
-    pipeline rewrites an image or a label in place — a file is only ever renamed or deleted — so
-    the user's own dataset stays untouched either way."""
+    """Hard links a file, or copies it where it can't.
+
+    The images take no space; nothing here rewrites one in place, so the user's dataset stays as it was.
+
+    Args:
+        source: The file.
+        target: The new name.
+
+    Returns:
+        The target.
+    """
     try:
         os.link(source, target)
     except OSError:
@@ -115,10 +130,13 @@ def _link_or_copy(source: str, target: str) -> str:
 
 
 def _copy_splits(source_dir: Path, target_dir: Path, dirname: str) -> None:
-    """Hardlinks (or copies, see _link_or_copy) each existing split (train/val/test) of `dirname`
-    (images or labels) from source_dir/dirname/<split> to target_dir/dirname/<split> —
-    a no-op for a split that doesn't exist in source_dir (e.g. no labels/ at
-    all, or no optional test/ split)."""
+    """Links or copies the splits there are of a folder, ``images`` or ``labels``.
+
+    Args:
+        source_dir: The dataset.
+        target_dir: Where to.
+        dirname: ``images`` or ``labels``.
+    """
     source_root = source_dir / dirname
     target_root = target_dir / dirname
     for split in [*REQUIRED_SPLITS, *OPTIONAL_SPLITS]:
@@ -128,15 +146,31 @@ def _copy_splits(source_dir: Path, target_dir: Path, dirname: str) -> None:
 
 
 def _is_extra_entry(entry: Path) -> bool:
+    """Whether a top-level entry is something the authors sent along.
+
+    Args:
+        entry: The entry.
+
+    Returns:
+        False for data.yaml, images, labels, the pointer, ``.git`` and the locks of an editor.
+
+    Examples:
+        >>> _is_extra_entry(Path("statistics")), _is_extra_entry(Path("data.yaml")), _is_extra_entry(Path(".~lock.a.csv#"))
+        (True, False, False)
+    """
     return entry.name not in _NOT_EXTRA_NAMES and not entry.name.startswith(".~lock.")
 
 
 def _extra_entries(root: Path, *, own_metadata_json: bool) -> list[Path]:
-    """Top-level files/folders of `root` besides data.yaml/images/labels —
-    what the dataset's authors sent along (statistics, lists, a paper...).
-    `own_metadata_json` says whether a metadata.json at root is this
-    pipeline's own bookkeeping (root IS the input directory — never part of
-    the dataset) or the dataset's own, unrelated file."""
+    """The files and folders of the root besides data.yaml, images and labels.
+
+    Args:
+        root: The root of the dataset.
+        own_metadata_json: Whether a metadata.json at the root is this app's own: it is when the root is the input folder.
+
+    Returns:
+        Them, sorted.
+    """
     return sorted(
         entry for entry in root.iterdir()
         if _is_extra_entry(entry) and not (own_metadata_json and entry.name == product.METADATA_FILENAME)
@@ -144,24 +178,40 @@ def _extra_entries(root: Path, *, own_metadata_json: bool) -> list[Path]:
 
 
 def _loose_extras(root: Path, *, own_metadata_json: bool) -> list[Path]:
-    """The extras that sit loose in the dataset's root — i.e. everything
-    _extra_entries finds except the additional_info/ folder itself."""
+    """The extras loose in the root: all but the folder ``additional_info`` itself.
+
+    Args:
+        root: The root of the dataset.
+        own_metadata_json: Whether a metadata.json at the root is this app's own: it is when the root is the input folder.
+
+    Returns:
+        Them.
+    """
     return [e for e in _extra_entries(root, own_metadata_json=own_metadata_json) if e.name != ADDITIONAL_INFO_DIRNAME]
 
 
 def _has_content(directory: Path) -> bool:
+    """Whether a folder is there and has something.
+
+    Args:
+        directory: The folder.
+
+    Returns:
+        True when so.
+    """
     return directory.is_dir() and any(directory.iterdir())
 
 
 def copy_extra_files(root: Path, output_dir: Path, *, own_metadata_json: bool) -> None:
-    """Gathers everything extra in the dataset's root (see _extra_entries)
-    under output_dir/additional_info/ — so none of it can ever collide with
-    a file this pipeline generates (README.md, LICENSE, CITATION.cff...).
+    """Gathers what is extra in the root under ``additional_info/``, so it never collides with a generated file.
 
-    The dataset's own additional_info/ folder is copied as it is when there
-    are no loose extras. When there are, and it isn't empty, its contents
-    move one level down to additional_info/additional_info/ so the loose
-    extras can sit directly in additional_info/ without mixing with them."""
+    The dataset's own ``additional_info/`` is copied as it is when there is nothing loose; otherwise it moves one level down.
+
+    Args:
+        root: The root of the dataset.
+        output_dir: The folder of the export.
+        own_metadata_json: Whether a metadata.json at the root is this app's own: it is when the root is the input folder.
+    """
     existing = root / ADDITIONAL_INFO_DIRNAME
     loose = _loose_extras(root, own_metadata_json=own_metadata_json)
     target = output_dir / ADDITIONAL_INFO_DIRNAME
@@ -180,10 +230,14 @@ def copy_extra_files(root: Path, output_dir: Path, *, own_metadata_json: bool) -
 
 
 def source_conflicts(directory: Path) -> list[str]:
-    """Warnings for what this pipeline does NOT publish where/as it found it:
-    loose extras (moved into additional_info/), a Hub metadata.jsonl it
-    replaces, and data.yaml itself when the wizard's metadata editor changed
-    it."""
+    """Warnings about what is not published where or as it was found.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        One text each.
+    """
     root = dataset_root(directory)
     own_metadata_json = root.resolve() == directory.resolve()
     warnings = []
@@ -218,6 +272,17 @@ def source_conflicts(directory: Path) -> list[str]:
 
 
 def _load_data_yaml(directory: Path) -> dict:
+    """Reads data.yaml.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        Its mapping.
+
+    Raises:
+        InvalidProduct: it is not there, not YAML or not a mapping.
+    """
     path = _data_yaml_path(directory)
     if not path.is_file():
         raise InvalidProduct(f"{path} not found — a YOLO dataset needs a data.yaml at its root.")
@@ -232,18 +297,44 @@ def _load_data_yaml(directory: Path) -> dict:
 
 def _error_message(error: ErrorDetails) -> str:
     # Pydantic prefixes every message raised from a custom validator.
+    """The message of a Pydantic error, without its prefix.
+
+    Args:
+        error: The error.
+
+    Returns:
+        The text.
+    """
     return error["msg"].removeprefix("Value error, ")
 
 
 def _format_validation_error(exc: ValidationError) -> str:
+    """The errors of a validation in one line.
+
+    Args:
+        exc: The failure.
+
+    Returns:
+        ``where: what``, joined.
+    """
     return "; ".join(
         f"{'.'.join(str(part) for part in error['loc']) or '(root)'}: {_error_message(error)}" for error in exc.errors()
     )
 
 
 def _stringify_scalar(value: Any) -> Any:
-    """YAML parses `version: 1.0` as a float and `title: 2024` as an int —
-    both are meant as text here."""
+    """A number of YAML as text: ``version: 1.0`` is meant as text.
+
+    Args:
+        value: The value.
+
+    Returns:
+        It, as text if a number.
+
+    Examples:
+        >>> _stringify_scalar(1.0), _stringify_scalar(True), _stringify_scalar("a")
+        ('1.0', True, 'a')
+    """
     return str(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else value
 
 
@@ -251,6 +342,18 @@ YamlText = Annotated[Optional[str], BeforeValidator(_stringify_scalar)]
 
 
 def _normalize_split_path(value: str) -> str:
+    """A split path as it is compared.
+
+    Args:
+        value: As written.
+
+    Returns:
+        Without spaces or ``./``.
+
+    Examples:
+        >>> _normalize_split_path(" ./images/train/ ")
+        'images/train'
+    """
     return PurePosixPath(value.strip().removeprefix("./")).as_posix()
 
 
@@ -270,6 +373,18 @@ class YoloDataYaml(BaseModel):
     @field_validator("train", "val", "test")
     @classmethod
     def _split_path_follows_the_supported_layout(cls, value: Optional[str], info: ValidationInfo) -> Optional[str]:
+        """Only the layout ``images/<split>`` is taken.
+
+        Args:
+            value: The path.
+            info: Which split it is.
+
+        Returns:
+            It.
+
+        Raises:
+            ValueError: another layout.
+        """
         if value is None:
             return None
         expected = f"{IMAGES_DIRNAME}/{info.field_name}"
@@ -283,6 +398,17 @@ class YoloDataYaml(BaseModel):
     @field_validator("names")
     @classmethod
     def _names_as_an_ordered_list(cls, value: list[str] | dict[int, str]) -> list[str]:
+        """The classes as a list.
+
+        Args:
+            value: A list, or a mapping by class id.
+
+        Returns:
+            The names in order.
+
+        Raises:
+            ValueError: ids not consecutive from 0, or no class.
+        """
         if isinstance(value, dict):
             if sorted(value) != list(range(len(value))):
                 raise ValueError("a names mapping must use consecutive class ids starting at 0")
@@ -293,16 +419,26 @@ class YoloDataYaml(BaseModel):
 
     @model_validator(mode="after")
     def _nc_matches_names(self) -> "YoloDataYaml":
+        """``nc``, if given, is the number of names.
+
+        Returns:
+            The config.
+
+        Raises:
+            ValueError: they differ.
+        """
         if self.nc is not None and self.nc != len(self.names):
             raise ValueError(f"nc is {self.nc} but names lists {len(self.names)} classes")
         return self
 
     @property
     def num_classes(self) -> int:
+        """How many classes there are."""
         return len(self.names)
 
 
 class YoloLicense(BaseModel):
+    """The ``license`` of data.yaml as a mapping."""
     model_config = ConfigDict(str_strip_whitespace=True)
 
     id: Optional[str] = None
@@ -311,12 +447,21 @@ class YoloLicense(BaseModel):
 
     @model_validator(mode="after")
     def _needs_an_id_or_name(self) -> "YoloLicense":
+        """A licence needs an id or a name.
+
+        Returns:
+            The licence.
+
+        Raises:
+            ValueError: neither.
+        """
         if not (self.id or self.name):
             raise ValueError("a license mapping needs at least an 'id' or 'name'")
         return self
 
 
 class YoloAuthor(BaseModel):
+    """An author of data.yaml."""
     model_config = ConfigDict(str_strip_whitespace=True)
 
     name: Annotated[str, Field(min_length=1)]
@@ -354,6 +499,18 @@ class YoloMetadata(BaseModel):
 
 
 def _resolve_publisher(value) -> Optional[dict]:
+    """The publisher of data.yaml.
+
+    Args:
+        value: What the key holds.
+
+    Returns:
+        It, or None if not valid.
+
+    Examples:
+        >>> _resolve_publisher({"name": "UHU", "website": "https://uhu.es"}), _resolve_publisher("UHU")
+        ({'name': 'UHU', 'website': 'https://uhu.es'}, None)
+    """
     try:
         return YoloPublisher.model_validate(value).model_dump(exclude_none=True)
     except ValidationError:
@@ -361,11 +518,33 @@ def _resolve_publisher(value) -> Optional[dict]:
 
 
 def _resolve_copyright_holders(value) -> list[str]:
-    """Skips (rather than rejects) any entry that isn't a non-blank string."""
+    """The names of the key ``copyright_holders``.
+
+    Args:
+        value: What the key holds.
+
+    Returns:
+        The texts that are not blank.
+
+    Examples:
+        >>> _resolve_copyright_holders([" UHU ", 3, ""])
+        ['UHU']
+    """
     return [name.strip() for name in value if isinstance(name, str) and name.strip()] if isinstance(value, list) else []
 
 
 def parse_data_yaml(directory: Path) -> YoloDataYaml:
+    """Reads and validates the training config of data.yaml.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        It.
+
+    Raises:
+        InvalidProduct: it is not valid.
+    """
     data = _load_data_yaml(directory)
     try:
         return YoloDataYaml.model_validate(data)
@@ -376,6 +555,21 @@ def parse_data_yaml(directory: Path) -> YoloDataYaml:
 
 
 def _resolve_license(value) -> dict:
+    """The licence of data.yaml, a text (its id) or a mapping.
+
+    Args:
+        value: What the key holds.
+
+    Returns:
+        ``id``, ``name`` and ``url``.
+
+    Raises:
+        InvalidProduct: there is no real one.
+
+    Examples:
+        >>> _resolve_license("CC-BY-4.0")
+        {'id': 'CC-BY-4.0', 'name': 'CC-BY-4.0', 'url': ''}
+    """
     if isinstance(value, str):
         value = {"id": value.strip()} if value.strip() else None
     try:
@@ -390,8 +584,17 @@ def _resolve_license(value) -> dict:
 
 
 def _resolve_authors(value) -> list:
-    """Skips (rather than rejects) any malformed entry — only fails when
-    not a single usable author is left."""
+    """The authors of data.yaml; a malformed one is skipped.
+
+    Args:
+        value: What the key holds.
+
+    Returns:
+        ``name`` and ``affiliation`` of each.
+
+    Raises:
+        InvalidProduct: none is usable.
+    """
     authors = []
     for entry in value if isinstance(value, list) else []:
         try:
@@ -419,6 +622,18 @@ class YoloLabelLine(BaseModel):
     @field_validator("class_id")
     @classmethod
     def _class_id_within_nc(cls, value: int, info: ValidationInfo) -> int:
+        """A class id is one of those declared, when the context says how many.
+
+        Args:
+            value: The id.
+            info: Holds ``num_classes``.
+
+        Returns:
+            It.
+
+        Raises:
+            ValueError: out of range.
+        """
         num_classes = (info.context or {}).get("num_classes")
         if num_classes is not None and value >= num_classes:
             raise ValueError(f"class id {value} is out of range — data.yaml defines {num_classes} classes")
@@ -427,6 +642,17 @@ class YoloLabelLine(BaseModel):
     @field_validator("coords")
     @classmethod
     def _bbox_or_polygon(cls, value: list[float]) -> list[float]:
+        """The coordinates are a box or a polygon.
+
+        Args:
+            value: The coordinates.
+
+        Returns:
+            Them.
+
+        Raises:
+            ValueError: neither 4 values nor an even number of at least 6.
+        """
         if len(value) == 4 or (len(value) >= 6 and len(value) % 2 == 0):
             return value
         raise ValueError(
@@ -438,6 +664,14 @@ _LABEL_FILE_ADAPTER = TypeAdapter(list[YoloLabelLine])
 
 
 def _label_rows(label_path: Path) -> tuple[list[int], list[dict]]:
+    """The lines of a label file that say something.
+
+    Args:
+        label_path: The file.
+
+    Returns:
+        Their numbers, and class and coordinates of each.
+    """
     line_numbers, rows = [], []
     for number, line in enumerate(label_path.read_text(encoding="utf-8").splitlines(), start=1):
         tokens = line.split()
@@ -448,9 +682,15 @@ def _label_rows(label_path: Path) -> tuple[list[int], list[dict]]:
 
 
 def _split_files(split_dir: Path, *, suffixes: set[str]) -> dict[PurePosixPath, Path]:
-    """Every file under split_dir with one of `suffixes`, keyed by its path
-    relative to split_dir WITHOUT the suffix — the key an image and its
-    label file share (images/train/a/b.jpg <-> labels/train/a/b.txt)."""
+    """The files of a split with some suffixes.
+
+    Args:
+        split_dir: The folder.
+        suffixes: The suffixes.
+
+    Returns:
+        By their path without suffix, which an image and its label share.
+    """
     if not split_dir.is_dir():
         return {}
     return {
@@ -461,6 +701,14 @@ def _split_files(split_dir: Path, *, suffixes: set[str]) -> dict[PurePosixPath, 
 
 
 def _summarize(problems: list[str]) -> str:
+    """A list of problems, the first ones told and the rest counted.
+
+    Args:
+        problems: The problems.
+
+    Returns:
+        The text.
+    """
     shown = problems[:MAX_REPORTED_PROBLEMS]
     rest = len(problems) - len(shown)
     return "\n  - " + "\n  - ".join(shown) + (f"\n  ... and {rest} more" if rest else "")
@@ -469,6 +717,20 @@ def _summarize(problems: list[str]) -> str:
 def _validate_labels(
     dataset_root: Path, config: YoloDataYaml, images_by_split: dict[str, dict], *, enforce_class_range: bool = True,
 ) -> list[str]:
+    """Checks every line of the label files.
+
+    Args:
+        dataset_root: The root of the dataset.
+        config: Its config.
+        images_by_split: The images of each split.
+        enforce_class_range: Refuse a class id that is not declared.
+
+    Returns:
+        The warnings: images without label, labels without image.
+
+    Raises:
+        InvalidProduct: a line is not valid.
+    """
     labels_root = dataset_root / LABELS_DIRNAME
     if not labels_root.is_dir():
         return []
@@ -509,15 +771,34 @@ class YoloSourcePointer(BaseModel):
     @field_validator("root")
     @classmethod
     def _an_existing_absolute_directory(cls, value: Path) -> Path:
+        """The pointer names a folder that is there.
+
+        Args:
+            value: The path.
+
+        Returns:
+            It.
+
+        Raises:
+            ValueError: not absolute or not a folder.
+        """
         if not value.is_absolute() or not value.is_dir():
             raise ValueError(f"{value} is not an existing absolute directory")
         return value
 
 
 def dataset_root(directory: Path) -> Path:
-    """Where `directory`'s images/ and labels/ actually live: `directory`
-    itself, unless it's a working copy (see create_working_copy) whose
-    pointer file names the user's original dataset directory."""
+    """Where the images and labels of a folder really are: the folder itself, unless it is a working copy.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        The root.
+
+    Raises:
+        InvalidProduct: the pointer is not valid.
+    """
     pointer_path = directory / SOURCE_POINTER_FILENAME
     if not pointer_path.is_file():
         return directory
@@ -528,12 +809,20 @@ def dataset_root(directory: Path) -> Path:
 
 
 def create_working_copy(source_dir: Path, working_dir: Path) -> Path:
-    """Copies just `source_dir`'s data.yaml into `working_dir`, plus a
-    pointer back to `source_dir` for its images/ and labels/ (never
-    copied — they can be gigabytes) — so the web wizard's metadata editor
-    (see update_editable_fields) and metadata.json never touch the user's
-    own files. Always re-copies data.yaml, so a later call picks up edits
-    made to the original in between."""
+    """Copies only data.yaml into a working folder, with a pointer to the dataset for its images and labels.
+
+    So the web app never edits the user's files. data.yaml is copied anew each time, to take up changes of the original.
+
+    Args:
+        source_dir: The dataset.
+        working_dir: The working folder.
+
+    Returns:
+        The working folder.
+
+    Raises:
+        InvalidProduct: there is no folder or no data.yaml.
+    """
     if not source_dir.is_dir():
         raise InvalidProduct(f"{source_dir} does not exist or is not a directory.")
     source_yaml = _data_yaml_path(source_dir)
@@ -547,11 +836,16 @@ def create_working_copy(source_dir: Path, working_dir: Path) -> Path:
 
 
 def check_dataset(directory: Path) -> list[str]:
-    """Validates the dataset at `directory` (see the module docstring) and
-    returns its warnings — non-blocking problems worth showing the user.
+    """Validates a dataset.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        Its warnings: what is worth showing and does not stop publishing.
 
     Raises:
-        RuntimeError: on anything that makes the dataset unpublishable.
+        InvalidProduct: it cannot be published.
     """
     config = parse_data_yaml(directory)
     root = dataset_root(directory)
@@ -587,8 +881,17 @@ def check_dataset(directory: Path) -> list[str]:
 
 
 def _parse_ignoring_nc(directory: Path) -> tuple[YoloDataYaml, str | None]:
-    """parse_data_yaml, but an nc that disagrees with names is not an error of the whole file: it comes back as a
-    message, with the config read without it — so the checks that do not depend on it can still run."""
+    """``parse_data_yaml``, but an ``nc`` that disagrees with ``names`` does not fail the whole file, so the other checks can run.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        The config, and a message about ``nc`` or None.
+
+    Raises:
+        InvalidProduct: it is not valid for another reason.
+    """
     try:
         return parse_data_yaml(directory), None
     except RuntimeError as first:
@@ -601,14 +904,31 @@ def _parse_ignoring_nc(directory: Path) -> tuple[YoloDataYaml, str | None]:
 
 
 def _check(check: str, label: str, ok: bool, message: str) -> dict:
+    """A record of a structural check.
+
+    Args:
+        check: Its id.
+        label: What it checks.
+        ok: Whether it holds.
+        message: What was found.
+
+    Returns:
+        The record.
+    """
     return {"check": check, "label": label, "ok": ok, "message": message}
 
 
 def structure_checks(directory: Path) -> list[dict]:
-    """Whether the dataset at `directory` has the structure a YOLO dataset needs, one requirement at a time —
-    where check_dataset stops at the first problem, this says how each requirement stands, for the wizard to
-    show: [{"check", "label", "ok", "message"}]. A requirement that cannot be told because one before it
-    failed is reported as not ok, saying so."""
+    """Each structural requirement of a YOLO dataset and how it stands, where ``check_dataset`` stops at the first problem.
+
+    One that cannot be told because an earlier one failed is not ok, and says so.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        ``{"check", "label", "ok", "message"}`` each.
+    """
     labels = {
         "data_yaml": "data.yaml found and readable",
         "config": "Splits and class names in data.yaml",
@@ -619,6 +939,11 @@ def structure_checks(directory: Path) -> list[dict]:
     checks: list[dict] = []
 
     def blocked(after: str) -> None:
+        """Marks the requirements left as not checked.
+
+        Args:
+            after: The one that failed.
+        """
         for check in list(labels)[len(checks):]:
             checks.append(_check(check, labels[check], False, f"Not checked: {labels[after]} failed."))
 
@@ -693,8 +1018,16 @@ MAX_LISTED_FAILURES = 1000
 
 
 def _scan_class_use(root: Path, config: YoloDataYaml, splits: list[str]) -> tuple[list[int], list[str], int]:
-    """How many boxes each declared class has in the label files, and the lines using a class that is not declared
-    ("labels/train/a.txt:3 (class 20)"): (counts, undeclared, label files read)."""
+    """How many boxes each declared class has, and the lines that use a class not declared.
+
+    Args:
+        root: The root of the dataset.
+        config: The config.
+        splits: The splits.
+
+    Returns:
+        The counts, those lines and how many label files were read.
+    """
     counts = [0] * config.num_classes
     undeclared: list[str] = []
     read = 0
@@ -714,6 +1047,18 @@ def _scan_class_use(root: Path, config: YoloDataYaml, splits: list[str]) -> tupl
 
 
 def _deep_result(check: str, ok: bool, message: str, failures: list[str], failure_message: str) -> dict:
+    """The record of a deeper check.
+
+    Args:
+        check: Its id.
+        ok: Whether it holds.
+        message: What was found.
+        failures: What failed.
+        failure_message: What is wrong with each.
+
+    Returns:
+        The record, with at most ``MAX_LISTED_FAILURES`` failures and the total.
+    """
     return {
         "check": check, "label": DEEP_CHECKS[check], "ok": ok, "message": message, "total": len(failures),
         "failures": failures[:MAX_LISTED_FAILURES], "truncated": len(failures) > MAX_LISTED_FAILURES,
@@ -722,12 +1067,18 @@ def _deep_result(check: str, ok: bool, message: str, failures: list[str], failur
 
 
 def run_deep_checks(directory: Path, checks: list[str]) -> list[dict]:
-    """Runs the deeper `checks` (ids of DEEP_CHECKS) over the dataset at `directory`:
-    [{"check", "label", "ok", "message", "total", "failures", "truncated", "failure_message"}] — failures lists
-    at most MAX_LISTED_FAILURES of the `total` (an image, a class or a label line, as the check says).
+    """Runs some deeper checks over the whole dataset.
+
+    Args:
+        directory: The folder of the dataset.
+        checks: Ids of ``DEEP_CHECKS``.
+
+    Returns:
+        Per check: whether it holds, what was found and the failures listed.
 
     Raises:
-        RuntimeError: the dataset is not readable (see check_dataset), or a check is unknown.
+        InvalidRequest: a check is not known.
+        InvalidProduct: the dataset cannot be read.
     """
     unknown = [c for c in checks if c not in DEEP_CHECKS]
     if unknown:
@@ -783,10 +1134,15 @@ def run_deep_checks(directory: Path, checks: list[str]) -> list[dict]:
 
 
 def dataset_statistics(directory: Path, config: YoloDataYaml) -> dict:
-    """Per-split image/label/object counts and per-class object counts, for
-    the README. Counts only what's actually on disk (images under
-    images/<split>, their label files under labels/<split>) — meant to run
-    after check_dataset, so every label line is already known to be valid."""
+    """Images, labelled images and objects of each split, and objects of each class, for the README.
+
+    Args:
+        directory: The folder of the dataset.
+        config: The config.
+
+    Returns:
+        ``split_stats``, ``class_stats`` and ``has_labels``; of what is on disk.
+    """
     root = dataset_root(directory)
     split_stats = []
     class_counts = [0] * config.num_classes
@@ -820,22 +1176,28 @@ HFH_MAX_FILES_PER_DIRECTORY = 10_000
 
 
 def _direct_files(directory: Path) -> list[Path]:
+    """The files at the top of a folder.
+
+    Args:
+        directory: The folder.
+
+    Returns:
+        Them; none if there is no folder.
+    """
     return [p for p in directory.iterdir() if p.is_file()] if directory.is_dir() else []
 
 
 def shard_large_splits(output_dir: Path, *, max_files: int = HFH_MAX_FILES_PER_DIRECTORY) -> list[str]:
-    """For a Hugging Face Hub export only: every split whose images/<split>
-    or labels/<split> holds more than `max_files` files directly gets both
-    spread over hash-named subfolders (images/train/3f/img.jpg,
-    labels/train/3f/img.txt — the bucket is a hash of the file's stem, so an
-    image and its label always land in the same one). Still valid YOLO:
-    trainers look for images recursively under each split and find each
-    label by swapping images/ for labels/ in its path. Undone by
-    unshard_splits (see extract_core_files), so nothing downstream of the
-    Hub export ever sees these subfolders.
+    """Spreads, for the Hub, a split with too many files in one folder over folders named by a hash.
+
+    An image and its label go to the same one. It is still a valid YOLO dataset, and ``unshard_splits`` puts it back.
+
+    Args:
+        output_dir: The folder of the export.
+        max_files: Most files of one folder.
 
     Returns:
-        The splits that got sharded.
+        The splits spread.
     """
     sharded = []
     for split in [*REQUIRED_SPLITS, *OPTIONAL_SPLITS]:
@@ -853,9 +1215,14 @@ def shard_large_splits(output_dir: Path, *, max_files: int = HFH_MAX_FILES_PER_D
 
 
 def _is_shard_bucket(directory: Path) -> bool:
-    """A subfolder shard_large_splits created: named like a bucket, and
-    every file in it hashes to exactly that bucket — never a user's own
-    subfolder in practice."""
+    """Whether a folder is one ``shard_large_splits`` made: named as a bucket, with only files of it.
+
+    Args:
+        directory: The folder.
+
+    Returns:
+        True when so.
+    """
     files = _direct_files(directory)
     return (
         len(directory.name) == common.IMAGE_SHARD_HEX_CHARS and bool(files)
@@ -865,8 +1232,11 @@ def _is_shard_bucket(directory: Path) -> bool:
 
 
 def unshard_splits(directory: Path) -> None:
-    """Reverses shard_large_splits in place — e.g. on a copy extracted from a
-    Hugging Face Hub build or download (see extract_core_files)."""
+    """Undoes ``shard_large_splits``, in place.
+
+    Args:
+        directory: The folder of the dataset.
+    """
     for dirname in (IMAGES_DIRNAME, LABELS_DIRNAME):
         for split in [*REQUIRED_SPLITS, *OPTIONAL_SPLITS]:
             split_dir = directory / dirname / split
@@ -882,6 +1252,14 @@ def unshard_splits(directory: Path) -> None:
 
 
 def sharded_splits(directory: Path) -> list[str]:
+    """The splits whose images are spread over buckets.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        Their names.
+    """
     return [
         split for split in [*REQUIRED_SPLITS, *OPTIONAL_SPLITS]
         if (directory / IMAGES_DIRNAME / split).is_dir()
@@ -890,6 +1268,14 @@ def sharded_splits(directory: Path) -> list[str]:
 
 
 def split_image_counts(directory: Path) -> dict[str, int]:
+    """How many images each split has.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        The number by split there is.
+    """
     images_dir = dataset_root(directory) / IMAGES_DIRNAME
     return {
         split: len(_split_files(images_dir / split, suffixes=IMAGE_SUFFIXES))
@@ -899,13 +1285,20 @@ def split_image_counts(directory: Path) -> dict[str, int]:
 
 
 def _coords_to_pixel_bbox(coords: list[float], width: int, height: int) -> list[float]:
-    """Converts one YoloLabelLine's normalized coords — either a bounding
-    box (4 values: x_center, y_center, w, h) or a polygon (an even number
-    >= 6 of x, y vertices) — into a single pixel-space [x, y, width, height]
-    box (top-left corner), the shape Hugging Face's ImageFolder object-
-    detection convention expects. A polygon's box is just its own bounding
-    box (min/max over its vertices) — there's no tighter shape metadata.jsonl
-    can represent."""
+    """A box or polygon of a label as a box in pixels, as the ImageFolder of Hugging Face takes it.
+
+    Args:
+        coords: Normalized: centre and size, or the points of a polygon.
+        width: Of the image.
+        height: Of the image.
+
+    Returns:
+        ``[x, y, width, height]``, from the top left corner.
+
+    Examples:
+        >>> _coords_to_pixel_bbox([0.5, 0.5, 0.5, 0.2], 100, 100)
+        [25.0, 40.0, 50.0, 20.0]
+    """
     if len(coords) == 4:
         cx, cy, w, h = coords
         box_w, box_h = w * width, h * height
@@ -917,16 +1310,14 @@ def _coords_to_pixel_bbox(coords: list[float], width: int, height: int) -> list[
 
 
 def write_hf_metadata_jsonl(output_dir: Path) -> None:
-    """Writes images/<split>/metadata.jsonl for every split — the format
-    Hugging Face's ImageFolder loader recognizes for object-detection
-    datasets (a "objects" column of {bbox, categories} per row, keyed by
-    file_name — see https://huggingface.co/docs/datasets/image_dataset),
-    so the Hub's Dataset Viewer can render each image with its bounding
-    boxes instead of just the raw label .txt lines. Additive only: the
-    images/<split>/*.jpg + labels/<split>/*.txt layout trainers already read
-    directly is untouched, so this changes nothing for YOLO training itself.
-    Must run after shard_large_splits (if that ran at all), so file_name
-    already reflects any hash-bucket subfolder."""
+    """Writes ``images/<split>/metadata.jsonl``, so that the viewer of the Hub draws the boxes.
+
+    It only adds: training reads the labels as before. A metadata.jsonl of the dataset is kept as ``SOURCE_metadata.jsonl``. An image
+    that cannot be read is listed without boxes. It is run after ``shard_large_splits``.
+
+    Args:
+        output_dir: The folder of the export.
+    """
     root = dataset_root(output_dir)
     for split in [*REQUIRED_SPLITS, *OPTIONAL_SPLITS]:
         images_split_dir = root / IMAGES_DIRNAME / split
@@ -976,6 +1367,14 @@ ZIP_FILENAME = "yolo.zip"
 
 
 class ZipPart(NamedTuple):
+    """One archive of a self-contained export.
+
+    Attributes:
+        name: Its file name.
+        contents: What is in it, for the README.
+        files: Where each file is, and its path inside the zip.
+        size: Bytes.
+    """
     name: str  # "yolo.zip"
     contents: str  # what is in it, for the README
     files: list[tuple[Path, str]]  # (where the file is, its path inside the zip)
@@ -983,7 +1382,14 @@ class ZipPart(NamedTuple):
 
 
 def _media_files(root: Path) -> list[Path]:
-    """The images and labels of the dataset at `root` (the splits _copy_splits knows)."""
+    """The images and labels of a dataset.
+
+    Args:
+        root: The root of the dataset.
+
+    Returns:
+        Them.
+    """
     return [
         path
         for dirname in (IMAGES_DIRNAME, LABELS_DIRNAME)
@@ -995,11 +1401,17 @@ def _media_files(root: Path) -> list[Path]:
 
 
 def plan_zip_parts(root: Path) -> list[ZipPart]:
-    """The zip archive `root` is packed into (see bundle_local_zip): a single one holding data.yaml,
-    images/, labels/ and the extra files. The files generated at the top level (README.md, LICENSE...)
-    and zips already there stay out. When `root` only points at the dataset (see
-    media_in_place), its images and labels are zipped from where they are. A list, for the
-    README's table of archives."""
+    """What goes in the zip of a self-contained export: data.yaml, images, labels and extras.
+
+    The generated files and zips already there stay out. From an export that only points at the dataset, the images are zipped from
+    where they are.
+
+    Args:
+        root: The root of the dataset.
+
+    Returns:
+        The one archive, as a list for the table of the README.
+    """
     files = [
         (path, path.relative_to(root).as_posix()) for path in sorted(root.rglob("*"))
         if path.is_file()
@@ -1018,6 +1430,18 @@ def plan_zip_parts(root: Path) -> list[ZipPart]:
 
 
 def _human_size(size: int) -> str:
+    """A size for a person.
+
+    Args:
+        size: Bytes.
+
+    Returns:
+        In B, KiB, MiB or GiB.
+
+    Examples:
+        >>> _human_size(512), _human_size(1536), _human_size(5 * 1024 ** 3)
+        ('512 B', '1.5 KiB', '5.0 GiB')
+    """
     value = float(size)
     for unit in ("B", "KiB", "MiB", "GiB"):
         if value < 1024 or unit == "GiB":
@@ -1027,26 +1451,32 @@ def _human_size(size: int) -> str:
 
 
 def _copy_source_pointer(source_dir: Path, target_dir: Path) -> None:
-    """Hands on the pointer to where the images and labels are, if `source_dir` has one."""
+    """Hands on the pointer to where the images and labels are, if there is one.
+
+    Args:
+        source_dir: From.
+        target_dir: To.
+    """
     pointer = source_dir / SOURCE_POINTER_FILENAME
     if pointer.is_file():
         shutil.copy2(pointer, target_dir / SOURCE_POINTER_FILENAME)
 
 
 class YoloAdapter(ProductAdapter):
+    """``ProductAdapter`` of a YOLO dataset, which is always published in mirror mode."""
     product_type = product.YOLO
     always_mirror = True  # see product.ProductAdapter.always_mirror
 
     def validate(self, input_dir: Path) -> None:
+        """See ``ProductAdapter.validate``. The warnings go to the log."""
         for warning in check_dataset(input_dir):
             logger.warning(warning)
 
     def extract_metadata(self, input_dir: Path) -> dict:
-        """Best-effort: never raises for a missing title/description/
-        license/authors — returns None/[] for whatever data.yaml doesn't
-        provide, so generate_metadata_json can still write metadata.json
-        and let the user fill the gaps afterwards (see
-        product.missing_required_fields)."""
+        """See ``ProductAdapter.extract_metadata``.
+
+        It raises for nothing that is missing, which is left None or empty for the user to fill in.
+        """
         data = _load_data_yaml(input_dir)
         try:
             license_info = _resolve_license(data.get("license"))
@@ -1073,6 +1503,7 @@ class YoloAdapter(ProductAdapter):
         }
 
     def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:
+        """See ``ProductAdapter.checkout_release``."""
         return None  # a YOLO dataset's raw source isn't a git checkout in this pipeline's sense
 
     def prepare(
@@ -1090,6 +1521,12 @@ class YoloAdapter(ProductAdapter):
         # download. mirror is ignored too (see always_mirror): there's no
         # external host a Link-mode export could point YOLO images at, so
         # the images/ (and labels/, if present) tree is always copied.
+        """See ``ProductAdapter.prepare``.
+
+        ``mirror``, ``image_timeout``, ``media_dir`` and ``media_cache_dir`` are not used: the images are local files, always copied.
+        With ``media_in_place``, only data.yaml, the extras and a pointer to the dataset are put in the export, which a build that ends
+        in a zip reads the images from.
+        """
         shutil.copy2(_data_yaml_path(input_dir), _data_yaml_path(output_dir))
         root = dataset_root(input_dir)
         if media_in_place:
@@ -1102,12 +1539,19 @@ class YoloAdapter(ProductAdapter):
         self.validate(output_dir)
 
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
+        """See ``ProductAdapter.anonymize_coordinates``."""
         pass  # a YOLO dataset has no GPS coordinates of its own
 
     def randomize_media_ids(self, input_dir: Path, *, domain: str = "localhost") -> None:
+        """See ``ProductAdapter.randomize_media_ids``."""
         pass  # a YOLO dataset has no mediaID of its own
 
     def extract_core_files(self, output_dir: Path, target_dir: Path) -> None:
+        """See ``ProductAdapter.extract_core_files``.
+
+        The splits spread for the Hub are put back. An export built in place hands on its pointer; a self-contained one is taken out of
+        its zip.
+        """
         target_dir.mkdir(parents=True, exist_ok=True)
         data_yaml_source = _data_yaml_path(output_dir)
         if data_yaml_source.is_file():
@@ -1161,18 +1605,21 @@ class YoloAdapter(ProductAdapter):
                     destination.write_bytes(zf.read(name))
 
     def link_media_to_hfh(self, output_dir: Path, hfh_repo_id: str) -> int:
+        """See ``ProductAdapter.link_media_to_hfh``."""
         return 0  # nothing to rewrite — images/ has no remote-URL references
 
     def bundle_local_zip(self, input_dir: Path, output_dir: Path, zip_path: Path, *, embed_images: bool) -> None:
         # embed_images is always true in practice here: the images/ tree IS
         # the dataset, there's no "loose alongside the zip" mode like
         # Camtrap DP's camtrapdp-local.zip.
+        """See ``ProductAdapter.bundle_local_zip``."""
         for part in plan_zip_parts(output_dir):
             with zipfile.ZipFile(zip_path, "w") as zf:
                 for file_path, arcname in part.files:
                     zf.write(file_path, arcname)
 
     def readme_context(self, output_dir: Path) -> dict:
+        """See ``ProductAdapter.readme_context``."""
         config = parse_data_yaml(output_dir)  # names already normalized to a list
         try:
             homepage = YoloMetadata.model_validate(_load_data_yaml(output_dir)).homepage
@@ -1236,6 +1683,15 @@ class YoloEditableMetadata(BaseModel):
 
 
 def _read_text_key(directory: Path, key: str) -> Optional[str]:
+    """A text key of data.yaml.
+
+    Args:
+        directory: The folder of the dataset.
+        key: The key.
+
+    Returns:
+        It, or None.
+    """
     try:
         return getattr(YoloMetadata.model_validate(_load_data_yaml(directory)), key)
     except (ValidationError, RuntimeError):
@@ -1243,12 +1699,26 @@ def _read_text_key(directory: Path, key: str) -> Optional[str]:
 
 
 def _read_funding(directory: Path) -> Optional[str]:
+    """The ``funding`` of data.yaml.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        It, or None.
+    """
     return _read_text_key(directory, "funding")
 
 
 def read_editable_fields(directory: Path) -> dict:
-    """Best-effort, same as extract_metadata: a missing or malformed key
-    just comes back empty, for the user to fill in."""
+    """The editable keys of data.yaml; a missing or malformed one is empty.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        The values.
+    """
     fields = YoloAdapter().extract_metadata(directory)
     # funding/acknowledgements only feed the README (see readme_context), so
     # they never go through extract_metadata/metadata.json — read straight
@@ -1260,9 +1730,12 @@ def read_editable_fields(directory: Path) -> dict:
 
 
 def update_editable_fields(directory: Path, fields: YoloEditableMetadata) -> None:
-    """Rewrites only YoloEditableMetadata's own keys in `directory`'s
-    data.yaml, leaving every YOLO key untouched (though YAML comments are
-    lost — meant for a working copy, see create_working_copy)."""
+    """Writes the editable keys in data.yaml, leaving the rest; YAML comments are lost, so it is meant for a working copy.
+
+    Args:
+        directory: The folder of the dataset.
+        fields: The values; an empty one removes its key.
+    """
     data = _load_data_yaml(directory)
     for key, value in fields.model_dump().items():
         if key in ("license", "publisher") and value:

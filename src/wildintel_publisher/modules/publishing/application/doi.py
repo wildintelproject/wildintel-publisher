@@ -24,14 +24,16 @@ class DoiCrossing:
     """Reads the DOI each repository reserved and writes it in the citation of the others."""
 
     def __init__(self, files: PublicationFiles, export: ProductExport) -> None:
+        """Sets up the crossing.
+
+        Args:
+            files: The folders of a run.
+            export: Writes in citations.
+        """
         self._files, self._export = files, export
 
     def collect_identifiers(self, outputs: dict[str, Path]) -> list[RepoIdentifier]:
-        """The DOIs of the folders' records.
-
-        Args:
-            outputs: {repository: the folder with its record}.
-        """
+        """See ``PublishingService.collect_identifiers``."""
         found = []
         for repo, folder in outputs.items():
             if not provides_doi(repo):
@@ -47,16 +49,7 @@ class DoiCrossing:
         self, outputs: dict[str, Path], *, primary_doi_source: Optional[str] = None,
         checksums_paths: Optional[dict[str, Path]] = None,
     ) -> dict[str, bool]:
-        """Writes in each folder's citation the DOIs of the other repositories.
-
-        Args:
-            outputs: {repository: its folder}.
-            primary_doi_source: The repository whose DOI is the main one of those without their own.
-            checksums_paths: The checksums file of each, if it is not in its folder.
-
-        Returns:
-            {repository: whether its files changed}.
-        """
+        """See ``PublishingService.populate``."""
         identifiers = self.collect_identifiers(outputs)
         changed = {repo: False for repo in outputs}
         for repo, folder in outputs.items():

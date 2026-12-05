@@ -12,7 +12,13 @@ FILE = Path(__file__).resolve().parents[3] / "frontend" / "openapi.json"
 
 
 def schema_text() -> str:
-    """The OpenAPI of the app as JSON, the same every time: keys sorted, two spaces of indentation, ending in a newline."""
+    """The OpenAPI of the app as JSON, the same every time.
+
+    Keys sorted, two spaces of indentation and a final newline.
+
+    Returns:
+        The text.
+    """
     from wildintel_publisher.web.main import app
 
     return json.dumps(app.openapi(), indent=2, sort_keys=True, ensure_ascii=False) + "\n"

@@ -24,6 +24,15 @@ class Uploading:
         self, *, files: PublicationFiles, export: ProductExport, session: SessionFiles, copies: Copies,
         steps: dict[str, RepositorySteps],
     ) -> None:
+        """Puts the phase together.
+
+        Args:
+            files: The folders of a run.
+            export: The files of an export.
+            session: The files of the session.
+            copies: Makes what the next repository is given.
+            steps: What each repository does.
+        """
         self._files, self._export, self._session = files, export, session
         self._copies, self._steps = copies, steps
 
@@ -33,11 +42,12 @@ class Uploading:
         Args:
             job: The run.
             settings: The settings of the app.
-            media_dir: Where the local images really are, which only the first repository needs: from the second on they
-                are in what it is handed.
+            media_dir: Where the local images really are, which only the first repository needs: from the second on they are in what it is handed.
 
         Raises:
-            RuntimeError: a repository does not accept this kind of product, or cannot take it.
+            NotAccepted: a repository does not take this type of product.
+            Cancelled: the user pressed Stop.
+            Exception: whatever a repository fails with.
         """
         current_input = job.input_dir
         for position, cfg in enumerate(job.repos):
@@ -79,8 +89,12 @@ class Uploading:
     async def _require_allowed(self, input_dir: Path, repo: str) -> None:
         """Stops a product the repository does not take.
 
+        Args:
+            input_dir: What it would be given.
+            repo: The repository.
+
         Raises:
-            NotAccepted: the repository does not take this type of product.
+            NotAccepted: it does not take this type.
             InvalidProduct: metadata.json is there and cannot be read.
         """
         try:
@@ -90,6 +104,13 @@ class Uploading:
         require_repo_allowed(meta["product_type"], repo)
 
     def _keep_in_session(self, job: Job, repo: str, build_dir: Path) -> None:
+        """Keeps in the session what the later phases need of a build folder.
+
+        Args:
+            job: The run.
+            repo: The repository.
+            build_dir: Its build folder.
+        """
         self._session.capture_metadata(job.session_dir, build_dir)
         self._session.capture_record(job.session_dir, repo, build_dir)
         self._session.cache_checksums(job.session_dir, repo, build_dir)

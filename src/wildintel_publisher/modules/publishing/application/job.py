@@ -37,14 +37,32 @@ class Job:
     input_dirs: dict[str, Path] = field(default_factory=dict)
 
     def status_of(self, repo: str) -> dict:
-        """The state of a repository."""
+        """The state of a repository.
+
+        Args:
+            repo: The repository.
+
+        Returns:
+            The record in the task, to be changed.
+        """
         return self.task["repos"][repo]
 
     def config_of(self, repo: str) -> dict | None:
-        """The configuration of a repository, or None if it is not part of the run."""
+        """The configuration of a repository.
+
+        Args:
+            repo: The repository.
+
+        Returns:
+            It, or None if it is not part of the run.
+        """
         return next((cfg for cfg in self.repos if cfg["repo"] == repo), None)
 
     def check_not_cancelled(self) -> None:
-        """Raises Cancelled if the user asked to stop."""
+        """Stops here if the user asked to.
+
+        Raises:
+            Cancelled: they did.
+        """
         if self.task.get("cancel_requested"):
             raise Cancelled

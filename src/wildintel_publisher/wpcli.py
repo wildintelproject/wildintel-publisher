@@ -1,17 +1,6 @@
-"""
-WildINTEL Publisher — CLI de gestión.
+"""The command line to develop the app: serve, test, document and package it. ``uv run wpcli --help``.
 
-Se llama wpcli (y no cli) porque wildintel-trapper-sdk, instalado en el mismo
-entorno, ya trae su propio módulo y comando "cli".
-
-Uso:
-    uv run wpcli dev [--backend-port 8767] [--frontend-port 5174]
-    uv run wpcli backend serve [dev|prod|debug] [--port 8767]
-    uv run wpcli backend test [-v] [-k filtro]
-    uv run wpcli frontend dev|build|preview|test|lint
-    uv run wpcli docs serve|build|pdf
-    uv run wpcli test [unit|integration|web|all] [-v] [-k filtro]
-    uv run wpcli package build [--format auto|appimage|windows|macos] [--version 0.1.0]
+It is not called ``cli`` because wildintel-trapper-sdk, in the same environment, brings a module and a command of that name.
 """
 import os
 import shutil
@@ -58,12 +47,14 @@ app     = typer.Typer(help="WildINTEL Publisher — herramienta de gestión.")
 # ── Enums ─────────────────────────────────────────────────────────────────────
 
 class ServeMode(str, Enum):
+    """How the backend is served."""
     dev   = "dev"
     prod  = "prod"
     debug = "debug"
 
 
 class TestSuite(str, Enum):
+    """Which tests are run."""
     unit        = "unit"
     integration = "integration"
     web         = "web"
@@ -71,6 +62,7 @@ class TestSuite(str, Enum):
 
 
 class PackageFormat(str, Enum):
+    """The kind of package to build."""
     auto     = "auto"
     appimage = "appimage"
     windows  = "windows"
@@ -80,23 +72,38 @@ class PackageFormat(str, Enum):
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _run(*args: str, cwd: Path | None = None, env: dict | None = None) -> None:
+    """Runs a program, and stops with its code if it fails.
+
+    Args:
+        *args: The command.
+        cwd: Where; the repository by default.
+        env: Its environment.
+
+    Raises:
+        typer.Exit: it failed.
+    """
     result = subprocess.run(list(args), cwd=cwd or ROOT_DIR, env=env)
     if result.returncode != 0:
         raise typer.Exit(result.returncode)
 
 
 def _require(tool: str, hint: str) -> None:
+    """Stops if a program is not installed.
+
+    Args:
+        tool: The program.
+        hint: How to get it.
+
+    Raises:
+        typer.Exit: it is not there.
+    """
     if shutil.which(tool) is None:
         console.print(f"[red]✘  '{tool}' no encontrado.[/red]  {hint}")
         raise typer.Exit(1)
 
 
 def _ensure_frontend_deps() -> None:
-    """`npm install` es fácil de olvidar (no lo marca `_require`, que solo
-    comprueba que el propio `npm` exista) — si falta, 'npm run dev' falla a
-    medias con 'vite: orden no encontrada' en vez de un error claro. Se
-    comprueba/instala aquí, antes de cualquier comando `npm` del frontend,
-    para que este paso nunca dependa de que alguien haya leído el README."""
+    """Runs ``npm install`` if it was never run, which otherwise fails halfway with an unclear error."""
     if (FRONTEND_DIR / "node_modules").is_dir():
         return
     console.print("[yellow]No existe frontend/node_modules — instalando dependencias (npm install)...[/yellow]")
@@ -104,12 +111,26 @@ def _ensure_frontend_deps() -> None:
 
 
 def _npm(*args: str) -> None:
+    """Runs npm in the frontend, with its dependencies installed.
+
+    Args:
+        *args: Its arguments.
+    """
     _require("npm", "Instala Node.js desde https://nodejs.org/ (v18+)")
     _ensure_frontend_deps()
     _run("npm", *args, cwd=FRONTEND_DIR)
 
 
 def _uvicorn_args(port: int, *, reload: bool) -> list[str]:
+    """The command that serves the backend.
+
+    Args:
+        port: Port.
+        reload: Reload when a file of the package changes.
+
+    Returns:
+        The command.
+    """
     args = ["uvicorn", "wildintel_publisher.web.main:app", "--port", str(port)]
     if reload:
         # PACKAGE_DIR cubre modules/, shared/, entrypoints/ y web/: editar cualquiera recarga el backend.
@@ -174,6 +195,13 @@ def docs_screenshots(
 # ── test ──────────────────────────────────────────────────────────────────────
 
 def _pytest(suite: TestSuite, verbose: bool, keyword: str | None) -> None:
+    """Runs a suite of tests.
+
+    Args:
+        suite: Which.
+        verbose: Say more.
+        keyword: Only the tests that match.
+    """
     paths = {
         TestSuite.unit: ["tests/unit/"],
         TestSuite.integration: ["tests/integration/"],
@@ -324,6 +352,13 @@ def dev(
     )
 
     def _stream(proc: subprocess.Popen, label: str, color: str) -> None:
+        """Prints what a process says, with its label.
+
+        Args:
+            proc: The process.
+            label: Its label.
+            color: Colour of the label.
+        """
         assert proc.stdout is not None  # started with stdout=PIPE
         for raw in iter(proc.stdout.readline, b""):
             line = raw.decode(errors="replace").rstrip()
@@ -356,6 +391,18 @@ _NATIVE = {"linux": PackageFormat.appimage, "win32": PackageFormat.windows, "dar
 
 
 def _get_version(version: str | None) -> str:
+    """The version of a package.
+
+    Args:
+        version: The one asked for, or None.
+
+    Returns:
+        It, else the tag of the current commit, else ``0.0.0-dev``.
+
+    Examples:
+        >>> _get_version("1.2.3")
+        '1.2.3'
+    """
     if version:
         return version
     result = subprocess.run(
@@ -367,8 +414,14 @@ def _get_version(version: str | None) -> str:
 
 
 def _pyinstaller(*, onedir: bool) -> Path:
-    """Compila el frontend y el ejecutable (un solo binario: sin argumentos
-    arranca la web; con ellos, la CLI). Devuelve lo generado."""
+    """Builds the frontend and the executable: with no arguments it starts the web app, with them the command line.
+
+    Args:
+        onedir: A folder and not a single file.
+
+    Returns:
+        What was built.
+    """
     _npm("run", "build")
     env = {k: v for k, v in os.environ.items() if k != "WP_ONEDIR"}
     if onedir:
@@ -379,10 +432,20 @@ def _pyinstaller(*, onedir: bool) -> Path:
 
 
 def _report(path: Path) -> None:
+    """Says a package was built, with its size.
+
+    Args:
+        path: The package.
+    """
     console.print(f"[green]✔  {path}  ({path.stat().st_size // (1024 * 1024)} MB)[/green]")
 
 
 def _build_appimage(version: str) -> None:
+    """Builds the AppImage of Linux in ``dist/``.
+
+    Args:
+        version: Version of the package.
+    """
     _require("appimagetool", "Descárgalo de https://github.com/AppImage/appimagetool/releases y ponlo en el PATH.")
     built = _pyinstaller(onedir=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -401,6 +464,11 @@ def _build_appimage(version: str) -> None:
 
 
 def _build_windows(version: str) -> None:
+    """Builds the executable of Windows in ``dist/``.
+
+    Args:
+        version: Version of the package.
+    """
     built = _pyinstaller(onedir=False)
     out = DIST_DIR / f"{APP_NAME}-{version}-windows-x64.exe"
     shutil.copy(built, out)
@@ -408,6 +476,11 @@ def _build_windows(version: str) -> None:
 
 
 def _build_macos(version: str) -> None:
+    """Builds the disk image of macOS in ``dist/``.
+
+    Args:
+        version: Version of the package.
+    """
     _require("hdiutil", "hdiutil solo existe en macOS.")
     built = _pyinstaller(onedir=False)
     with tempfile.TemporaryDirectory() as tmp:

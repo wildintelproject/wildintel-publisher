@@ -56,42 +56,108 @@ from wildintel_publisher.shared.folders import (  # noqa: F401
 
 
 def load_settings(config_file: Path | None = None) -> Settings:
+    """The settings of a configuration. See ``SettingsService``.
+
+    Args:
+        config_file: The configuration file; the active one by default.
+
+    Returns:
+        Them.
+    """
     return build_settings().load(config_file)
 
 
 def save_settings(new: Settings, config_file: Path | None = None) -> None:
+    """Writes the settings of a configuration. See ``SettingsService``.
+
+    Args:
+        new: The settings, whole.
+        config_file: The configuration file; the active one by default.
+    """
     build_settings().save(new, config_file)
 
 
 def active_config_id() -> str:
+    """The configuration in use. See ``SettingsService``.
+
+    Returns:
+        Its id.
+    """
     return build_settings().active_config_id()
 
 
 def active_config_file() -> Path:
+    """The file of the configuration in use. See ``SettingsService``.
+
+    Returns:
+        Its path.
+    """
     return build_settings().active_config_file()
 
 
 def list_configs() -> list[ConfigInfo]:
+    """The configurations there are. See ``SettingsService``.
+
+    Returns:
+        Them.
+    """
     return build_settings().list_configs()
 
 
 def create_config(name: str) -> str:
+    """Makes a configuration. See ``SettingsService``.
+
+    Args:
+        name: Its name.
+
+    Returns:
+        Its id.
+    """
     return build_settings().create_config(name)
 
 
 def set_active_config(config_id: str) -> None:
+    """Puts a configuration to use. See ``SettingsService``.
+
+    Args:
+        config_id: Its id.
+    """
     build_settings().set_active_config(config_id)
 
 
 def config_file_for(config_id: str) -> Path:
+    """The file of a configuration. See ``SettingsService``.
+
+    Args:
+        config_id: Its id.
+
+    Returns:
+        Its path.
+    """
     return build_settings().config_file_for(config_id)
 
 
 def reports_dir(settings: Settings | None = None) -> Path:
+    """Where the reports are kept. See ``SettingsService``.
+
+    Args:
+        settings: The settings; those in use by default.
+
+    Returns:
+        The folder.
+    """
     return build_settings().reports_dir(settings)
 
 
 def get_sessions_dir(settings: Settings | None = None) -> Path:
+    """Where the sessions are kept. See ``SettingsService``.
+
+    Args:
+        settings: The settings; those in use by default.
+
+    Returns:
+        The folder.
+    """
     return build_settings().sessions_dir(settings)
 
 

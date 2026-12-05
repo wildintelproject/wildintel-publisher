@@ -12,26 +12,66 @@ class PackageMedia(ABC):
 
     @abstractmethod
     def has_media_table(self, package_dir: Path) -> bool:
-        """Whether the package has a media.csv."""
+        """Whether the package has a media.csv.
+
+        Args:
+            package_dir: The folder of the package.
+
+        Returns:
+            True when it does.
+        """
 
     @abstractmethod
     def download_public(
         self, package_dir: Path, *, source_dir: Path, retry_attempts: int, retry_wait_seconds: float, workers: int,
     ) -> list[tuple[str, str]]:
-        """Brings the public images media.csv lists into the package; relative paths are read from `source_dir`.
-        Returns the (file name, reason) of the ones it could not get."""
+        """Brings into the package the public images media.csv lists.
+
+        Args:
+            package_dir: The folder of the package.
+            source_dir: Where relative paths are read from.
+            retry_attempts: Tries in all of each download.
+            retry_wait_seconds: Base wait between tries.
+            workers: How many at once.
+
+        Returns:
+            The (file name, reason) of the ones it could not get.
+        """
 
     @abstractmethod
     def downloaded(self, package_dir: Path) -> list[Path]:
-        """The image files the package holds."""
+        """The image files the package holds.
+
+        Args:
+            package_dir: The folder of the package.
+
+        Returns:
+            Their paths, sorted.
+        """
 
     @abstractmethod
     def content_hash(self, path: Path) -> str:
-        """The SHA-1 of the bytes of a file."""
+        """The SHA-1 of the bytes of a file.
+
+        Args:
+            path: The file.
+
+        Returns:
+            It, in hexadecimal.
+        """
 
     @abstractmethod
     def point_to(self, package_dir: Path, content_hashes: dict[str, str], url_for_hash: Callable[[str], str]) -> int:
-        """Sets in media.csv the public URL of every file with a hash; returns how many rows changed."""
+        """Sets in media.csv the public URL of every file with a hash.
+
+        Args:
+            package_dir: The folder of the package.
+            content_hashes: The hash of each file name.
+            url_for_hash: Gives the URL of a hash.
+
+        Returns:
+            How many rows changed.
+        """
 
 
 class CamtrapArchive(ABC):
@@ -39,8 +79,17 @@ class CamtrapArchive(ABC):
 
     @abstractmethod
     def validate(self, zip_path: Path) -> list[str]:
-        """Checks the package against the official schema, as it is (nothing is patched in), and returns the filePath
-        of every row of its media.csv. Raises RuntimeError if it is not a valid package."""
+        """Checks the package against the official schema, as it is: nothing is patched in.
+
+        Args:
+            zip_path: The zip.
+
+        Returns:
+            The ``filePath`` of every row of its media.csv.
+
+        Raises:
+            InvalidProduct: it is not a valid package.
+        """
 
 
 class ExportCitation(ABC):
@@ -48,16 +97,38 @@ class ExportCitation(ABC):
 
     @abstractmethod
     def exists(self, export_dir: Path) -> bool:
-        """Whether the export has a CITATION.cff."""
+        """Whether the export has a CITATION.cff.
+
+        Args:
+            export_dir: The folder of the export.
+
+        Returns:
+            True when it does.
+        """
 
     @abstractmethod
     def cite_doi(self, export_dir: Path, *, doi: str, url: str, description: str, checksums_path: Path | None = None) -> None:
-        """Writes the DOI in CITATION.cff and its address in the README's citation, and updates the checksums of the
-        files that changed (by default those beside them)."""
+        """Writes a DOI in CITATION.cff and its address in the README's citation, and updates the checksums of what changed.
+
+        Args:
+            export_dir: The folder of the export.
+            doi: The DOI.
+            url: Its address.
+            description: What it is.
+            checksums_path: The checksums file; the one of the export by default.
+        """
 
     @abstractmethod
     def published_files(self, export_dir: Path, *, checksums_path: Path | None = None) -> list[tuple[str, Path]]:
-        """The (name, path) of the files `cite_doi` may change that are there."""
+        """The files ``cite_doi`` may change that are there.
+
+        Args:
+            export_dir: The folder of the export.
+            checksums_path: The checksums file, if elsewhere.
+
+        Returns:
+            Their (name, path).
+        """
 
 
 class PackageFiles(ABC):
@@ -65,178 +136,482 @@ class PackageFiles(ABC):
 
     @abstractmethod
     def copy_core(self, source_dir: Path, target_dir: Path) -> None:
-        """Copies datapackage.json and its tables, no media."""
+        """Copies datapackage.json and its tables, no media.
+
+        Args:
+            source_dir: From.
+            target_dir: To.
+        """
 
     @abstractmethod
     def decompress(self, package_dir: Path) -> None:
-        """Unpacks the tables that come gzipped."""
+        """Unpacks the tables that come gzipped.
+
+        Args:
+            package_dir: The folder of the package.
+        """
 
     @abstractmethod
     def fix_license(self, package_dir: Path, *, license_id: str, license_name: str | None, license_url: str | None) -> None:
-        """Puts this license in the scopes that have no real one."""
+        """Puts a licence in the scopes that have no real one.
+
+        Args:
+            package_dir: The folder of the package.
+            license_id: The licence.
+            license_name: Its name.
+            license_url: Its address.
+        """
 
     @abstractmethod
     def validate(self, package_dir: Path) -> None:
-        """Raises RuntimeError if the package does not pass the Camtrap DP schema."""
+        """Checks a package against the Camtrap DP schema.
+
+        Args:
+            package_dir: The folder of the package.
+
+        Raises:
+            InvalidProduct: it does not pass.
+        """
 
     @abstractmethod
     def root(self, directory: Path) -> Path:
-        """The folder holding datapackage.json under `directory`."""
+        """The folder that holds datapackage.json.
+
+        Args:
+            directory: Where to look.
+
+        Returns:
+            It.
+        """
 
 
 class CitationTexts(Protocol):
-    """What no product format says, taken from each repository's settings."""
+    """What no format of product says, taken from the settings of each repository.
+
+    Attributes:
+        message: The message of the citation.
+        repository_code: Address of the source code.
+    """
 
     message: str | None
     repository_code: str | None
 
 
 class ProductExport(ABC):
-    """The export of a product, as a repository publishes it: its files, its metadata.json and the documents written
-    beside them. `product_type` is the one metadata.json says."""
+    """The export of a product as a repository publishes it: its files, its metadata.json and the documents written
+    beside them. ``product_type`` is the one metadata.json says.
+    """
 
     @abstractmethod
     def metadata(self, directory: Path) -> dict:
-        """The content of metadata.json."""
+        """The content of metadata.json.
+
+        Args:
+            directory: The folder.
+
+        Returns:
+            It, validated.
+
+        Raises:
+            NotPrepared: there is none.
+            InvalidProduct: it cannot be read or does not match its schema.
+        """
 
     @abstractmethod
     def always_mirrors(self, product_type: str) -> bool:
-        """Whether this type has nowhere else to link its media to."""
+        """Whether a type has nowhere else to link its media to.
+
+        Args:
+            product_type: ``camtrapdp``, ``yolo`` or ``software``.
+
+        Returns:
+            True when so.
+        """
 
     @abstractmethod
     def ensure_output_dir(self, output_dir: Path, *, overwrite: bool) -> None:
-        """Creates it; raises RuntimeError if it has content and `overwrite` is False."""
+        """Makes the folder of an export.
+
+        Args:
+            output_dir: The folder.
+            overwrite: Whether it may have content.
+
+        Raises:
+            NotPrepared: it has content and ``overwrite`` is False.
+        """
 
     @abstractmethod
     def copy_product(
         self, input_dir: Path, export_dir: Path, *, product_type: str, mirror: bool, image_timeout: int,
         media_dir: Path | None = None, media_cache_dir: Path | None = None, media_in_place: bool = False,
     ) -> None:
-        """The product's files (its media too if `mirror`) and metadata.json. `media_in_place`: the media of a type that
-        ends up zipped are read from where they are, not copied first."""
+        """Copies the product's files and metadata.json, and its media in mirror mode.
+
+        Args:
+            input_dir: The product.
+            export_dir: The folder of the export.
+            product_type: ``camtrapdp``, ``yolo`` or ``software``.
+            mirror: Whether the media go too.
+            image_timeout: Seconds to wait for one image.
+            media_dir: Where the local images really are.
+            media_cache_dir: Keeps each image for the other repositories.
+            media_in_place: For a type that ends up zipped: read the media where they are instead of copying them first.
+        """
 
     @abstractmethod
     def shard_for_hub(self, export_dir: Path) -> tuple[list[str], int]:
-        """YOLO: spreads the splits over the Hub's limit of files per folder and writes its image index. Returns the
-        splits spread and the limit."""
+        """YOLO: spreads the splits under the Hub's limit of files per folder and writes its image index.
+
+        Args:
+            export_dir: The folder of the export.
+
+        Returns:
+            The splits spread, and the limit.
+        """
 
     @abstractmethod
     def write_readme(self, export_dir: Path, product_type: str, context: dict) -> Path:
-        """README.md from the body template of the type, with `context` and what the type itself adds."""
+        """Writes README.md from the template of the type.
+
+        Args:
+            export_dir: The folder of the export.
+            product_type: ``camtrapdp``, ``yolo`` or ``software``.
+            context: The values of the template; the type adds its own.
+
+        Returns:
+            The file.
+        """
 
     @abstractmethod
-    def write_license(self, export_dir: Path, product_type: str, license: dict) -> None: ...
+    def write_license(self, export_dir: Path, product_type: str, license: dict) -> None:
+        """Writes LICENSE.
+
+        Args:
+            export_dir: The folder of the export.
+            product_type: ``camtrapdp``, ``yolo`` or ``software``.
+            license: Its ``id``, ``name`` and ``url``.
+        """
 
     @abstractmethod
     def write_citation(
         self, export_dir: Path, *, title: str, message: str | None, authors: list, contact: list, version: str, date_released: str,
         license_id: str, repository_code: str | None, publisher: dict | None, copyright_holders: list[str],
-    ) -> None: ...
+    ) -> None:
+        """Writes CITATION.cff.
+
+        Args:
+            export_dir: The folder of the export.
+            title: Title.
+            message: The message of the citation.
+            authors: Authors.
+            contact: Contacts.
+            version: Version.
+            date_released: Date, ``YYYY-MM-DD``.
+            license_id: Licence.
+            repository_code: Address of the source code.
+            publisher: The publisher, or None.
+            copyright_holders: Who holds the rights.
+
+        Raises:
+            InvalidProduct: what results is not a valid citation.
+        """
 
     @abstractmethod
-    def bundle_local_zip(self, input_dir: Path, export_dir: Path, product_type: str, name: str, *, embed_images: bool) -> None: ...
+    def bundle_local_zip(self, input_dir: Path, export_dir: Path, product_type: str, name: str, *, embed_images: bool) -> None:
+        """Writes the self-contained zip of the product.
+
+        Args:
+            input_dir: The product.
+            export_dir: The folder of the export.
+            product_type: ``camtrapdp``, ``yolo`` or ``software``.
+            name: Name of the zip.
+            embed_images: Whether the images go inside.
+        """
 
     @abstractmethod
     def write_remote_zip(self, export_dir: Path) -> None:
-        """The zip of a Camtrap DP with media.csv as it is."""
+        """Writes the zip of a Camtrap DP with media.csv as it is.
+
+        Args:
+            export_dir: The folder of the export.
+        """
 
     @abstractmethod
-    def write_checksums(self, export_dir: Path) -> None: ...
+    def write_checksums(self, export_dir: Path) -> None:
+        """Writes the checksums of the files of an export.
+
+        Args:
+            export_dir: The folder of the export.
+        """
 
     @abstractmethod
     def link_media_to_hub(self, export_dir: Path, product_type: str, repo_id: str) -> int:
-        """Points the media references to their files on the Hub; returns how many."""
+        """Points the media references to their files on the Hub.
+
+        Args:
+            export_dir: The folder of the export.
+            product_type: ``camtrapdp``, ``yolo`` or ``software``.
+            repo_id: The dataset, ``owner/name``.
+
+        Returns:
+            How many changed.
+        """
 
     @abstractmethod
-    def write_homepage(self, export_dir: Path, url: str) -> None: ...
+    def write_homepage(self, export_dir: Path, url: str) -> None:
+        """Sets the homepage of metadata.json.
+
+        Args:
+            export_dir: The folder of the export.
+            url: The address.
+        """
 
     @abstractmethod
     def copy_core(self, export_dir: Path, target_dir: Path, product_type: str) -> None:
-        """The product's own files and metadata.json, without what a repository adds."""
+        """Copies the product's own files and metadata.json, without what a repository adds.
+
+        Args:
+            export_dir: The folder of the export.
+            target_dir: To.
+            product_type: ``camtrapdp``, ``yolo`` or ``software``.
+        """
 
     @abstractmethod
-    def sha256(self, path: Path) -> str: ...
+    def sha256(self, path: Path) -> str:
+        """The SHA-256 of a file.
+
+        Args:
+            path: The file.
+
+        Returns:
+            It, in hexadecimal.
+        """
 
     @abstractmethod
     def fit_images(self, export_dir: Path, *, target_bytes: int, min_edge: int) -> None:
-        """Shrinks the images of the export, all alike, if together they threaten to pass `target_bytes`."""
+        """Shrinks all the images alike if together they threaten to pass a size.
+
+        Args:
+            export_dir: The folder of the export.
+            target_bytes: The size.
+            min_edge: No image is made smaller than this on its shorter side.
+        """
 
     @abstractmethod
     def planned_zip_size(self, export_dir: Path) -> int:
-        """YOLO: what the zip of the export would weigh, before writing it."""
+        """YOLO: what the zip would weigh, before writing it.
+
+        Args:
+            export_dir: The folder of the export.
+
+        Returns:
+            Bytes.
+        """
 
     @abstractmethod
     def check_repository_limits(
         self, export_dir: Path, *, repository: str, max_record_bytes: int | None, max_files: int | None,
         max_file_bytes: int | None, planned: list[tuple[str, int]] | None = None,
     ) -> None:
-        """Raises RuntimeError if what would be uploaded, plus the `planned` (name, size) files, breaks the limits."""
+        """Checks what would be uploaded against the limits of a repository.
+
+        Args:
+            export_dir: The folder of the export.
+            repository: Its name, for the message.
+            max_record_bytes: Of the whole record; None for no limit.
+            max_files: Number of files; None for no limit.
+            max_file_bytes: Of one file; None for no limit.
+            planned: (name, size) of files not written yet.
+
+        Raises:
+            LimitExceeded: a limit is passed.
+        """
 
     @abstractmethod
     def drop_zipped_sources(self, export_dir: Path, product_type: str, metadata: dict, zip_name: str) -> None:
-        """Removes the loose files a self-contained zip already holds."""
+        """Removes the loose files a self-contained zip already holds.
+
+        Args:
+            export_dir: The folder of the export.
+            product_type: ``camtrapdp``, ``yolo`` or ``software``.
+            metadata: The metadata.
+            zip_name: Name of the zip.
+        """
 
     @abstractmethod
     def add_identifier(
         self, citation_path: Path, *, value: str, kind: str, url: str | None, description: str, allow_as_primary: bool = True,
     ) -> bool:
-        """Writes a DOI or PID in a CITATION.cff; True if the file changed."""
+        """Writes a DOI or PID in a CITATION.cff.
+
+        Args:
+            citation_path: The file.
+            value: The identifier.
+            kind: ``doi``, or another.
+            url: Its address.
+            description: What it is.
+            allow_as_primary: Whether it may be the main one.
+
+        Returns:
+            Whether the file changed.
+        """
 
     @abstractmethod
     def set_readme_citation_url(self, readme_path: Path, url: str) -> bool:
-        """Replaces the address in the README's "## Citation"; True if it changed."""
+        """Replaces the address in the README's "## Citation".
+
+        Args:
+            readme_path: The README.
+            url: The address.
+
+        Returns:
+            Whether it changed.
+        """
 
     @abstractmethod
     def update_checksums(self, checksums_path: Path, changed: dict[str, Path]) -> bool:
-        """Hashes anew only the entries of these files in a checksums file, whose other files may not be here."""
+        """Hashes anew the entries of some files in a checksums file, whose other files may not be here.
+
+        Args:
+            checksums_path: The checksums file.
+            changed: The path of each file, by its name there.
+
+        Returns:
+            Whether it changed.
+        """
 
     @abstractmethod
     def citation_versions(self, urls: dict[str, str]) -> dict[str, str]:
-        """{key: URL of a CITATION.cff} -> {key: its version}; those unreachable are left out."""
+        """The versions some published citations say.
+
+        Args:
+            urls: The address of a CITATION.cff by key.
+
+        Returns:
+            The version by key; the unreachable are left out.
+        """
 
 
 class RecordFiles(ABC):
     """The folder a record is built in, with the file that remembers which record it is."""
 
     @abstractmethod
-    def is_directory(self, path: Path) -> bool: ...
+    def is_directory(self, path: Path) -> bool:
+        """Whether there is a folder.
+
+        Args:
+            path: The path.
+
+        Returns:
+            True when so.
+        """
 
     @abstractmethod
-    def is_file(self, path: Path) -> bool: ...
+    def is_file(self, path: Path) -> bool:
+        """Whether there is a file.
+
+        Args:
+            path: The path.
+
+        Returns:
+            True when so.
+        """
 
     @abstractmethod
-    def read_record(self, output_dir: Path, name: str) -> dict | None: ...
+    def read_record(self, output_dir: Path, name: str) -> dict | None:
+        """Reads the file of a record.
+
+        Args:
+            output_dir: The folder.
+            name: The file.
+
+        Returns:
+            It, or None if not there.
+        """
 
     @abstractmethod
-    def write_record(self, output_dir: Path, name: str, record: dict) -> None: ...
+    def write_record(self, output_dir: Path, name: str, record: dict) -> None:
+        """Writes the file of a record.
+
+        Args:
+            output_dir: The folder.
+            name: The file.
+            record: The record.
+        """
 
     @abstractmethod
     def files(self, directory: Path) -> list[Path]:
-        """The files at the top of a folder, in order."""
+        """The files at the top of a folder.
+
+        Args:
+            directory: The folder.
+
+        Returns:
+            Them, sorted.
+        """
 
     @abstractmethod
-    def size(self, path: Path) -> int: ...
+    def size(self, path: Path) -> int:
+        """The size of a file.
+
+        Args:
+            path: The file.
+
+        Returns:
+            Bytes.
+        """
 
     @abstractmethod
     def replace_text(self, path: Path, old: str, new: str) -> None:
-        """Does nothing if there is no such file."""
+        """Replaces a text in a file; nothing happens if there is none.
+
+        Args:
+            path: The file.
+            old: What is there.
+            new: What goes.
+        """
 
     @abstractmethod
-    def set_notes(self, citation_path: Path, notes: str) -> None: ...
+    def set_notes(self, citation_path: Path, notes: str) -> None:
+        """Sets the notes of a CITATION.cff.
+
+        Args:
+            citation_path: The file.
+            notes: The text.
+        """
 
     @abstractmethod
-    def copy_present(self, names: list[str], source_dir: Path, target_dir: Path) -> None: ...
+    def copy_present(self, names: list[str], source_dir: Path, target_dir: Path) -> None:
+        """Copies the files that are there.
+
+        Args:
+            names: Their names.
+            source_dir: From.
+            target_dir: To.
+        """
 
     @abstractmethod
     def scratch_folder(self, prefix: str) -> AbstractContextManager[Path]:
-        """A folder that is removed afterwards."""
+        """A temporary folder.
+
+        Args:
+            prefix: How its name starts.
+
+        Returns:
+            A context that gives it and removes it on leaving.
+        """
 
 
 class ProductMetadataService(ABC):
-    """The metadata.json of a product, whatever its type, and the datapackage.json of a Camtrap DP."""
+    """The metadata.json of a product of any type, and the datapackage.json of a Camtrap DP."""
 
     @abstractmethod
-    def product_types(self) -> list[str]: ...
+    def product_types(self) -> list[str]:
+        """The types that can be published.
+
+        Returns:
+            Their names.
+        """
 
     @abstractmethod
     def generate(
@@ -244,136 +619,358 @@ class ProductMetadataService(ABC):
         randomize_media_ids: bool = False, media_id_domain: str = "localhost",
     ) -> dict:
         """Validates the raw product and writes metadata.json with what can be read from it, once, before publishing.
-        The options (Camtrap DP only) change the product itself, so every later export has them: coordinates rounded to
-        `coordinate_decimals`, and media ids that are not UUIDs replaced by ones derived from `media_id_domain`.
+
+        The options change the product itself, so every later export has them.
+
+        Args:
+            product_type: ``camtrapdp``, ``yolo`` or ``software``.
+            input_dir: The product.
+            anonymize_coordinates: Round the coordinates (Camtrap DP).
+            coordinate_decimals: Decimals kept.
+            randomize_media_ids: Replace the media ids that are not UUIDs (Camtrap DP).
+            media_id_domain: What the new ids are derived from.
+
+        Returns:
+            The metadata; a field that could not be read is None or empty.
 
         Raises:
-            RuntimeError: the product does not validate.
+            InvalidProduct: the product does not validate.
         """
 
     @abstractmethod
     def read(self, input_dir: Path) -> dict:
-        """Raises RuntimeError if there is no valid metadata.json."""
+        """The metadata of a product.
+
+        Args:
+            input_dir: The product.
+
+        Returns:
+            metadata.json.
+
+        Raises:
+            NotPrepared: there is none.
+            InvalidProduct: it is not valid.
+        """
 
     @abstractmethod
     def update(self, input_dir: Path, updates: dict) -> dict:
-        """Merges what the user supplies into metadata.json."""
+        """Merges what the user supplies into metadata.json.
+
+        Args:
+            input_dir: The product.
+            updates: The fields.
+
+        Returns:
+            The result.
+
+        Raises:
+            InvalidProduct: the result does not match its schema.
+        """
 
     @abstractmethod
     def summary(self, input_dir: Path) -> dict:
-        """The main fields, with "hfh_repo_id" if the homepage is a Hugging Face dataset. Raises FileNotFoundError."""
+        """The main fields of a product.
+
+        Args:
+            input_dir: The product.
+
+        Returns:
+            Them, with ``hfh_repo_id`` if the homepage is a dataset of Hugging Face.
+
+        Raises:
+            FileNotFoundError: there is no metadata.json.
+        """
 
     @abstractmethod
     def read_datapackage_fields(self, input_dir: Path) -> dict:
-        """From datapackage.json itself, before there is a metadata.json."""
+        """The editable fields of datapackage.json, before there is a metadata.json.
+
+        Args:
+            input_dir: The product.
+
+        Returns:
+            Them.
+        """
 
     @abstractmethod
     def update_datapackage(self, input_dir: Path, updates: dict) -> None:
-        """Patches datapackage.json; before `generate`, which reads it from there."""
+        """Patches datapackage.json; before ``generate``, which reads it from there.
+
+        Args:
+            input_dir: The product.
+            updates: The fields.
+        """
 
     @abstractmethod
     def datapackage_path(self, input_dir: Path) -> Path:
-        """Raises FileNotFoundError if there is none."""
+        """Where datapackage.json is.
+
+        Args:
+            input_dir: The product.
+
+        Returns:
+            The file.
+
+        Raises:
+            FileNotFoundError: there is none.
+        """
 
     @abstractmethod
     def open_folder(self, path: Path) -> None:
-        """In the system's file manager (the app runs on the user's machine). Raises FileNotFoundError."""
+        """Opens a folder in the file manager; the app runs on the user's computer.
+
+        Args:
+            path: The folder.
+
+        Raises:
+            FileNotFoundError: it is not a folder.
+        """
 
 
 class YoloService(ABC):
-    """A local YOLO dataset: it is never modified, only a session's working copy of its data.yaml."""
+    """A local YOLO dataset, which is never modified: only a session's working copy of its data.yaml is."""
 
     @abstractmethod
     def resolve_local_source(self, path: str, *, task_id: str | None = None) -> dict[str, Any]:
-        """Makes or refreshes the working copy: {"status", "workingDir", "sourceDir", "taskId", "error"}."""
+        """Makes or refreshes the working copy of a dataset.
+
+        Args:
+            path: The dataset.
+            task_id: The session of an earlier attempt, or None.
+
+        Returns:
+            ``{"status", "workingDir", "sourceDir", "taskId", "error"}``.
+        """
 
     @abstractmethod
     def read_data_yaml_fields(self, input_dir: Path) -> dict[str, Any]:
-        """The editable keys, the classes, images per split and warnings. Raises RuntimeError."""
+        """The editable keys of data.yaml, the classes, the images per split and warnings.
+
+        Args:
+            input_dir: The product.
+
+        Returns:
+            Them.
+
+        Raises:
+            InvalidProduct: the dataset cannot be read.
+        """
 
     @abstractmethod
     def update_data_yaml(self, input_dir: Path, fields: Any) -> None:
-        """Writes the edited keys in the working copy's data.yaml, before the metadata is generated."""
+        """Writes the edited keys in the working copy's data.yaml, before the metadata is generated.
+
+        Args:
+            input_dir: The product.
+            fields: The keys.
+        """
 
     @abstractmethod
     def structure_checks(self, input_dir: Path) -> dict[str, Any]:
-        """{"checks", "ok"}: each structural requirement of a YOLO dataset."""
+        """Each structural requirement of a YOLO dataset.
+
+        Args:
+            input_dir: The product.
+
+        Returns:
+            ``{"checks", "ok"}``.
+        """
 
     @abstractmethod
     def run_deep_checks(self, input_dir: Path, checks: list[str]) -> dict[str, Any]:
-        """Over every image, keeping a report: {"results", "report_id"}. Raises RuntimeError."""
+        """Checks every image, and keeps a report.
+
+        Args:
+            input_dir: The product.
+            checks: The checks asked for.
+
+        Returns:
+            ``{"results", "report_id"}``.
+
+        Raises:
+            InvalidProduct: the dataset cannot be read.
+        """
 
 
 class ProductStore(ABC):
     """Products on disk."""
 
     @abstractmethod
-    def product_types(self) -> list[str]: ...
+    def product_types(self) -> list[str]:
+        """See ``ProductMetadataService.product_types``."""
 
     @abstractmethod
-    def generate_metadata(self, product_type: str, input_dir: Path, **options: Any) -> dict: ...
+    def generate_metadata(self, product_type: str, input_dir: Path, **options: Any) -> dict:
+        """See ``ProductMetadataService.generate``.
+
+        Args:
+            product_type: ``camtrapdp``, ``yolo`` or ``software``.
+            input_dir: The product.
+            **options: The options of ``generate``.
+
+        Returns:
+            The metadata.
+        """
 
     @abstractmethod
-    def read_metadata(self, input_dir: Path) -> dict: ...
+    def read_metadata(self, input_dir: Path) -> dict:
+        """See ``ProductMetadataService.read``."""
 
     @abstractmethod
-    def has_metadata(self, input_dir: Path) -> bool: ...
+    def has_metadata(self, input_dir: Path) -> bool:
+        """Whether there is a metadata.json.
+
+        Args:
+            input_dir: The product.
+
+        Returns:
+            True when there is.
+        """
 
     @abstractmethod
-    def update_metadata(self, input_dir: Path, updates: dict) -> dict: ...
+    def update_metadata(self, input_dir: Path, updates: dict) -> dict:
+        """See ``ProductMetadataService.update``."""
 
     @abstractmethod
-    def read_datapackage(self, input_dir: Path) -> dict: ...
+    def read_datapackage(self, input_dir: Path) -> dict:
+        """Reads datapackage.json.
+
+        Args:
+            input_dir: The product.
+
+        Returns:
+            Its content; empty if there is none that can be read.
+        """
 
     @abstractmethod
-    def update_datapackage(self, input_dir: Path, updates: dict) -> None: ...
+    def update_datapackage(self, input_dir: Path, updates: dict) -> None:
+        """See ``ProductMetadataService.update_datapackage``."""
 
     @abstractmethod
-    def datapackage_path(self, input_dir: Path) -> Path: ...
+    def datapackage_path(self, input_dir: Path) -> Path:
+        """See ``ProductMetadataService.datapackage_path``."""
 
 
 class Desktop(ABC):
+    """The desktop of the user."""
     @abstractmethod
-    def open_folder(self, path: Path) -> None: ...
+    def open_folder(self, path: Path) -> None:
+        """See ``ProductMetadataService.open_folder``."""
 
 
 class YoloDatasets(ABC):
-    """YOLO datasets on disk. Methods raise RuntimeError on one that cannot be read."""
+    """YOLO datasets on disk. Its methods raise ``InvalidProduct`` on one that cannot be read."""
 
     @abstractmethod
-    def create_working_copy(self, source: Path, target: Path) -> Path: ...
+    def create_working_copy(self, source: Path, target: Path) -> Path:
+        """Copies what may be edited, leaving the source untouched.
+
+        Args:
+            source: The dataset.
+            target: The copy.
+
+        Returns:
+            The copy.
+        """
 
     @abstractmethod
     def check(self, dataset: Path) -> list[str]:
-        """The warnings of a valid dataset."""
+        """Validates a dataset.
+
+        Args:
+            dataset: The folder of the dataset.
+
+        Returns:
+            The warnings of a valid one.
+        """
 
     @abstractmethod
-    def class_names(self, dataset: Path) -> Any: ...
+    def class_names(self, dataset: Path) -> Any:
+        """The classes data.yaml names.
+
+        Args:
+            dataset: The folder of the dataset.
+
+        Returns:
+            Them.
+        """
 
     @abstractmethod
-    def split_image_counts(self, dataset: Path) -> dict: ...
+    def split_image_counts(self, dataset: Path) -> dict:
+        """How many images each split has.
+
+        Args:
+            dataset: The folder of the dataset.
+
+        Returns:
+            The number by split.
+        """
 
     @abstractmethod
-    def read_fields(self, dataset: Path) -> dict: ...
+    def read_fields(self, dataset: Path) -> dict:
+        """The editable keys of data.yaml.
+
+        Args:
+            dataset: The folder of the dataset.
+
+        Returns:
+            Them.
+        """
 
     @abstractmethod
-    def update_fields(self, dataset: Path, fields: Any) -> None: ...
+    def update_fields(self, dataset: Path, fields: Any) -> None:
+        """Writes those keys.
+
+        Args:
+            dataset: The folder of the dataset.
+            fields: The keys.
+        """
 
     @abstractmethod
-    def structure_checks(self, dataset: Path) -> list[dict]: ...
+    def structure_checks(self, dataset: Path) -> list[dict]:
+        """Each structural requirement and whether it holds.
+
+        Args:
+            dataset: The folder of the dataset.
+
+        Returns:
+            One record per check.
+        """
 
     @abstractmethod
-    def deep_checks(self, dataset: Path, checks: list[str]) -> list[dict]: ...
+    def deep_checks(self, dataset: Path, checks: list[str]) -> list[dict]:
+        """The checks asked for, over every image.
+
+        Args:
+            dataset: The folder of the dataset.
+            checks: Their names.
+
+        Returns:
+            One record per check.
+        """
 
     @abstractmethod
     def root(self, dataset: Path) -> Path:
-        """Where the images and labels of a working copy really are."""
+        """Where the images and labels of a working copy really are.
+
+        Args:
+            dataset: The folder of the dataset.
+
+        Returns:
+            The folder.
+        """
 
 
 class ProductAdapter(ABC):
-    """One implementation per product type. All paths are real directories
-    on disk; all methods are synchronous (called from a background thread by
-    the web backend, same as the rest of the publish pipeline)."""
+    """What is particular to a type of product, one implementation per type.
+
+    All paths are folders on disk and all methods are synchronous.
+
+    Attributes:
+        product_type: The type.
+        always_mirror: Whether mirror and link cannot mean anything different: a YOLO's images are plain local files, with no
+            external place a link could point to.
+    """
 
     product_type: str
     # True when Mirror and Link can't mean anything different for this
@@ -384,129 +981,124 @@ class ProductAdapter(ABC):
 
     @abstractmethod
     def validate(self, input_dir: Path) -> None:
-        """Raises RuntimeError if input_dir doesn't look like a valid
-        product of this type."""
+        """Checks that a folder is a product of this type.
+
+        Args:
+            input_dir: The product.
+
+        Raises:
+            InvalidProduct: it is not.
+        """
 
     @abstractmethod
     def extract_metadata(self, input_dir: Path) -> dict:
-        """Returns {"title", "description", "version", "license" (id/name/url
-        dict), "authors" (list of {name, affiliation}), "homepage"} — called
-        once, right after the product is obtained, to seed metadata.json.
+        """Reads the metadata of the product, once, right after it is obtained.
+
+        Args:
+            input_dir: The product.
+
+        Returns:
+            ``title``, ``description``, ``version``, ``license`` (``id``, ``name``, ``url``), ``authors`` (``name``, ``affiliation``) and ``homepage``.
 
         Raises:
-            RuntimeError: if a required field (title/description/license/
-            authors) can't be determined from the product.
+            InvalidProduct: a required field cannot be determined.
         """
 
     @abstractmethod
     def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:
-        """Best-effort: if this product type's raw source is a git checkout
-        and `version` matches an available tag, switches input_dir to that
-        exact tag before anything gets packaged — so what gets published
-        actually matches the version metadata.json ends up citing, instead
-        of whatever the default branch's HEAD happened to be at clone time.
-        Called once (see generate_metadata_json), right after
-        extract_metadata (which is what determined `version` in the first
-        place). No-op for product types with nothing analogous — only
-        SoftwareAdapter's raw source is a git checkout in this pipeline's
-        sense.
+        """Moves a source that is a git checkout to the tag of its version, if there is one.
+
+        So what is published matches the version metadata.json cites, not whatever the default branch was when cloned. Only a software
+        application has anything to do here.
+
+        Args:
+            input_dir: The product.
+            version: The version, or None.
 
         Returns:
-            The tag actually checked out, or None — either because this
-            product type has nothing analogous, `version` was empty, or (for
-            SoftwareAdapter specifically) no git tag matched it, so the
-            default branch's latest commit was left in place instead.
-            generate_metadata_json surfaces this (as "checked_out_tag", never
-            persisted to metadata.json itself) so the web wizard can warn
-            when it's falsy and a version WAS given — the CLI already prints
-            its own warning for that case directly."""
+            The tag checked out; None if there is nothing to do, no version or no matching tag. The web app warns when a version was given and none matched.
+        """
 
     @abstractmethod
     def prepare(
         self, input_dir: Path, output_dir: Path, *, mirror: bool, image_timeout: int,
         media_dir: Optional[Path] = None, media_cache_dir: Optional[Path] = None,
     ) -> None:
-        """Copies/generates this product type's own files into output_dir
-        (already created) — the product-specific equivalent of what used to
-        be prepare_hfh_export's file-copy/media-filter/image-mirror section.
+        """Copies or generates the product's own files into the folder of an export.
 
-        media_dir, when given, is where any large media referenced by
-        relative path should actually be read from during the mirror step —
-        distinct from input_dir when input_dir is itself just a working copy
-        of the small core files (see CamtrapDPAdapter, the only adapter that
-        currently uses it; others accept and ignore it).
-
-        media_cache_dir, when given, is a directory shared across every repo
-        of ONE multi-repo publish (see PublishingService) where
-        each media file is checked/downloaded/copied only once per session,
-        then hardlinked from there into every repo's own output_dir — see
-        common.download_public_images's own docstring for why that never
-        duplicates disk space, and why it's still safe against each repo's
-        own later in-place resizing. Only CamtrapDPAdapter currently uses
-        it; others accept and ignore it, same as media_dir."""
+        Args:
+            input_dir: The product.
+            output_dir: The folder, already made.
+            mirror: Whether the media go too.
+            image_timeout: Seconds to wait for one image.
+            media_dir: Where media referenced by relative path are read, when ``input_dir`` is only a copy of the core files (Camtrap DP).
+            media_cache_dir: Shared by the repositories of a run, so that each file is got once and then linked (Camtrap DP).
+        """
 
     @abstractmethod
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
-        """Mutates `input_dir` in place, rounding whatever GPS coordinates
-        this product type has to `decimals` places — a privacy option for
-        sensitive locations, applied once (see generate_metadata_json) as a
-        product-level preprocessing step, before any repo-specific prepare
-        even runs. Only means anything to CamtrapDPAdapter (rounds
-        deployments.csv's latitude/longitude — see
-        common.anonymize_deployment_coordinates); other product types accept
-        and ignore it, having no coordinates of their own."""
+        """Rounds the coordinates of the product in place; only a Camtrap DP has any.
+
+        Args:
+            input_dir: The product.
+            decimals: Decimals kept.
+        """
 
     @abstractmethod
     def randomize_media_ids(self, input_dir: Path, *, domain: str = "localhost") -> None:
-        """Mutates `input_dir` in place, replacing any mediaID that isn't
-        already a valid UUID with one deterministically derived from
-        `domain` (see common.randomize_media_ids) — a uniqueness/privacy
-        option so published mediaIDs don't leak whatever numbering
-        convention the original export used, and stay collision-free
-        against another source's own numbering (distinguished by `domain`)
-        if this data is later merged with another project's/repository's.
-        Applied once (see generate_metadata_json) as a product-level
-        preprocessing step, before any repo-specific prepare even runs.
-        Only means anything to CamtrapDPAdapter; other product types accept
-        and ignore it, having no mediaID of their own."""
+        """Replaces in place the media ids that are not UUIDs with ones derived from a domain.
+
+        So published ids do not tell how the source numbered them, and do not collide with another source's. Only a Camtrap DP has
+        media ids.
+
+        Args:
+            input_dir: The product.
+            domain: What they are derived from.
+        """
 
     @abstractmethod
     def extract_core_files(self, output_dir: Path, target_dir: Path) -> None:
-        """Copies just this product type's own files out of an
-        already-prepared output_dir (which also has repo-specific extras —
-        README.md, LICENSE, CITATION.cff, checksums, images/, zip...) into
-        target_dir — used by output_mode='prepared' (see
-        HFHService/ZenodoService/B2ShareService's copy of the prepared output
-        in the web backend) so the next repo in the publish order gets back
-        a clean copy of the product, with this step's modifications applied
-        (e.g. private media filtered out), and none of this repo's extras."""
+        """Takes the product's own files out of a prepared export, without what the repository added.
+
+        The next repository in the order gets a clean copy, with the changes of this one, such as private media removed.
+
+        Args:
+            output_dir: The folder of the export.
+            target_dir: To.
+        """
 
     @abstractmethod
     def link_media_to_hfh(self, output_dir: Path, hfh_repo_id: str) -> int:
-        """Rewrites whatever this product type has as "where the media
-        lives" to the predictable URL pattern of an HFH repo (its own,
-        freshly published one — hfh.py's mirror-mode upload — or an
-        external, already-published one — zenodo.py/b2share.py's link mode).
-        No-op (returns 0) for product types with no such remote reference to
-        rewrite (e.g. media that isn't referenced by URL at all)."""
+        """Rewrites where the media are to the addresses of a dataset of Hugging Face.
+
+        Args:
+            output_dir: The folder of the export.
+            hfh_repo_id: The dataset.
+
+        Returns:
+            How many changed; 0 for a type with nothing to rewrite.
+        """
 
     @abstractmethod
     def bundle_local_zip(self, input_dir: Path, output_dir: Path, zip_path: Path, *, embed_images: bool) -> None:
-        """Writes a single self-contained zip of this product's own files —
-        for repos like Zenodo that don't host folder structures. `input_dir`
-        is the original, untouched product (before this repo's own prepare()
-        ran) — only SoftwareAdapter reads from it directly, zipping the raw
-        clone's own files under their real names instead of output_dir's
-        already-processed (SOURCE_-renamed) copies, since a whole-repo
-        mirror has nothing meaningful prepare() needs to transform first
-        (unlike Camtrap DP's private-media filtering/image download, which
-        must run before anything gets zipped). Every other adapter zips
-        output_dir exactly as before, ignoring input_dir entirely."""
+        """Writes one self-contained zip of the product, for repositories that do not hold folders.
+
+        A software application zips its original files under their own names; the others zip the export.
+
+        Args:
+            input_dir: The product before this repository prepared it.
+            output_dir: The folder of the export.
+            zip_path: The zip.
+            embed_images: Whether the images go inside.
+        """
 
     @abstractmethod
     def readme_context(self, output_dir: Path) -> dict:
-        """Extra template variables specific to this product type's own
-        file structure/content — merged into the repo-generic README
-        context (title, description, version, license_id, apa_citation,
-        repo_id...) before rendering. {} for product types whose README
-        template needs nothing beyond the generic context."""
+        """What the README of this type needs beyond the common values.
+
+        Args:
+            output_dir: The folder of the export.
+
+        Returns:
+            The values; empty for none.
+        """

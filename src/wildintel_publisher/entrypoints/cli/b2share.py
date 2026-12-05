@@ -1,21 +1,11 @@
-"""Comandos CLI del grupo 'b2share' — registro en B2SHARE (EUDAT), con los
-mismos tres modos que 'zenodo prepare' para el filePath de media.csv:
+"""The commands of ``b2share`` (EUDAT).
 
-- --self-contained: igual que 'zenodo prepare' --self-contained (descarga
-  las imágenes, las empaqueta DENTRO de camtrapdp.zip y borra los ficheros
-  sueltos — 'b2share upload' solo sube ese zip, nunca las imágenes una a
-  una: la API de B2SHARE limita cada record a 100 ficheros).
-- --hfh-repo-id (sin --self-contained): no descarga nada, reescribe
-  filePath a la URL predecible de HuggingFace Hub.
-- Ninguno de los dos (por defecto): filePath tal cual.
+``prepare`` has the same three ways with ``filePath`` of media.csv as that of Zenodo: ``--self-contained`` downloads the
+images and puts them inside the zip, which is all that is uploaded, as a record of B2SHARE holds at most 100 files;
+``--hfh-repo-id`` downloads nothing and points to Hugging Face Hub; neither leaves ``filePath`` as it is.
 
-Gestiona únicamente los parámetros de entrada; la lógica vive en
-B2ShareService. Título/descripción/versión/
-licencia/autores salen siempre de datapackage.json (el propio camtrapdp) —
-'b2share prepare' falla si no los trae, igual que 'hfh prepare'/'zenodo
-prepare'. Solo lo que no existe en el estándar Camtrap DP (environment,
-community_id, token) sale de settings.toml (sección B2SHARE, ver
-'wildintel-publisher b2share config').
+The commands only take the parameters; the work is ``B2ShareService``. Title, description, version, licence and authors come
+from the product; what Camtrap DP has no place for (environment, community, token) comes from the settings.
 """
 import logging
 import os
@@ -45,6 +35,17 @@ B2SHARE_TOKEN_ENV_VAR = "B2SHARE_TOKEN"
 
 
 def _require_token(environment: Optional[str] = None) -> str:
+    """The token of B2SHARE: of ``B2SHARE_TOKEN``, else of the settings.
+
+    Args:
+        environment: ``sandbox`` or ``production``; that of the settings by default.
+
+    Returns:
+        The token.
+
+    Raises:
+        typer.Exit: there is none; it says how to get one.
+    """
     token = os.environ.get(B2SHARE_TOKEN_ENV_VAR) or settings.B2SHARE.value_for("token", environment)
     if token:
         return token
@@ -61,6 +62,17 @@ def _require_token(environment: Optional[str] = None) -> str:
 
 
 def _require_community_id(community_id: Optional[str]) -> str:
+    """The community, which is required.
+
+    Args:
+        community_id: The one given.
+
+    Returns:
+        It.
+
+    Raises:
+        typer.Exit: there is none.
+    """
     if community_id:
         return community_id
     console.print(

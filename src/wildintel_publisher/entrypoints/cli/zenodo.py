@@ -1,11 +1,7 @@
-"""Comandos CLI del grupo 'zenodo' — registro de metadatos en Zenodo (sin imágenes).
+"""The commands of ``zenodo``.
 
-Gestiona únicamente los parámetros de entrada; la lógica vive en
-ZenodoService. Título/descripción/versión/
-licencia/autores salen siempre de datapackage.json (el propio camtrapdp) —
-'zenodo prepare' falla si no los trae, igual que 'hfh prepare'. Solo lo que
-no existe en el estándar Camtrap DP (environment, communities, token) sale
-de settings.toml (sección ZENODO, ver 'wildintel-publisher zenodo config').
+They only take the parameters; the work is ``ZenodoService``. Title, description, version, licence and authors come from the
+product; what Camtrap DP has no place for (environment, communities, token) comes from the ``ZENODO`` section of the settings.
 """
 import logging
 import os
@@ -35,6 +31,17 @@ ZENODO_TOKEN_ENV_VAR = "ZENODO_TOKEN"
 
 
 def _require_token(environment: Optional[str] = None) -> str:
+    """The token of Zenodo: of ``ZENODO_TOKEN``, else of the settings.
+
+    Args:
+        environment: ``sandbox`` or ``production``; that of the settings by default.
+
+    Returns:
+        The token.
+
+    Raises:
+        typer.Exit: there is none; it says how to get one.
+    """
     token = os.environ.get(ZENODO_TOKEN_ENV_VAR) or settings.ZENODO.value_for("token", environment)
     if token:
         return token

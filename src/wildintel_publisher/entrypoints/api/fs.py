@@ -21,12 +21,20 @@ logger = logging.getLogger(__name__)
 
 @router.get("/browse", response_model=BrowseAnswer, response_model_exclude_unset=True)
 def browse(path: str = "") -> dict:
-    """Subdirectories of `path`, for the directory picker.
+    """The folders inside a path, for the folder picker.
 
-    No `path` (or one that doesn't exist / isn't a directory) walks up to
-    the nearest valid ancestor, falling back to the user's home directory —
-    the picker never errors out on a stale starting path, it just corrects
-    to somewhere sensible.
+    A path that is no longer there is corrected to the nearest one that is, or to the home folder.
+
+    \f
+
+    Args:
+        path: Where to look.
+
+    Returns:
+        The folders.
+
+    Raises:
+        HTTPException: 403, permission denied.
     """
     try:
         return folder_browser.browse(path)
@@ -37,10 +45,19 @@ def browse(path: str = "") -> dict:
 
 @router.post("/pick-directory", response_model=PickDirectoryAnswer, response_model_exclude_unset=True)
 def pick_directory(req: PickDirectoryRequest) -> dict:
-    """Opens the operating system's own folder dialog (see
-    services.native_dialog) and returns the chosen path — {"path": null}
-    when the user cancels. 501 when this machine can't open one, so the
-    frontend falls back to its in-page browser."""
+    """Opens the folder dialog of the operating system.
+
+    \f
+
+    Args:
+        req: The request.
+
+    Returns:
+        The folder chosen, or null if cancelled.
+
+    Raises:
+        HTTPException: 501, there is no dialog here; the page then browses on its own.
+    """
     try:
         path = native_dialog.pick_directory(req.initial_path, req.title or "Select the directory")
     except native_dialog.NativeDialogUnavailable as exc:
@@ -50,7 +67,19 @@ def pick_directory(req: PickDirectoryRequest) -> dict:
 
 @router.post("/open-directory", response_model=OpenDirectoryAnswer, response_model_exclude_unset=True)
 def open_directory(req: OpenDirectoryRequest) -> dict:
-    """Shows a folder in this machine's file manager. 404 if it isn't a folder; 501 when there is no way to open one here."""
+    """Shows a folder in the file manager of this machine.
+
+    \f
+
+    Args:
+        req: The request.
+
+    Returns:
+        ``opened``.
+
+    Raises:
+        HTTPException: 404, it is not a folder; 501, it cannot be opened here.
+    """
     folder = folder_browser.existing_folder(req.path)
     if folder is None:
         raise HTTPException(404, f"{req.path!r} is not a folder.")

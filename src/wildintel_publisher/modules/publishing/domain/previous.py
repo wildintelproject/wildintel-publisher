@@ -29,6 +29,13 @@ _DOI = re.compile(r"^10\.\d{4,9}/\S+$")
 
 @dataclass
 class FoundHfh:
+    """A dataset found on Hugging Face.
+
+    Attributes:
+        repo_id: ``owner/name``.
+        url: Its page.
+        version: Its highest version tag: the version last published there.
+    """
     repo_id: str
     url: str
     # Its highest version tag: the version last published there.
@@ -38,6 +45,16 @@ class FoundHfh:
 @dataclass
 class FoundRecord:
     # Always the LATEST version's record: a new version is made from it.
+    """A record found on Zenodo or B2SHARE.
+
+    Attributes:
+        record_id: Always that of the latest version, from which a new one is made.
+        environment: Sandbox or production.
+        url: Its page.
+        doi: Its DOI.
+        title: Its title.
+        version: Its version.
+    """
     record_id: str
     environment: Environment
     url: str
@@ -48,7 +65,15 @@ class FoundRecord:
 
 @dataclass
 class FoundGbif:
-    """GBIF datasets have no versions: a new one updates this same dataset."""
+    """A dataset found on GBIF. It has no versions: a new one updates this same dataset.
+
+    Attributes:
+        dataset_key: Its key.
+        environment: Sandbox or production.
+        url: Its page.
+        doi: Its DOI.
+        title: Its title.
+    """
 
     dataset_key: str
     environment: Environment
@@ -59,6 +84,17 @@ class FoundGbif:
 
 @dataclass
 class PreviousVersion:
+    """What was published of an earlier version of a dataset.
+
+    Attributes:
+        title: Its title.
+        version: The highest version found.
+        hfh: What Hugging Face has, or None.
+        zenodo: What Zenodo has, or None.
+        b2share: What B2SHARE has, or None.
+        gbif: What GBIF has, or None.
+        warnings: What was linked to and could not be read.
+    """
     title: Optional[str] = None
     version: Optional[str] = None
     hfh: Optional[FoundHfh] = None
@@ -70,7 +106,14 @@ class PreviousVersion:
 
 @dataclass
 class Citation:
-    """What the lookup needs of a CITATION.cff this tool wrote."""
+    """What the lookup needs of a ``CITATION.cff`` this tool wrote.
+
+    Attributes:
+        title: The title.
+        version: The version.
+        dois: Every DOI.
+        urls: Its addresses.
+    """
 
     title: Optional[str] = None
     version: Optional[str] = None
@@ -80,13 +123,31 @@ class Citation:
 
 @dataclass
 class Visit:
-    """What one repository says, with the other repositories it points at."""
+    """What one repository says.
+
+    Attributes:
+        title: The title there.
+        links: The other repositories it points at, as (repository, identifier, environment or None).
+    """
 
     title: Optional[str] = None
     links: list[Link] = field(default_factory=list)
 
 
 def links_from(citation: Citation, related_urls: list[str]) -> list[Link]:
+    """The repositories a record points at.
+
+    Args:
+        citation: Its citation.
+        related_urls: Its related addresses.
+
+    Returns:
+        One link per DOI and per dataset of Hugging Face; a DOI that is neither Zenodo's nor B2SHARE's is taken for GBIF's.
+
+    Examples:
+        >>> links_from(Citation(dois=["10.5281/zenodo.42"], urls=["https://huggingface.co/datasets/me/lynx"]), [])
+        [('zenodo', '42', None), ('hfh', 'me/lynx', None)]
+    """
     links: list[Link] = []
     for doi in citation.dois:
         if match := _ZENODO_DOI.match(doi):
@@ -103,12 +164,40 @@ def links_from(citation: Citation, related_urls: list[str]) -> list[Link]:
 
 
 def is_doi(identifier: str) -> bool:
+    """Whether an identifier is a DOI.
+
+    Args:
+        identifier: The identifier.
+
+    Returns:
+        True when it looks like one.
+
+    Examples:
+        >>> is_doi("10.5281/zenodo.42"), is_doi("42")
+        (True, False)
+    """
     return bool(_DOI.match(identifier))
 
 
 def normalize(repo: Repo, identifier: str) -> tuple[str, Optional[Environment]]:
-    """A bare id/repo_id, a URL or a DOI -> (id, environment if the URL
-    says which one)."""
+    """Reads an identifier of a repository: a bare id, a URL or a DOI.
+
+    Args:
+        repo: The repository.
+        identifier: What was given.
+
+    Returns:
+        The id, and the environment if the URL says which one.
+
+    Raises:
+        InvalidValue: it is not one of that repository.
+
+    Examples:
+        >>> normalize("zenodo", "https://sandbox.zenodo.org/records/42")
+        ('42', 'sandbox')
+        >>> normalize("hfh", " me/lynx ")
+        ('me/lynx', None)
+    """
     value = identifier.strip().removeprefix("https://doi.org/").removeprefix("http://doi.org/")
     if repo == "hfh":
         if match := _HFH_URL.search(value):
@@ -142,5 +231,17 @@ def normalize(repo: Repo, identifier: str) -> tuple[str, Optional[Environment]]:
 
 
 def other_environment(environment: Optional[Environment]) -> Optional[Environment]:
+    """The other environment.
+
+    Args:
+        environment: One of them, or None.
+
+    Returns:
+        The other one, or None.
+
+    Examples:
+        >>> other_environment("sandbox"), other_environment(None)
+        ('production', None)
+    """
     others: dict[Environment, Environment] = {"sandbox": "production", "production": "sandbox"}
     return others.get(environment) if environment else None

@@ -15,6 +15,18 @@ BROWSER_WAIT_SECONDS = 60
 
 
 def _find_free_port(start: int, end: int) -> int:
+    """The first free port of this computer in a range.
+
+    Args:
+        start: First port tried.
+        end: Last one.
+
+    Returns:
+        The port.
+
+    Raises:
+        RuntimeError: none is free.
+    """
     for port in range(start, end + 1):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             # So that a port just left is free again. Not on Windows, where it also takes one another process holds.
@@ -29,7 +41,15 @@ def _find_free_port(start: int, end: int) -> int:
 
 
 def _wait_until_listening(port: int, timeout: float = BROWSER_WAIT_SECONDS) -> bool:
-    """Whether something answers on the port before the time is up."""
+    """Waits until something answers on a port.
+
+    Args:
+        port: The port.
+        timeout: Seconds to wait at most.
+
+    Returns:
+        Whether it answered in time.
+    """
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
@@ -42,6 +62,12 @@ def _wait_until_listening(port: int, timeout: float = BROWSER_WAIT_SECONDS) -> b
 
 def _open_browser(port: int, url: str) -> None:
     # Not after a fixed time: a first start may take long, and the browser would show a connection error.
+    """Opens the app in the browser once it listens: a first start may take long.
+
+    Args:
+        port: Where it listens.
+        url: The address to open.
+    """
     _wait_until_listening(port)
     webbrowser.open(url)
 
@@ -49,6 +75,7 @@ def _open_browser(port: int, url: str) -> None:
 def _serve() -> None:
     # Imported here: the web app sets up the log for itself — the
     # command-line app, its own way.
+    """Starts the web app on a free port and opens it in the browser, with a token only that browser gets."""
     from wildintel_publisher.web import access
     from wildintel_publisher.web.main import app
     from wildintel_publisher.web.settings import settings

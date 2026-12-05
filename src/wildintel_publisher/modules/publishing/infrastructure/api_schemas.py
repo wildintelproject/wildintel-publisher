@@ -132,6 +132,7 @@ class ResumePublishRequest(BaseModel):
 
 
 class PreviousVersionRequest(BaseModel):
+    """An identifier of an already published dataset."""
     repo: Literal["hfh", "zenodo", "b2share", "gbif"]
     # A repo_id ("owner/name") for Hugging Face Hub; a record id for Zenodo/B2SHARE; a dataset key (UUID) for GBIF — or,
     # for any of them, its URL or DOI.
@@ -145,6 +146,7 @@ class PublishSessionAnswer(Answer):
 
 
 class PublicationStateAnswer(ExactAnswer):
+    """What was done with a publication."""
     status: str
 
 

@@ -45,24 +45,32 @@ _clones: dict[str, dict[str, Any]] = {}
 
 
 def camtrapdp_license() -> License:
+    """The licence of the active settings.
+
+    Returns:
+        It.
+    """
     settings = config.load_settings().CAMTRAPDP
     return License(settings.license_id, settings.license_name, settings.license_url)
 
 
 class SettingsTrapperConfig(TrapperConfig):
-    """The TRAPPER section of settings.toml, shared with the CLI and read anew each time."""
+    """The TRAPPER section of settings.toml, shared with the command line and read anew each time."""
 
     def connection(self) -> tuple[str | None, str | None, str | None]:
+        """See ``TrapperConfig.connection``."""
         trapper = config.load_settings().TRAPPER
         return trapper.base_url, trapper.user_name, trapper.user_password
 
     def save_connection(self, url: str, username: str, password: str) -> None:
         # The whole Settings is written back, so that no other section is lost.
+        """See ``TrapperConfig.save_connection``."""
         settings = config.load_settings()
         settings.TRAPPER.base_url, settings.TRAPPER.user_name, settings.TRAPPER.user_password = url, username, password
         loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
 
     def fetch_defaults(self) -> FetchDefaults:
+        """See ``TrapperConfig.fetch_defaults``."""
         settings = config.load_settings()
         return FetchDefaults(
             settings.CAMTRAPDP.dataset_name, settings.CAMTRAPDP.description, camtrapdp_license(),
@@ -74,14 +82,17 @@ class SettingsAgoutiConfig(AgoutiConfig):
     """The AGOUTI section of settings.toml, read anew each time."""
 
     def connection(self) -> AgoutiConnection:
+        """See ``AgoutiConfig.connection``."""
         agouti = config.load_settings().AGOUTI
         return AgoutiConnection(agouti.base_url, agouti.api_key)
 
     def environment_key(self) -> str | None:
+        """See ``AgoutiConfig.environment_key``."""
         return os.environ.get(AGOUTI_KEY_ENV_VAR)
 
     def save_connection(self, connection: AgoutiConnection) -> None:
         # The whole Settings is written back, so that no other section is lost.
+        """See ``AgoutiConfig.save_connection``."""
         settings = config.load_settings()
         settings.AGOUTI.base_url = connection.base_url
         # A key taken from the environment stays there, not in the file.
@@ -90,11 +101,17 @@ class SettingsAgoutiConfig(AgoutiConfig):
         loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
 
     def export_timeout_seconds(self) -> float:
+        """See ``AgoutiConfig.export_timeout_seconds``."""
         return config.load_settings().AGOUTI.export_timeout_minutes * 60
 
 
 @cache
 def build_agouti() -> AgoutiService:
+    """Agouti as a source.
+
+    Returns:
+        The service, one per process.
+    """
     tasks = BackgroundFetches(build_sessions(), _agouti_downloads, product_type="camtrapdp", source_type="agouti")
     return AgoutiUseCases(
         HttpAgoutiGateway(), SettingsAgoutiConfig(), DiskSourceFiles(), _package_files(), tasks, console.print,
@@ -103,17 +120,32 @@ def build_agouti() -> AgoutiService:
 
 def _package_files():
 
+    """The files of a package.
+
+    Returns:
+        Them.
+    """
     return FilePackageFiles()
 
 
 @cache
 def build_trapper() -> TrapperService:
+    """Trapper as a source.
+
+    Returns:
+        The service, one per process.
+    """
     tasks = BackgroundFetches(build_sessions(), _downloads, product_type="camtrapdp", source_type="trapper")
     return TrapperUseCases(SdkTrapperGateway(), SettingsTrapperConfig(), DiskSourceFiles(), _package_files(), tasks, console.print)
 
 
 @cache
 def build_camtrap_source() -> CamtrapSourceService:
+    """A Camtrap DP from a URL or a folder.
+
+    Returns:
+        The service, one per process.
+    """
     sessions = build_sessions()
     return CamtrapSourceUseCases(
         DiskSourceFiles(), _package_files(), camtrapdp_license, sessions,
@@ -124,23 +156,49 @@ def build_camtrap_source() -> CamtrapSourceService:
 
 @cache
 def build_software_source() -> SoftwareSourceService:
+    """A git repository as a source.
+
+    Returns:
+        The service, one per process.
+    """
     tasks = BackgroundFetches(build_sessions(), _clones, product_type="software", source_type="git")
     return SoftwareSourceUseCases(GitCli(), DiskSourceFiles(), tasks)
 
 
 class SourcesProvider(Provider):
+    """Gives the sources to who asks for them."""
     @provide(scope=Scope.APP)
     def agouti(self) -> AgoutiService:
+        """Agouti as a source.
+
+        Returns:
+            The service, one for the app.
+        """
         return build_agouti()
 
     @provide(scope=Scope.APP)
     def trapper(self) -> TrapperService:
+        """Trapper as a source.
+
+        Returns:
+            The service, one for the app.
+        """
         return build_trapper()
 
     @provide(scope=Scope.APP)
     def camtrap_source(self) -> CamtrapSourceService:
+        """A URL or a folder as a source.
+
+        Returns:
+            The service, one for the app.
+        """
         return build_camtrap_source()
 
     @provide(scope=Scope.APP)
     def software_source(self) -> SoftwareSourceService:
+        """git as a source.
+
+        Returns:
+            The service, one for the app.
+        """
         return build_software_source()

@@ -34,16 +34,42 @@ SECRET_CFG_KEYS = {"token", "password"}
 
 
 def require_order(repos: list[str]) -> None:
-    """GBIF reads what Hugging Face writes in the product on its turn, so Hugging Face goes first.
+    """Checks the order of the repositories: GBIF reads what Hugging Face writes on its turn, so Hugging Face goes first.
+
+    Args:
+        repos: The repositories, in order.
 
     Raises:
         InvalidRequest: GBIF is listed before Hugging Face.
+
+    Examples:
+        >>> require_order(["hfh", "zenodo", "gbif"])
+        >>> require_order(["gbif", "hfh"])
+        Traceback (most recent call last):
+            ...
+        wildintel_publisher.shared.errors.InvalidRequest: Hugging Face Hub must be listed before GBIF when both are selected.
     """
     if "hfh" in repos and "gbif" in repos and repos.index("hfh") > repos.index("gbif"):
         raise InvalidRequest("Hugging Face Hub must be listed before GBIF when both are selected.")
 
 
 def require_repo_allowed(product_type: str, repo: str) -> None:
+    """Checks that a repository takes a type of product.
+
+    Args:
+        product_type: The type.
+        repo: The repository.
+
+    Raises:
+        NotAccepted: it does not.
+
+    Examples:
+        >>> require_repo_allowed("software", "zenodo")
+        >>> require_repo_allowed("software", "hfh")
+        Traceback (most recent call last):
+            ...
+        wildintel_publisher.shared.errors.NotAccepted: 'hfh' does not accept 'software' products — allowed repositories for 'software' are: b2share, zenodo.
+    """
     allowed = ALLOWED_REPOS_BY_PRODUCT_TYPE.get(product_type)
     if allowed is not None and repo not in allowed:
         raise NotAccepted(
@@ -53,7 +79,21 @@ def require_repo_allowed(product_type: str, repo: str) -> None:
 
 
 def default_primary_doi_source(product_type: str, repos: list[dict]) -> str | None:
-    """HFH's primary DOI when none was chosen: for every type but Camtrap DP (whose wizard asks), Zenodo's, else B2SHARE's."""
+    """Hugging Face's main DOI when none was chosen.
+
+    Args:
+        product_type: The type of product.
+        repos: The configurations of the run.
+
+    Returns:
+        Zenodo, else B2SHARE, if in the run; None for a Camtrap DP, whose wizard asks.
+
+    Examples:
+        >>> default_primary_doi_source("yolo", [{"repo": "hfh"}, {"repo": "zenodo"}])
+        'zenodo'
+        >>> default_primary_doi_source("camtrapdp", [{"repo": "zenodo"}]) is None
+        True
+    """
     if product_type == CAMTRAPDP:
         return None
     selected = {cfg["repo"] for cfg in repos}
@@ -61,6 +101,15 @@ def default_primary_doi_source(product_type: str, repos: list[dict]) -> str | No
 
 
 def initial_repo_status() -> dict:
+    """The state of a repository before its turn.
+
+    Returns:
+        A new record, ``pending``.
+
+    Examples:
+        >>> initial_repo_status()["status"]
+        'pending'
+    """
     return {
         "status": "pending", "stage": "", "error": None, "repo_url": None, "doi": None, "pid": None, "output_dir": None,
         # gbif only: None until tried, then whether its DOI reached HFH's citation, and whether its endpoint was moved
@@ -70,21 +119,59 @@ def initial_repo_status() -> dict:
 
 
 def archive_url_for_tag(archive_url: str, version: str) -> str | None:
-    """A Hugging Face "resolve/<branch>/<file>" address with `version` as the branch; None if it is not one."""
+    """The address of an archive of Hugging Face at a tag instead of a branch.
+
+    Args:
+        archive_url: A ``resolve/<branch>/<file>`` address.
+        version: The tag.
+
+    Returns:
+        The new address, or None if it is not one of those.
+
+    Examples:
+        >>> archive_url_for_tag("https://huggingface.co/datasets/me/lynx/resolve/main/data.zip", "1.2")
+        'https://huggingface.co/datasets/me/lynx/resolve/1.2/data.zip'
+        >>> archive_url_for_tag("https://example.org/data.zip", "1.2") is None
+        True
+    """
     match = re.match(r"^(https://huggingface\.co/datasets/[^/]+/[^/]+/resolve/)[^/]+(/.+)$", archive_url)
     return f"{match.group(1)}{version}{match.group(2)}" if match else None
 
 
 def dry_run_id() -> str:
+    """A made-up identifier for a dry run.
+
+    Returns:
+        Eight hexadecimal characters.
+    """
     return uuid.uuid4().hex[:8]
 
 
 def dry_run_hfh_url(cfg: dict) -> str:
+    """The address a dry run says for Hugging Face.
+
+    Args:
+        cfg: The configuration of the repository.
+
+    Returns:
+        That of its repository, or of a made-up one.
+
+    Examples:
+        >>> dry_run_hfh_url({"repo_id": "me/lynx"})
+        'https://huggingface.co/datasets/me/lynx'
+    """
     return f"https://huggingface.co/datasets/{cfg.get('repo_id') or f'dry-run/{dry_run_id()}'}"
 
 
 def dry_run_zenodo_record(cfg: dict) -> dict:
-    """A made-up zenodo_record.json, good enough for the DOIs to be crossed."""
+    """A made-up ``zenodo_record.json``, good enough for the DOIs to be crossed.
+
+    Args:
+        cfg: The configuration of the repository.
+
+    Returns:
+        The record, not published, with a DOI of a prefix that is never real.
+    """
     deposition_id = random.randint(1_000_000, 9_999_999)
     environment = cfg.get("environment") or "sandbox"
     return {
@@ -94,6 +181,14 @@ def dry_run_zenodo_record(cfg: dict) -> dict:
 
 
 def dry_run_b2share_record(cfg: dict) -> dict:
+    """A made-up record of B2SHARE.
+
+    Args:
+        cfg: The configuration of the repository.
+
+    Returns:
+        See ``dry_run_zenodo_record``.
+    """
     record_id = dry_run_id()
     environment = cfg.get("environment") or "sandbox"
     return {

@@ -106,6 +106,47 @@ modules: no two may reach each other in a ring (the versions of a product are co
 the person. A router raises an `HTTPException` *from* it, and `entrypoints/api/problems.py` answers it as a problem
 detail (see [API errors](errors.md)); a new class needs its kind there and its entry in that page.
 
+**The modules.** Each one says what it does, its contract and how it is used in a README beside it:
+
+| Module | What it is |
+|---|---|
+| [`sources`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/sources/README.md) | Where products come from: TRAPPER, Agouti, archives, folders, git |
+| [`products`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/products/README.md) | Product types, their metadata and their exports |
+| [`repositories/hfh`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/repositories/hfh/README.md) | Hugging Face Hub |
+| [`repositories/zenodo`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/repositories/zenodo/README.md) | Zenodo |
+| [`repositories/b2share`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/repositories/b2share/README.md) | B2SHARE |
+| [`repositories/gbif`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/repositories/gbif/README.md) | GBIF |
+| [`s3`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/s3/README.md) | The public images in S3-compatible storage |
+| [`publishing`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/publishing/README.md) | Publishing to several repositories |
+| [`sessions`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/sessions/README.md) | The sessions of the wizard |
+| [`reports`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/reports/README.md) | The reports kept of each run |
+| [`settings`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/settings/README.md) | settings.toml |
+
+`tests/unit/app/test_module_docs.py` fails for a module with no README, for an operation of its contract the README does
+not name, and for a README this table does not link.
+
+---
+
+## Docstrings
+
+The convention is that of [wildintel-uploader](https://github.com/wildintelproject/wildintel-uploader), in English:
+
+- Every function and class says what it does in its first line, then `Args:`, `Returns:`, `Raises:` and `Examples:`
+  (Google style), without the types the annotations already say.
+- A contract is documented whole in its `domain/ports.py`. What implements it says ``See ``Port.method``.`` and only what
+  it adds.
+- A route of the web API and a command keep their first lines for the person, as the OpenAPI and the help of the command
+  show them. What is only for the code goes after a form feed (`\f`). The options of a command are told in their `help=`.
+- The examples of plain Python are doctests (`>>>`) and they are run: `tests/unit/<module>/test_<module>_examples.py`,
+  `tests/unit/shared/test_shared_examples.py` for `shared/` and `tests/unit/app/test_entrypoints_examples.py` for the entry
+  points. A new module with examples is added to the list of its test. What touches the disk or a service has an
+  `Example::` block, which is only read.
+- In `domain/` and `application/`, `tests/unit/app/test_architecture.py` reads the docstrings too: do not name there what
+  does input or output (`httpx.`, `os.`, `open(`…).
+
+After changing the docstring of a route or of an answer, make the OpenAPI and the frontend's types again (see
+[The types of the API's answers](#the-types-of-the-apis-answers)).
+
 ---
 
 ## Running the web app locally

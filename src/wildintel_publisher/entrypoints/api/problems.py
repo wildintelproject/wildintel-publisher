@@ -135,7 +135,15 @@ def answer(content: dict[str, Any], headers: dict[str, str] | None = None) -> JS
 
 
 async def _http_exception(request: Request, exc: Exception) -> JSONResponse:
-    """An ``HTTPException`` as a problem: its status, its words and the kind of the error it was raised from."""
+    """An ``HTTPException`` as a problem: its status, its words and the kind of the error it was raised from.
+
+    Args:
+        request: The request.
+        exc: The exception.
+
+    Returns:
+        The response.
+    """
     assert isinstance(exc, StarletteHTTPException)
     detail = exc.detail if isinstance(exc.detail, str) or exc.detail is None else str(exc.detail)
     content = problem(exc.status_code, kind=kind_of(exc.__cause__), detail=detail, instance=request.url.path)
@@ -143,7 +151,18 @@ async def _http_exception(request: Request, exc: Exception) -> JSONResponse:
 
 
 def _where(loc: tuple | list) -> str:
-    """Where in a request an error is, as a person reads it: ``("body", "repos", 0)`` is ``repos.0``."""
+    """Where in a request an error is, as a person reads it.
+
+    Args:
+        loc: Where, as Pydantic says it.
+
+    Returns:
+        The path, joined by dots.
+
+    Examples:
+        >>> _where(("body", "repos", 0))
+        'repos.0'
+    """
     parts = [str(part) for part in loc]
     if len(parts) > 1 and parts[0] in ("body", "query", "path", "header", "cookie"):
         parts = parts[1:]
@@ -151,7 +170,15 @@ def _where(loc: tuple | list) -> str:
 
 
 async def _invalid_request(request: Request, exc: Exception) -> JSONResponse:
-    """A request that does not match the schema of its route: a 422 with each wrong field in ``errors``."""
+    """A request that does not match the schema of its route: a 422 with each wrong field in ``errors``.
+
+    Args:
+        request: The request.
+        exc: The validation error.
+
+    Returns:
+        The response.
+    """
     assert isinstance(exc, RequestValidationError)
     found = jsonable_encoder(exc.errors())
     detail = "; ".join(f"{_where(e.get('loc', ()))}: {e.get('msg', '')}" for e in found) or None
@@ -159,7 +186,15 @@ async def _invalid_request(request: Request, exc: Exception) -> JSONResponse:
 
 
 async def _unforeseen(request: Request, exc: Exception) -> JSONResponse:
-    """What fails unforeseen: a 500. Its traceback goes to the log."""
+    """What fails unforeseen: a 500, with its traceback in the log.
+
+    Args:
+        request: The request.
+        exc: The error.
+
+    Returns:
+        The response.
+    """
     logger.error("%s %s failed: %s", request.method, request.url.path, exc, exc_info=exc)
     return answer(problem(
         500, kind=SERVER_ERROR, detail="Something went wrong. The log of the app says what.", instance=request.url.path,

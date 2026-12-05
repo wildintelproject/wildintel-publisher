@@ -157,6 +157,13 @@ class LocalAccess:
         path = scope["path"]
 
         async def refuse(status: int, kind: problems.Kind, detail: str) -> None:
+            """Answers with a problem instead of going on.
+
+            Args:
+                status: HTTP status.
+                kind: The kind of problem.
+                detail: What to tell.
+            """
             await problems.answer(problems.problem(status, kind=kind, detail=detail, instance=path))(scope, receive, send)
 
         if host_of(host) not in self.allowed_hosts:

@@ -1,9 +1,4 @@
-"""
-wildintel-publisher — CLI principal.
-
-Uso:
-    uv run wildintel-publisher --help
-"""
+"""The command line of wildintel-publisher: ``uv run wildintel-publisher --help``."""
 from typing import Annotated
 
 import typer
@@ -35,6 +30,15 @@ def main(
 ) -> None:
     # The log file gets the settings' level (see 'general config'); the
     # terminal only warnings, unless --verbose.
+    """Sets up the log before any command.
+
+    \f
+
+    The log file gets the level of the settings; the terminal only warnings, unless ``--verbose``.
+
+    Args:
+        verbose: Show every message on the terminal.
+    """
     logging_setup.configure(console_level="DEBUG" if verbose else "WARNING")
 
 

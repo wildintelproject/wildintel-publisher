@@ -20,6 +20,16 @@ class RepositoryConfiguration:
         self, *, hfh: HFHService, zenodo: ZenodoService, b2share: B2ShareService, gbif: GBIFService,
         export: ProductExport, config: PublishingConfig,
     ) -> None:
+        """Sets up the completion.
+
+        Args:
+            hfh: Hugging Face Hub.
+            zenodo: Zenodo.
+            b2share: B2SHARE.
+            gbif: GBIF.
+            export: The files of an export.
+            config: The settings.
+        """
         self._hfh, self._zenodo, self._b2share, self._gbif = hfh, zenodo, b2share, gbif
         self._export, self._config = export, config
 

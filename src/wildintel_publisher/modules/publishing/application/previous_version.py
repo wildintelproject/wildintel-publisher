@@ -27,6 +27,18 @@ from wildintel_publisher.shared.errors import RepositoryError
 
 
 def _related(metadata: dict) -> list[str]:
+    """The related identifiers of a record.
+
+    Args:
+        metadata: Its metadata.
+
+    Returns:
+        Them, as texts.
+
+    Examples:
+        >>> _related({"related_identifiers": [{"identifier": "https://example.org"}, "x"]})
+        ['https://example.org']
+    """
     return [str(r.get("identifier", "")) for r in metadata.get("related_identifiers") or [] if isinstance(r, dict)]
 
 
@@ -34,9 +46,24 @@ class PreviousVersionLookup:
     """Finds what was published of an earlier version, following the links between repositories."""
 
     def __init__(self, repositories: PublishedRepositories, config: PublishingConfig) -> None:
+        """Sets up the lookup.
+
+        Args:
+            repositories: Reads what is published.
+            config: The settings.
+        """
         self._repositories, self._config = repositories, config
 
     def _visit_hfh(self, repo_id: str, result: PreviousVersion) -> Visit:
+        """Reads a dataset of Hugging Face.
+
+        Args:
+            repo_id: The dataset.
+            result: Where what is found goes.
+
+        Returns:
+            What it says.
+        """
         token = self._config.settings().HFH.token or None
         tags = self._repositories.hub_tags(repo_id, token)
         result.hfh = FoundHfh(
@@ -46,12 +73,31 @@ class PreviousVersionLookup:
         return Visit(title=citation.title, links=links_from(citation, []))
 
     def _latest(self, api: str, record_id: str) -> tuple[dict, str, dict, Citation]:
+        """The latest version of a record of Zenodo or B2SHARE.
+
+        Args:
+            api: Address of the API.
+            record_id: Any of its versions.
+
+        Returns:
+            The record, its id, its metadata and its citation.
+        """
         latest = self._repositories.json(f"{api}/records/{record_id}/versions/latest")
         latest_id = str(latest["id"])
         citation = self._repositories.citation(f"{api}/records/{latest_id}/files/{CITATION_FILENAME}/content")
         return latest, latest_id, latest.get("metadata") or {}, citation
 
     def _visit_zenodo(self, record_id: str, environment: Environment, result: PreviousVersion) -> Visit:
+        """Reads a record of Zenodo.
+
+        Args:
+            record_id: The record.
+            environment: Sandbox or production.
+            result: Where what is found goes.
+
+        Returns:
+            What it says.
+        """
         latest, latest_id, metadata, citation = self._latest(zenodo.api_base_url(environment), record_id)
         result.zenodo = FoundRecord(
             record_id=latest_id, environment=environment,
@@ -62,6 +108,16 @@ class PreviousVersionLookup:
         return Visit(title=metadata.get("title"), links=links_from(citation, _related(metadata)))
 
     def _visit_b2share(self, record_id: str, environment: Environment, result: PreviousVersion) -> Visit:
+        """Reads a record of B2SHARE.
+
+        Args:
+            record_id: The record.
+            environment: Sandbox or production.
+            result: Where what is found goes.
+
+        Returns:
+            What it says.
+        """
         latest, latest_id, metadata, citation = self._latest(b2share.api_base_url(environment), record_id)
         pid, _ = b2share.extract_pid(latest)
         result.b2share = FoundRecord(
@@ -72,6 +128,19 @@ class PreviousVersionLookup:
         return Visit(title=metadata.get("title"), links=links_from(citation, _related(metadata)))
 
     def _visit_gbif(self, identifier: str, environment: Environment, result: PreviousVersion) -> Visit:
+        """Reads a dataset of GBIF.
+
+        Args:
+            identifier: Its key or DOI.
+            environment: Sandbox or production.
+            result: Where what is found goes.
+
+        Returns:
+            What it says.
+
+        Raises:
+            RepositoryError: it cannot be read.
+        """
         api = f"{gbif.REGISTRY_BASE_URLS[environment]}/v1"
         if is_doi(identifier):
             matches = self._repositories.json(f"{api}/dataset/doi/{identifier}").get("results") or []
@@ -92,6 +161,20 @@ class PreviousVersionLookup:
     def _visit_first(
         self, repo: Repo, identifier: str, environments: list[Environment], result: PreviousVersion,
     ) -> Visit:
+        """Reads a record in the first environment that has it.
+
+        Args:
+            repo: The repository.
+            identifier: The record.
+            environments: Where to look, in order.
+            result: Where what is found goes.
+
+        Returns:
+            What it says.
+
+        Raises:
+            Exception: the failure of the first environment, if none has it.
+        """
         if repo == "hfh":
             return self._visit_hfh(identifier, result)
         visit = {"zenodo": self._visit_zenodo, "b2share": self._visit_b2share, "gbif": self._visit_gbif}[repo]
@@ -104,7 +187,7 @@ class PreviousVersionLookup:
         raise error or RepositoryError(f"No environment to read {identifier!r} from.")
 
     def lookup(self, repo: Repo, identifier: str) -> PreviousVersion:
-        """Follows the links from one identifier (see PublishingService.find_previous_version)."""
+        """See ``PublishingService.find_previous_version``."""
         settings = self._config.settings()
         default_env: dict[Repo, Environment] = {
             "zenodo": settings.ZENODO.environment or "sandbox",

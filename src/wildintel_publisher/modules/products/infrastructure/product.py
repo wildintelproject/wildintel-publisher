@@ -50,8 +50,7 @@ from wildintel_publisher.shared.errors import InvalidProduct, InvalidRequest, No
 
 
 class ProductLicense(BaseModel):
-    """Shape of metadata.json's "license" — matches
-    services.common.resolve_license's return value."""
+    """The ``license`` of metadata.json."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -61,8 +60,7 @@ class ProductLicense(BaseModel):
 
 
 class ProductAuthor(BaseModel):
-    """Shape of one entry in metadata.json's "authors" — matches
-    services.common.resolve_authors's return value."""
+    """One entry of ``authors`` of metadata.json."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -71,10 +69,7 @@ class ProductAuthor(BaseModel):
 
 
 class ProductPublisher(BaseModel):
-    """Shape of metadata.json's "publisher" — matches
-    services.common.resolve_publisher's return value (a CFF "entity":
-    CITATION.cff's own preferred-citation.publisher, see
-    services.common.write_citation)."""
+    """The ``publisher`` of metadata.json, written in the ``preferred-citation`` of CITATION.cff."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -84,10 +79,7 @@ class ProductPublisher(BaseModel):
 
 
 class ProductPeriod(BaseModel):
-    """Shape of metadata.json's "collection_period" — the first and last day
-    the data was collected (Camtrap DP's `temporal`, YOLO's data.yaml
-    `collection_period`). Both are ISO dates (YYYY-MM-DD) and `end` can't be
-    before `start`. Zenodo gets it as a "Collected" date."""
+    """The first and last day the data were collected, ISO dates. Zenodo gets it as a date "Collected"."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -96,17 +88,34 @@ class ProductPeriod(BaseModel):
 
     @model_validator(mode="after")
     def _end_not_before_start(self) -> "ProductPeriod":
+        """Checks the order of the dates.
+
+        Returns:
+            The period.
+
+        Raises:
+            ValueError: it ends before it starts.
+        """
         if self.end < self.start:
             raise ValueError(f"end ({self.end}) is before start ({self.start})")
         return self
 
 
 def resolve_collection_period(value: Any) -> Optional[dict]:
-    """A {"start": ..., "end": ...} mapping of ISO dates -> the same with
-    both as "YYYY-MM-DD" strings (metadata.json's JSON-friendly form), or
-    None if `value` is missing or doesn't validate as a ProductPeriod —
-    best-effort, same as every adapter's extract_metadata (a bad optional
-    key is skipped, never raised)."""
+    """Reads a period of collection; best effort, as a bad optional key is skipped.
+
+    Args:
+        value: ``{"start", "end"}``.
+
+    Returns:
+        The two dates as ``YYYY-MM-DD``, or None if missing or not valid.
+
+    Examples:
+        >>> resolve_collection_period({"start": "2026-01-01", "end": "2026-02-01"})
+        {'start': '2026-01-01', 'end': '2026-02-01'}
+        >>> resolve_collection_period({"start": "2026-02-01", "end": "2026-01-01"}) is None
+        True
+    """
     try:
         return ProductPeriod.model_validate(value).model_dump(mode="json")
     except ValidationError:
@@ -114,12 +123,12 @@ def resolve_collection_period(value: Any) -> Optional[dict]:
 
 
 class ProductMetadata(BaseModel):
-    """Schema of metadata.json — the generic envelope every ProductAdapter's
-    extract_metadata() feeds into and every repo's prepare_*_export reads
-    back. Only describes the document's shape (field types/names); whether
-    a given field must actually be present for a specific product type is
-    each adapter's own business rule (see extract_metadata's RuntimeErrors
-    for missing title/description/license/authors), not enforced here."""
+    """The schema of metadata.json, which every adapter fills and every repository reads.
+
+    It says the shape only: whether a field must be there for a type is the rule of its adapter. ``contact``, ``publisher``,
+    ``copyright_holders`` and ``collection_period`` are apart from ``authors`` because CITATION.cff or the repositories have places of
+    their own for them.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -155,14 +164,35 @@ _ADAPTERS: dict[str, ProductAdapter] = {}
 
 
 def register_adapter(adapter: ProductAdapter) -> None:
+    """Makes a type of product known.
+
+    Args:
+        adapter: Its adapter.
+    """
     _ADAPTERS[adapter.product_type] = adapter
 
 
 def registered_product_types() -> list[str]:
+    """The types known.
+
+    Returns:
+        Their names, sorted.
+    """
     return sorted(_ADAPTERS)
 
 
 def get_adapter(product_type: str) -> ProductAdapter:
+    """The adapter of a type.
+
+    Args:
+        product_type: ``camtrapdp``, ``yolo`` or ``software``.
+
+    Returns:
+        It.
+
+    Raises:
+        InvalidRequest: the type is not known.
+    """
     try:
         return _ADAPTERS[product_type]
     except KeyError:
@@ -173,15 +203,27 @@ def get_adapter(product_type: str) -> ProductAdapter:
 
 
 def metadata_path(directory: Path) -> Path:
+    """Where metadata.json goes.
+
+    Args:
+        directory: The folder.
+
+    Returns:
+        The file.
+    """
     return directory / METADATA_FILENAME
 
 
 def write_metadata_json(directory: Path, data: dict) -> None:
-    """Validates `data` against ProductMetadata before writing — raises
-    RuntimeError if it doesn't match metadata.json's schema (wrong field
-    types, unknown fields...). The dict itself, not the validated model, is
-    what gets serialized, so callers keep getting back exactly what they
-    put in (no fields silently added/reordered)."""
+    """Validates and writes metadata.json; what is written is what was given, with nothing added or moved.
+
+    Args:
+        directory: The folder.
+        data: The metadata.
+
+    Raises:
+        InvalidProduct: it does not match the schema.
+    """
     try:
         ProductMetadata.model_validate(data)
     except ValidationError as exc:
@@ -190,6 +232,18 @@ def write_metadata_json(directory: Path, data: dict) -> None:
 
 
 def read_metadata_json(directory: Path) -> dict:
+    """Reads and validates metadata.json.
+
+    Args:
+        directory: The folder.
+
+    Returns:
+        Its content.
+
+    Raises:
+        NotPrepared: there is none.
+        InvalidProduct: it is not JSON or does not match the schema.
+    """
     path = metadata_path(directory)
     if not path.is_file():
         raise NotPrepared(
@@ -208,19 +262,14 @@ def read_metadata_json(directory: Path) -> dict:
 
 
 def _preserve_foreign_metadata_json(directory: Path) -> None:
-    """If `directory` already has its own metadata.json that ISN'T one this
-    tool wrote — i.e. it doesn't validate as ProductMetadata — renames it
-    aside (SOURCE_metadata.json) before generate_metadata_json overwrites it
-    below, so an unrelated file that just happens to share the name isn't
-    silently destroyed. Most likely with a git-cloned software application
-    (see software_adapter.py), whose raw source is arbitrary and could
-    reasonably contain its own metadata.json for entirely unrelated reasons
-    — Trapper downloads/curated YOLO directories essentially never do.
+    """Renames aside a metadata.json that is not ours, before writing ours.
 
-    A metadata.json that DOES validate is treated as ours (e.g. re-running
-    generate_metadata_json on an already-processed directory — see this
-    function's own idempotent contract) and is left alone, to be overwritten
-    in place as before."""
+    A cloned application may well have one of its own; it becomes ``SOURCE_metadata.json``. One that validates is ours and is left
+    to be overwritten.
+
+    Args:
+        directory: The folder.
+    """
     path = metadata_path(directory)
     if not path.is_file():
         return
@@ -244,46 +293,26 @@ def generate_metadata_json(
     anonymize_coordinates: bool = False, coordinate_decimals: int = 2,
     randomize_media_ids: bool = False, media_id_domain: str = "localhost",
 ) -> dict:
-    """The "before the flow starts" step: validates the raw product, extracts
-    whatever generic metadata it can from it, and writes metadata.json into
-    input_dir — from here on, every publish step in the pipeline reads/
-    carries this file forward instead of re-deriving anything from the
-    underlying format.
+    """The step before publishing: validates the raw product and writes its metadata.json.
 
-    If `anonymize_coordinates` is True, also mutates input_dir in place
-    (see ProductAdapter.anonymize_coordinates) before extracting metadata —
-    a product-level preprocessing step, applied exactly once here, so every
-    repo that later prepares its own export from this same input_dir (or
-    from another repo's already-prepared output, chained forward) inherits
-    the same already-anonymized coordinates automatically, with no
-    per-repository flag of its own.
+    Every later step reads that file instead of the format underneath. The options change the product itself, once, so every export
+    has them. The release of its version is checked out after the metadata is read, so a tag whose own CITATION.cff differs is not
+    read again.
 
-    If `randomize_media_ids` is True, also replaces every mediaID that
-    isn't already a UUID with one derived from `media_id_domain` (see
-    ProductAdapter.randomize_media_ids) — same "applied once, here" shape as
-    anonymize_coordinates, and just as safe to call again later (a mediaID
-    that's already a UUID is left alone).
+    Args:
+        product_type: ``camtrapdp``, ``yolo`` or ``software``.
+        input_dir: The product.
+        anonymize_coordinates: Round the coordinates.
+        coordinate_decimals: Decimals kept.
+        randomize_media_ids: Replace the media ids that are not UUIDs.
+        media_id_domain: What the new ids are derived from.
 
-    extract_metadata is best-effort: a field it couldn't determine from the
-    product comes back as None/[] rather than raising, so the caller should
-    check missing_required_fields() on the result and, if anything's
-    missing, collect it from the user (see update_metadata_json) before
-    moving on to the actual publish steps.
-
-    Also calls ProductAdapter.checkout_release with whatever version
-    extract_metadata determined — for a software application, switches its
-    git checkout to the matching tag (if one exists) before anything gets
-    packaged, so what's published actually matches the version being
-    cited. metadata.json's own fields are still the ones extract_metadata
-    read *before* this switch — if a repository's tagged release's
-    CITATION.cff genuinely differs from its default branch's, the exported
-    metadata won't perfectly match the checked-out code (accepted
-    trade-off, avoids a second extract pass).
+    Returns:
+        The metadata, and ``checked_out_tag``, which is not written. A field that could not be read is None or empty.
 
     Raises:
-        RuntimeError: if the product itself doesn't validate (see
-        ProductAdapter.validate) — this is unrelated to individual metadata
-        fields being missing.
+        InvalidRequest: the type is not known.
+        InvalidProduct: the product does not validate.
     """
     adapter = get_adapter(product_type)
     adapter.validate(input_dir)
@@ -305,11 +334,18 @@ def generate_metadata_json(
 
 
 def update_metadata_json(directory: Path, updates: dict) -> dict:
-    """Merges user-supplied values into an existing metadata.json — used
-    once generate_metadata_json couldn't determine every required field on
-    its own (see missing_required_fields) and the UI collected the rest
-    from the user. Re-validates and re-writes the file, and returns the
-    merged result."""
+    """Merges what the user supplies into metadata.json.
+
+    Args:
+        directory: The folder.
+        updates: The fields.
+
+    Returns:
+        The result.
+
+    Raises:
+        InvalidProduct: it does not match the schema.
+    """
     data = read_metadata_json(directory)
     data.update(updates)
     write_metadata_json(directory, data)
@@ -317,40 +353,51 @@ def update_metadata_json(directory: Path, updates: dict) -> dict:
 
 
 def copy_metadata_json(input_dir: Path, output_dir: Path) -> None:
-    """Carries metadata.json (with its accumulated publish_history) forward
-    from one step's input to its own output, so a later append_publish_history
-    call (or the next step in the pipeline) has it."""
+    """Carries metadata.json from one step to the next.
+
+    Args:
+        input_dir: The product.
+        output_dir: To.
+    """
     write_metadata_json(output_dir, read_metadata_json(input_dir))
 
 
 def write_homepage(directory: Path, url: str) -> None:
-    """Sets/overwrites metadata.json's "homepage" — called by a repo's
-    upload step in mirror mode, once the repo is known to exist, so a later
-    publish step in the pipeline can detect it (e.g. to prefill the HFH
-    repository fields on the Zenodo/B2SHARE forms) instead of asking the
-    user to retype it. Not called in link mode: the media stays wherever it
-    already was, so this repo isn't really the media's home."""
+    """Sets the homepage of metadata.json.
+
+    A repository does it in mirror mode, so that a later step can find it; not in link mode, as the media are elsewhere.
+
+    Args:
+        directory: The folder.
+        url: The address.
+    """
     data = read_metadata_json(directory)
     data["homepage"] = url
     write_metadata_json(directory, data)
 
 
 def append_publish_history(output_dir: Path, entry: dict) -> None:
-    """Records what a publish step did (repo, mode, where it published, what
-    output_mode was reported) into metadata.json's history — called after a
-    successful upload, on the metadata.json copy_metadata_json already
-    carried into this same output_dir."""
+    """Records what a publish step did.
+
+    Args:
+        output_dir: The export.
+        entry: Repository, mode, place and output mode.
+    """
     data = read_metadata_json(output_dir)
     data.setdefault("publish_history", []).append(entry)
     write_metadata_json(output_dir, data)
 
 
 def zip_directory(source_dir: Path, zip_path: Path, *, exclude_names: AbstractSet[str] = frozenset()) -> None:
-    """Generic zip bundler: packs every file under source_dir (relative
-    paths preserved) except zip_path itself and anything in exclude_names —
-    used by product types (like YOLO) with no product-specific packing
-    quirks. Camtrap DP keeps using common.write_local_zip instead, since it
-    also needs to rewrite media.csv's filePath to a relative path first."""
+    """Zips every file of a folder, keeping relative paths.
+
+    For types with no packing of their own, such as YOLO.
+
+    Args:
+        source_dir: The folder.
+        zip_path: The zip, which is not packed in itself.
+        exclude_names: Names left out at the top level only: deeper down they are the dataset's own.
+    """
     from zipfile import ZipFile
 
     with ZipFile(zip_path, "w") as zf:

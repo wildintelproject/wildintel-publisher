@@ -27,6 +27,15 @@ Service = FromDishka[SettingsService]
 
 
 def _public(settings: Settings, service: SettingsService) -> dict:
+    """The settings as the web app gets them: each secret replaced by whether it is saved.
+
+    Args:
+        settings: The settings.
+        service: Says which fields are secret.
+
+    Returns:
+        Section by section, with ``has_<name>`` for each secret and a few read-only values in ``GENERAL``.
+    """
     data = settings.model_dump(mode="json")
     for section, fields in service.secret_fields().items():
         # S3 keeps its secrets per saved remote, not in the section itself.
@@ -46,13 +55,32 @@ def _public(settings: Settings, service: SettingsService) -> dict:
 
 @router.get("", response_model=SettingsAnswer, response_model_exclude_unset=True)
 def get_settings(service: Service) -> dict:
+    """The settings, without their secrets.
+
+    \f
+
+    Args:
+        service: The settings.
+
+    Returns:
+        See ``_public``.
+    """
     return _public(service.load(), service)
 
 
 @router.put("", response_model=SettingsAnswer, response_model_exclude_unset=True)
 def update_settings(new: Settings, service: Service) -> dict:
-    """Replaces every setting — except a secret field left blank, which
-    keeps the saved one (an S3 remote's, by its id)."""
+    """Replaces every setting, except a secret left blank, which keeps the saved one (an S3 remote's, by its id).
+
+    \f
+
+    Args:
+        new: The settings sent.
+        service: The settings.
+
+    Returns:
+        See ``_public``.
+    """
     service.replace(new)
     logging_setup.apply_level(logging_setup.effective_level())
     return _public(new, service)
@@ -60,7 +88,17 @@ def update_settings(new: Settings, service: Service) -> dict:
 
 @router.put("/show-welcome", response_model=ShowWelcomeAnswer, response_model_exclude_unset=True)
 def set_show_welcome(req: ShowWelcomeRequest, service: Service) -> dict:
-    """Changes only whether the welcome page is shown when the app opens — what its tick does."""
+    """Changes only whether the welcome page is shown when the app opens: what its tick does.
+
+    \f
+
+    Args:
+        req: Whether to show it.
+        service: The settings.
+
+    Returns:
+        What was saved.
+    """
     settings = service.load()
     settings.GENERAL.show_welcome = req.show
     service.save(settings)
@@ -69,7 +107,16 @@ def set_show_welcome(req: ShowWelcomeRequest, service: Service) -> dict:
 
 @router.get("/log", response_model=None)
 def download_log() -> Response:
-    """The current log file — to attach to a bug report."""
+    """The current log file, to attach to a bug report.
+
+    \f
+
+    Returns:
+        The file, as an attachment.
+
+    Raises:
+        HTTPException: 404 if there is no log yet.
+    """
     log = logging_setup.log_snapshot()
     if log is None:
         raise HTTPException(404, "There's no log file yet.")
@@ -79,25 +126,59 @@ def download_log() -> Response:
 
 @router.delete("/log", response_model=DeletedLogAnswer, response_model_exclude_unset=True)
 def delete_log() -> dict:
-    """Deletes the log file and its rotated copies — logging goes on, into a
-    new one."""
+    """Deletes the log file and its rotated copies; logging goes on, into a new one.
+
+    \f
+
+    Returns:
+        How many were deleted.
+    """
     return {"deleted": logging_setup.clear_log()}
 
 
 def _configs(service: SettingsService) -> list[dict]:
+    """The configs as the API answers them.
+
+    Args:
+        service: The settings.
+
+    Returns:
+        One dict each.
+    """
     return [asdict(config) for config in service.list_configs()]
 
 
 @router.get("/configs", response_model=list[ConfigFileAnswer], response_model_exclude_unset=True)
 def get_configs(service: Service) -> list[dict]:
-    """Every settings file the user can switch to, the one in use flagged."""
+    """Every settings file the user can switch to, the one in use flagged.
+
+    \f
+
+    Args:
+        service: The settings.
+
+    Returns:
+        The configs.
+    """
     return _configs(service)
 
 
 @router.post("/configs", response_model=list[ConfigFileAnswer], response_model_exclude_unset=True)
 def add_config(req: NewConfigRequest, service: Service) -> list[dict]:
-    """Writes a new settings file with the default values (it doesn't become
-    the active one) and returns the updated list."""
+    """Writes a new settings file with the default values, without making it the active one.
+
+    \f
+
+    Args:
+        req: Its name.
+        service: The settings.
+
+    Returns:
+        The updated list.
+
+    Raises:
+        HTTPException: 400 if the name has no letters or digits.
+    """
     try:
         service.create_config(req.name)
     except ValueError as exc:
@@ -107,7 +188,20 @@ def add_config(req: NewConfigRequest, service: Service) -> list[dict]:
 
 @router.post("/configs/{config_id}/activate", response_model=list[ConfigFileAnswer], response_model_exclude_unset=True)
 def activate_config(config_id: str, service: Service) -> list[dict]:
-    """Makes `config_id` the settings file the whole app reads and saves."""
+    """Makes a config the settings file the whole app reads and saves.
+
+    \f
+
+    Args:
+        config_id: Its id.
+        service: The settings.
+
+    Returns:
+        The updated list.
+
+    Raises:
+        HTTPException: 404 if there is no such config.
+    """
     try:
         service.set_active_config(config_id)
     except KeyError:
@@ -116,6 +210,18 @@ def activate_config(config_id: str, service: Service) -> list[dict]:
 
 
 def _existing_config_file(config_id: str, service: SettingsService):
+    """The file of a config that is written.
+
+    Args:
+        config_id: Its id.
+        service: The settings.
+
+    Returns:
+        Its path.
+
+    Raises:
+        HTTPException: 404 if there is no such config, or it was never written.
+    """
     try:
         path = service.saved_config_file(config_id)
     except KeyError:
@@ -127,16 +233,41 @@ def _existing_config_file(config_id: str, service: SettingsService):
 
 @router.get("/configs/{config_id}/download")
 def download_config(config_id: str, service: Service) -> FileResponse:
-    """The settings file itself, as saved — secrets (tokens, passwords)
-    included, since it's a backup of the file; it's the user's own file, on
-    their own machine."""
+    """The settings file itself, as saved, secrets included: it is a backup of the user's own file.
+
+    \f
+
+    Args:
+        config_id: Its id.
+        service: The settings.
+
+    Returns:
+        The file, as an attachment.
+
+    Raises:
+        HTTPException: 404 if there is no such config, or it was never written.
+    """
     path = _existing_config_file(config_id, service)
     return FileResponse(path, media_type="application/toml", filename=path.name)
 
 
 @router.post("/configs/{config_id}/open-folder", response_model=OpenedConfigFolderAnswer, response_model_exclude_unset=True)
 def open_config_folder(config_id: str, service: Service, products: FromDishka[ProductMetadataService]) -> dict:
-    """Opens the directory holding that settings file in the OS's file manager."""
+    """Opens the folder of a settings file in the file manager of the computer.
+
+    \f
+
+    Args:
+        config_id: Its id.
+        service: The settings.
+        products: Opens the folder.
+
+    Returns:
+        That it was opened.
+
+    Raises:
+        HTTPException: 404 if there is no such config, or it was never written.
+    """
     path = _existing_config_file(config_id, service)
     try:
         products.open_folder(path.parent)

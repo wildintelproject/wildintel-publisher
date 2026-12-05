@@ -1,4 +1,4 @@
-"""The folders of the app in the user's system, and the repository's root (templates/)."""
+"""The folders of the app in the user's system, and the root of the repository, where ``templates/`` is."""
 import sys
 from pathlib import Path
 
@@ -26,64 +26,108 @@ DEFAULT_CONFIG_ID = "default"
 
 
 def get_app_documents_dir() -> Path:
-    """<Documents>/wildintel-publisher — raíz de los paquetes Camtrap DP descargados."""
+    """The root of what the app downloads and prepares.
+
+    Returns:
+        ``<Documents>/wildintel-publisher``.
+    """
     return Path(platformdirs.user_documents_dir()) / APP_NAME
 
 
 def get_trapper_output_dir() -> Path:
-    """Directorio por defecto donde 'trapper download' descarga y extrae el paquete Camtrap DP."""
+    """Where a package of Trapper is downloaded by default.
+
+    Returns:
+        The folder; it is not made.
+    """
     return get_app_documents_dir() / "trapper"
 
 
 def get_hfh_output_dir() -> Path:
-    """Directorio por defecto donde 'hfh prepare' prepara el export para HuggingFace Hub."""
+    """Where an export for Hugging Face Hub is prepared by default.
+
+    Returns:
+        The folder; it is not made.
+    """
     return get_app_documents_dir() / "hfh"
 
 
 def get_zenodo_output_dir() -> Path:
-    """Directorio por defecto donde 'zenodo prepare' prepara el registro para Zenodo."""
+    """Where a record for Zenodo is prepared by default.
+
+    Returns:
+        The folder; it is not made.
+    """
     return get_app_documents_dir() / "zenodo"
 
 
 def get_b2share_output_dir() -> Path:
-    """Directorio por defecto donde 'b2share prepare' prepara el registro para B2SHARE."""
+    """Where a record for B2SHARE is prepared by default.
+
+    Returns:
+        The folder; it is not made.
+    """
     return get_app_documents_dir() / "b2share"
 
 
 def get_gbif_output_dir() -> Path:
-    """Directorio por defecto donde 'gbif register' lee/escribe gbif_linked_dataset_record.json."""
+    """Where the record of a dataset registered in GBIF is kept by default.
+
+    Returns:
+        The folder; it is not made.
+    """
     return get_app_documents_dir() / "gbif"
 
 
 def get_software_output_dir() -> Path:
-    """Directorio por defecto donde se clonan los repositorios git de productos software."""
+    """Where the repositories of software are cloned by default.
+
+    Returns:
+        The folder; it is not made.
+    """
     return get_app_documents_dir() / "software"
 
 
 def get_camtrapdp_archive_output_dir() -> Path:
-    """Directorio por defecto donde se descargan/extraen los Camtrap DP obtenidos por URL pública."""
+    """Where a Camtrap DP of a public address is extracted by default.
+
+    Returns:
+        The folder; it is not made.
+    """
     return get_app_documents_dir() / "camtrapdp-archive"
 
 
 def default_sessions_dir() -> Path:
-    """Dónde persisten las sesiones si GENERAL.sessions_dir no dice otra cosa:
-    <Documents>/wildintel-publisher/sessions."""
+    """Where the sessions are kept unless ``GENERAL.sessions_dir`` says otherwise.
+
+    Returns:
+        The folder.
+    """
     return get_app_documents_dir() / "sessions"
 
 
 def get_logs_dir() -> Path:
-    """Dónde va el log de la aplicación — la carpeta de logs del sistema, que es
-    estado: ~/.local/state/wildintel-publisher/log en Linux (ver logging_setup).
-    No es configurable."""
+    """Where the log goes: the log folder of the system, which can't be changed.
+
+    Returns:
+        The folder.
+    """
     return Path(platformdirs.user_log_dir(APP_NAME))
 
 
 def legacy_logs_dir() -> Path:
-    """Dónde se guardaban los logs antes: junto a settings.toml."""
+    """Where the logs were kept before: beside settings.toml.
+
+    Returns:
+        The folder.
+    """
     return DEFAULT_SETTINGS_DIR / "logs"
 
 
 def default_reports_dir() -> Path:
-    """Dónde se guardan los informes (reports) si GENERAL.reports_dir no dice otra cosa:
-    <Documents>/wildintel-publisher/reports."""
+    """Where the reports are kept unless ``GENERAL.reports_dir`` says otherwise.
+
+    Returns:
+        The folder.
+    """
     return get_app_documents_dir() / "reports"
