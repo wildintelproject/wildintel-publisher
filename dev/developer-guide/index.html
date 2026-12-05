@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://wildintelproject.github.io/wildintel-publisher/dev/developer-guide/">
       
       
-        <link rel="prev" href="../features/">
+        <link rel="prev" href="../errors/">
       
       
         <link rel="next" href="../guide-cli/">
@@ -1050,6 +1050,33 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -1141,6 +1168,17 @@
     <span class="md-ellipsis">
       
         Project layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
       
     </span>
   </a>
@@ -1265,10 +1303,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#wiring-it-into-the-cli-and-web-app" class="md-nav__link">
+  <a href="#wiring-it-up" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Wiring it into the CLI and web app
+        Wiring it up
       
     </span>
   </a>
@@ -1288,6 +1326,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-types-of-the-apis-answers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The types of the API's answers
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1314,10 +1363,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -1335,8 +1384,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1389,10 +1438,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" >
         
           
-          <label class="md-nav__link" for="__nav_6_2" id="__nav_6_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
             
   
   
@@ -1410,8 +1459,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_2">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_2">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1464,10 +1513,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2_2" >
         
           
-          <label class="md-nav__link" for="__nav_6_2_2" id="__nav_6_2_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_2_2" id="__nav_7_2_2_label" tabindex="0">
             
   
   
@@ -1485,8 +1534,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_2_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_2_2">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_2_2">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1603,10 +1652,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2_3" >
         
           
-          <label class="md-nav__link" for="__nav_6_2_3" id="__nav_6_2_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_2_3" id="__nav_7_2_3_label" tabindex="0">
             
   
   
@@ -1624,8 +1673,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_2_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_2_3">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_2_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1859,6 +1908,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#running-the-web-app-locally" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1976,10 +2036,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#wiring-it-into-the-cli-and-web-app" class="md-nav__link">
+  <a href="#wiring-it-up" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Wiring it into the CLI and web app
+        Wiring it up
       
     </span>
   </a>
@@ -1999,6 +2059,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-types-of-the-apis-answers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The types of the API's answers
+      
+    </span>
+  </a>
   
 </li>
       
@@ -2071,37 +2142,47 @@ step afterwards.</p>
 <hr />
 <h2 id="project-layout">Project layout</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>src/wildintel_publisher/
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>├── core/                             ← all the logic, shared by the CLI and the web app
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>│   ├── config.py / logging_setup.py  ← settings.toml (Dynaconf + Pydantic) and the app log
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>│   └── services/
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>│       ├── product.py                ← ProductAdapter protocol + metadata.json envelope
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>│       ├── camtrapdp_adapter.py      ← ProductAdapter for Camtrap DP
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>│       ├── yolo_adapter.py           ← ProductAdapter for YOLO
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>│       ├── common.py                 ← shared helpers (README/CITATION.cff rendering, checksums, zip bundling...)
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>│       ├── doi_populate.py           ← cross-repository DOI reflection (web app only)
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>│       ├── hfh.py / zenodo.py / b2share.py  ← one module per repository integration
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>│       └── trapper.py                ← Trapper API client (Camtrap DP fetching only)
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>├── cli/                              ← the command-line app (Typer)
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>│   ├── app.py                        ← entry point (`wildintel-publisher`)
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>│   └── commands/                     ← command groups (trapper, product, hfh, zenodo, b2share, gbif)
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>├── web/                              ← the web app&#39;s FastAPI backend
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>│   ├── main.py / app_entry.py        ← the app / the bundled executable&#39;s entry point
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>│   ├── api/routers/                  ← one router per feature
-<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>│   ├── schemas/                      ← request models
-<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>│   └── services/                     ← thin wrappers around core.services.*
-<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>│       └── publish_orchestrator.py   ← multi-repo upload-all → populate → lock-all sequencing
-<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>└── wpcli.py                          ← project management (`wpcli`): dev, tests, docs, packages
-<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>
-<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>frontend/src/                         ← the web app&#39;s wizard UI (React + Vite)
-<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>templates/                            ← Jinja templates for the READMEs / CITATION.cff / LICENSE
-<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>tests/                                ← unit/ (core), integration/ (CLI), web/ (backend)
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>├── modules/                 ← what the app does, one folder per concern
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>│   ├── reports/             ← domain/ · application/ · infrastructure/
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>│   ├── products/            ← product types and their adapters (Camtrap DP, YOLO, software)
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>│   ├── sources/             ← where products come from: TRAPPER, archives, git
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>│   ├── hfh/ zenodo/ b2share/ gbif/ s3/  ← one module per external service
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>│   ├── publishing/          ← multi-repository sequencing, DOIs, previous versions
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>│   ├── sessions/            ← the wizard&#39;s sessions (domain/ · application/ · infrastructure/)
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>│   └── settings/            ← settings.toml (Dynaconf + Pydantic; domain/ · application/ · infrastructure/)
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>├── shared/                  ← the app&#39;s folders, logging, the system&#39;s folder dialog, safe zip extraction
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>├── entrypoints/
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>│   ├── api/                 ← FastAPI routers and request models
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>│   ├── cli/                 ← the command-line app (Typer): app.py and its commands
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>│   └── wiring/              ← where the modules are put together (Dishka)
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>│   ├── config.py            ← the settings, for the entry points
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>├── web/                     ← the FastAPI app, the executable&#39;s entry point, server settings
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>└── wpcli.py                 ← project management (`wpcli`): dev, tests, docs, packages
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>frontend/src/                ← the web app&#39;s wizard UI (React + Vite)
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>templates/                   ← Jinja templates for the READMEs / CITATION.cff / LICENSE
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>tests/                       ← unit/, integration/ (CLI), web/ (backend)
 </code></pre></div>
-<p>The web backend does not reimplement any publishing logic — it calls straight into
-<code>wildintel_publisher.core.services.*</code>, wrapping each blocking call in <code>asyncio.to_thread</code> so
-the CLI's own synchronous functions can run from FastAPI's async routes. A new product
-type or repository integration written in <code>core/services/</code> is
-automatically available to both the CLI and the web app — there is nothing to
-duplicate on the web side beyond a router/schema/UI form for it.</p>
+<p>The CLI and the web app drive the same modules: a product type or repository integration written in a module is available
+to both, and the web side only adds a router, a request model and a UI form.</p>
+<hr />
+<h2 id="architecture">Architecture</h2>
+<p>The package is organised as a <strong>hexagonal architecture</strong> (ports and adapters), the one of
+<a href="https://github.com/wildintelproject/wildintel-uploader">wildintel-uploader</a>. Each module has up to three layers, and
+<strong>a layer only looks inwards</strong>:</p>
+<ul>
+<li><code>domain/</code> — plain Python: its rules, its contract (<code>ReportsService</code>) and its ports out (<code>ports.py</code>).</li>
+<li><code>application/</code> — the use cases: the contract implemented over the ports.</li>
+<li><code>infrastructure/</code> — the adapters: files, remote services, the models of its web API.</li>
+</ul>
+<p>A module uses another only through its domain. <code>entrypoints/wiring/</code> is the one place that chooses each adapter and gives
+the contracts to the entry points (Dishka: <code>FromDishka[ReportsService]</code> in a router).</p>
+<p>Every module is separated this way. <code>tests/unit/app/test_architecture.py</code> holds the rules between layers and between
+modules: no two may reach each other in a ring (the versions of a product are compared in
+<code>products/domain/versions.py</code>, so that no repository depends on <code>publishing</code>).</p>
+<p><strong>Errors.</strong> What the app refuses or cannot do is raised as one of the classes of <code>shared/errors.py</code>, with a message for
+the person. A router raises an <code>HTTPException</code> <em>from</em> it, and <code>entrypoints/api/problems.py</code> answers it as a problem
+detail (see <a href="../errors/">API errors</a>); a new class needs its kind there and its entry in that page.</p>
 <hr />
 <h2 id="running-the-web-app-locally">Running the web app locally</h2>
 <p>From the repository's root (requires Node.js v18+ for the frontend):</p>
@@ -2168,11 +2249,11 @@ prebuilt release binary instead (see the
 <p>A <strong>product type</strong> (<code>camtrapdp</code>, <code>yolo</code>, ...) is anything <code>wildintel-publisher</code> can turn
 into a publishable export. Every repository integration (<code>hfh.py</code>/<code>zenodo.py</code>/
 <code>b2share.py</code>) is written against the generic <code>metadata.json</code> envelope described in
-<code>src/wildintel_publisher/core/services/product.py</code> — it never inspects the raw product's own
+<code>src/wildintel_publisher/modules/products/infrastructure/product.py</code> — it never inspects the raw product's own
 format directly. This is what lets <code>hfh prepare --product-type yolo</code> and
 <code>hfh prepare --product-type camtrapdp</code> share the exact same command implementation.</p>
 <h3 id="1-implement-the-productadapter-protocol">1. Implement the <code>ProductAdapter</code> protocol</h3>
-<p>A <code>ProductAdapter</code> (see the <code>Protocol</code> class in <code>services/product.py</code>) is one class with
+<p>A <code>ProductAdapter</code> (see the <code>Protocol</code> class in <code>modules/products/infrastructure/product.py</code>) is one class with
 a fixed set of methods, implemented once per product type
 (<code>camtrapdp_adapter.CamtrapDPAdapter</code>, <code>yolo_adapter.YoloAdapter</code>):</p>
 <table>
@@ -2237,52 +2318,33 @@ type does not require touching <code>hfh.py</code>, <code>zenodo.py</code>, or <
 </ul>
 <hr />
 <h2 id="adding-a-new-repository-integration">Adding a new repository integration</h2>
-<p>A <strong>repository integration</strong> (<code>hfh.py</code>, <code>zenodo.py</code>, <code>b2share.py</code>) is one module per
-external service, each exposing the same shape of commands
-(<code>prepare_*_export</code>/<code>upload_to_*</code>/<code>release_on_*</code>) so the CLI's <code>commands/*.py</code> and the
-web backend's orchestrator can drive any of them identically.</p>
+<p>A <strong>repository integration</strong> (<code>modules/hfh</code>, <code>modules/zenodo</code>, <code>modules/b2share</code>) is one module per external service.
+Each has its contract (<code>HFHService</code>, <code>ZenodoService</code>, <code>B2ShareService</code>) with the same shape of steps — <code>prepare</code>,
+<code>upload</code>, <code>release</code> — so the CLI and the publication to several repositories drive them alike.</p>
 <h3 id="conventions-every-repository-module-follows">Conventions every repository module follows</h3>
 <ul>
-<li><strong><code>prepare_&lt;repo&gt;_export(input_dir, output_dir, *, product_type, ...)</code></strong> — resolves the
-  adapter via <code>product.get_adapter(product_type)</code>, calls its <code>prepare()</code>, then generates
-  that repository's own <code>README.md</code>/<code>CITATION.cff</code>/<code>LICENSE</code>/<code>checksums-sha256.txt</code> on
-  top (each module has its own <code>write_readme</code>, rendered via
-  <code>common.render_text_template</code>; see <code>common.write_citation</code>/<code>write_checksums</code>).</li>
-<li><strong><code>upload_to_&lt;repo&gt;(output_dir, *, token, ...)</code></strong> — creates the remote repository/
-  draft/deposition if it doesn't exist yet, uploads every file, and writes a local
-  record file (<code>RECORD_FILENAME</code>, e.g. <code>zenodo_record.json</code>/<code>b2share_record.json</code>) into
-  <code>output_dir</code> so a later step (release, <code>sync-doi</code>, cross-repo DOI reflection) can find
-  the remote id again without re-deriving it.</li>
-<li><strong><code>release_on_&lt;repo&gt;(output_dir, *, token)</code></strong> — the "lock" step; see
-  <a href="../publishing-guide/#locking-a-publish">Locking a publish</a> for how differently this
-  behaves per repository.</li>
+<li><strong><code>prepare(...)</code></strong> — builds the product's files and the repository's own <code>README.md</code>/<code>CITATION.cff</code>/<code>LICENSE</code>/
+  <code>checksums-sha256.txt</code>, all through <code>ProductExport</code> of <code>products</code>.</li>
+<li><strong><code>upload(output_dir, *, token, ...)</code></strong> — creates the remote repository, draft or deposition if there is none, uploads
+  the files and writes a record file (<code>RECORD_FILENAME</code>, e.g. <code>zenodo_record.json</code>) in <code>output_dir</code>, so that a later step
+  finds the remote id. Calling it again must reuse what is there.</li>
+<li><strong><code>release(...)</code></strong> — the "lock" step; see <a href="../publishing-guide/#locking-a-publish">Locking a publish</a> for how
+  differently this behaves per repository.</li>
 </ul>
 <h3 id="doi-capability-provides_doi">DOI capability: <code>PROVIDES_DOI</code></h3>
-<p>Each module declares a module-level <code>PROVIDES_DOI: bool</code> — <code>True</code> for Zenodo/B2SHARE
-(both mint their own DOI/PID), <code>False</code> for Hugging Face Hub (it never does). This is what
-lets generic, repository-agnostic code (<code>doi_populate.py</code>) ask "which of the repositories
-in this publish can ever be a DOI <em>source</em>?" without hardcoding repository names.</p>
-<p>If your new repository <em>does</em> provide its own DOI/PID:</p>
+<p>The domain of each module declares <code>PROVIDES_DOI</code>: <code>True</code> for Zenodo and B2SHARE (they mint a DOI/PID), <code>False</code> for
+Hugging Face Hub. If your repository does:</p>
 <ol>
 <li>Set <code>PROVIDES_DOI = True</code>.</li>
-<li>Reserve the DOI as early as possible — ideally as a side effect of creating the
-   draft/deposition, before any file upload (see <code>zenodo.update_deposition_metadata</code> and
-   <code>b2share.reserve_doi</code>) — and immediately patch it into <code>CITATION.cff</code> via
-   <code>common.patch_citation_with_identifier(citation_path, value=doi, kind="doi", url=doi_url, description="&lt;Repo&gt; DOI")</code>.
-   This is what lets <code>doi_populate.populate()</code> run once, after every repository has
-   uploaded, with every DOI already known.</li>
-<li>Write the reserved id into your own <code>RECORD_FILENAME</code> (e.g.
-   <code>&lt;repo&gt;_record.json</code>) so <code>doi_populate._read_identifier</code> can find it — add your
-   repository to <code>doi_populate.REPO_MODULES</code>/<code>REPO_LABELS</code>.</li>
-<li>Optionally define <code>PLACEHOLDER_CITATION_URL</code>, a string your <code>write_readme</code> leaves in
-   the README when no DOI is known yet — <code>doi_populate.populate()</code> replaces it with the
-   real DOI URL once one becomes available from another repository.</li>
+<li>Reserve the DOI as early as possible, before uploading any file, and write it in <code>CITATION.cff</code> with
+   <code>ProductExport.add_identifier</code>. That is what lets <code>PublishingService.populate</code> run once, after every repository has
+   uploaded, with every DOI known.</li>
+<li>Write the id in your record file, and teach <code>modules/publishing/domain/doi.py</code> to read it (<code>REPO_RULES</code>,
+   <code>REPO_LABELS</code>, <code>identifier_of</code>).</li>
+<li>Optionally leave a placeholder in the README while there is no DOI.</li>
 </ol>
-<p>If it doesn't provide a DOI (like Hugging Face Hub), leave <code>PROVIDES_DOI = False</code> and
-skip all of the above — <code>doi_populate.populate()</code> treats your repository purely as a DOI
-<em>destination</em>, cross-referencing others' DOIs into your <code>CITATION.cff</code>, with one of them
-as primary (<code>primary_doi_source</code> — Zenodo's, else B2SHARE's, by default; see
-<code>publish_orchestrator._default_primary_doi_source</code>; the wizard asks only for Camtrap DP).</p>
+<p>If it does not, <code>populate</code> only writes the others' DOIs into your <code>CITATION.cff</code>, one of them as primary (by default
+Zenodo's, else B2SHARE's; see <code>default_primary_doi_source</code>; the wizard asks only for Camtrap DP).</p>
 <h3 id="commonpy-helpers-to-reuse-rather-than-reimplement"><code>common.py</code> helpers to reuse rather than reimplement</h3>
 <ul>
 <li><code>render_text_template</code> — Jinja2 rendering used by every repository's own
@@ -2298,16 +2360,15 @@ as primary (<code>primary_doi_source</code> — Zenodo's, else B2SHARE's, by def
   this any time a later step patches a file that's already been checksummed.</li>
 <li><code>zip_directory</code> / <code>write_local_zip</code> — generic zip bundling for self-contained exports.</li>
 </ul>
-<h3 id="wiring-it-into-the-cli-and-web-app">Wiring it into the CLI and web app</h3>
+<h3 id="wiring-it-up">Wiring it up</h3>
 <ul>
-<li><strong>CLI</strong>: add <code>src/wildintel_publisher/cli/commands/&lt;repo&gt;.py</code>, following <code>hfh.py</code>/<code>zenodo.py</code>/
-  <code>b2share.py</code> for the <code>prepare</code>/<code>upload</code>/<code>release</code> (and <code>sync-doi</code>-equivalent, if your
-  repository provides a DOI) command shape, and register the Typer app in <code>cli/app.py</code>.</li>
-<li><strong>Web app</strong>: add <code>src/wildintel_publisher/web/services/&lt;repo&gt;_service.py</code>
-  (thin <code>asyncio.to_thread</code> wrappers) and <code>web/api/routers/&lt;repo&gt;.py</code>, then add the
-  repository to <code>publish_orchestrator.py</code>'s upload/populate/lock phases and
-  <code>web/schemas/requests.py</code>'s <code>RepoPublishConfig</code>, and add a config form on the frontend
-  (see <code>HFHPublishForm.tsx</code>/<code>ZenodoPublishForm.tsx</code>/<code>B2SharePublishForm.tsx</code>).</li>
+<li><strong>Module</strong>: <code>modules/&lt;repo&gt;/</code> with <code>domain/</code> (rules and <code>ports.py</code>), <code>application/</code> (use cases), <code>infrastructure/</code>
+  (the adapter of its API) and a README listing the contract's operations; follow <code>modules/zenodo</code>.</li>
+<li><strong>Wiring</strong>: <code>entrypoints/wiring/&lt;repo&gt;.py</code>, added to the container.</li>
+<li><strong>CLI</strong>: <code>entrypoints/cli/&lt;repo&gt;.py</code>, registered in <code>entrypoints/cli/app.py</code>.</li>
+<li><strong>Web app</strong>: <code>entrypoints/api/&lt;repo&gt;.py</code>; add the repository to the steps of
+  <code>modules/publishing/application/repositories.py</code> (its steps), to <code>publish.py</code> and to <code>domain/plan.py</code>, to <code>RepoPublishConfig</code> in
+  the module's <code>infrastructure/api_schemas.py</code>, and a form on the frontend (see <code>ZenodoPublishForm.tsx</code>).</li>
 </ul>
 <h3 id="write-the-docs-and-tests">Write the docs and tests</h3>
 <ul>
@@ -2319,6 +2380,15 @@ as primary (<code>primary_doi_source</code> — Zenodo's, else B2SHARE's, by def
   <code>test_b2share_service.py</code>), plus integration-style CLI tests (see
   <code>tests/integration/test_hfh_cli.py</code>).</li>
 </ul>
+<h2 id="the-types-of-the-apis-answers">The types of the API's answers</h2>
+<p>A route declares what it answers (<code>response_model=XAnswer, response_model_exclude_unset=True</code>), with the schema in its
+module's <code>infrastructure/api_schemas.py</code>, or in <code>entrypoints/api/api_schemas.py</code> for those of no module. The schema is an
+<code>ExactAnswer</code> (a key it does not say is refused) or an <code>Answer</code> (passed on), from <code>shared/answers.py</code>. A test fails for a
+route that declares none and does not answer a file.</p>
+<p>After changing one, make the OpenAPI and the frontend's types again; a test and the CI fail if they are out of date:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>wildintel_publisher.web.openapi
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">cd</span><span class="w"> </span>frontend<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>api:types
+</code></pre></div>
 
 
 
@@ -2354,7 +2424,7 @@ as primary (<code>primary_doi_source</code> — Zenodo's, else B2SHARE's, by def
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../features/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Features">
+          <a href="../errors/" class="md-footer__link md-footer__link--prev" aria-label="Previous: API errors">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2364,7 +2434,7 @@ as primary (<code>primary_doi_source</code> — Zenodo's, else B2SHARE's, by def
                 Previous
               </span>
               <div class="md-ellipsis">
-                Features
+                API errors
               </div>
             </div>
           </a>
