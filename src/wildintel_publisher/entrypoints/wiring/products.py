@@ -16,6 +16,7 @@ from wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter impor
 from wildintel_publisher.modules.products.infrastructure.desktop import SystemDesktop
 from wildintel_publisher.modules.products.infrastructure.product_store import DiskProductStore
 from wildintel_publisher.modules.products.infrastructure.software_adapter import SoftwareAdapter
+from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloAdapter
 from wildintel_publisher.modules.products.infrastructure.yolo_datasets import DiskYoloDatasets
 from wildintel_publisher.modules.sources.infrastructure import git_source
 
@@ -24,6 +25,7 @@ def _checkout_matching_tag(repository: Path, version: str) -> str | None:
     return git_source.checkout_matching_tag(repository, version)
 
 
+product.register_adapter(YoloAdapter())
 product.register_adapter(CamtrapDPAdapter(download_workers=lambda: config.load_settings().TRAPPER.download_workers))
 product.register_adapter(SoftwareAdapter(checkout_tag=_checkout_matching_tag))
 

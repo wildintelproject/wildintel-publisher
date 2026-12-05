@@ -17,6 +17,7 @@ from typing import Callable, Optional
 import yaml
 from rich.console import Console
 
+from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.shared.errors import InvalidProduct
@@ -201,7 +202,7 @@ class SoftwareAdapter(ProductAdapter):
             for name in zf.namelist():
                 if name.endswith("/"):
                     continue
-                destination = target_dir / name
+                destination = member_path(target_dir, name)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(zf.read(name))
 

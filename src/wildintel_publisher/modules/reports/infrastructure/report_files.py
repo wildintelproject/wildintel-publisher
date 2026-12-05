@@ -18,15 +18,30 @@ class ReportFiles(KeptReports):
     def keep(self, report: dict, kind: str, name: str) -> str:
         root = self._root()
         root.mkdir(parents=True, exist_ok=True)
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        report_id, n = f"{stamp}_{kind}_{name}", 1
-        while (root / f"{report_id}.json").exists():
-            n += 1
-            report_id = f"{stamp}_{kind}_{name}-{n}"
-        tmp = root / f"{report_id}.json.tmp"
-        tmp.write_text(json.dumps({**report, "id": report_id}, indent=2, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(root / f"{report_id}.json")
+        # The report's own time (UTC): the local one goes back an hour once a year.
+        stamp = datetime.fromisoformat(report["created_at"]).strftime("%Y%m%d-%H%M%S")
+        report_id = self._claim(root, f"{stamp}_{kind}_{name}")
+        path, tmp = root / f"{report_id}.json", root / f"{report_id}.json.tmp"
+        try:
+            tmp.write_text(json.dumps({**report, "id": report_id}, indent=2, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(path)
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            path.unlink(missing_ok=True)
+            raise
         return report_id
+
+    @staticmethod
+    def _claim(root: Path, wanted: str) -> str:
+        """An id nobody else has, taken by creating its file: looking first and writing later lets two take the same."""
+        report_id, n = wanted, 1
+        while True:
+            try:
+                (root / f"{report_id}.json").touch(exist_ok=False)
+                return report_id
+            except FileExistsError:
+                n += 1
+                report_id = f"{wanted}-{n}"
 
     def _path(self, report_id: str) -> Path:
         path = self._root() / f"{report_id}.json"
@@ -45,7 +60,8 @@ class ReportFiles(KeptReports):
                 out.append(json.loads(path.read_text(encoding="utf-8")))
             except (OSError, ValueError):
                 continue
-        return out
+        # By their own time and not by their name: the older ones were named with the local time.
+        return sorted(out, key=lambda r: r.get("created_at", ""), reverse=True)
 
     def delete(self, report_id: str) -> None:
         self._path(report_id).unlink()

@@ -231,6 +231,10 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- A zip with entries named to climb out of its folder is rejected instead of writing there.
+- Reports saved at the same moment no longer overwrite each other, and keep their order across a change of time.
+- Zenodo, B2SHARE and GBIF settings with no environment use the sandbox one instead of failing.
+- Web on Windows: the app no longer picks a port another program is using.
 - Web (Camtrap DP): the question about uploading the images to S3 must be answered before leaving its step. It could
   be skipped, which left Continue disabled on the next step with nothing saying why.
 - Web: downloading the log from the settings no longer fails because the app writes in it while it is being sent.

@@ -11,6 +11,7 @@ import zipfile
 from pathlib import Path
 from typing import Callable, Optional
 
+from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import common, product
 
@@ -149,7 +150,7 @@ class CamtrapDPAdapter(ProductAdapter):
                 if all(name.startswith(first_root) for name in names):
                     root_prefix = first_root
             for name in names:
-                destination = target_dir / name[len(root_prefix):]
+                destination = member_path(target_dir, name[len(root_prefix):])
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(zf.read(name))
 

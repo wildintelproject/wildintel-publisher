@@ -65,6 +65,7 @@ from pydantic import (
     ValidationInfo, field_validator, model_validator,
 )
 
+from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.domain.tables import image_bucket
 from wildintel_publisher.modules.products.infrastructure import common, product
@@ -1134,7 +1135,7 @@ class YoloAdapter(ProductAdapter):
                     for name in zf.namelist():
                         if name == DATA_YAML_FILENAME or name.startswith(f"{ADDITIONAL_INFO_DIRNAME}/"):
                             if not name.endswith("/"):
-                                destination = target_dir / name
+                                destination = member_path(target_dir, name)
                                 destination.parent.mkdir(parents=True, exist_ok=True)
                                 destination.write_bytes(zf.read(name))
             _copy_source_pointer(output_dir, target_dir)
@@ -1152,7 +1153,7 @@ class YoloAdapter(ProductAdapter):
                 for name in zf.namelist():
                     if name.endswith("/"):
                         continue
-                    destination = target_dir / name
+                    destination = member_path(target_dir, name)
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     destination.write_bytes(zf.read(name))
 
@@ -1272,6 +1273,3 @@ def update_editable_fields(directory: Path, fields: YoloEditableMetadata) -> Non
     _data_yaml_path(directory).write_text(
         yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8",
     )
-
-
-product.register_adapter(YoloAdapter())

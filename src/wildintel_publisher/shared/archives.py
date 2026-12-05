@@ -5,7 +5,7 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from wildintel_publisher.shared.errors import NotEnoughSpace
+from wildintel_publisher.shared.errors import InvalidProduct, NotEnoughSpace
 
 
 def extract_all(archive: zipfile.ZipFile, destination: Path) -> None:
@@ -29,3 +29,22 @@ def extract_all(archive: zipfile.ZipFile, destination: Path) -> None:
             f"{free / 1e9:.1f} GB free."
         )
     archive.extractall(destination)
+
+
+def member_path(target: Path, name: str) -> Path:
+    """Where the entry `name` of a zip goes inside `target`, for who writes the entries one by one.
+
+    Args:
+        target: The folder the entry belongs in.
+        name: The name the zip gives it, which is not to be trusted: it may be absolute or climb with "..".
+
+    Returns:
+        The path of the file.
+
+    Raises:
+        InvalidProduct: the name leads outside `target`.
+    """
+    destination = target / name
+    if not destination.resolve().is_relative_to(target.resolve()):
+        raise InvalidProduct(f"The zip has an entry that would be written outside its folder: {name!r}.")
+    return destination

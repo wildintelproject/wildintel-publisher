@@ -295,7 +295,7 @@ class ZenodoSettings(BaseModel):
     def value_for(self, field: str, environment: Optional[str] = None) -> Optional[str]:
         """The saved value of a per-environment `field` (sandbox_<field> /
         production_<field>) for `environment` (default: the configured one)."""
-        return getattr(self, f"{environment or self.environment}_{field}")
+        return getattr(self, f"{environment or self.environment or 'sandbox'}_{field}")
 
 
 class B2ShareSettings(BaseModel):
@@ -373,7 +373,7 @@ class B2ShareSettings(BaseModel):
     def value_for(self, field: str, environment: Optional[str] = None) -> Optional[str]:
         """The saved value of a per-environment `field` (sandbox_<field> /
         production_<field>) for `environment` (default: the configured one)."""
-        return getattr(self, f"{environment or self.environment}_{field}")
+        return getattr(self, f"{environment or self.environment or 'sandbox'}_{field}")
 
 
 class GBIFInstallation(BaseModel):
@@ -495,7 +495,7 @@ class GBIFSettings(BaseModel):
     def value_for(self, field: str, environment: Optional[str] = None) -> Optional[str]:
         """The saved value of a per-environment `field` (sandbox_<field> /
         production_<field>) for `environment` (default: the configured one)."""
-        return getattr(self, f"{environment or self.environment}_{field}")
+        return getattr(self, f"{environment or self.environment or 'sandbox'}_{field}")
 
     installations: list[GBIFInstallation] = Field(
         default_factory=lambda: [
