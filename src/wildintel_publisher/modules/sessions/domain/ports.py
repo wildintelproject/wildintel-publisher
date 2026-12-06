@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -124,11 +125,36 @@ class SessionsService(ABC):
         """
 
     @abstractmethod
+    def claim(self, task_id: str) -> Callable[[], None]:
+        """Takes a session for a work that writes in it, so that no other starts on it, here or in another instance of the app.
+
+        It does not wait. The claim ends when it is released, or with the process that made it. What is not the id of a session has
+        nothing to claim.
+
+        Args:
+            task_id: The session.
+
+        Returns:
+            What releases it; calling it twice does nothing the second time.
+
+        Raises:
+            AlreadyRunning: it is claimed.
+
+        Example::
+
+            release = sessions.claim(task_id)
+            release()
+        """
+
+    @abstractmethod
     def discard_session(self, task_id: str) -> None:
         """Removes a session for good, if it is there. What is not the id of a session is ignored.
 
         Args:
             task_id: The session.
+
+        Raises:
+            AlreadyRunning: it is claimed: a work is writing in it.
 
         Example::
 
@@ -192,6 +218,21 @@ class KeptSessions(ABC):
         Example::
 
             kept.write(task_id, manifest)
+        """
+
+    @abstractmethod
+    def lock(self, task_id: str) -> Callable[[], None] | None:
+        """Locks a session against every process, without waiting.
+
+        Args:
+            task_id: The session.
+
+        Returns:
+            What unlocks it, or None if it is locked already.
+
+        Example::
+
+            unlock = kept.lock(task_id)
         """
 
     @abstractmethod

@@ -357,3 +357,26 @@ def test_generate_metadata_json_writes_product_type_and_history(tmp_path):
 
     on_disk = json.loads((root / "metadata.json").read_text(encoding="utf-8"))
     assert on_disk == {k: v for k, v in result.items() if k != "checked_out_tag"}
+
+
+def test_the_metadata_json_kept_aside_is_the_one_of_the_release(tmp_path):
+    source = _init_real_git_repo(tmp_path / "source")
+
+    def commit(message: str) -> None:
+        for args in (["add", "."], ["-c", "user.name=Test", "-c", "user.email=test@test.com", "commit", "-qm", message]):
+            subprocess.run(["git", *args], cwd=source, check=True, capture_output=True)
+
+    (source / "metadata.json").write_text('{"of": "the release"}', encoding="utf-8")
+    commit("release")
+    subprocess.run(["git", "tag", "2.1.0"], cwd=source, check=True)
+    (source / "metadata.json").write_text('{"of": "later work"}', encoding="utf-8")
+    commit("later work")
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", "--depth", "1", source.as_uri(), str(clone)], check=True)
+
+    result = product.generate_metadata_json(product.SOFTWARE, clone)
+
+    assert result["checked_out_tag"] == "2.1.0"
+    kept = sorted(path.name for path in clone.glob("SOURCE_*metadata.json"))
+    assert kept == ["SOURCE_metadata.json"]
+    assert json.loads((clone / "SOURCE_metadata.json").read_text(encoding="utf-8")) == {"of": "the release"}

@@ -89,17 +89,49 @@ class BackgroundFetches:
             record_start: Write it in the session now; not when it is resumed.
 
         Raises:
-            AlreadyRunning: it is going: two would write into the same folder.
+            AlreadyRunning: it is going, here or in another instance of the app: two would write into the same folder.
         """
         # Nothing is awaited between asking and marking it as going.
         if (self.status(task_id) or {}).get("status") == "running":
             raise AlreadyRunning("This download is already running — wait for it to finish.")
-        self._statuses[task_id] = {"status": "running", "path": None, "error": None}
-        if record_start:
-            self.record(task_id, self.fetch_record(params, output_dir), "running")
-        task = asyncio.create_task(self._run(task_id, params, output_dir, work))
+        release = self._sessions.claim(task_id)
+        previous = self._statuses.get(task_id)
+        coroutine = None
+        try:
+            self._statuses[task_id] = {"status": "running", "path": None, "error": None}
+            if record_start:
+                self.record(task_id, self.fetch_record(params, output_dir), "running")
+            coroutine = self._run_claimed(release, task_id, params, output_dir, work)
+            task = asyncio.create_task(coroutine)
+        except BaseException:
+            # Not started: not left as going.
+            if coroutine is not None:
+                coroutine.close()
+            if previous is None:
+                self._statuses.pop(task_id, None)
+            else:
+                self._statuses[task_id] = previous
+            release()
+            raise
         self._running.add(task)
         task.add_done_callback(self._running.discard)
+
+    async def _run_claimed(
+        self, release: Callable[[], None], task_id: str, params: dict, output_dir: Path, work: Callable[[], Path],
+    ) -> None:
+        """A fetch, then the release of the claim on its session.
+
+        Args:
+            release: Releases the claim.
+            task_id: The session.
+            params: What it was asked for.
+            output_dir: Its folder.
+            work: Fetches.
+        """
+        try:
+            await self._run(task_id, params, output_dir, work)
+        finally:
+            release()
 
     async def _run(self, task_id: str, params: dict, output_dir: Path, work: Callable[[], Path]) -> None:
         """Runs a fetch and writes how it ended; a failure is kept, not raised.

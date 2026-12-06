@@ -10,6 +10,7 @@ from wildintel_publisher.modules.publishing.application.previous_version import 
 from wildintel_publisher.modules.publishing.application.publish import PublishingUseCases
 from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
 from wildintel_publisher.shared.errors import NotPrepared
+from wildintel_publisher.shared.errors import AlreadyRunning
 
 INPUT = Path("/product")
 SESSIONS = Path("/sessions")
@@ -185,6 +186,13 @@ class FakeSessions:
 
     def __init__(self, files: MemoryFiles) -> None:
         self.files = files
+        self.claimed: set[str] = set()
+
+    def claim(self, task_id):
+        if task_id in self.claimed:
+            raise AlreadyRunning("This session is in use.")
+        self.claimed.add(task_id)
+        return lambda: self.claimed.discard(task_id)
 
     def new_task_id(self):
         return str(uuid.uuid4())
