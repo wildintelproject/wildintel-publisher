@@ -100,7 +100,8 @@ the contracts to the entry points (Dishka: `FromDishka[ReportsService]` in a rou
 
 Every module is separated this way. `tests/unit/app/test_architecture.py` holds the rules between layers and between
 modules: no two may reach each other in a ring (the versions of a product are compared in
-`products/domain/versions.py`, so that no repository depends on `publishing`).
+`products/domain/versions.py`, so that no repository depends on `publishing`). `tests/unit/app/test_ports.py` holds that
+every port is implemented, that no adapter is left abstract and that each one takes what its port says.
 
 **Errors.** What the app refuses or cannot do is raised as one of the classes of `shared/errors.py`, with a message for
 the person. A router raises an `HTTPException` *from* it, and `entrypoints/api/problems.py` answers it as a problem
@@ -186,57 +187,60 @@ prebuilt release binary instead (see the
 
 ## Adding a new product type
 
-A **product type** (`camtrapdp`, `yolo`, ...) is anything `wildintel-publisher` can turn
-into a publishable export. Every repository integration (`hfh.py`/`zenodo.py`/
-`b2share.py`) is written against the generic `metadata.json` envelope described in
-`src/wildintel_publisher/modules/products/infrastructure/product.py` — it never inspects the raw product's own
-format directly. This is what lets `hfh prepare --product-type yolo` and
-`hfh prepare --product-type camtrapdp` share the exact same command implementation.
+A **product type** (`camtrapdp`, `yolo`, `software`) is a kind of thing `wildintel-publisher` can turn into a publishable
+export. After the product is obtained, the later steps read the generic `metadata.json` and ask the type's adapter for
+what is particular to its files.
 
-### 1. Implement the `ProductAdapter` protocol
+### 1. Name the type
 
-A `ProductAdapter` (see the `Protocol` class in `modules/products/infrastructure/product.py`) is one class with
-a fixed set of methods, implemented once per product type
-(`camtrapdp_adapter.CamtrapDPAdapter`, `yolo_adapter.YoloAdapter`):
+Add its constant to `modules/products/domain/envelope.py`, beside `CAMTRAPDP`, `YOLO` and `SOFTWARE`.
+
+### 2. Implement the `ProductAdapter` port
+
+`ProductAdapter` is an abstract class in `modules/products/domain/ports.py`; its docstrings are the contract of each
+method. Write one subclass per type in `modules/products/infrastructure/`, as `camtrapdp_adapter.py`,
+`yolo_adapter.py` and `software_adapter.py` do. It declares two attributes, `product_type` and `always_mirror` (true when
+mirror and link cannot mean anything different), and every method:
 
 | Method | Responsibility |
 |---|---|
-| `validate(input_dir)` | Raise `RuntimeError` if `input_dir` doesn't look like a valid product of this type. |
-| `extract_metadata(input_dir)` | Best-effort read `title`/`description`/`version`/`license`/`authors`/`homepage` from the raw product — return `None`/`[]` for anything it can't determine, rather than raising (the UI collects the rest from the user afterwards). |
-| `prepare(input_dir, output_dir, *, mirror, image_timeout)` | Copy/generate this product type's own files into `output_dir`. |
-| `extract_core_files(output_dir, target_dir)` | Copy just this product type's own files (not a repository's generated extras) out of an already-prepared export — used when chaining one repository's output into the next repository's input. |
-| `link_media_to_hfh(output_dir, hfh_repo_id)` | Rewrite wherever this product type references its media to a Hugging Face Hub URL — return `0` (no-op) if the product type has no such reference to rewrite. |
-| `bundle_local_zip(output_dir, zip_path, *, embed_images)` | Write a single self-contained zip of this product's own files, for repositories (Zenodo/B2SHARE) that don't host folder structures. |
-| `readme_context(output_dir)` | Extra template variables specific to this product type, merged into the generic README context — `{}` if nothing extra is needed. |
+| `validate` | Refuse a folder that is not a product of this type (`InvalidProduct`). |
+| `extract_metadata` | Read title, description, version, license, authors and homepage. What is optional and cannot be determined is left empty, and the user is asked for it. |
+| `checkout_release` | Move a git checkout to the tag of its version; nothing to do for other products. |
+| `prepare` | Copy or generate the product's own files in the folder of an export. |
+| `anonymize_coordinates`, `randomize_media_ids` | Change the product itself, for the types that have coordinates or media ids. |
+| `extract_core_files` | Copy only the product's own files out of an export, to chain one repository into the next. |
+| `link_media_to_hfh` | Point the media references to a Hugging Face dataset; `0` if there are none. |
+| `bundle_local_zip` | Write one zip of the product, for the repositories that do not host folders. |
+| `readme_context` | The template variables particular to this type; `{}` if none. |
 
-### 2. Register it
+### 3. Register it
 
-At the bottom of your new adapter module:
+In `entrypoints/wiring/products.py`, giving it what it needs from the settings or from another module:
 
 ```python
 product.register_adapter(MyNewAdapter())
 ```
 
-and make sure that module gets imported somewhere on startup (see how
-`camtrapdp_adapter.py`/`yolo_adapter.py` are imported) — `get_adapter()`/
-`registered_product_types()` only see adapters that have actually run their
-`register_adapter()` call.
+`tests/unit/app/test_ports.py` fails if a method is missing or does not take what the port says.
 
-### 3. That's it for repository integrations
+### 4. Teach what depends on the type
 
-Every repository's `prepare`/`upload`/`release` command already works purely in terms of
-`get_adapter(product_type)` and the generic `metadata.json` fields — adding a new product
-type does not require touching `hfh.py`, `zenodo.py`, or `b2share.py` at all.
+Registering the adapter is not enough. Check each of these:
 
-### 4. Write the docs and tests
+- `modules/publishing/domain/plan.py` — which repositories accept the type (`ALLOWED_REPOS_BY_PRODUCT_TYPE`) and which
+  DOI is the main one by default.
+- The use cases of `modules/repositories/hfh`, `zenodo` and `b2share`, which treat Camtrap DP and YOLO apart in places,
+  and `publishing/application/configuration.py`.
+- A source that obtains it, in `modules/sources/`, if the existing ones cannot.
+- The web app: `frontend/src/types.ts`, `productFiles.ts`, `pages/WizardPage.tsx` and the publish forms.
+- The templates in `templates/`.
 
-- A `docs/product-<name>.md` page (see `product-camtrapdp.md`/`product-yolo.md` for the
-  expected shape: what it is, raw layout, turning it into a publishable product,
-  publishing it), linked from `docs/products.md`'s table and `mkdocs.yml`'s nav.
-  `docs/products.md` marks each type's row "Available" — flip a type from
-  "🔜 Coming soon" once the adapter is registered and the CLI actually accepts it.
-- `tests/unit/test_<name>_adapter.py`, following `test_camtrapdp_adapter.py`/
-  `test_yolo_adapter.py`.
+### 5. Write the docs and tests
+
+- A `docs/product-<name>.md` page (see `product-camtrapdp.md` or `product-yolo.md`: what it is, its raw layout, turning
+  it into a publishable product, publishing it), linked from the table of `docs/products.md` and the nav of `mkdocs.yml`.
+- `tests/unit/test_<name>_adapter.py`, as `test_camtrapdp_adapter.py` and `test_yolo_adapter.py`.
 
 ---
 
