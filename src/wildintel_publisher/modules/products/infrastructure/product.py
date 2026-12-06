@@ -316,13 +316,14 @@ def generate_metadata_json(
     """
     adapter = get_adapter(product_type)
     adapter.validate(input_dir)
-    _preserve_foreign_metadata_json(input_dir)
     if anonymize_coordinates:
         adapter.anonymize_coordinates(input_dir, decimals=coordinate_decimals)
     if randomize_media_ids:
         adapter.randomize_media_ids(input_dir, domain=media_id_domain)
     metadata = adapter.extract_metadata(input_dir)
     checked_out_tag = adapter.checkout_release(input_dir, version=metadata.get("version"))
+    # After the checkout, so that what is kept aside is what the release has, not what the default branch had.
+    _preserve_foreign_metadata_json(input_dir)
     data = {"product_type": product_type, **metadata, "publish_history": []}
     write_metadata_json(input_dir, data)
     # checked_out_tag is reporting-only — never part of metadata.json's own
