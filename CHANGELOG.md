@@ -239,6 +239,8 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- Software: when the tag of the version cannot be checked out (for example, a file changed in the clone is in the
+  way), the app says so, with what git answered, instead of failing with an unforeseen error.
 - Web: a publication that is going can no longer be started or resumed again, which ran two on the same files
   (the API answers 409).
 - Web: a session whose download or publication is going can no longer be discarded, which deleted its folder while it

@@ -1017,6 +1017,9 @@ class ProductAdapter(ABC):
 
         Returns:
             The tag checked out; None if there is nothing to do, no version or no matching tag. The web app warns when a version was given and none matched.
+
+        Raises:
+            SourceError: there is a matching tag but it can't be checked out.
         """
 
     @abstractmethod

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from wildintel_publisher.modules.sources.infrastructure.git_source import checkout_matching_tag
+from wildintel_publisher.shared.errors import SourceError
 
 
 def _run(args: list[str], cwd: Path) -> None:
@@ -68,3 +69,12 @@ def test_leaves_head_alone_when_no_tag_matches(cloned_repo):
 
     assert tag is None
     assert (cloned_repo / "VERSION").read_text(encoding="utf-8") == before
+
+
+def test_a_tag_that_cannot_be_checked_out_is_a_source_error(cloned_repo):
+    (cloned_repo / "VERSION").write_text("changed by hand", encoding="utf-8")
+
+    with pytest.raises(SourceError, match=r"(?s)'1\.0\.0'.*VERSION"):
+        checkout_matching_tag(cloned_repo, "1.0.0")
+
+    assert (cloned_repo / "VERSION").read_text(encoding="utf-8") == "changed by hand"
