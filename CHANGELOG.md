@@ -241,6 +241,11 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 ### Fixed
 - Software: when the tag of the version cannot be checked out (for example, a file changed in the clone is in the
   way), the app says so, with what git answered, instead of failing with an unforeseen error.
+- Software: when a repository has its own `metadata.json`, the copy kept as `SOURCE_metadata.json` is now that of
+  the version published, not that of the default branch.
+- Web: a second instance of the app can no longer start, resume or discard a session whose download or publication is
+  going in the first one.
+- Web: a download, publication or S3 upload that cannot be started is no longer left as running.
 - Web: a publication that is going can no longer be started or resumed again, which ran two on the same files
   (the API answers 409).
 - Web: a session whose download or publication is going can no longer be discarded, which deleted its folder while it

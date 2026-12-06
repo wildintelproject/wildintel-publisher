@@ -210,7 +210,14 @@ class S3UseCases(S3Service):
             raise InvalidRequest(f"{input_dir} has no media.csv — nothing to upload.")
         task_id = uuid.uuid4().hex
         self._tasks[task_id] = _initial_status()
-        task = asyncio.create_task(self._run(task_id, input_dir=input_dir, media_dir=media_dir, config=config))
+        coroutine = self._run(task_id, input_dir=input_dir, media_dir=media_dir, config=config)
+        try:
+            task = asyncio.create_task(coroutine)
+        except BaseException:
+            # Not started: not left as a task that runs for ever.
+            coroutine.close()
+            del self._tasks[task_id]
+            raise
         self._running.add(task)
         task.add_done_callback(self._running.discard)
         return task_id

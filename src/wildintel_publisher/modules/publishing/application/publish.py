@@ -16,7 +16,7 @@ import asyncio
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from wildintel_publisher.modules.repositories.b2share.domain.ports import B2ShareService
 from wildintel_publisher.modules.repositories.gbif.domain.ports import GBIFService
@@ -183,7 +183,8 @@ class PublishingUseCases(PublishingService):
     def _refuse_if_running(self, task_id: str) -> None:
         """Stops a run that is going from being started again or discarded: its files and session are in use.
 
-        It only knows of the runs of this process. Nothing is awaited between asking and marking the run as going.
+        It only knows of the runs of this process; those of another are stopped by the claim on the session. Nothing is awaited between
+        asking and marking the run as going.
 
         Args:
             task_id: The run, and its session.
@@ -194,16 +195,48 @@ class PublishingUseCases(PublishingService):
         if self._tasks.get(task_id, {}).get("status") == "running":
             raise AlreadyRunning("This publication is already running — wait for it to finish, or stop it first.")
 
-    def _launch(self, task_id: str, **run: Any) -> None:
-        """Starts a run in the background, with the settings as they are now.
+    def _launch(self, task_id: str, state: dict, release: Callable[[], None], **run: Any) -> None:
+        """Marks a run as going and starts it in the background, with the settings as they are now.
+
+        If it cannot be started, the task is left as it was.
 
         Args:
             task_id: The run, and its session.
+            state: Its status, as it starts.
+            release: Releases the claim on the session; called when the run ends.
             **run: Passed to ``_run``.
         """
-        task = asyncio.create_task(self._run(task_id, settings=self._config.settings(), **run))
+        previous = self._tasks.get(task_id)
+        coroutine = None
+        try:
+            self._tasks[task_id] = state
+            coroutine = self._run_claimed(task_id, release, settings=self._config.settings(), **run)
+            task = asyncio.create_task(coroutine)
+        except BaseException:
+            if coroutine is not None:
+                coroutine.close()
+            if previous is None:
+                self._tasks.pop(task_id, None)
+            else:
+                self._tasks[task_id] = previous
+            raise
         self._running.add(task)
         task.add_done_callback(self._running.discard)
+
+    async def _run_claimed(self, task_id: str, release: Callable[[], None], **run: Any) -> None:
+        """A run, then the release of the claim on its session.
+
+        Nothing is awaited after the run says how it ended, so it can be started again as soon as it says so.
+
+        Args:
+            task_id: The run, and its session.
+            release: Releases the claim.
+            **run: Passed to ``_run``.
+        """
+        try:
+            await self._run(task_id, **run)
+        finally:
+            release()
 
     def start(
         self, *, input_dir: Path, repos: list[dict], primary_doi_source: str | None, dry_run: bool = False,
@@ -212,14 +245,19 @@ class PublishingUseCases(PublishingService):
         """See ``PublishingService.start``."""
         task_id = task_id or self._sessions.new_task_id()
         self._refuse_if_running(task_id)
-        primary_doi_source = primary_doi_source or self._default_primary_doi_source(input_dir, repos)
-        self._tasks[task_id] = {
-            "status": "running", "dry_run": dry_run, "repos": {cfg["repo"]: initial_repo_status() for cfg in repos},
-        }
-        self._launch(
-            task_id, input_dir=input_dir, repos=repos, primary_doi_source=primary_doi_source, dry_run=dry_run,
-            media_dir=media_dir, resume=False,
-        )
+        release = self._sessions.claim(task_id)
+        try:
+            primary_doi_source = primary_doi_source or self._default_primary_doi_source(input_dir, repos)
+            state = {
+                "status": "running", "dry_run": dry_run, "repos": {cfg["repo"]: initial_repo_status() for cfg in repos},
+            }
+            self._launch(
+                task_id, state, release, input_dir=input_dir, repos=repos, primary_doi_source=primary_doi_source,
+                dry_run=dry_run, media_dir=media_dir, resume=False,
+            )
+        except BaseException:
+            release()
+            raise
         return task_id
 
     def resume(self, task_id: str, repos: list[dict]) -> str:
@@ -228,33 +266,39 @@ class PublishingUseCases(PublishingService):
         What was going when the process died is done again, taking what is on disk and at the remote.
         """
         self._refuse_if_running(task_id)
-        manifest = self._sessions.read_manifest(task_id)
-        if manifest is None or "repos" not in manifest:
-            # No session, or one that never got to publishing.
-            raise NotPrepared(f"No interrupted publish session found for task {task_id!r}.")
-        original = [r["repo"] for r in manifest["repos"]]
-        if [cfg["repo"] for cfg in repos] != original:
-            raise InvalidRequest(
-                f"This session was for repos {original} — got {[cfg['repo'] for cfg in repos]}. Resume "
-                "with the exact same repos, in the same order, as the original run."
+        # Claimed before the session is read: another instance cannot change it in between.
+        release = self._sessions.claim(task_id)
+        try:
+            manifest = self._sessions.read_manifest(task_id)
+            if manifest is None or "repos" not in manifest:
+                # No session, or one that never got to publishing.
+                raise NotPrepared(f"No interrupted publish session found for task {task_id!r}.")
+            original = [r["repo"] for r in manifest["repos"]]
+            if [cfg["repo"] for cfg in repos] != original:
+                raise InvalidRequest(
+                    f"This session was for repos {original} — got {[cfg['repo'] for cfg in repos]}. Resume "
+                    "with the exact same repos, in the same order, as the original run."
+                )
+            missing = [key for key in ("repo_status", "dry_run", "created_at", "input_dir") if key not in manifest]
+            if missing:
+                raise NotPrepared(f"The session of task {task_id!r} cannot be resumed: it lacks {', '.join(missing)}.")
+            repo_status = manifest["repo_status"]
+            for status in repo_status.values():
+                if status["status"] == "running":
+                    # It was going when the process died: done again, taking what is on disk and at the remote.
+                    status["status"] = "pending"
+                    status["error"] = None
+            state = {
+                "status": "running", "dry_run": manifest["dry_run"], "created_at": manifest["created_at"], "repos": repo_status,
+            }
+            self._launch(
+                task_id, state, release, input_dir=Path(manifest["input_dir"]), repos=repos,
+                primary_doi_source=manifest.get("primary_doi_source"), dry_run=manifest["dry_run"],
+                media_dir=Path(manifest["media_dir"]) if manifest.get("media_dir") else None, resume=True,
             )
-        missing = [key for key in ("repo_status", "dry_run", "created_at", "input_dir") if key not in manifest]
-        if missing:
-            raise NotPrepared(f"The session of task {task_id!r} cannot be resumed: it lacks {', '.join(missing)}.")
-        repo_status = manifest["repo_status"]
-        for status in repo_status.values():
-            if status["status"] == "running":
-                # It was going when the process died: done again, taking what is on disk and at the remote.
-                status["status"] = "pending"
-                status["error"] = None
-        self._tasks[task_id] = {
-            "status": "running", "dry_run": manifest["dry_run"], "created_at": manifest["created_at"], "repos": repo_status,
-        }
-        self._launch(
-            task_id, input_dir=Path(manifest["input_dir"]), repos=repos,
-            primary_doi_source=manifest.get("primary_doi_source"), dry_run=manifest["dry_run"],
-            media_dir=Path(manifest["media_dir"]) if manifest.get("media_dir") else None, resume=True,
-        )
+        except BaseException:
+            release()
+            raise
         return task_id
 
     # ── the run ──

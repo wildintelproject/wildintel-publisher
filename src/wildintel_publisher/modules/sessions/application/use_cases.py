@@ -9,6 +9,7 @@ from typing import Any
 
 from wildintel_publisher.modules.sessions.domain import manifest as rules
 from wildintel_publisher.modules.sessions.domain.ports import InvalidSessionId, KeptSessions, SessionsService
+from wildintel_publisher.shared.errors import AlreadyRunning
 
 
 def _utc_now() -> datetime:
@@ -91,7 +92,23 @@ class SessionsUseCases(SessionsService):
             sessions.append(manifest)
         return sessions
 
+    def claim(self, task_id: str) -> Callable[[], None]:
+        """See ``SessionsService.claim``."""
+        if not rules.is_session_id(task_id):
+            return lambda: None
+        unlock = self._kept.lock(task_id)
+        if unlock is None:
+            raise AlreadyRunning(
+                "This session is in use, here or in another window of the app — wait for it to finish, or stop it first."
+            )
+        return unlock
+
     def discard_session(self, task_id: str) -> None:
         """See ``SessionsService.discard_session``."""
-        if rules.is_session_id(task_id):
+        if not rules.is_session_id(task_id):
+            return
+        release = self.claim(task_id)
+        try:
             self._kept.remove(task_id)
+        finally:
+            release()

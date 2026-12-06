@@ -8,7 +8,7 @@ published, when it is removed.
 
 | Contract | What it is | Operations |
 |---|---|---|
-| `SessionsService` | The sessions: their ids, folders and manifests, and which are unfinished | `new_task_id`, `session_dir`, `read_manifest`, `write_manifest`, `write_fetch_phase`, `write_preprocessing_phase`, `list_sessions`, `discard_session` |
+| `SessionsService` | The sessions: their ids, folders and manifests, and which are unfinished | `new_task_id`, `session_dir`, `read_manifest`, `write_manifest`, `write_fetch_phase`, `write_preprocessing_phase`, `list_sessions`, `claim`, `discard_session` |
 
 Each operation says what it takes, what it gives and what it refuses, with an example, in `domain/ports.py`.
 
@@ -34,7 +34,14 @@ sessions.list_sessions()   # the unfinished ones
 `status` says how the operation of the current phase goes, never whether the run is over: a `fetched` session has `status` `done` while the user
 has not moved on. A manifest **never holds credentials** (`scrub_secrets`): resuming asks for them again.
 
+## One work at a time
+
+A publication or a download claims its session (`claim`) while it goes, with a file lock in `.locks/` of the sessions folder, so that a
+second instance of the app cannot start it again nor discard it. The system frees the lock if the process dies.
+
 ## What it refuses
+
+`AlreadyRunning` — claiming or discarding a session that is claimed.
 
 `InvalidSessionId` — a text that is not the id of a session, and could name a folder outside the sessions folder. Reading or discarding one does
 nothing instead. A `session.json` that cannot be read counts as none.
@@ -44,6 +51,6 @@ nothing instead. A `session.json` that cannot be read counts as none.
 - `domain/` — plain Python: `manifest.py` (what each phase writes, when a session is finished) and `ports.py` (`SessionsService`,
   `KeptSessions`, `InvalidSessionId`).
 - `application/use_cases.py` — `SessionsUseCases`.
-- `infrastructure/session_files.py` — `SessionFiles`, which writes each manifest whole or not at all.
+- `infrastructure/session_files.py` — `SessionFiles`, which writes each manifest whole or not at all and locks the sessions.
 
 The examples of the docstrings are run by `tests/unit/sessions/test_sessions_examples.py`.

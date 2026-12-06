@@ -295,3 +295,34 @@ def test_a_run_that_is_going_is_not_discarded():
     world.publishing.discard_session(task_id)
 
     assert discarded == [task_id]
+
+
+def test_a_run_whose_session_is_in_use_elsewhere_is_not_started():
+    world = World()
+    world.sessions.claimed.add("one")
+
+    with pytest.raises(AlreadyRunning):
+        publish(world, repos(ZENODO), task_id="one")
+    with pytest.raises(AlreadyRunning):
+        resume(world, "one", repos(ZENODO))
+
+    assert world.publishing.status("one") is None
+
+
+def test_the_claim_on_the_session_ends_with_the_run():
+    world = World()
+
+    publish(world, repos(ZENODO))
+
+    assert world.sessions.claimed == set()
+
+
+def test_a_run_that_cannot_start_is_not_left_as_going():
+    world = World()
+
+    # No event loop is running, so there is nowhere to start it.
+    with pytest.raises(RuntimeError):
+        world.publishing.start(input_dir=INPUT, repos=repos(ZENODO), primary_doi_source=None, task_id="one")
+
+    assert world.publishing.status("one") is None
+    assert world.sessions.claimed == set()
