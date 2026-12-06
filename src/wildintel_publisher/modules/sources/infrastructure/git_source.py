@@ -64,7 +64,7 @@ def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAUL
         The tag checked out, or None if the remote has neither.
 
     Raises:
-        subprocess.SubprocessError: the tag was fetched but can't be checked out.
+        SourceError: the tag was fetched but can't be checked out.
     """
     for candidate in (version, f"v{version}"):
         try:
@@ -74,6 +74,14 @@ def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAUL
             )
         except (OSError, subprocess.SubprocessError):
             continue
-        subprocess.run(["git", "checkout", candidate], cwd=repo_dir, check=True, capture_output=True, text=True, timeout=timeout)
+        try:
+            subprocess.run(
+                ["git", "checkout", candidate],
+                cwd=repo_dir, check=True, capture_output=True, text=True, timeout=timeout, env=_environment(),
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise SourceError(f"Checking out tag {candidate!r} timed out after {timeout}s.") from exc
+        except subprocess.CalledProcessError as exc:
+            raise SourceError(f"git checkout failed for tag {candidate!r}: {(exc.stderr or '').strip() or exc}") from exc
         return candidate
     return None
