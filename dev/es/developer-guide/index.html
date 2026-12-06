@@ -1220,10 +1220,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-implement-the-productadapter-protocol" class="md-nav__link">
+  <a href="#1-name-the-type" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Implement the ProductAdapter protocol
+        1. Name the type
       
     </span>
   </a>
@@ -1231,10 +1231,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-register-it" class="md-nav__link">
+  <a href="#2-implement-the-productadapter-port" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Register it
+        2. Implement the ProductAdapter port
       
     </span>
   </a>
@@ -1242,10 +1242,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#3-thats-it-for-repository-integrations" class="md-nav__link">
+  <a href="#3-register-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. That's it for repository integrations
+        3. Register it
       
     </span>
   </a>
@@ -1253,10 +1253,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#4-write-the-docs-and-tests" class="md-nav__link">
+  <a href="#4-teach-what-depends-on-the-type" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Write the docs and tests
+        4. Teach what depends on the type
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-write-the-docs-and-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Write the docs and tests
       
     </span>
   </a>
@@ -1964,10 +1975,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-implement-the-productadapter-protocol" class="md-nav__link">
+  <a href="#1-name-the-type" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Implement the ProductAdapter protocol
+        1. Name the type
       
     </span>
   </a>
@@ -1975,10 +1986,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-register-it" class="md-nav__link">
+  <a href="#2-implement-the-productadapter-port" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Register it
+        2. Implement the ProductAdapter port
       
     </span>
   </a>
@@ -1986,10 +1997,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#3-thats-it-for-repository-integrations" class="md-nav__link">
+  <a href="#3-register-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. That's it for repository integrations
+        3. Register it
       
     </span>
   </a>
@@ -1997,10 +2008,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#4-write-the-docs-and-tests" class="md-nav__link">
+  <a href="#4-teach-what-depends-on-the-type" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Write the docs and tests
+        4. Teach what depends on the type
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-write-the-docs-and-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Write the docs and tests
       
     </span>
   </a>
@@ -2202,7 +2224,8 @@ to both, and the web side only adds a router, a request model and a UI form.</p>
 the contracts to the entry points (Dishka: <code>FromDishka[ReportsService]</code> in a router).</p>
 <p>Every module is separated this way. <code>tests/unit/app/test_architecture.py</code> holds the rules between layers and between
 modules: no two may reach each other in a ring (the versions of a product are compared in
-<code>products/domain/versions.py</code>, so that no repository depends on <code>publishing</code>).</p>
+<code>products/domain/versions.py</code>, so that no repository depends on <code>publishing</code>). <code>tests/unit/app/test_ports.py</code> holds that
+every port is implemented, that no adapter is left abstract and that each one takes what its port says.</p>
 <p><strong>Errors.</strong> What the app refuses or cannot do is raised as one of the classes of <code>shared/errors.py</code>, with a message for
 the person. A router raises an <code>HTTPException</code> <em>from</em> it, and <code>entrypoints/api/problems.py</code> answers it as a problem
 detail (see <a href="../errors/">API errors</a>); a new class needs its kind there and its entry in that page.</p>
@@ -2345,16 +2368,16 @@ prebuilt release binary instead (see the
 <a href="../guide-web/#getting-the-web-app">Web App User Guide's "Getting the web app"</a>).</p>
 <hr />
 <h2 id="adding-a-new-product-type">Adding a new product type</h2>
-<p>A <strong>product type</strong> (<code>camtrapdp</code>, <code>yolo</code>, ...) is anything <code>wildintel-publisher</code> can turn
-into a publishable export. Every repository integration (<code>hfh.py</code>/<code>zenodo.py</code>/
-<code>b2share.py</code>) is written against the generic <code>metadata.json</code> envelope described in
-<code>src/wildintel_publisher/modules/products/infrastructure/product.py</code> — it never inspects the raw product's own
-format directly. This is what lets <code>hfh prepare --product-type yolo</code> and
-<code>hfh prepare --product-type camtrapdp</code> share the exact same command implementation.</p>
-<h3 id="1-implement-the-productadapter-protocol">1. Implement the <code>ProductAdapter</code> protocol</h3>
-<p>A <code>ProductAdapter</code> (see the <code>Protocol</code> class in <code>modules/products/infrastructure/product.py</code>) is one class with
-a fixed set of methods, implemented once per product type
-(<code>camtrapdp_adapter.CamtrapDPAdapter</code>, <code>yolo_adapter.YoloAdapter</code>):</p>
+<p>A <strong>product type</strong> (<code>camtrapdp</code>, <code>yolo</code>, <code>software</code>) is a kind of thing <code>wildintel-publisher</code> can turn into a publishable
+export. After the product is obtained, the later steps read the generic <code>metadata.json</code> and ask the type's adapter for
+what is particular to its files.</p>
+<h3 id="1-name-the-type">1. Name the type</h3>
+<p>Add its constant to <code>modules/products/domain/envelope.py</code>, beside <code>CAMTRAPDP</code>, <code>YOLO</code> and <code>SOFTWARE</code>.</p>
+<h3 id="2-implement-the-productadapter-port">2. Implement the <code>ProductAdapter</code> port</h3>
+<p><code>ProductAdapter</code> is an abstract class in <code>modules/products/domain/ports.py</code>; its docstrings are the contract of each
+method. Write one subclass per type in <code>modules/products/infrastructure/</code>, as <code>camtrapdp_adapter.py</code>,
+<code>yolo_adapter.py</code> and <code>software_adapter.py</code> do. It declares two attributes, <code>product_type</code> and <code>always_mirror</code> (true when
+mirror and link cannot mean anything different), and every method:</p>
 <table>
 <thead>
 <tr>
@@ -2364,56 +2387,64 @@ a fixed set of methods, implemented once per product type
 </thead>
 <tbody>
 <tr>
-<td><code>validate(input_dir)</code></td>
-<td>Raise <code>RuntimeError</code> if <code>input_dir</code> doesn't look like a valid product of this type.</td>
+<td><code>validate</code></td>
+<td>Refuse a folder that is not a product of this type (<code>InvalidProduct</code>).</td>
 </tr>
 <tr>
-<td><code>extract_metadata(input_dir)</code></td>
-<td>Best-effort read <code>title</code>/<code>description</code>/<code>version</code>/<code>license</code>/<code>authors</code>/<code>homepage</code> from the raw product — return <code>None</code>/<code>[]</code> for anything it can't determine, rather than raising (the UI collects the rest from the user afterwards).</td>
+<td><code>extract_metadata</code></td>
+<td>Read title, description, version, license, authors and homepage. What is optional and cannot be determined is left empty, and the user is asked for it.</td>
 </tr>
 <tr>
-<td><code>prepare(input_dir, output_dir, *, mirror, image_timeout)</code></td>
-<td>Copy/generate this product type's own files into <code>output_dir</code>.</td>
+<td><code>checkout_release</code></td>
+<td>Move a git checkout to the tag of its version; nothing to do for other products.</td>
 </tr>
 <tr>
-<td><code>extract_core_files(output_dir, target_dir)</code></td>
-<td>Copy just this product type's own files (not a repository's generated extras) out of an already-prepared export — used when chaining one repository's output into the next repository's input.</td>
+<td><code>prepare</code></td>
+<td>Copy or generate the product's own files in the folder of an export.</td>
 </tr>
 <tr>
-<td><code>link_media_to_hfh(output_dir, hfh_repo_id)</code></td>
-<td>Rewrite wherever this product type references its media to a Hugging Face Hub URL — return <code>0</code> (no-op) if the product type has no such reference to rewrite.</td>
+<td><code>anonymize_coordinates</code>, <code>randomize_media_ids</code></td>
+<td>Change the product itself, for the types that have coordinates or media ids.</td>
 </tr>
 <tr>
-<td><code>bundle_local_zip(output_dir, zip_path, *, embed_images)</code></td>
-<td>Write a single self-contained zip of this product's own files, for repositories (Zenodo/B2SHARE) that don't host folder structures.</td>
+<td><code>extract_core_files</code></td>
+<td>Copy only the product's own files out of an export, to chain one repository into the next.</td>
 </tr>
 <tr>
-<td><code>readme_context(output_dir)</code></td>
-<td>Extra template variables specific to this product type, merged into the generic README context — <code>{}</code> if nothing extra is needed.</td>
+<td><code>link_media_to_hfh</code></td>
+<td>Point the media references to a Hugging Face dataset; <code>0</code> if there are none.</td>
+</tr>
+<tr>
+<td><code>bundle_local_zip</code></td>
+<td>Write one zip of the product, for the repositories that do not host folders.</td>
+</tr>
+<tr>
+<td><code>readme_context</code></td>
+<td>The template variables particular to this type; <code>{}</code> if none.</td>
 </tr>
 </tbody>
 </table>
-<h3 id="2-register-it">2. Register it</h3>
-<p>At the bottom of your new adapter module:</p>
+<h3 id="3-register-it">3. Register it</h3>
+<p>In <code>entrypoints/wiring/products.py</code>, giving it what it needs from the settings or from another module:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">product</span><span class="o">.</span><span class="n">register_adapter</span><span class="p">(</span><span class="n">MyNewAdapter</span><span class="p">())</span>
 </code></pre></div>
-<p>and make sure that module gets imported somewhere on startup (see how
-<code>camtrapdp_adapter.py</code>/<code>yolo_adapter.py</code> are imported) — <code>get_adapter()</code>/
-<code>registered_product_types()</code> only see adapters that have actually run their
-<code>register_adapter()</code> call.</p>
-<h3 id="3-thats-it-for-repository-integrations">3. That's it for repository integrations</h3>
-<p>Every repository's <code>prepare</code>/<code>upload</code>/<code>release</code> command already works purely in terms of
-<code>get_adapter(product_type)</code> and the generic <code>metadata.json</code> fields — adding a new product
-type does not require touching <code>hfh.py</code>, <code>zenodo.py</code>, or <code>b2share.py</code> at all.</p>
-<h3 id="4-write-the-docs-and-tests">4. Write the docs and tests</h3>
+<p><code>tests/unit/app/test_ports.py</code> fails if a method is missing or does not take what the port says.</p>
+<h3 id="4-teach-what-depends-on-the-type">4. Teach what depends on the type</h3>
+<p>Registering the adapter is not enough. Check each of these:</p>
 <ul>
-<li>A <code>docs/product-&lt;name&gt;.md</code> page (see <code>product-camtrapdp.md</code>/<code>product-yolo.md</code> for the
-  expected shape: what it is, raw layout, turning it into a publishable product,
-  publishing it), linked from <code>docs/products.md</code>'s table and <code>mkdocs.yml</code>'s nav.
-  <code>docs/products.md</code> marks each type's row "Available" — flip a type from
-  "🔜 Coming soon" once the adapter is registered and the CLI actually accepts it.</li>
-<li><code>tests/unit/test_&lt;name&gt;_adapter.py</code>, following <code>test_camtrapdp_adapter.py</code>/
-  <code>test_yolo_adapter.py</code>.</li>
+<li><code>modules/publishing/domain/plan.py</code> — which repositories accept the type (<code>ALLOWED_REPOS_BY_PRODUCT_TYPE</code>) and which
+  DOI is the main one by default.</li>
+<li>The use cases of <code>modules/repositories/hfh</code>, <code>zenodo</code> and <code>b2share</code>, which treat Camtrap DP and YOLO apart in places,
+  and <code>publishing/application/configuration.py</code>.</li>
+<li>A source that obtains it, in <code>modules/sources/</code>, if the existing ones cannot.</li>
+<li>The web app: <code>frontend/src/types.ts</code>, <code>productFiles.ts</code>, <code>pages/WizardPage.tsx</code> and the publish forms.</li>
+<li>The templates in <code>templates/</code>.</li>
+</ul>
+<h3 id="5-write-the-docs-and-tests">5. Write the docs and tests</h3>
+<ul>
+<li>A <code>docs/product-&lt;name&gt;.md</code> page (see <code>product-camtrapdp.md</code> or <code>product-yolo.md</code>: what it is, its raw layout, turning
+  it into a publishable product, publishing it), linked from the table of <code>docs/products.md</code> and the nav of <code>mkdocs.yml</code>.</li>
+<li><code>tests/unit/test_&lt;name&gt;_adapter.py</code>, as <code>test_camtrapdp_adapter.py</code> and <code>test_yolo_adapter.py</code>.</li>
 </ul>
 <hr />
 <h2 id="adding-a-new-repository-integration">Adding a new repository integration</h2>
