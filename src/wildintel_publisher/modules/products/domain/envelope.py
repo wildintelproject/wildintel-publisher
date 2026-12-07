@@ -27,6 +27,9 @@ SOURCE_POINTER_FILENAME = "yolo-source.json"
 # uploaded, not listed in checksums-sha256.txt, not counted against a repository's limits.
 BOOKKEEPING_FILENAMES = {METADATA_FILENAME, SOURCE_POINTER_FILENAME}
 
+# What each repository writes in its build folder about its own record: never a file of the product.
+RECORD_FILENAMES = {"hfh_record.json", "zenodo_record.json", "b2share_record.json"}
+
 # Fields the extractor tries to fill from the product itself but that we
 # genuinely need regardless — if any is still empty after extract_metadata,
 # the UI should ask the user to fill it in before proceeding (see

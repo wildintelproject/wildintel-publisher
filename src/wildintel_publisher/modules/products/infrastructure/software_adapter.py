@@ -203,7 +203,8 @@ class SoftwareAdapter(ProductAdapter):
         target_dir.mkdir(parents=True, exist_ok=True)
         loose_files = [
             p for p in output_dir.iterdir()
-            if p.name not in product.GENERATED_FILENAMES and p.suffix != ".zip"
+            # A record file left there is not the project: taking it for it would leave the zip, with the code, unopened.
+            if p.name not in product.GENERATED_FILENAMES | product.RECORD_FILENAMES and p.suffix != ".zip"
         ]
         if loose_files:
             for entry in loose_files:

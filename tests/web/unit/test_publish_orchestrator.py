@@ -275,13 +275,9 @@ def test_publish_all_deletes_build_dirs_before_locking_and_releases_from_the_sma
     assert final_record["doi"] == "10.5281/zenodo.7"
 
 
-def test_publish_all_passes_media_dir_only_to_the_first_repo(tmp_path):
-    """media_dir (only meaningfully different from input_dir for a local
-    Camtrap DP source — see services.camtrapdp_source.
-    resolve_local_camtrapdp_source) must reach the FIRST repo's own
-    prepare_*_export call, and NOT the second one's: from there on,
-    current_input_dir is the previous repo's own build_dir, which already
-    has any local media mirrored into it if applicable."""
+def test_publish_all_tells_every_repo_where_the_local_images_are(tmp_path):
+    """media_dir (different from input_dir for a local Camtrap DP source) reaches every repo: what a later one is
+    handed has the metadata, not the images."""
     captured = {}
 
     def fake_prepare_hfh(*, input_dir, output_dir, media_dir=None, **kwargs):
@@ -316,11 +312,11 @@ def test_publish_all_passes_media_dir_only_to_the_first_repo(tmp_path):
 
     assert body["status"] == "done"
     assert captured["hfh"] == Path("/tmp/original")
-    assert captured["zenodo"] is None
+    assert captured["zenodo"] == Path("/tmp/original")
 
 
 def test_publish_all_shares_one_media_cache_dir_across_every_repo(tmp_path):
-    """Unlike media_dir (only the first repo — see the test above),
+    """Like media_dir (see the test above),
     media_cache_dir must reach EVERY repo's own prepare_*_export call, and
     be the exact same directory each time — see
     common.download_public_images's own docstring for why that's what lets
