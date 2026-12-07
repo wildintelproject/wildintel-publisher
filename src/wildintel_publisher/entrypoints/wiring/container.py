@@ -4,6 +4,7 @@ from __future__ import annotations
 from dishka import Container, make_container
 
 from wildintel_publisher.entrypoints.wiring.b2share import B2ShareProvider
+from wildintel_publisher.entrypoints.wiring.publications import PublicationsProvider
 from wildintel_publisher.entrypoints.wiring.publishing import PublishingProvider
 from wildintel_publisher.entrypoints.wiring.products import ProductsProvider
 from wildintel_publisher.entrypoints.wiring.gbif import GBIFProvider
@@ -22,4 +23,4 @@ def make_app_container() -> Container:
     Returns:
         It.
     """
-    return make_container(ReportsProvider(), SessionsProvider(), SettingsProvider(), S3Provider(), GBIFProvider(), SourcesProvider(), HFHProvider(), ZenodoProvider(), B2ShareProvider(), PublishingProvider(), ProductsProvider())
+    return make_container(ReportsProvider(), SessionsProvider(), SettingsProvider(), S3Provider(), GBIFProvider(), SourcesProvider(), HFHProvider(), ZenodoProvider(), B2ShareProvider(), PublishingProvider(), ProductsProvider(), PublicationsProvider())

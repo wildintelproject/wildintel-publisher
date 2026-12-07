@@ -1,6 +1,42 @@
 {
   "components": {
     "schemas": {
+      "AddPublishedRequest": {
+        "description": "Something published before there were records, by one identifier of it.",
+        "properties": {
+          "identifier": {
+            "minLength": 1,
+            "title": "Identifier",
+            "type": "string"
+          },
+          "product_type": {
+            "enum": [
+              "camtrapdp",
+              "yolo",
+              "software"
+            ],
+            "title": "Product Type",
+            "type": "string"
+          },
+          "repo": {
+            "enum": [
+              "hfh",
+              "zenodo",
+              "b2share",
+              "gbif"
+            ],
+            "title": "Repo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_type",
+          "repo",
+          "identifier"
+        ],
+        "title": "AddPublishedRequest",
+        "type": "object"
+      },
       "AgoutiConfigAnswer": {
         "additionalProperties": false,
         "description": "The saved connection to Agouti.",
@@ -168,6 +204,54 @@
           }
         },
         "title": "AgoutiSettings",
+        "type": "object"
+      },
+      "AppliedChangesAnswer": {
+        "additionalProperties": false,
+        "description": "The values to apply over the source, and where they part from it.",
+        "properties": {
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictAnswer"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "values": {
+            "additionalProperties": true,
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "values",
+          "conflicts"
+        ],
+        "title": "AppliedChangesAnswer",
+        "type": "object"
+      },
+      "ApplyChangesRequest": {
+        "description": "The fields of the source now, to put the user's changes over.",
+        "properties": {
+          "fields": {
+            "additionalProperties": true,
+            "title": "Fields",
+            "type": "object"
+          },
+          "section": {
+            "enum": [
+              "datapackage",
+              "data_yaml"
+            ],
+            "title": "Section",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section",
+          "fields"
+        ],
+        "title": "ApplyChangesRequest",
         "type": "object"
       },
       "Author": {
@@ -906,6 +990,58 @@
         "title": "ClassificationProjectsRequest",
         "type": "object"
       },
+      "CompareRequest": {
+        "description": "The product to compare with the last version.",
+        "properties": {
+          "input_dir": {
+            "title": "Input Dir",
+            "type": "string"
+          }
+        },
+        "required": [
+          "input_dir"
+        ],
+        "title": "CompareRequest",
+        "type": "object"
+      },
+      "ComparisonAnswer": {
+        "additionalProperties": false,
+        "description": "How much the product holds, now and in the last version.",
+        "properties": {
+          "current": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Current",
+            "type": "object"
+          },
+          "previous": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Previous",
+            "type": "object"
+          },
+          "previous_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Version"
+          }
+        },
+        "required": [
+          "previous_version",
+          "previous",
+          "current"
+        ],
+        "title": "ComparisonAnswer",
+        "type": "object"
+      },
       "ConfigFileAnswer": {
         "additionalProperties": false,
         "description": "A config the user can switch to.",
@@ -934,6 +1070,33 @@
           "active"
         ],
         "title": "ConfigFileAnswer",
+        "type": "object"
+      },
+      "ConflictAnswer": {
+        "additionalProperties": false,
+        "description": "A field the user had edited and the source has changed since.",
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "theirs": {
+            "title": "Theirs"
+          },
+          "was": {
+            "title": "Was"
+          },
+          "yours": {
+            "title": "Yours"
+          }
+        },
+        "required": [
+          "field",
+          "yours",
+          "theirs",
+          "was"
+        ],
+        "title": "ConflictAnswer",
         "type": "object"
       },
       "DataYamlFieldsAnswer": {
@@ -1940,6 +2103,17 @@
             "default": false,
             "title": "Randomize Media Ids",
             "type": "boolean"
+          },
+          "record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Id"
           },
           "session_task_id": {
             "anyOf": [
@@ -2987,6 +3161,28 @@
             ],
             "title": "Dry Run"
           },
+          "record_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Error"
+          },
+          "record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Id"
+          },
           "repos": {
             "anyOf": [
               {
@@ -3031,6 +3227,82 @@
           }
         },
         "title": "PublishedItemAnswer",
+        "type": "object"
+      },
+      "RecordAnswer": {
+        "additionalProperties": true,
+        "description": "The record of a published product.",
+        "properties": {
+          "changes": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "object"
+            },
+            "title": "Changes",
+            "type": "object"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "options": {
+            "additionalProperties": true,
+            "title": "Options",
+            "type": "object"
+          },
+          "product_type": {
+            "title": "Product Type",
+            "type": "string"
+          },
+          "sandbox": {
+            "title": "Sandbox",
+            "type": "boolean"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/wildintel_publisher__modules__publications__infrastructure__api_schemas__VersionAnswer"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "product_type",
+          "title",
+          "sandbox",
+          "changes",
+          "options",
+          "versions",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RecordAnswer",
         "type": "object"
       },
       "RepoPublishConfig": {
@@ -4313,6 +4585,27 @@
         "title": "SoftwareCloneRequest",
         "type": "object"
       },
+      "SourceAnswer": {
+        "additionalProperties": true,
+        "description": "Where a product comes from, with no credential.",
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "params"
+        ],
+        "title": "SourceAnswer",
+        "type": "object"
+      },
       "StructureCheckAnswer": {
         "additionalProperties": true,
         "description": "One structural requirement.",
@@ -4364,6 +4657,76 @@
           "ok"
         ],
         "title": "StructureChecksAnswer",
+        "type": "object"
+      },
+      "TargetAnswer": {
+        "additionalProperties": true,
+        "description": "One repository of one version.",
+        "properties": {
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          },
+          "environment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "pid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pid"
+          },
+          "repo": {
+            "title": "Repo",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "repo"
+        ],
+        "title": "TargetAnswer",
         "type": "object"
       },
       "TaskAnswer": {
@@ -4702,6 +5065,17 @@
               }
             ]
           },
+          "session_task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Task Id"
+          },
           "title": {
             "anyOf": [
               {
@@ -4786,6 +5160,17 @@
             ],
             "title": "Name"
           },
+          "session_task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Task Id"
+          },
           "title": {
             "anyOf": [
               {
@@ -4868,6 +5253,17 @@
               }
             ]
           },
+          "session_task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Task Id"
+          },
           "title": {
             "anyOf": [
               {
@@ -4935,21 +5331,6 @@
           "type"
         ],
         "title": "ValidationError",
-        "type": "object"
-      },
-      "VersionAnswer": {
-        "additionalProperties": false,
-        "description": "The version that runs.",
-        "properties": {
-          "current": {
-            "title": "Current",
-            "type": "string"
-          }
-        },
-        "required": [
-          "current"
-        ],
-        "title": "VersionAnswer",
         "type": "object"
       },
       "VersionCheckAnswer": {
@@ -5595,6 +5976,69 @@
           }
         },
         "title": "ZenodoTestTokenRequest",
+        "type": "object"
+      },
+      "wildintel_publisher__entrypoints__api__api_schemas__VersionAnswer": {
+        "additionalProperties": false,
+        "description": "The version that runs.",
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current"
+        ],
+        "title": "VersionAnswer",
+        "type": "object"
+      },
+      "wildintel_publisher__modules__publications__infrastructure__api_schemas__VersionAnswer": {
+        "additionalProperties": true,
+        "description": "One publication.",
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetAnswer"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "counts",
+          "targets"
+        ],
+        "title": "VersionAnswer",
         "type": "object"
       }
     }
@@ -7149,6 +7593,223 @@
         ]
       }
     },
+    "/api/publications": {
+      "get": {
+        "description": "Every published product, the last updated first.",
+        "operationId": "list_records_api_publications_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecordAnswer"
+                  },
+                  "title": "Response List Records Api Publications Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Records",
+        "tags": [
+          "publications"
+        ]
+      }
+    },
+    "/api/publications/add": {
+      "post": {
+        "description": "Adds something published before there were records, by its DOI, address or id in one repository.",
+        "operationId": "add_published_api_publications_add_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPublishedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Published",
+        "tags": [
+          "publications"
+        ]
+      }
+    },
+    "/api/publications/{record_id}": {
+      "delete": {
+        "description": "Removes a record from the list. What was published stays published.",
+        "operationId": "forget_api_publications__record_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "title": "Record Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Forget",
+        "tags": [
+          "publications"
+        ]
+      }
+    },
+    "/api/publications/{record_id}/changes": {
+      "post": {
+        "description": "The changes made before, over what the source gives now.",
+        "operationId": "apply_changes_api_publications__record_id__changes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "title": "Record Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyChangesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppliedChangesAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply Changes",
+        "tags": [
+          "publications"
+        ]
+      }
+    },
+    "/api/publications/{record_id}/compare": {
+      "post": {
+        "description": "How much the product holds beside what the last version held.",
+        "operationId": "compare_api_publications__record_id__compare_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "title": "Record Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare",
+        "tags": [
+          "publications"
+        ]
+      }
+    },
     "/api/publish/previous-version": {
       "post": {
         "description": "Finds the latest version of an already published dataset on every repository it can reach from one identifier.",
@@ -8561,7 +9222,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VersionAnswer"
+                  "$ref": "#/components/schemas/wildintel_publisher__entrypoints__api__api_schemas__VersionAnswer"
                 }
               }
             },

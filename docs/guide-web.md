@@ -102,6 +102,32 @@ room; sessions already started stay where they are.
 
 ---
 
+## Published products and new versions
+
+Every publication that is not a dry run is kept in a list on this computer: open it with
+**Published** in the top bar. Each entry says where the product was read from, what you changed in
+it, how much it held and where each version was published (with its DOI or PID). Publications made
+to a sandbox are marked and listed apart from the real ones. Passwords, tokens and keys are never
+kept, and neither is a copy of the data.
+
+**Publish a new version** starts the wizard from an entry:
+
+1. The same source is read again (a Trapper password left blank uses the saved one). If it has
+   moved, choose a different one.
+2. The previous publication is looked up and the same preprocessing options and repositories are
+   preselected.
+3. What you changed last time is put over what the source says now. If the source has changed one
+   of those fields too, yours is kept and a notice offers the source's.
+4. Before publishing, the number of items is shown beside the previous one. Equal numbers do not
+   mean nothing changed: it is you who decides whether a new version is worth publishing.
+
+**Add something published before** adds a publication made without the list, from its DOI, address
+or identifier. Where it was read from is not known, so you choose the source for the next version.
+
+**Remove from the list** forgets the entry only; what was published stays published. The list is
+the `publications` folder beside your settings file. Publications made with the command line are
+not added to it.
+
 ## Fetching from Agouti
 
 Pick **Agouti Project** as the source, give an API key (ask Agouti's support for one) and choose a project. The app asks

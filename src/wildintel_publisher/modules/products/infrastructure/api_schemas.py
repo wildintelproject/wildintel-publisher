@@ -78,6 +78,8 @@ class GenerateMetadataRequest(BaseModel):
     # own phase to "preprocessing"/"preprocessed" (see
     # ProductMetadataService.generate's router).
     session_task_id: Optional[str] = None
+    # The record of publication this is a new version of, if it was started from one.
+    record_id: Optional[str] = None
 
 
 class UpdateMetadataRequest(BaseModel):
@@ -87,6 +89,7 @@ class UpdateMetadataRequest(BaseModel):
     # caller actually provides get merged into the existing metadata.json.
     """What the user fills in of the metadata."""
     input_dir: str
+    session_task_id: Optional[str] = None
     title: Optional[str] = None
     description: Optional[str] = None
     version: Optional[str] = None
@@ -107,6 +110,7 @@ class UpdateDatapackageRequest(BaseModel):
     # wildintel_publisher.modules.products.infrastructure.common.update_datapackage_fields.
     """Fields to change in datapackage.json."""
     input_dir: str
+    session_task_id: Optional[str] = None
     # Data Package's own machine-readable slug identifier — distinct from
     # "title" (the human-readable one) and not part of metadata.json's own
     # schema, since nothing in the publish pipeline reads it from there.
@@ -131,6 +135,7 @@ class UpdateDataYamlRequest(YoloEditableMetadata):
     # one removes that key from data.yaml.
     """The keys to write in data.yaml."""
     input_dir: str
+    session_task_id: Optional[str] = None
 
     def fields(self) -> YoloEditableMetadata:
         """The keys without the folder.
@@ -138,7 +143,7 @@ class UpdateDataYamlRequest(YoloEditableMetadata):
         Returns:
             Them.
         """
-        return YoloEditableMetadata.model_validate(self.model_dump(exclude={"input_dir"}))
+        return YoloEditableMetadata.model_validate(self.model_dump(exclude={"input_dir", "session_task_id"}))
 
 
 class OpenDirectoryRequest(BaseModel):

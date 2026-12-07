@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { api } from '../api'
-import type { PreprocessingSession, PublishSessionSummary } from '../types'
+import type { PreprocessingSession, PublicationRecord, PublishSessionSummary } from '../types'
 import WizardPage from './WizardPage'
 
 vi.mock('../api', () => ({
@@ -60,6 +60,8 @@ vi.mock('../api', () => ({
     publishAllStart: vi.fn(),
     publishAllStatus: vi.fn(),
     publishCancel: vi.fn(),
+    applyPublicationChanges: vi.fn(),
+    comparePublication: vi.fn(),
     openDirectory: vi.fn(),
     listPublishSessions: vi.fn(),
     resumePublishStart: vi.fn(),
@@ -648,7 +650,7 @@ describe('WizardPage YOLO metadata editor', () => {
       // data.yaml had neither — defaults to organizations[0]/[1], same as Camtrap DP
       publisher: { name: 'Institute of Nature Conservation PAS', website: 'https://www.iop.krakow.pl/' },
       copyright_holders: ['University of Huelva'],
-    })
+    }, 'yolo-session')
     expect(mockedApi.updateYoloDataYaml.mock.invocationCallOrder[0])
       .toBeLessThan(mockedApi.generateProductMetadata.mock.invocationCallOrder.at(-1)!)
   })
@@ -1062,7 +1064,7 @@ describe('WizardPage contributors editor', () => {
       contributors: expect.arrayContaining([
         { title: 'University of Huelva', path: 'https://www.uhu.es/', role: 'publisher' },
       ]),
-    })))
+    }), 'local-session'))
   })
 
   it('lets the user change only a contributor\'s role, and sends the full array back untouched otherwise', async () => {
@@ -1101,7 +1103,7 @@ describe('WizardPage contributors editor', () => {
         { title: 'Alice', email: 'alice@example.org', organization: 'Test Org', role: 'contact' },
         { title: 'Bob', role: 'contributor' },
       ],
-    })))
+    }), 'local-session'))
   })
 
   it('demotes any other publisher/rightsHolder from the source, and pre-selects a matching known rights holder', async () => {
@@ -1144,7 +1146,7 @@ describe('WizardPage contributors editor', () => {
         { title: 'University of Huelva', path: 'https://www.uhu.es/', role: 'rightsHolder' },
         { title: 'Alice', role: 'principalInvestigator' },
       ],
-    })))
+    }), 'local-session'))
   })
 
   it('warns when the source\'s rights holder is not one of the selectable institutions', async () => {
@@ -2415,5 +2417,68 @@ describe('WizardPage resume', () => {
       undefined, 60,
     )
     expect(mockedApi.publishAllStart).not.toHaveBeenCalled()
+  })
+})
+
+describe('WizardPage new version of a published product', () => {
+  const record: PublicationRecord = {
+    id: 'a'.repeat(32), product_type: 'camtrapdp', title: 'Doñana 2025', sandbox: true,
+    source: { kind: 'local', params: { path: '/data/camtrapdp' } },
+    changes: { datapackage: { title: { value: 'My title', source: 'Old title' } } },
+    options: { anonymize_coordinates: true, coordinate_decimals: 1, randomize_media_ids: true, media_id_domain: 'donana.example' },
+    versions: [{ version: '1.0', published_at: '2026-12-01T10:00:00Z', counts: { media: 10 }, targets: [
+      { repo: 'zenodo', id: '123', environment: 'sandbox', url: 'https://sandbox.zenodo.org/records/123' },
+    ] }],
+    created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z',
+  }
+
+  beforeEach(() => {
+    mockedApi.previousVersion.mockResolvedValue({ title: 'Doñana 2025', version: '1.0', warnings: [] })
+    mockedApi.datapackageFields.mockResolvedValue({ name: 'donana', title: 'New title of the source', description: null, version: '1.0', homepage: null })
+    mockedApi.applyPublicationChanges.mockResolvedValue({
+      values: { title: 'My title' },
+      conflicts: [{ field: 'title', yours: 'My title', theirs: 'New title of the source', was: 'Old title' }],
+    })
+    mockedApi.comparePublication.mockResolvedValue({ previous_version: '1.0', previous: { media: 10 }, current: { media: 12 } })
+  })
+
+  it('reads the recorded source, puts the earlier changes over it and keeps the same options', async () => {
+    render(<WizardPage fromRecord={record} />)
+    expect(screen.getByText('Folder /data/camtrapdp')).toBeInTheDocument()
+    expect(mockedApi.previousVersion).toHaveBeenCalledWith('zenodo', 'https://sandbox.zenodo.org/records/123')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Read it again' }))
+    await waitFor(() => expect(mockedApi.applyPublicationChanges).toHaveBeenCalledWith(
+      record.id, 'datapackage', expect.objectContaining({ title: 'New title of the source' }),
+    ))
+    expect(mockedApi.resolveLocalSource).toHaveBeenCalledWith('/data/camtrapdp')
+
+    const noS3 = screen.queryByRole('radio', { name: /^no —/i })
+    if (noS3) await userEvent.click(noS3)
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue to find the previous publication' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue to review the metadata' }))
+    expect(await screen.findByDisplayValue('My title')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Use the source’s' }))
+    expect(screen.getByDisplayValue('New title of the source')).toBeInTheDocument()
+  })
+
+  it('says why the folder cannot be read, and lets another source be chosen', async () => {
+    mockedApi.resolveLocalSource.mockResolvedValue({ status: 'invalid', workingDir: null, sourceDir: null, taskId: null, error: 'No datapackage.json there.' } as never)
+    render(<WizardPage fromRecord={record} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Read it again' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('No datapackage.json there.')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Choose a different source' }))
+    expect(screen.getByRole('button', { name: /local directory/i })).toBeInTheDocument()
+  })
+
+  it('asks Trapper to package it again, with the recorded project and deployment', async () => {
+    mockedApi.trapperStartDownload.mockResolvedValue({ task_id: 't1' })
+    render(<WizardPage fromRecord={{ ...record, source: { kind: 'trapper', params: { url: 'https://trapper.example', project_id: 7, deployment_id: 'd1', include_events: false } } }} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Read it again' }))
+    await waitFor(() => expect(mockedApi.trapperStartDownload).toHaveBeenCalledWith('https://trapper.example', '', '', 7, 'd1', false, true))
   })
 })

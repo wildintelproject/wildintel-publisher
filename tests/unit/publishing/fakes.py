@@ -219,6 +219,19 @@ class FakeReports:
         self.saved.append({"title": title, **details})
 
 
+class FakePublications:
+    def __init__(self, files) -> None:
+        self.files, self.recorded, self.broken = files, [], False
+
+    def record_publication(self, session_id, input_dir, configs, statuses, *, version=None):
+        if self.broken:
+            raise OSError("no space left")
+        done = [c["repo"] for c in configs if statuses[c["repo"]]["status"] == "done"]
+        self.recorded.append({"session_id": session_id, "configs": configs, "done": done,
+                              "session_there": self.files.is_directory(SESSIONS / session_id)})
+        return "r1" if done else None
+
+
 class FakeConfig:
     def output_dir(self, repo):
         return Path("/out") / repo
@@ -238,6 +251,7 @@ class World:
         self.gbif = FakeGbif(self.files, self.calls)
         self.sessions = FakeSessions(self.files)
         self.zenodo = FakeZenodo("zenodo", self.files, self.calls)
+        self.publications = FakePublications(self.files)
         self.tasks: dict = {}
         self.running: set = set()
         self.publishing = PublishingUseCases(
@@ -245,6 +259,7 @@ class World:
             b2share=FakeB2Share("b2share", self.files, self.calls), gbif=self.gbif, sessions=self.sessions,
             reports=self.reports, export=FakeExport(self.files), files=self.files, config=FakeConfig(),
             previous=PreviousVersionLookup(None, FakeConfig()), tasks=self.tasks, running=self.running,
+            publications=self.publications,
         )
 
     @property

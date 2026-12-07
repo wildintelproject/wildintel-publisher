@@ -32,6 +32,9 @@ publishing.status(task_id)
 The state is kept in a session, without secrets, which is removed only when the run finishes. In a dry run everything is
 done but what publishes.
 
+When a run that is not a dry one ends, what was released is kept in the record of published products (`publications`),
+before the session is removed. If that fails, the publication stands and the status says why in `record_error`.
+
 ## What it refuses
 
 - Starting, resuming or discarding a run that is going already in this process (`AlreadyRunning`).
@@ -48,6 +51,6 @@ done but what publishes.
   `session_files.py` and `previous_version.py`.
 - `infrastructure/` — `publication_files.py`, `published.py` and `api_schemas.py` (what the API takes and answers).
 
-It uses the contracts of `hfh`, `zenodo`, `b2share`, `gbif`, `sessions`, `reports` and `products`.
+It uses the contracts of `hfh`, `zenodo`, `b2share`, `gbif`, `sessions`, `reports`, `products` and `publications`.
 
 The examples of its docstrings are run by `tests/unit/publishing/test_publishing_examples.py`.

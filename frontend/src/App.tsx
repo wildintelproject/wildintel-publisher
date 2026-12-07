@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Navbar from './components/Navbar'
 import { TrailProvider } from './components/Trail'
 import Footer from './components/Footer'
+import PublishedPage from './pages/PublishedPage'
 import ResumeSessionsPage from './pages/ResumeSessionsPage'
 import SettingsPage from './pages/SettingsPage'
 import WelcomePage from './pages/WelcomePage'
@@ -9,7 +10,7 @@ import WizardPage from './pages/WizardPage'
 import { api } from './api'
 import { ACCESS_REFUSED } from './access'
 import { OPEN_SETTINGS_EVENT } from './components/InstancePicker'
-import type { SessionSummary } from './types'
+import type { PublicationRecord, SessionSummary } from './types'
 
 export default function App() {
   const [currentVersion, setCurrentVersion] = useState<string | null>(null)
@@ -29,6 +30,10 @@ export default function App() {
   // The settings page is shown over the rest, which stays mounted (just
   // hidden) — so a wizard run in progress isn't lost.
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // The list of what has been published, shown over the rest like the settings.
+  const [publishedOpen, setPublishedOpen] = useState(false)
+  // The record the wizard publishes a new version of, if it was started from one.
+  const [fromRecord, setFromRecord] = useState<PublicationRecord | null>(null)
   // Whether the welcome page is turned off (GENERAL.show_welcome); null until the settings have been read.
   const [welcomeOff, setWelcomeOff] = useState<boolean | null>(null)
   // Counts the runs that were left, so the next one starts from a clean wizard when it shows up in the same place.
@@ -80,13 +85,25 @@ export default function App() {
   const goHome = () => {
     if (wizardShown && !window.confirm('Leave the current publishing run? Its progress will be lost.')) return
     setSettingsOpen(false)
+    setPublishedOpen(false)
+    setFromRecord(null)
     setResumeSession(null)
     setStarted(false)
     setRun((r) => r + 1)
   }
 
+  const newVersionOf = (record: PublicationRecord) => {
+    if (wizardShown && !window.confirm('Leave the current publishing run? Its progress will be lost.')) return
+    setPublishedOpen(false)
+    setResumeSession(null)
+    setFromRecord(record)
+    setStarted(true)
+    setRun((r) => r + 1)
+  }
+
   // Back from the first step of the wizard: nothing has been done yet, so no questions asked.
   const backToWelcome = () => {
+    setFromRecord(null)
     setResumeSession(null)
     setStarted(false)
     setRun((r) => r + 1)
@@ -99,7 +116,7 @@ export default function App() {
   return (
     <TrailProvider onHome={goHome}>
     <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
-      <Navbar version={currentVersion} onHome={goHome} settingsOpen={settingsOpen} onOpenSettings={() => setSettingsOpen(true)} />
+      <Navbar version={currentVersion} onHome={goHome} settingsOpen={settingsOpen} onOpenSettings={() => setSettingsOpen(true)} onOpenPublished={() => { setSettingsOpen(false); setPublishedOpen(true) }} />
       {accessRefused && (
         <div role="alert" className="bg-red-50 dark:bg-red-950 border-b border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm text-center py-2">
           This page was not opened by the app. Close it and open the app again, or open the address it printed when it started.
@@ -112,9 +129,10 @@ export default function App() {
       )}
       <main className="flex-1">
         {settingsOpen && <SettingsPage onClose={() => setSettingsOpen(false)} />}
-        <div className={settingsOpen ? 'hidden' : ''}>
+        {publishedOpen && !settingsOpen && <PublishedPage onNewVersion={newVersionOf} onClose={() => setPublishedOpen(false)} />}
+        <div className={settingsOpen || publishedOpen ? 'hidden' : ''}>
           {wizardShown
-            ? <WizardPage key={run} active={!settingsOpen} onBack={welcomeOff === false ? backToWelcome : undefined} resumeSession={resumeSession ?? undefined} onFinish={() => { setResumeSession(null); setStarted(false); setRun((r) => r + 1) }} />
+            ? <WizardPage key={run} active={!settingsOpen && !publishedOpen} fromRecord={fromRecord ?? undefined} onBack={welcomeOff === false ? backToWelcome : undefined} resumeSession={resumeSession ?? undefined} onFinish={() => { setFromRecord(null); setResumeSession(null); setStarted(false); setRun((r) => r + 1) }} />
             : showResumeScreen
               ? (
                 <ResumeSessionsPage

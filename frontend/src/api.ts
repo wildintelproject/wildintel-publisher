@@ -3,6 +3,7 @@ import type {
   AppSettings, AppSettingsUpdate,
   BrowseResult, Organization, ClassificationProject, DatapackageFields, DatapackageSummary, Deployment,
   YoloDataYamlFields, YoloDataYamlMetadata, PreviousVersion, ProductAuthor,
+  AppliedChanges, PublicationComparison, PublicationRecord,
   ConfigInfo, VersionCheck, Report, ReportSummary, StructureCheck, DeepCheckResult, GBIFInstallation, OutputMode, PublishRepoConfig, ResearchProject, S3Remote, SessionSummary,
 } from './types'
 import { ACCESS_REFUSED, isNotOpenedByTheApp } from './access'
@@ -51,6 +52,16 @@ export const api = {
   checkVersion: () => req<{ current: string }>('/api/version'),
   checkForUpdate: () => req<VersionCheck>('/api/version/check'),
 
+  publications: () => req<PublicationRecord[]>('/api/publications'),
+  addPublished: (productType: string, repo: string, identifier: string) =>
+    post<PublicationRecord>('/api/publications/add', { product_type: productType, repo, identifier }),
+  forgetPublication: (id: string) => req<{ ok: boolean }>(`/api/publications/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  /** What the user had changed, over the fields the source gives now. */
+  applyPublicationChanges: (id: string, section: 'datapackage' | 'data_yaml', fields: object) =>
+    post<AppliedChanges>(`/api/publications/${encodeURIComponent(id)}/changes`, { section, fields }),
+  comparePublication: (id: string, inputDir: string) =>
+    post<PublicationComparison>(`/api/publications/${encodeURIComponent(id)}/compare`, { input_dir: inputDir }),
+
   listReports: () => req<ReportSummary[]>('/api/reports'),
   getReport: (id: string) => req<Report>(`/api/reports/${encodeURIComponent(id)}`),
   deleteReport: (id: string) => req<{ status: string }>(`/api/reports/${encodeURIComponent(id)}`, { method: 'DELETE' }),
@@ -75,8 +86,10 @@ export const api = {
   agoutiGetConfig: () => req<{ base_url: string; has_api_key: boolean }>('/api/agouti/config'),
   agoutiProjects: (url: string, apiKey: string) =>
     post<{ results: AgoutiProject[] }>('/api/agouti/projects', { base_url: url || null, api_key: apiKey || null }),
-  agoutiStartDownload: (url: string, apiKey: string, projectId: string) =>
-    post<{ task_id: string }>('/api/agouti/download', { base_url: url || null, api_key: apiKey || null, project_id: projectId }),
+  agoutiStartDownload: (url: string, apiKey: string, projectId: string, clearCache = false) =>
+    post<{ task_id: string }>('/api/agouti/download', {
+      base_url: url || null, api_key: apiKey || null, project_id: projectId, ...(clearCache ? { clear_cache: true } : {}),
+    }),
   agoutiDownloadStatus: (taskId: string) =>
     req<{ status: 'running' | 'done' | 'error'; path: string | null; error: string | null }>(`/api/agouti/download/${taskId}`),
   agoutiResumeDownload: (taskId: string, url: string) =>
@@ -103,11 +116,11 @@ export const api = {
 
   trapperStartDownload: (
     url: string, username: string, password: string, projectId: number, deploymentId: string,
-    includeEvents = true,
+    includeEvents = true, clearCache = false,
   ) =>
     post<{ task_id: string }>('/api/trapper/download', {
       url, username, password, project_id: projectId, deployment_id: deploymentId,
-      include_events: includeEvents,
+      include_events: includeEvents, ...(clearCache ? { clear_cache: true } : {}),
     }),
 
   trapperDownloadStatus: (taskId: string) =>
@@ -181,17 +194,19 @@ export const api = {
   generateProductMetadata: (
     inputDir: string, productType: string,
     anonymizeCoordinates = false, coordinateDecimals = 2, randomizeMediaIds = false,
-    mediaIdDomain = 'localhost', sessionTaskId?: string,
+    mediaIdDomain = 'localhost', sessionTaskId?: string, recordId?: string,
   ) =>
     post<DatapackageSummary>('/api/camtrapdp/generate-metadata', {
       input_dir: inputDir, product_type: productType,
       anonymize_coordinates: anonymizeCoordinates, coordinate_decimals: coordinateDecimals,
       randomize_media_ids: randomizeMediaIds, media_id_domain: mediaIdDomain,
-      session_task_id: sessionTaskId,
+      session_task_id: sessionTaskId, record_id: recordId,
     }),
 
-  completeProductMetadata: (inputDir: string, updates: Partial<Omit<DatapackageSummary, 'product_type' | 'hfh_repo_id'>>) =>
-    post<DatapackageSummary>('/api/camtrapdp/complete-metadata', { input_dir: inputDir, ...updates }),
+  completeProductMetadata: (
+    inputDir: string, updates: Partial<Omit<DatapackageSummary, 'product_type' | 'hfh_repo_id'>>, sessionTaskId?: string,
+  ) =>
+    post<DatapackageSummary>('/api/camtrapdp/complete-metadata', { input_dir: inputDir, session_task_id: sessionTaskId, ...updates }),
 
   // Camtrap DP only — reads/patches datapackage.json ITSELF (not
   // metadata.json, see generateProductMetadata/completeProductMetadata
@@ -206,8 +221,8 @@ export const api = {
   datapackageFields: (path: string) =>
     req<DatapackageFields>(`/api/camtrapdp/datapackage-fields?path=${encodeURIComponent(path)}`),
 
-  updateDatapackageFields: (inputDir: string, updates: DatapackageFields) =>
-    post<{ ok: boolean }>('/api/camtrapdp/update-datapackage', { input_dir: inputDir, ...updates }),
+  updateDatapackageFields: (inputDir: string, updates: DatapackageFields, sessionTaskId?: string) =>
+    post<{ ok: boolean }>('/api/camtrapdp/update-datapackage', { input_dir: inputDir, session_task_id: sessionTaskId, ...updates }),
 
   // YOLO only — same contract as resolveLocalSource above, except the
   // working copy holds just data.yaml (plus a pointer back to path for
@@ -227,8 +242,8 @@ export const api = {
   yoloDataYamlFields: (path: string) =>
     req<YoloDataYamlFields>(`/api/yolo/data-yaml-fields?path=${encodeURIComponent(path)}`),
 
-  updateYoloDataYaml: (inputDir: string, fields: YoloDataYamlMetadata) =>
-    post<{ ok: boolean }>('/api/yolo/update-data-yaml', { input_dir: inputDir, ...fields }),
+  updateYoloDataYaml: (inputDir: string, fields: YoloDataYamlMetadata, sessionTaskId?: string) =>
+    post<{ ok: boolean }>('/api/yolo/update-data-yaml', { input_dir: inputDir, session_task_id: sessionTaskId, ...fields }),
 
   datapackageSummary: (path: string) =>
     req<DatapackageSummary>(`/api/camtrapdp/summary?path=${encodeURIComponent(path)}`),
@@ -590,6 +605,8 @@ export const api = {
       status: 'running' | 'done' | 'error' | 'cancelled'
       error: string | null
       dry_run: boolean
+      /** Why what was published is not in the list of published products. */
+      record_error?: string | null
       repos: Record<string, {
         status: 'pending' | 'running' | 'done' | 'error'
         stage: string

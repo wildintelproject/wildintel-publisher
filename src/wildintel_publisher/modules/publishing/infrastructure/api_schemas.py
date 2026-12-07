@@ -156,3 +156,5 @@ class PublishStatusAnswer(Answer):
     status: str
     dry_run: bool | None = None
     repos: dict[str, dict] | None = None
+    record_id: str | None = None
+    record_error: str | None = None

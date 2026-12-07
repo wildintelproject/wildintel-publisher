@@ -15,6 +15,7 @@ from wildintel_publisher.modules.products.infrastructure.api_schemas import (
     UpdateMetadataRequest,
 )
 from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
+from wildintel_publisher.modules.publications.domain.ports import PublicationsService
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
 from wildintel_publisher.modules.products.infrastructure.api_schemas import (
     DatapackageFieldsAnswer,
@@ -30,7 +31,10 @@ logger = logging.getLogger(__name__)
 
 
 @router.post("/generate-metadata", response_model=MetadataAnswer, response_model_exclude_unset=True)
-def generate_metadata(req: GenerateMetadataRequest, sessions_service: FromDishka[SessionsService], products: FromDishka[ProductMetadataService]) -> dict:
+def generate_metadata(
+    req: GenerateMetadataRequest, sessions_service: FromDishka[SessionsService], products: FromDishka[ProductMetadataService],
+    publications: FromDishka[PublicationsService],
+) -> dict:
     """The "before the flow starts" step: validates the product and writes its metadata.json.
 
     It is needed once, as soon as a product is obtained, before any publish step or summary. With a session, its preprocessing
@@ -42,6 +46,7 @@ def generate_metadata(req: GenerateMetadataRequest, sessions_service: FromDishka
         req: The request.
         sessions_service: The sessions.
         products: The metadata use cases.
+        publications: The record of publications.
 
     Returns:
         The metadata.
@@ -65,11 +70,44 @@ def generate_metadata(req: GenerateMetadataRequest, sessions_service: FromDishka
         raise HTTPException(400, str(exc)) from exc
     if req.session_task_id:
         sessions_service.write_preprocessing_phase(req.session_task_id, status="done", error=None, choices=choices)
+        publications.link_session(req.session_task_id, req.record_id)
+    if req.record_id:
+        result = {**result, **_fill_as_before(req, req.record_id, result, products, publications)}
     return result
 
 
+def _fill_as_before(
+    req: GenerateMetadataRequest, record_id: str, metadata: dict, products: ProductMetadataService, publications: PublicationsService,
+) -> dict:
+    """Fills again what the user filled in of the metadata in an earlier version.
+
+    Args:
+        req: The request.
+        record_id: The record.
+        metadata: As just generated.
+        products: The metadata use cases.
+        publications: The records.
+
+    Returns:
+        The fields written; none if the record is gone.
+    """
+    try:
+        values = publications.apply_changes(record_id, "metadata", metadata)["values"]
+    except KeyError:
+        return {}
+    values = {key: value for key, value in values.items() if value is not None}
+    if not values:
+        return {}
+    if req.session_task_id:
+        publications.note_source_values(req.session_task_id, "metadata", {key: metadata.get(key) for key in values})
+    products.update(Path(req.input_dir), values)
+    return values
+
+
 @router.post("/complete-metadata", response_model=MetadataAnswer, response_model_exclude_unset=True)
-def complete_metadata(req: UpdateMetadataRequest, products: FromDishka[ProductMetadataService]) -> dict:
+def complete_metadata(
+    req: UpdateMetadataRequest, products: FromDishka[ProductMetadataService], publications: FromDishka[PublicationsService],
+) -> dict:
     """Fills in what could not be read from the product itself.
 
     Only what is sent is merged into metadata.json.
@@ -79,6 +117,7 @@ def complete_metadata(req: UpdateMetadataRequest, products: FromDishka[ProductMe
     Args:
         req: The request.
         products: The metadata use cases.
+        publications: The record of publications.
 
     Returns:
         The metadata.
@@ -86,8 +125,11 @@ def complete_metadata(req: UpdateMetadataRequest, products: FromDishka[ProductMe
     Raises:
         HTTPException: 400.
     """
-    updates = req.model_dump(exclude={"input_dir"}, exclude_none=True)
+    updates = req.model_dump(exclude={"input_dir", "session_task_id"}, exclude_none=True)
     try:
+        if req.session_task_id:
+            before = products.read(Path(req.input_dir))
+            publications.note_source_values(req.session_task_id, "metadata", {key: before.get(key) for key in updates})
         return products.update(Path(req.input_dir), updates)
     except RuntimeError as exc:
         raise HTTPException(400, str(exc)) from exc
@@ -112,7 +154,9 @@ def datapackage_fields(path: str, products: FromDishka[ProductMetadataService]) 
 
 
 @router.post("/update-datapackage", response_model=OkAnswer, response_model_exclude_unset=True)
-def update_datapackage(req: UpdateDatapackageRequest, products: FromDishka[ProductMetadataService]) -> dict:
+def update_datapackage(
+    req: UpdateDatapackageRequest, products: FromDishka[ProductMetadataService], publications: FromDishka[PublicationsService],
+) -> dict:
     """Changes fields of datapackage.json itself.
 
     It is meant to be called before generating the metadata, which reads them from there.
@@ -122,6 +166,7 @@ def update_datapackage(req: UpdateDatapackageRequest, products: FromDishka[Produ
     Args:
         req: The request.
         products: The metadata use cases.
+        publications: The record of publications.
 
     Returns:
         ``ok``.
@@ -129,8 +174,12 @@ def update_datapackage(req: UpdateDatapackageRequest, products: FromDishka[Produ
     Raises:
         HTTPException: 400.
     """
-    updates = req.model_dump(exclude={"input_dir"}, exclude_none=True)
+    updates = req.model_dump(exclude={"input_dir", "session_task_id"}, exclude_none=True)
     try:
+        if req.session_task_id:
+            publications.note_source_values(
+                req.session_task_id, "datapackage", products.read_datapackage_fields(Path(req.input_dir)),
+            )
         products.update_datapackage(Path(req.input_dir), updates)
     except (FileNotFoundError, OSError) as exc:
         raise HTTPException(400, str(exc)) from exc
