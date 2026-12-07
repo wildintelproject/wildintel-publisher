@@ -1356,6 +1356,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#backups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backups
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#fetching-from-agouti" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1824,6 +1835,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#backups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backups
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#fetching-from-agouti" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1969,6 +1991,19 @@ or identifier. Where it was read from is not known, so you choose the source for
 <p><strong>Remove from the list</strong> forgets the entry only; what was published stays published. The list is
 the <code>publications</code> folder beside your settings file. Publications made with the command line are
 not added to it.</p>
+<h2 id="backups">Backups</h2>
+<p><strong>Settings › Backups</strong> keeps what the app knows, or moves it to another computer.</p>
+<p>A backup is a <code>.zip</code> with your configs and the list of published products, and the reports if you ask
+for them. It never holds passwords, tokens, images, packages or unfinished sessions, nor the reports
+and sessions folders of the settings. The list keeps the path of a source that is a folder, and the
+reports name folders and files, so treat the file as yours.</p>
+<p>To restore, choose the file: you see what it holds and what is already here. What is missing is added;
+what is here is replaced only if you tick it, and your passwords, tokens and folders are kept either
+way. The whole file is checked first, and if restoring stops half way it is undone. A backup made by a
+newer version of the app is refused.</p>
+<p>If a product was read from a folder that does not exist on this computer, you are told: choose a
+different source when you publish its next version.</p>
+<p>Restoring does not synchronise two computers: it copies what the backup held when it was made.</p>
 <h2 id="fetching-from-agouti">Fetching from Agouti</h2>
 <p>Pick <strong>Agouti Project</strong> as the source, give an API key (ask Agouti's support for one) and choose a project. The app asks
 Agouti for its Camtrap DP export, waits for it — it may take minutes or hours — and downloads it. The whole project is
