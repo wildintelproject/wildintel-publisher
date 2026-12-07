@@ -69,6 +69,37 @@ class ReportsService(ABC):
         """
 
     @abstractmethod
+    def check(self, report: dict) -> None:
+        """Says whether something is a report that can be kept, without keeping it.
+
+        Args:
+            report: What would be kept.
+
+        Raises:
+            ReportError: it is not.
+
+        Example::
+
+            reports.check(report)
+        """
+
+    @abstractmethod
+    def put(self, report: dict) -> None:
+        """Keeps a report under the id it has, over the one with it if there is one: for what comes from a backup.
+
+        Args:
+            report: The report.
+
+        Raises:
+            ReportError: it is not a report.
+            OSError: it cannot be written.
+
+        Example::
+
+            reports.put(report)
+        """
+
+    @abstractmethod
     def delete(self, report_id: str) -> None:
         """Removes a report.
 
@@ -179,6 +210,21 @@ class KeptReports(ABC):
         Example::
 
             kept.keep(report, "validation", "dona")
+        """
+
+    @abstractmethod
+    def put(self, report: dict) -> None:
+        """Writes a report under its own id, whole or not at all.
+
+        Args:
+            report: The report, with its id.
+
+        Raises:
+            OSError: It cannot be written.
+
+        Example::
+
+            kept.put(report)
         """
 
     @abstractmethod

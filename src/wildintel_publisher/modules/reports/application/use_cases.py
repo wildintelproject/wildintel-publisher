@@ -81,6 +81,19 @@ class ReportsUseCases(ReportsService):
             return json.dumps(report, indent=2, ensure_ascii=False), "application/json"
         raise BadFormat("The format is json or csv.")
 
+    def check(self, report: dict) -> None:
+        """See ``ReportsService.check``."""
+        report_id = report.get("id") if isinstance(report, dict) else None
+        if not isinstance(report_id, str) or not rules.is_report_id(report_id):
+            raise ReportError(f"'{report_id}' isn't a report.")
+        if not isinstance(report.get("kind"), str) or not isinstance(report.get("created_at"), str):
+            raise ReportError(f"The report '{report_id}' does not say what it is or when it was made.")
+
+    def put(self, report: dict) -> None:
+        """See ``ReportsService.put``."""
+        self.check(report)
+        self._kept.put(report)
+
     def delete(self, report_id: str) -> None:
         """See ``ReportsService.delete``."""
         if not rules.is_report_id(report_id):

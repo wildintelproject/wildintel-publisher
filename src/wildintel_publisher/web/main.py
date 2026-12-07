@@ -20,6 +20,7 @@ from wildintel_publisher.entrypoints.api import (
     agouti,
     app_settings,
     b2share,
+    backup,
     camtrapdp,
     camtrapdp_source,
     fs,
@@ -66,6 +67,7 @@ problems.install(app)  # every error is a problem detail (RFC 9457)
 for _router in [
     health.router,
     app_settings.router,
+    backup.router,
     trapper.router,
     agouti.router,
     camtrapdp.router,

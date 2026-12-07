@@ -728,3 +728,23 @@ export interface PublicationComparison {
   previous: Record<string, number>
   current: Record<string, number>
 }
+
+// ── Backups ──────────────────────────────────────────────────────────────
+
+export type BackupKind = 'configs' | 'publications' | 'reports'
+
+export interface MissingFolder {
+  title: string
+  path: string
+}
+
+export interface BackupContents {
+  manifest: { format: string; version: number; app_version?: string; created_at?: string }
+  items: { kind: BackupKind; id: string; name: string; here: boolean }[]
+  missing_folders: MissingFolder[]
+}
+
+export interface Restoration {
+  summary: Record<BackupKind, { added: number; replaced: number; kept: number }>
+  missing_folders: MissingFolder[]
+}

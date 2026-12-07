@@ -104,12 +104,31 @@ class RecordFiles(RecordStore):
         path = self._path(record_id)
         return self._read(path) if path is not None and path.is_file() else None
 
-    def save(self, record: dict) -> None:
-        """See ``RecordStore.save``."""
-        checked = _Record.model_validate(record)
+    def _checked(self, record: dict) -> tuple[_Record, Path]:
+        """A record validated, and its file.
+
+        Args:
+            record: The record.
+
+        Returns:
+            Both.
+
+        Raises:
+            ValueError: it is not a record, or its id cannot name one.
+        """
+        checked = _Record.model_validate(record)  # its error is a ValueError
         path = self._path(checked.id)
         if path is None:
             raise ValueError(f"{checked.id!r} is not the id of a record.")
+        return checked, path
+
+    def check(self, record: dict) -> None:
+        """See ``RecordStore.check``."""
+        self._checked(record)
+
+    def save(self, record: dict) -> None:
+        """See ``RecordStore.save``."""
+        checked, path = self._checked(record)
         path.parent.mkdir(parents=True, exist_ok=True)
         atomic.write_text(path, checked.model_dump_json(indent=2))
 

@@ -26,6 +26,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse
 
+from wildintel_publisher.modules.backup.domain.archive import BackupError
 from wildintel_publisher.modules.reports.domain.ports import BadFormat, ReportError
 from wildintel_publisher.modules.sessions.domain.ports import InvalidSessionId
 from wildintel_publisher.shared import errors
@@ -73,6 +74,7 @@ KINDS: dict[type[BaseException], Kind] = {
     errors.NotEnoughSpace: Kind("not-enough-space", "The disk is too full"),
     errors.SourceError: Kind("source-failed", "The source could not give the product"),
     ReportError: Kind("report-refused", "The report can't be had"),
+    BackupError: Kind("backup-refused", "The backup can't be restored"),
     BadFormat: Kind("invalid-value", "A value is not valid"),
     InvalidSessionId: Kind("unknown-session", "No such session"),
     NativeDialogUnavailable: Kind("no-folder-picker", "There is no folder picker"),

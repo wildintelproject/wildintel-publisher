@@ -3,7 +3,7 @@ import type {
   AppSettings, AppSettingsUpdate,
   BrowseResult, Organization, ClassificationProject, DatapackageFields, DatapackageSummary, Deployment,
   YoloDataYamlFields, YoloDataYamlMetadata, PreviousVersion, ProductAuthor,
-  AppliedChanges, PublicationComparison, PublicationRecord,
+  AppliedChanges, PublicationComparison, PublicationRecord, BackupContents, Restoration,
   ConfigInfo, VersionCheck, Report, ReportSummary, StructureCheck, DeepCheckResult, GBIFInstallation, OutputMode, PublishRepoConfig, ResearchProject, S3Remote, SessionSummary,
 } from './types'
 import { ACCESS_REFUSED, isNotOpenedByTheApp } from './access'
@@ -61,6 +61,13 @@ export const api = {
     post<AppliedChanges>(`/api/publications/${encodeURIComponent(id)}/changes`, { section, fields }),
   comparePublication: (id: string, inputDir: string) =>
     post<PublicationComparison>(`/api/publications/${encodeURIComponent(id)}/compare`, { input_dir: inputDir }),
+
+  backupUrl: (reports: boolean) => `/api/backup/download?reports=${reports}`,
+  /** What a backup holds; nothing is written. */
+  readBackup: (file: Blob) =>
+    req<BackupContents>('/api/backup/read', { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file }),
+  restoreBackup: (file: Blob, replace: boolean) =>
+    req<Restoration>(`/api/backup/restore?replace=${replace}`, { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file }),
 
   listReports: () => req<ReportSummary[]>('/api/reports'),
   getReport: (id: string) => req<Report>(`/api/reports/${encodeURIComponent(id)}`),

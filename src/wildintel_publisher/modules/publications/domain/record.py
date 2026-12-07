@@ -8,6 +8,7 @@ A target is one repository of one version: ``repo``, ``id``, ``environment``, ``
 from __future__ import annotations
 
 from typing import Any, Iterable, Optional
+from urllib.parse import urlsplit, urlunsplit
 
 SECTIONS = ("datapackage", "data_yaml", "metadata")
 # What belongs to one version and is never carried over to the next one.
@@ -124,6 +125,27 @@ def overlay(changes: dict[str, dict], current: dict) -> tuple[dict[str, Any], li
     return values, conflicts
 
 
+def without_credentials(url: str) -> str:
+    """An address without the user and password some write inside it.
+
+    Args:
+        url: The address; what is not one is given as it is.
+
+    Returns:
+        It, without them.
+
+    Examples:
+        >>> without_credentials("https://me:token@example.org/repo.git")
+        'https://example.org/repo.git'
+        >>> without_credentials("git@example.org:me/repo.git")
+        'git@example.org:me/repo.git'
+    """
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or "@" not in parts.netloc:
+        return url
+    return urlunsplit(parts._replace(netloc=parts.netloc.rsplit("@", 1)[1]))
+
+
 def source_of(manifest: dict) -> Optional[dict]:
     """Where the product of a session came from, with no credential: the session never holds one.
 
@@ -142,7 +164,10 @@ def source_of(manifest: dict) -> Optional[dict]:
     kind, fetch = manifest.get("source_type"), manifest.get("fetch")
     if not kind or not fetch:
         return None
-    return {"kind": kind, "params": {k: v for k, v in (fetch.get("params") or {}).items() if k not in _NOT_CONNECTION}}
+    params = {k: v for k, v in (fetch.get("params") or {}).items() if k not in _NOT_CONNECTION}
+    if isinstance(params.get("url"), str):
+        params["url"] = without_credentials(params["url"])
+    return {"kind": kind, "params": params}
 
 
 def options_of(manifest: dict) -> dict:

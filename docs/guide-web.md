@@ -128,6 +128,25 @@ or identifier. Where it was read from is not known, so you choose the source for
 the `publications` folder beside your settings file. Publications made with the command line are
 not added to it.
 
+## Backups
+
+**Settings › Backups** keeps what the app knows, or moves it to another computer.
+
+A backup is a `.zip` with your configs and the list of published products, and the reports if you ask
+for them. It never holds passwords, tokens, images, packages or unfinished sessions, nor the reports
+and sessions folders of the settings. The list keeps the path of a source that is a folder, and the
+reports name folders and files, so treat the file as yours.
+
+To restore, choose the file: you see what it holds and what is already here. What is missing is added;
+what is here is replaced only if you tick it, and your passwords, tokens and folders are kept either
+way. The whole file is checked first, and if restoring stops half way it is undone. A backup made by a
+newer version of the app is refused.
+
+If a product was read from a folder that does not exist on this computer, you are told: choose a
+different source when you publish its next version.
+
+Restoring does not synchronise two computers: it copies what the backup held when it was made.
+
 ## Fetching from Agouti
 
 Pick **Agouti Project** as the source, give an API key (ask Agouti's support for one) and choose a project. The app asks
