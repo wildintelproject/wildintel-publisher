@@ -888,12 +888,17 @@ def rewrite_media_filepaths_to_s3(
 def _link_or_copy(source: Path, destination: Path) -> None:
     """Hard links a file, or copies it where it can't.
 
-    A link takes no space, and is safe: the one thing that rewrites an image writes a new file and swaps it in.
+    A link takes no space, and is safe: the one thing that rewrites an image writes a new file and swaps it in. A
+    destination that is there already may be a link to another file: its name is removed, never written over.
 
     Args:
         source: The file.
         destination: The new name.
     """
+    if destination.exists():
+        if destination.samefile(source):
+            return
+        destination.unlink()
     try:
         destination.hardlink_to(source)
     except OSError:
