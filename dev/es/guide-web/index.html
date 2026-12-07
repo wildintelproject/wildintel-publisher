@@ -1345,6 +1345,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#published-products-and-new-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Published products and new versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#fetching-from-agouti" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1802,6 +1813,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#published-products-and-new-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Published products and new versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#fetching-from-agouti" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1925,6 +1947,28 @@ uploaded — for a dataset with images, as much as the images take — and it is
 publication finishes. Set <strong>Settings › General › Sessions folder</strong> to keep sessions on a disk with
 room; sessions already started stay where they are.</p>
 <hr />
+<h2 id="published-products-and-new-versions">Published products and new versions</h2>
+<p>Every publication that is not a dry run is kept in a list on this computer: open it with
+<strong>Published</strong> in the top bar. Each entry says where the product was read from, what you changed in
+it, how much it held and where each version was published (with its DOI or PID). Publications made
+to a sandbox are marked and listed apart from the real ones. Passwords, tokens and keys are never
+kept, and neither is a copy of the data.</p>
+<p><strong>Publish a new version</strong> starts the wizard from an entry:</p>
+<ol>
+<li>The same source is read again (a Trapper password left blank uses the saved one). If it has
+   moved, choose a different one.</li>
+<li>The previous publication is looked up and the same preprocessing options and repositories are
+   preselected.</li>
+<li>What you changed last time is put over what the source says now. If the source has changed one
+   of those fields too, yours is kept and a notice offers the source's.</li>
+<li>Before publishing, the number of items is shown beside the previous one. Equal numbers do not
+   mean nothing changed: it is you who decides whether a new version is worth publishing.</li>
+</ol>
+<p><strong>Add something published before</strong> adds a publication made without the list, from its DOI, address
+or identifier. Where it was read from is not known, so you choose the source for the next version.</p>
+<p><strong>Remove from the list</strong> forgets the entry only; what was published stays published. The list is
+the <code>publications</code> folder beside your settings file. Publications made with the command line are
+not added to it.</p>
 <h2 id="fetching-from-agouti">Fetching from Agouti</h2>
 <p>Pick <strong>Agouti Project</strong> as the source, give an API key (ask Agouti's support for one) and choose a project. The app asks
 Agouti for its Camtrap DP export, waits for it — it may take minutes or hours — and downloads it. The whole project is
