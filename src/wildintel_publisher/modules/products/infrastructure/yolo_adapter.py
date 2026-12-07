@@ -113,7 +113,8 @@ def _data_yaml_path(directory: Path) -> Path:
 def _link_or_copy(source: str, target: str) -> str:
     """Hard links a file, or copies it where it can't.
 
-    The images take no space; nothing here rewrites one in place, so the user's dataset stays as it was.
+    The images take no space; nothing here rewrites one in place, so the user's dataset stays as it was. A target that is
+    there already may be a link to a file of another dataset: its name is removed, never written over.
 
     Args:
         source: The file.
@@ -122,6 +123,10 @@ def _link_or_copy(source: str, target: str) -> str:
     Returns:
         The target.
     """
+    if os.path.exists(target):
+        if os.path.samefile(source, target):
+            return target
+        os.unlink(target)
     try:
         os.link(source, target)
     except OSError:
