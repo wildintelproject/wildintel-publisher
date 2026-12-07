@@ -1,3 +1,4 @@
+import BackupPanel from '../components/BackupPanel'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../api'
@@ -462,7 +463,7 @@ const LOG_LEVELS: { value: LogLevel; label: string; hint: string }[] = [
   { value: 'DEBUG', label: 'Debug', hint: 'Everything: each image uploaded to the bucket, full tracebacks. Big logs — for tracking a problem down.' },
 ]
 
-type SectionId = 'config' | 'reports' | 'general' | 'trapper' | 'agouti' | 'products' | 'repositories' | 's3' | 'product' | 'authors'
+type SectionId = 'config' | 'reports' | 'general' | 'trapper' | 'agouti' | 'products' | 'repositories' | 's3' | 'product' | 'authors' | 'backup'
 type RepoId = 'hfh' | 'zenodo' | 'b2share' | 'gbif'
 
 const SECTIONS: { id: SectionId; label: string; icon: () => ReactNode }[] = [
@@ -476,6 +477,7 @@ const SECTIONS: { id: SectionId; label: string; icon: () => ReactNode }[] = [
   { id: 'authors', label: 'Authors', icon: UserIcon },
   { id: 'reports', label: 'Reports', icon: ReportIcon },
   { id: 'config', label: 'Config', icon: FileIcon },
+  { id: 'backup', label: 'Backups', icon: DatabaseIcon },
 ]
 
 const REPOS: { id: RepoId; label: string; icon: () => ReactNode }[] = [
@@ -1840,6 +1842,7 @@ export default function SettingsPage({ onClose }: Props) {
         )}
 
         {section === 'reports' && <ReportsList />}
+        {section === 'backup' && <BackupPanel onRestored={reloadSettings} />}
 
         {section === 'config' && (
           <ConfigsEditor onSwitched={reloadSettings} onError={(message) => setStatus({ kind: 'error', message })} />
@@ -1854,7 +1857,7 @@ export default function SettingsPage({ onClose }: Props) {
           </div>
         )}
 
-        {section !== 'reports' && !(section === 'repositories' && repoDialog) && (
+        {section !== 'reports' && section !== 'backup' && !(section === 'repositories' && repoDialog) && (
         <div className="flex items-center justify-end gap-4 pt-5 mt-6 border-t border-zinc-200 dark:border-zinc-800">
           {status.kind === 'error' && <p className="text-sm text-red-600 dark:text-red-400 mr-auto">{status.message}</p>}
           {status.kind === 'saved' && <p className="text-sm text-emerald-700 dark:text-emerald-400 mr-auto">Settings saved.</p>}

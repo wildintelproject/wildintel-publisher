@@ -6,7 +6,7 @@ Kept as JSON files in the reports folder of the settings, to be read, downloaded
 
 | Contract | What it is | Operations |
 |---|---|---|
-| `ReportsService` | The reports kept, and the making of one from what was done | `list`, `read`, `as_file`, `delete`, `delete_older_than`, `save_validation`, `save_checks`, `save_publication` |
+| `ReportsService` | The reports kept, and the making of one from what was done | `list`, `read`, `as_file`, `check`, `put`, `delete`, `delete_older_than`, `save_validation`, `save_checks`, `save_publication` |
 
 Each operation says what it takes, what it gives and what it refuses, with an example, in `domain/ports.py`.
 

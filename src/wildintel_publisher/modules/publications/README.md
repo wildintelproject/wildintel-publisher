@@ -7,7 +7,7 @@ from scratch. Unlike a session, it stays after publishing.
 
 | Contract | What it is | Operations |
 |---|---|---|
-| `PublicationsService` | The records | `list_records`, `get_record`, `forget`, `note_source_values`, `link_session`, `record_publication`, `add_published`, `apply_changes`, `compare` |
+| `PublicationsService` | The records | `list_records`, `get_record`, `check_record`, `put_record`, `forget`, `note_source_values`, `link_session`, `record_publication`, `add_published`, `apply_changes`, `compare` |
 
 Its ports are `RecordStore` (the files) and `ProductFacts` (what is read of a product).
 

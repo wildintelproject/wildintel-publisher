@@ -751,6 +751,98 @@
         "title": "B2ShareTestTokenRequest",
         "type": "object"
       },
+      "BackupContentsAnswer": {
+        "description": "What a backup holds.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BackupItemAnswer"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/BackupManifestAnswer"
+          },
+          "missing_folders": {
+            "items": {
+              "$ref": "#/components/schemas/MissingFolderAnswer"
+            },
+            "title": "Missing Folders",
+            "type": "array"
+          }
+        },
+        "required": [
+          "manifest",
+          "items",
+          "missing_folders"
+        ],
+        "title": "BackupContentsAnswer",
+        "type": "object"
+      },
+      "BackupItemAnswer": {
+        "description": "One thing a backup holds.",
+        "properties": {
+          "here": {
+            "title": "Here",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "configs",
+              "publications",
+              "reports"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "here"
+        ],
+        "title": "BackupItemAnswer",
+        "type": "object"
+      },
+      "BackupManifestAnswer": {
+        "description": "What a backup says of itself.",
+        "properties": {
+          "app_version": {
+            "default": "",
+            "title": "App Version",
+            "type": "string"
+          },
+          "created_at": {
+            "default": "",
+            "title": "Created At",
+            "type": "string"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "format",
+          "version"
+        ],
+        "title": "BackupManifestAnswer",
+        "type": "object"
+      },
       "BrowseAnswer": {
         "additionalProperties": false,
         "description": "A folder, its parent and the folders inside it.",
@@ -2592,6 +2684,25 @@
         "title": "MetadataSummaryAnswer",
         "type": "object"
       },
+      "MissingFolderAnswer": {
+        "description": "A source folder this computer does not have.",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "path"
+        ],
+        "title": "MissingFolderAnswer",
+        "type": "object"
+      },
       "NewConfigRequest": {
         "description": "The name of a new config.",
         "properties": {
@@ -3903,6 +4014,55 @@
           "results"
         ],
         "title": "ResearchProjectsAnswer",
+        "type": "object"
+      },
+      "RestorationAnswer": {
+        "description": "What a restoration did.",
+        "properties": {
+          "missing_folders": {
+            "items": {
+              "$ref": "#/components/schemas/MissingFolderAnswer"
+            },
+            "title": "Missing Folders",
+            "type": "array"
+          },
+          "summary": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RestoredAnswer"
+            },
+            "title": "Summary",
+            "type": "object"
+          }
+        },
+        "required": [
+          "summary",
+          "missing_folders"
+        ],
+        "title": "RestorationAnswer",
+        "type": "object"
+      },
+      "RestoredAnswer": {
+        "description": "What happened to one kind.",
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "kept": {
+            "title": "Kept",
+            "type": "integer"
+          },
+          "replaced": {
+            "title": "Replaced",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added",
+          "replaced",
+          "kept"
+        ],
+        "title": "RestoredAnswer",
         "type": "object"
       },
       "ResumePublishRequest": {
@@ -6485,6 +6645,143 @@
         "summary": "Test Token",
         "tags": [
           "b2share"
+        ]
+      }
+    },
+    "/api/backup/download": {
+      "get": {
+        "description": "A backup of the configs and the record of publications, to download.",
+        "operationId": "download_api_backup_download_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "reports",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Reports",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download",
+        "tags": [
+          "backup"
+        ]
+      }
+    },
+    "/api/backup/read": {
+      "post": {
+        "description": "What a backup holds and what of it is already here.",
+        "operationId": "read_api_backup_read_post",
+        "requestBody": {
+          "content": {
+            "application/zip": {
+              "schema": {
+                "contentMediaType": "application/octet-stream",
+                "title": "Data",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupContentsAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read",
+        "tags": [
+          "backup"
+        ]
+      }
+    },
+    "/api/backup/restore": {
+      "post": {
+        "description": "Adds what a backup holds and is not here.",
+        "operationId": "restore_api_backup_restore_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "replace",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Replace",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/zip": {
+              "schema": {
+                "contentMediaType": "application/octet-stream",
+                "title": "Data",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestorationAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore",
+        "tags": [
+          "backup"
         ]
       }
     },

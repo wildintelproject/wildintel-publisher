@@ -73,6 +73,11 @@ The disk has no room for what a zip holds. Nothing is extracted; free some space
 
 The report asked for can't be had.
 
+## backup-refused
+
+The backup cannot be read or restored: it is not one, it is damaged or of a newer version, or part of it is not valid.
+Nothing is left changed, unless the message says some changes could not be undone.
+
 ## unknown-session
 
 There is no such session.

@@ -40,6 +40,15 @@ class PublicationsUseCases(PublicationsService):
             raise KeyError(f"No record of publication {record_id!r}.")
         return record
 
+    def check_record(self, record: dict) -> None:
+        """See ``PublicationsService.check_record``."""
+        self._store.check(record)
+
+    def put_record(self, record: dict) -> None:
+        """See ``PublicationsService.put_record``."""
+        self._store.check(record)
+        self._store.save(record)
+
     def forget(self, record_id: str) -> None:
         """See ``PublicationsService.forget``."""
         self._store.delete(record_id)

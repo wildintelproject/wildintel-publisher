@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from wildintel_publisher.modules.reports.domain.ports import KeptReports, ReportError
+from wildintel_publisher.shared import atomic
 
 
 class ReportFiles(KeptReports):
@@ -36,6 +37,12 @@ class ReportFiles(KeptReports):
             path.unlink(missing_ok=True)
             raise
         return report_id
+
+    def put(self, report: dict) -> None:
+        """See ``KeptReports.put``."""
+        root = self._root()
+        root.mkdir(parents=True, exist_ok=True)
+        atomic.write_text(root / f"{report['id']}.json", json.dumps(report, indent=2, ensure_ascii=False))
 
     @staticmethod
     def _claim(root: Path, wanted: str) -> str:

@@ -32,6 +32,28 @@ class PublicationsService(ABC):
         """
 
     @abstractmethod
+    def check_record(self, record: dict) -> None:
+        """Says whether something is a record that can be kept, without keeping it.
+
+        Args:
+            record: What would be kept.
+
+        Raises:
+            ValueError: it is not.
+        """
+
+    @abstractmethod
+    def put_record(self, record: dict) -> None:
+        """Keeps a record as it is, over the one with its id if there is one: for what comes from a backup.
+
+        Args:
+            record: The record.
+
+        Raises:
+            ValueError: it is not a record.
+        """
+
+    @abstractmethod
     def forget(self, record_id: str) -> None:
         """Removes a record. What it speaks of stays published.
 
@@ -148,6 +170,17 @@ class RecordStore(ABC):
 
         Returns:
             It, or None.
+        """
+
+    @abstractmethod
+    def check(self, record: dict) -> None:
+        """Says whether a record can be written.
+
+        Args:
+            record: The record.
+
+        Raises:
+            ValueError: it cannot.
         """
 
     @abstractmethod

@@ -231,6 +231,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backup/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download
+         * @description A backup of the configs and the record of publications, to download.
+         */
+        get: operations["download_api_backup_download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backup/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read
+         * @description What a backup holds and what of it is already here.
+         */
+        post: operations["read_api_backup_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backup/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore
+         * @description Adds what a backup holds and is not here.
+         */
+        post: operations["restore_api_backup_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/camtrapdp/complete-metadata": {
         parameters: {
             query?: never;
@@ -2193,6 +2253,54 @@ export interface components {
             token?: string | null;
         };
         /**
+         * BackupContentsAnswer
+         * @description What a backup holds.
+         */
+        BackupContentsAnswer: {
+            /** Items */
+            items: components["schemas"]["BackupItemAnswer"][];
+            manifest: components["schemas"]["BackupManifestAnswer"];
+            /** Missing Folders */
+            missing_folders: components["schemas"]["MissingFolderAnswer"][];
+        };
+        /**
+         * BackupItemAnswer
+         * @description One thing a backup holds.
+         */
+        BackupItemAnswer: {
+            /** Here */
+            here: boolean;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "configs" | "publications" | "reports";
+            /** Name */
+            name: string;
+        };
+        /**
+         * BackupManifestAnswer
+         * @description What a backup says of itself.
+         */
+        BackupManifestAnswer: {
+            /**
+             * App Version
+             * @default
+             */
+            app_version: string;
+            /**
+             * Created At
+             * @default
+             */
+            created_at: string;
+            /** Format */
+            format: string;
+            /** Version */
+            version: number;
+        };
+        /**
          * BrowseAnswer
          * @description A folder, its parent and the folders inside it.
          */
@@ -3036,6 +3144,16 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * MissingFolderAnswer
+         * @description A source folder this computer does not have.
+         */
+        MissingFolderAnswer: {
+            /** Path */
+            path: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * NewConfigRequest
          * @description The name of a new config.
          */
@@ -3554,6 +3672,30 @@ export interface components {
         ResearchProjectsAnswer: {
             /** Results */
             results: components["schemas"]["ResearchProjectAnswer"][];
+        };
+        /**
+         * RestorationAnswer
+         * @description What a restoration did.
+         */
+        RestorationAnswer: {
+            /** Missing Folders */
+            missing_folders: components["schemas"]["MissingFolderAnswer"][];
+            /** Summary */
+            summary: {
+                [key: string]: components["schemas"]["RestoredAnswer"];
+            };
+        };
+        /**
+         * RestoredAnswer
+         * @description What happened to one kind.
+         */
+        RestoredAnswer: {
+            /** Added */
+            added: number;
+            /** Kept */
+            kept: number;
+            /** Replaced */
+            replaced: number;
         };
         /**
          * ResumePublishRequest
@@ -4710,6 +4852,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OkAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_api_backup_download_get: {
+        parameters: {
+            query?: {
+                reports?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_api_backup_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/zip": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupContentsAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_api_backup_restore_post: {
+        parameters: {
+            query?: {
+                replace?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/zip": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestorationAnswer"];
                 };
             };
             /** @description Validation Error */
