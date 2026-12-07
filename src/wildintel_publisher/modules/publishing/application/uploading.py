@@ -42,7 +42,7 @@ class Uploading:
         Args:
             job: The run.
             settings: The settings of the app.
-            media_dir: Where the local images really are, which only the first repository needs: from the second on they are in what it is handed.
+            media_dir: Where the local images really are; the product's own folder if not told.
 
         Raises:
             NotAccepted: a repository does not take this type of product.
@@ -74,7 +74,8 @@ class Uploading:
             await self._require_allowed(current_input, repo)
             await steps.upload(cfg, Upload(
                 input_dir=current_input, build_dir=build_dir, settings=settings, status=status, dry_run=job.dry_run,
-                media_dir=media_dir if position == 0 else None, media_cache_dir=job.session_dir / "media-cache",
+                # What one is handed has the metadata but not the local images: each is told where the original ones are.
+                media_dir=media_dir or job.input_dir, media_cache_dir=job.session_dir / "media-cache",
             ))
             status["stage"] = "uploaded"
             self._keep_in_session(job, repo, build_dir)
