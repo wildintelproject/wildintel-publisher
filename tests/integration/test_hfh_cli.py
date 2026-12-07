@@ -191,23 +191,22 @@ def test_hfh_upload_rewrites_media_csv_and_calls_upload_folder(camtrapdp_dir, tm
 
     with patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.whoami", return_value={"name": "tester"}), \
          patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.HfApi", return_value=fake_api), \
-         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.create_repo") as mock_create_repo, \
-         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.upload_folder") as mock_upload_folder:
+         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.create_repo") as mock_create_repo:
         result = runner.invoke(app, [
             "hfh", "upload", "--output-dir", str(output_dir), "--repo-id", "someuser/somedataset",
         ], env={"HF_TOKEN": "hf_faketoken"})
 
     assert result.exit_code == 0, result.output
     mock_create_repo.assert_called_once()
-    mock_upload_folder.assert_called_once()
+    fake_api.upload_folder.assert_called_once()
     fake_api.create_tag.assert_not_called()  # tagging moved to 'hfh release' — see the tests below
     # metadata.json/hfh_record.json are internal pipeline bookkeeping — never
     # meant to reach the published dataset repo itself.
-    assert mock_upload_folder.call_args.kwargs["ignore_patterns"] == ["metadata.json", "hfh_record.json"]
+    assert fake_api.upload_folder.call_args.kwargs["ignore_patterns"] == ["metadata.json", "hfh_record.json"]
     # A new version replaces the previous one's files on "main" instead of
     # piling on top of them — earlier versions stay reachable by their tags.
-    assert mock_upload_folder.call_args.kwargs["delete_patterns"] == "*"
-    assert mock_upload_folder.call_args.kwargs["commit_message"].startswith("Publish version ")
+    assert fake_api.upload_folder.call_args.kwargs["delete_patterns"] == "*"
+    assert fake_api.upload_folder.call_args.kwargs["commit_message"].startswith("Publish version ")
     # upload_to_huggingface's own small record of what it just did — see
     # services.publish_orchestrator's own _read_hfh_version.
     record = json.loads((output_dir / "hfh_record.json").read_text(encoding="utf-8"))
@@ -250,8 +249,7 @@ def test_hfh_upload_writes_a_gbif_archive_with_real_media_urls(camtrapdp_dir, tm
 
     with patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.whoami", return_value={"name": "tester"}), \
          patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.HfApi", return_value=fake_api), \
-         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.create_repo"), \
-         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.upload_folder"):
+         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.create_repo"):
         result = runner.invoke(app, [
             "hfh", "upload", "--output-dir", str(output_dir), "--repo-id", "someuser/somedataset",
         ], env={"HF_TOKEN": "hf_faketoken"})
@@ -297,8 +295,7 @@ def test_hfh_upload_link_mode_still_writes_gbif_archive_with_original_filepath(c
 
     with patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.whoami", return_value={"name": "tester"}), \
          patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.HfApi", return_value=fake_api), \
-         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.create_repo"), \
-         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.upload_folder"):
+         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.create_repo"):
         result = runner.invoke(app, [
             "hfh", "upload", "--output-dir", str(output_dir), "--repo-id", "someuser/somedataset", "--link-images",
         ], env={"HF_TOKEN": "hf_faketoken"})
@@ -321,15 +318,14 @@ def test_hfh_upload_link_mode_does_not_touch_media_csv(camtrapdp_dir, tmp_path):
 
     with patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.whoami", return_value={"name": "tester"}), \
          patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.HfApi", return_value=fake_api), \
-         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.create_repo") as mock_create_repo, \
-         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.upload_folder") as mock_upload_folder:
+         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.create_repo") as mock_create_repo:
         result = runner.invoke(app, [
             "hfh", "upload", "--output-dir", str(output_dir), "--repo-id", "someuser/somedataset", "--link-images",
         ], env={"HF_TOKEN": "hf_faketoken"})
 
     assert result.exit_code == 0, result.output
     mock_create_repo.assert_called_once()
-    mock_upload_folder.assert_called_once()
+    fake_api.upload_folder.assert_called_once()
     fake_api.create_tag.assert_not_called()  # tagging moved to 'hfh release'
 
     with (output_dir / "media.csv").open(newline="", encoding="utf-8") as f:
@@ -362,14 +358,13 @@ def test_hfh_upload_refuses_to_republish_a_version_already_tagged(camtrapdp_dir,
     )
 
     with patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.whoami", return_value={"name": "tester"}), \
-         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.HfApi", return_value=fake_api), \
-         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.upload_folder") as mock_upload_folder:
+         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.HfApi", return_value=fake_api):
         result = runner.invoke(app, [
             "hfh", "upload", "--output-dir", str(output_dir), "--repo-id", "someuser/somedataset",
         ], env={"HF_TOKEN": "hf_faketoken"})
 
     assert result.exit_code == 1
-    mock_upload_folder.assert_not_called()  # fails fast, before spending any upload bandwidth
+    fake_api.upload_folder.assert_not_called()  # fails fast, before spending any upload bandwidth
 
 
 def test_hfh_release_tags_the_version_and_makes_repo_public_and_verifies_accessibility(camtrapdp_dir, tmp_path):
@@ -430,3 +425,14 @@ def test_hfh_release_dry_run_does_not_tag_or_change_visibility(camtrapdp_dir, tm
     assert result.exit_code == 0, result.output
     fake_api.create_tag.assert_not_called()
     fake_api.update_repo_settings.assert_not_called()
+
+
+def test_the_client_that_uploads_holds_the_token(tmp_path):
+    """huggingface_hub drops the token of the call when nothing changed: a private repository then answered 401."""
+    from wildintel_publisher.modules.repositories.hfh.infrastructure.hub import HuggingFaceHub
+
+    with patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.HfApi") as api:
+        HuggingFaceHub().upload_export(tmp_path, "me/data", "t0ken", message="m", ignore=[])
+
+    api.assert_called_once_with(token="t0ken")
+    api.return_value.upload_folder.assert_called_once()

@@ -93,15 +93,14 @@ def test_yolo_dataset_prepared_and_uploaded_to_hfh(tmp_path):
 
     with patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.whoami", return_value={"name": "tester"}), \
          patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.HfApi", return_value=fake_api), \
-         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.create_repo") as mock_create_repo, \
-         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.upload_folder") as mock_upload_folder:
+         patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.create_repo") as mock_create_repo:
         upload_result = runner.invoke(app, [
             "hfh", "upload", "--output-dir", str(output_dir), "--repo-id", "alice/yolo-dataset",
         ], env={"HF_TOKEN": "hf_faketoken"})
 
     assert upload_result.exit_code == 0, upload_result.output
     mock_create_repo.assert_called_once()
-    mock_upload_folder.assert_called_once()
+    fake_api.upload_folder.assert_called_once()
 
     uploaded_metadata = json.loads((output_dir / "metadata.json").read_text(encoding="utf-8"))
     assert uploaded_metadata["homepage"] == "https://huggingface.co/datasets/alice/yolo-dataset"
