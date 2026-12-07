@@ -35,9 +35,10 @@ describe('LocalDirectoryForm', () => {
     expect(mockedApi.generateProductMetadata).toHaveBeenLastCalledWith(
       '/app/local-source/abc123', 'camtrapdp', undefined, undefined, undefined, undefined, 'session-1',
     )
-    expect(onSelectionChange).toHaveBeenLastCalledWith({
+    // The selection is told by an effect, which may run after the title is on screen.
+    await waitFor(() => expect(onSelectionChange).toHaveBeenLastCalledWith({
       path: '/app/local-source/abc123', sourcePath: '/data/camtrapdp', sessionTaskId: 'session-1',
-    })
+    }))
   })
 
   it('reuses the same session on a later resolve instead of minting a new one', async () => {

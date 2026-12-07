@@ -72,17 +72,18 @@ def generate_metadata(
         sessions_service.write_preprocessing_phase(req.session_task_id, status="done", error=None, choices=choices)
         publications.link_session(req.session_task_id, req.record_id)
     if req.record_id:
-        result = {**result, **_fill_as_before(req, result, products, publications)}
+        result = {**result, **_fill_as_before(req, req.record_id, result, products, publications)}
     return result
 
 
 def _fill_as_before(
-    req: GenerateMetadataRequest, metadata: dict, products: ProductMetadataService, publications: PublicationsService,
+    req: GenerateMetadataRequest, record_id: str, metadata: dict, products: ProductMetadataService, publications: PublicationsService,
 ) -> dict:
     """Fills again what the user filled in of the metadata in an earlier version.
 
     Args:
-        req: The request, with the record.
+        req: The request.
+        record_id: The record.
         metadata: As just generated.
         products: The metadata use cases.
         publications: The records.
@@ -91,7 +92,7 @@ def _fill_as_before(
         The fields written; none if the record is gone.
     """
     try:
-        values = publications.apply_changes(req.record_id, "metadata", metadata)["values"]
+        values = publications.apply_changes(record_id, "metadata", metadata)["values"]
     except KeyError:
         return {}
     values = {key: value for key, value in values.items() if value is not None}
