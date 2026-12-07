@@ -14,11 +14,13 @@ interface Props {
   /** Opens the settings page (settings.toml — see SettingsPage). */
   onOpenSettings: () => void
   settingsOpen: boolean
+  /** Opens the list of what has been published. */
+  onOpenPublished?: () => void
 }
 
 const btnOutline = 'px-3 py-1.5 text-sm border border-zinc-300 dark:border-zinc-600 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 transition-colors'
 
-export default function Navbar({ version, onHome, onOpenSettings, settingsOpen }: Props) {
+export default function Navbar({ version, onHome, onOpenSettings, settingsOpen, onOpenPublished }: Props) {
   const { t } = useTranslation()
   const trail = useCurrentTrail()
   const [dark, setDark] = useState(true)
@@ -80,6 +82,9 @@ export default function Navbar({ version, onHome, onOpenSettings, settingsOpen }
             ? {t('navbar.help')}
           </a>
           <LanguageButton />
+          {onOpenPublished && (
+            <button type="button" className={btnOutline} onClick={onOpenPublished}>{t('navbar.published')}</button>
+          )}
 
           <button
             className={`${btnOutline} ${settingsOpen ? 'bg-zinc-100 dark:bg-zinc-800' : ''}`}

@@ -23,9 +23,11 @@ interface Props {
   /** Called once /api/camtrapdp/complete-metadata succeeds, with the
    * merged, now-complete summary. */
   onComplete: (summary: DatapackageSummary) => void
+  /** The session of the run, which keeps what the product said before it was filled in. */
+  sessionTaskId?: string
 }
 
-export default function CompleteMetadataForm({ inputDir, summary, onComplete }: Props) {
+export default function CompleteMetadataForm({ inputDir, summary, onComplete, sessionTaskId }: Props) {
   const missing = missingRequiredFields(summary)
   const needsTitle = missing.includes('title')
   const needsDescription = missing.includes('description')
@@ -70,7 +72,7 @@ export default function CompleteMetadataForm({ inputDir, summary, onComplete }: 
       }
       if (homepage.trim() !== '') updates.homepage = homepage.trim()
 
-      const updated = await api.completeProductMetadata(inputDir, updates)
+      const updated = await api.completeProductMetadata(inputDir, updates, sessionTaskId)
       onComplete(updated)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save the metadata.')

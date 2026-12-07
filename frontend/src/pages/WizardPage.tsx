@@ -36,13 +36,16 @@ import ProductCards, { type ProductChoice } from '../components/ProductCards'
 import StepBar from '../components/StepBar'
 import StepChips from '../components/StepChips'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
+import RecordSourcePanel, { type Credentials } from '../components/RecordSourcePanel'
+import { ComparisonNotice, ConflictNotices } from '../components/RecordNotices'
+import { identifierToLookUp, lastVersion } from '../publications'
 import { withOrganizationDefaults, yoloMetadataForSave, yoloMetadataValid } from '../yoloMetadata'
 import { missingRequiredFields } from '../types'
 import { CAMTRAPDP_CONTRIBUTOR_ROLES } from '../types'
 import type {
   Organization, ProductAuthor, DatapackageContributor, DatapackageSummary, ProductType, PublishSessionSummary,
   Publication, SessionFetch, SessionPreprocessing, SessionSummary, AgoutiDownloadSelection, TrapperDownloadSelection, YoloDataYamlFields,
-  YoloDataYamlMetadata,
+  YoloDataYamlMetadata, ChangeConflict, PublicationComparison, PublicationRecord,
 } from '../types'
 
 const STEP_LABELS = ['Product Type', 'Source', 'Metadata', 'Package', 'Publish']
@@ -163,6 +166,21 @@ const MANDATORY_REPOS_BY_PRODUCT_TYPE: Partial<Record<ProductType, RepoId[]>> = 
   camtrapdp: ['gbif'],
   yolo: ['zenodo'],
   software: ['zenodo'],
+}
+
+/** The repositories of the last version of a record, Hugging Face Hub before GBIF as publishing requires. */
+function reposOfRecord(record: PublicationRecord | undefined): RepoId[] {
+  if (!record) return []
+  const repos = (lastVersion(record)?.targets ?? []).map((t) => t.repo as RepoId)
+    .filter((r) => REPOS_BY_PRODUCT_TYPE[record.product_type].includes(r))
+  return repos.includes('hfh') && repos.includes('gbif') ? ['hfh' as const, ...repos.filter((r) => r !== 'hfh')] : repos
+}
+
+/** Fields of data.yaml as the record keeps them, with the empty ones as the form holds them. */
+function forYoloForm(values: Record<string, unknown>): Partial<YoloDataYamlMetadata> {
+  return Object.fromEntries(Object.entries(values).map(([key, value]) => [
+    key, value ?? (key === 'authors' || key === 'copyright_holders' ? [] : key === 'publisher' ? null : ''),
+  ]))
 }
 
 const btnOutline = 'px-4 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50'
@@ -354,21 +372,25 @@ interface Props {
    * Never changes after the initial render (App.tsx mounts a fresh
    * WizardPage per resume choice). */
   resumeSession?: SessionSummary
+  /** The published product this run makes a new version of: it starts from the source of its last version and puts the
+   * changes made then over what the source gives now. Never changes after the initial render. */
+  fromRecord?: PublicationRecord
   /** Leaves the wizard from its first step, back to where it was opened from; there is no Back button there when it is not given. */
   onBack?: () => void
   /** False while another page (the settings) is shown over the wizard, which stays mounted. */
   active?: boolean
 }
 
-export default function WizardPage({ resumeSession, onFinish, onBack, active = true }: Props) {
+export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack, active = true }: Props) {
   // A YOLO dataset has no "Package" step: its metadata is all there is to review, so the step after
   // the metadata is where to publish (see skipsPackageStep).
   const [step, setStep] = useState(() => {
+    if (fromRecord) return 1
     const initial = initialStepForPhase(resumeSession?.phase)
     return resumeSession?.product_type === 'yolo' && initial === 3 ? 4 : initial
   })
-  const [productType, setProductType] = useState<ProductType | null>(resumeSession?.product_type ?? null)
-  const [sourceType, setSourceType] = useState<SourceType | null>((resumeSession?.source_type ?? null) as SourceType | null)
+  const [productType, setProductType] = useState<ProductType | null>(resumeSession?.product_type ?? fromRecord?.product_type ?? null)
+  const [sourceType, setSourceType] = useState<SourceType | null>((resumeSession?.source_type ?? fromRecord?.source?.kind ?? null) as SourceType | null)
   const [trapperSelection, setTrapperSelection] = useState<TrapperDownloadSelection | null>(null)
   const [agoutiSelection, setAgoutiSelection] = useState<AgoutiDownloadSelection | null>(null)
   const [localSelection, setLocalSelection] = useState<LocalSourceSelection | null>(null)
@@ -414,16 +436,16 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
   // see the useEffect below), so every repo that later prepares its own
   // export from this same download.path inherits the same already-
   // anonymized coordinates automatically, with no flag of its own.
-  const [anonymizeCoordinates, setAnonymizeCoordinates] = useState(sessionPreprocessing(resumeSession)?.anonymize_coordinates ?? false)
-  const [coordinateDecimals, setCoordinateDecimals] = useState(sessionPreprocessing(resumeSession)?.coordinate_decimals ?? 2)
+  const [anonymizeCoordinates, setAnonymizeCoordinates] = useState(sessionPreprocessing(resumeSession)?.anonymize_coordinates ?? fromRecord?.options.anonymize_coordinates ?? false)
+  const [coordinateDecimals, setCoordinateDecimals] = useState(sessionPreprocessing(resumeSession)?.coordinate_decimals ?? fromRecord?.options.coordinate_decimals ?? 2)
   // Camtrap DP only — replaces every mediaID that isn't already a UUID,
   // once, as part of generateProductMetadata, same shape as
   // anonymizeCoordinates above.
-  const [randomizeMediaIds, setRandomizeMediaIds] = useState(sessionPreprocessing(resumeSession)?.randomize_media_ids ?? false)
+  const [randomizeMediaIds, setRandomizeMediaIds] = useState(sessionPreprocessing(resumeSession)?.randomize_media_ids ?? fromRecord?.options.randomize_media_ids ?? false)
   // Namespace for those derived UUIDs — auto-suggested from the chosen
   // source (see the effect below) unless the user has edited it by hand.
-  const [mediaIdDomain, setMediaIdDomain] = useState(sessionPreprocessing(resumeSession)?.media_id_domain ?? 'localhost')
-  const [mediaIdDomainEdited, setMediaIdDomainEdited] = useState(false)
+  const [mediaIdDomain, setMediaIdDomain] = useState(sessionPreprocessing(resumeSession)?.media_id_domain ?? fromRecord?.options.media_id_domain ?? 'localhost')
+  const [mediaIdDomainEdited, setMediaIdDomainEdited] = useState(Boolean(fromRecord?.options.media_id_domain))
   // Camtrap DP only — asked right before PublicationKindPicker (see step
   // === 2 below): whether to upload every public image to a S3-compatible
   // bucket before publishing metadata anywhere, so every repo published
@@ -493,7 +515,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
   // already-published one — asked at the top of the metadata step (see
   // PublicationKindPicker), before its editor. For a new version, what the
   // lookup found pre-fills every repository's form and the version number.
-  const [publication, setPublication] = useState<Publication | null>(null)
+  const [publication, setPublication] = useState<Publication | null>(fromRecord ? { kind: 'version', previous: null } : null)
   const previousVersion = publication?.kind === 'version' ? publication.previous?.version ?? null : null
   // Read by the editors' own loaders (effects that shouldn't re-run just
   // because a lookup finished) to apply the version suggestion themselves.
@@ -532,14 +554,14 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
   const [metadataError, setMetadataError] = useState<string | null>(null)
   const [folderError, setFolderError] = useState<string | null>(null)
   const [selectedRepos, setSelectedRepos] = useState<Set<RepoId>>(
-    () => new Set(resumeSession?.phase === 'publishing' ? resumeSession.repos.map((r) => r.repo) : []),
+    () => new Set(resumeSession?.phase === 'publishing' ? resumeSession.repos.map((r) => r.repo) : reposOfRecord(fromRecord)),
   )
   // The order in which the selected repos will be published — determines
   // each step's input: the first uses the original downloaded package, each
   // next one uses whatever the previous step wrote to its own output
   // directory (see outputDirs/getInputDirFor below).
   const [publishOrder, setPublishOrder] = useState<RepoId[]>(
-    () => resumeSession?.phase === 'publishing' ? resumeSession.repos.map((r) => r.repo) : [],
+    () => resumeSession?.phase === 'publishing' ? resumeSession.repos.map((r) => r.repo) : reposOfRecord(fromRecord),
   )
   const [outputDirs, setOutputDirs] = useState<Partial<Record<RepoId, string>>>({})
   // Simulates the whole publish flow with no real uploads/creations on any
@@ -644,6 +666,114 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
         : next
     })
   }, [productType])
+
+  // A run from a record: reading its source again, and what to tell about it.
+  // "Publish again" leaves the record, and so does choosing another type of product.
+  const [recordLeft, setRecordLeft] = useState(false)
+  const record = fromRecord && !recordLeft && productType === fromRecord.product_type ? fromRecord : undefined
+  const [refetching, setRefetching] = useState(Boolean(fromRecord?.source))
+  const [refetchError, setRefetchError] = useState<string | null>(null)
+  const [lookupError, setLookupError] = useState<string | null>(null)
+  const [conflicts, setConflicts] = useState<ChangeConflict[]>([])
+  const [changesError, setChangesError] = useState<string | null>(null)
+  const [comparison, setComparison] = useState<PublicationComparison | null>(null)
+  const [recordError, setRecordError] = useState<string | null>(null)
+  // Choosing "New dataset" leaves the record: what is published is then another thing.
+  const recordId = publication?.kind === 'version' ? record?.id : undefined
+
+  useEffect(() => {
+    const known = fromRecord && identifierToLookUp(fromRecord)
+    if (!known) return
+    api.previousVersion(known.repo, known.identifier)
+      // Not over what the user has found or chosen meanwhile.
+      .then((previous) => setPublication((p) => (p?.kind === 'version' && !p.previous ? { kind: 'version', previous } : p)))
+      .catch((e) => setLookupError(e instanceof Error ? e.message : 'The last version could not be looked up.'))
+  }, [fromRecord])
+
+  useEffect(() => {
+    setComparison(null)
+    if (!recordId || !summary || !download.path) return
+    api.comparePublication(recordId, download.path).then(setComparison).catch(() => { /* the numbers are only a help */ })
+  }, [recordId, summary, download.path])
+
+  /** The changes of the record over some fields of the source, noting where they part. */
+  async function changesOfRecord(section: 'datapackage' | 'data_yaml', fields: object): Promise<Record<string, unknown>> {
+    if (!record) return {}
+    setChangesError(null)
+    try {
+      const applied = await api.applyPublicationChanges(record.id, section, fields)
+      setConflicts(applied.conflicts)
+      return applied.values
+    } catch (e) {
+      setChangesError(e instanceof Error ? e.message : 'Your earlier changes could not be applied.')
+      return {}
+    }
+  }
+
+  /** Puts values of the datapackage, by the names the record keeps them, in the form. */
+  function setDatapackageValues(values: Record<string, unknown>) {
+    const text = (value: unknown) => (typeof value === 'string' ? value : '')
+    if ('name' in values) setDpName(text(values.name))
+    if ('title' in values) setDpTitle(text(values.title))
+    if ('description' in values) setDpDescription(text(values.description))
+    if ('homepage' in values) setDpHomepage(text(values.homepage))
+    if (organizationOptions.some((o) => o.title === values.publisher)) setDpPublisher(text(values.publisher))
+    if (organizationOptions.some((o) => o.title === values.rights_holder)) setDpRightsHolder(text(values.rights_holder))
+    const roles = values.roles as Record<string, DatapackageContributor['role']> | null | undefined
+    if (roles) {
+      setDpContributors((all) => all.map((c) => {
+        const role = roles[String(c.title || c.email)]
+        return role ? { ...c, role } : c
+      }))
+    }
+  }
+
+  function takeSourceValue(conflict: ChangeConflict) {
+    if (productType === 'camtrapdp') setDatapackageValues({ [conflict.field]: conflict.theirs })
+    else setYoloMetadata((m) => ({ ...m, ...forYoloForm({ [conflict.field]: conflict.theirs }) }))
+    setConflicts((all) => all.filter((c) => c.field !== conflict.field))
+  }
+
+  /** Reads the source of the record again. */
+  async function refetch({ username, password }: Credentials) {
+    const source = record?.source
+    if (!source) return
+    setRefetchError(null)
+    const param = (key: string) => String(source.params[key] ?? '')
+    const nothing = { localSelection: null, gitUrl: null, archiveSourceUrl: null, agoutiSelection: null, trapperSelection: null }
+    if (source.kind === 'local') {
+      try {
+        const resolve = productType === 'yolo' ? api.yoloResolveLocalSource : api.resolveLocalSource
+        const found = await resolve(param('path'))
+        if (found.status !== 'valid' || !found.workingDir) {
+          setRefetchError(found.error ?? 'That folder does not hold this product.')
+          return
+        }
+        const selection = { path: found.workingDir, sourcePath: found.sourceDir, sessionTaskId: found.taskId }
+        setLocalSelection(selection)
+        await fetchFrom({ ...nothing, localSelection: selection })
+      } catch (e) {
+        setRefetchError(e instanceof Error ? e.message : 'The folder could not be read.')
+      }
+      return
+    }
+    if (source.kind === 'git') {
+      setGitUrl(param('url'))
+      await fetchFrom({ ...nothing, gitUrl: param('url') })
+    } else if (source.kind === 'archive') {
+      setArchiveSourceUrl(param('url'))
+      await fetchFrom({ ...nothing, archiveSourceUrl: param('url') })
+    } else if (source.kind === 'agouti') {
+      await fetchFrom({ ...nothing, agoutiSelection: { url: param('url'), apiKey: '', projectId: param('project_id') } }, true)
+    } else {
+      const trapper = {
+        url: param('url'), username, password, projectId: Number(source.params.project_id),
+        deploymentId: param('deployment_id'), includeEvents: source.params.include_events !== false,
+      }
+      setTrapperSelection(trapper)
+      await fetchFrom({ ...nothing, trapperSelection: trapper }, true)
+    }
+  }
 
   const canProceed = (sourceType === 'trapper' && trapperSelection !== null) || (sourceType === 'agouti' && agoutiSelection !== null) || (sourceType === 'local' && localSelection !== null) || (sourceType === 'git' && gitUrl !== null) || (sourceType === 'archive' && archiveSourceUrl !== null)
   const isDownloading = download.status === 'running'
@@ -752,6 +882,14 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
   // page load, rather than reusing anything from the just-finished publish.
   function handlePublishAgain() {
     setPublication(null)
+    setRecordLeft(true)
+    setRefetching(false)
+    setRefetchError(null)
+    setLookupError(null)
+    setConflicts([])
+    setChangesError(null)
+    setComparison(null)
+    setRecordError(null)
     setResumeTaskId(null)
     setResumeVersion(undefined)
     setStep(0)
@@ -884,6 +1022,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
       while (true) {
         await sleep(2000)
         const status = await api.publishAllStatus(task_id)
+        setRecordError(status.record_error ?? null)
 
         // progressRef captures what THIS poll makes the full picture look
         // like (untouched repos keep their prior — already-rendered —
@@ -1011,7 +1150,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
   // re-render (e.g. going Back and Next again without re-downloading).
   useEffect(() => {
     if (download.status !== 'done' || !download.path || productType !== 'camtrapdp' || organizationOptions.length === 0) return
-    api.datapackageFields(download.path).then((fields) => {
+    api.datapackageFields(download.path).then(async (fields) => {
       setDpName(fields.name ?? '')
       setDpTitle(fields.title ?? '')
       setDpDescription(fields.description ?? '')
@@ -1051,7 +1190,9 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
       setDpPublisher(matchedPublisher?.title ?? defaultPublisher.title)
       setDpRightsHolder(matchedRightsHolder?.title ?? defaultRightsHolder.title)
       setDpContributors(allContributors.filter((c) => c.role !== 'publisher' && c.role !== 'rightsHolder'))
+      if (record) setDatapackageValues(await changesOfRecord('datapackage', fields))
     }).catch(() => { /* best-effort — the fields just stay blank/editable */ })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the record never changes, and the rest only writes state
   }, [download.status, download.path, productType, organizationOptions])
 
   // YOLO's counterpart of the datapackage.json pre-fill above — same
@@ -1063,7 +1204,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
     setYoloDataset(null)
     setYoloDatasetError(null)
     api.yoloDataYamlFields(download.path)
-      .then((fields) => {
+      .then(async (fields) => {
         const { metadata, warnings } = withOrganizationDefaults({
           title: fields.title ?? '', description: fields.description ?? '', version: fields.version ?? '',
           homepage: fields.homepage ?? '', funding: fields.funding ?? '', acknowledgements: fields.acknowledgements ?? '', license: initialLicense(fields.license),
@@ -1071,10 +1212,12 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
           publisher: fields.publisher ?? null, copyright_holders: fields.copyright_holders ?? [],
         }, organizationOptions)
         setYoloDataset(fields)
-        setYoloMetadata({ ...metadata, version: suggestVersion(metadata.version) })
+        const mine = record ? await changesOfRecord('data_yaml', fields) : {}
+        setYoloMetadata({ ...metadata, ...forYoloForm(mine), version: suggestVersion(metadata.version) })
         setYoloOrganizationWarnings(warnings)
       })
       .catch((e) => setYoloDatasetError(e instanceof Error ? e.message : 'Could not read data.yaml.'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the record never changes, and the rest only writes state
   }, [download.status, download.path, productType, organizationOptions])
 
   // A just-found previous version bumps whatever the editors currently hold
@@ -1140,14 +1283,14 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
             organizationContributor(rightsHolderOption, 'rightsHolder'),
             ...dpContributors,
           ],
-        })
+        }, sessionTaskId ?? undefined)
       }
       if (productType === 'yolo') {
-        await api.updateYoloDataYaml(download.path, yoloMetadataForSave(yoloMetadata))
+        await api.updateYoloDataYaml(download.path, yoloMetadataForSave(yoloMetadata), sessionTaskId ?? undefined)
       }
       const newSummary = await api.generateProductMetadata(
         download.path, productType, anonymizeCoordinates, coordinateDecimals, randomizeMediaIds, mediaIdDomain,
-        sessionTaskId ?? undefined,
+        sessionTaskId ?? undefined, ...(recordId ? [recordId] as const : []),
       )
       // After the edits above are applied (anonymize/randomize included) and
       // before choosing where to publish: get the images into the bucket.
@@ -1181,7 +1324,19 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
     }
   }
 
-  async function handleNext() {
+  function handleNext() {
+    return fetchFrom({ localSelection, gitUrl, archiveSourceUrl, agoutiSelection, trapperSelection })
+  }
+
+  // `fresh`: a new version must not get what Trapper or Agouti had already packaged for the last one.
+  async function fetchFrom(chosen: {
+    localSelection: LocalSourceSelection | null
+    gitUrl: string | null
+    archiveSourceUrl: string | null
+    agoutiSelection: AgoutiDownloadSelection | null
+    trapperSelection: TrapperDownloadSelection | null
+  }, fresh = false) {
+    const { localSelection, gitUrl, archiveSourceUrl, agoutiSelection, trapperSelection } = chosen
     if (sourceType === 'local') {
       if (!localSelection) return
       setDownload({ status: 'done', path: localSelection.path, sourcePath: localSelection.sourcePath, error: null })
@@ -1243,7 +1398,9 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
       if (!agoutiSelection) return
       setDownload({ status: 'running', path: null, sourcePath: null, error: null })
       try {
-        const { task_id } = await api.agoutiStartDownload(agoutiSelection.url, agoutiSelection.apiKey, agoutiSelection.projectId)
+        const { task_id } = await api.agoutiStartDownload(
+          agoutiSelection.url, agoutiSelection.apiKey, agoutiSelection.projectId, ...(fresh ? [true] as const : []),
+        )
         setSessionTaskId(task_id)
         while (true) {
           await sleep(2000)
@@ -1268,7 +1425,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
     try {
       const { task_id } = await api.trapperStartDownload(
         trapperSelection.url, trapperSelection.username, trapperSelection.password,
-        trapperSelection.projectId, trapperSelection.deploymentId, trapperSelection.includeEvents,
+        trapperSelection.projectId, trapperSelection.deploymentId, trapperSelection.includeEvents, ...(fresh ? [true] as const : []),
       )
       setSessionTaskId(task_id)
       // Poll until the background task finishes
@@ -1512,7 +1669,16 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
         </div>
       )}
 
-      {step === 1 && !resumingFetch && productType === 'yolo' && (
+      {step === 1 && refetching && record?.source && (
+        <RecordSourcePanel
+          source={record.source} busy={isDownloading}
+          error={refetchError ?? (download.status === 'error' ? download.error : null)}
+          onFetch={(credentials) => void refetch(credentials)}
+          onChooseAnother={() => { setRefetching(false); setSourceType(null); setDownload({ status: 'idle', path: null, sourcePath: null, error: null }) }}
+        />
+      )}
+
+      {step === 1 && !(refetching && record) && !resumingFetch && productType === 'yolo' && (
         <div>
           <h4 className="text-lg font-semibold mb-1 text-zinc-900 dark:text-zinc-100">AI dataset</h4>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">
@@ -1534,7 +1700,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
         </div>
       )}
 
-      {step === 1 && !resumingFetch && productType !== 'yolo' && (
+      {step === 1 && !(refetching && record) && !resumingFetch && productType !== 'yolo' && (
         <div>
           <h4 className="text-lg font-semibold mb-1">Where is it located?</h4>
           <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">Choose where to fetch the package from.</p>
@@ -1697,7 +1863,19 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
             )
           })()}
 
+          {lookupError && !publication?.previous && publication?.kind === 'version' && (
+            <Notice kind="warning" role="status" className="mt-4">
+              The last version could not be looked up ({lookupError}). Find it below.
+            </Notice>
+          )}
+          {changesError && <Notice kind="error" role="alert" className="mt-4">{changesError}</Notice>}
+
           {(publicationReady || metadataSteps) && reviewMetadata(<>
+          {conflicts.length > 0 && <div className="mb-4"><ConflictNotices
+            conflicts={conflicts} onUseSource={takeSourceValue}
+            canUse={(c) => productType !== 'camtrapdp' || (c.field !== 'publisher' && c.field !== 'rights_holder')
+              || organizationOptions.some((o) => o.title === c.theirs)}
+          /></div>}
           {productType === 'yolo' && yoloDatasetError && (
             <p className="text-sm text-red-600 dark:text-red-400">{yoloDatasetError}</p>
           )}
@@ -1974,6 +2152,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
       {/* ── Step 3: download result ── */}
       {step === 3 && download.status === 'done' && (
         <div>
+          {comparison && <div className="mb-4"><ComparisonNotice comparison={comparison} /></div>}
           <h4 className="text-lg font-semibold mb-1">
             {sourceType === 'local' ? 'Package ready' : 'Package downloaded'}
           </h4>
@@ -2004,6 +2183,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
               inputDir={download.path ?? ''}
               summary={summary}
               onComplete={setSummary}
+              sessionTaskId={sessionTaskId ?? undefined}
             />
           )}
 
@@ -2086,9 +2266,16 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
         </div>
       )}
 
+      {recordError && (
+        <Notice kind="warning" role="alert" className="mb-4">
+          What was published could not be added to the list of published products: {recordError}
+        </Notice>
+      )}
+
       {/* ── Step 4: repository selection ── */}
       {step === 4 && !publishStarted && (
         <div>
+          {comparison && <div className="mb-4"><ComparisonNotice comparison={comparison} /></div>}
           <StepChips chips={[
             { key: 'product', label: productLabel },
             ...((productType === 'yolo' ? yoloMetadata.title : summary?.title) ? [{ key: 'title', label: productType === 'yolo' ? yoloMetadata.title : summary?.title }] : []),
@@ -2633,7 +2820,7 @@ export default function WizardPage({ resumeSession, onFinish, onBack, active = t
       })()}
 
       {/* Navigation */}
-      {step > 0 && !(step === 4 && publishStarted) && !(step === 1 && productType === 'yolo' && !resumingFetch) && !(step === 2 && metadataSteps && download.status === 'done') && (
+      {step > 0 && !(step === 1 && refetching && record) && !(step === 4 && publishStarted) && !(step === 1 && productType === 'yolo' && !resumingFetch) && !(step === 2 && metadataSteps && download.status === 'done') && (
         <div className="flex justify-between items-start mt-10">
           <button type="button" className={btnOutline} onClick={() => setStep((s) => (skipsPackageStep && s === 4 ? 2 : s - 1))}>
             Back

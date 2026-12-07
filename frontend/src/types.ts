@@ -665,3 +665,66 @@ export interface AgoutiDownloadSelection {
   apiKey: string
   projectId: string
 }
+
+// ── The record of what has been published ───────────────────────────────
+
+export interface PublicationTarget {
+  repo: 'hfh' | 'zenodo' | 'b2share' | 'gbif'
+  id?: string | null
+  environment?: 'sandbox' | 'production' | null
+  url?: string | null
+  doi?: string | null
+  pid?: string | null
+}
+
+export interface PublishedVersion {
+  version?: string | null
+  published_at?: string | null
+  counts: Record<string, number>
+  targets: PublicationTarget[]
+}
+
+export interface PublicationSource {
+  kind: 'local' | 'trapper' | 'agouti' | 'git' | 'archive'
+  /** What locates the product there; never a credential. */
+  params: Record<string, unknown>
+}
+
+export interface PublicationRecord {
+  id: string
+  product_type: ProductType
+  title: string
+  sandbox: boolean
+  source?: PublicationSource | null
+  changes: Record<string, Record<string, { value: unknown; source: unknown }>>
+  options: SessionPreprocessingOptions
+  versions: PublishedVersion[]
+  created_at: string
+  updated_at: string
+}
+
+export interface SessionPreprocessingOptions {
+  anonymize_coordinates?: boolean
+  coordinate_decimals?: number
+  randomize_media_ids?: boolean
+  media_id_domain?: string
+}
+
+/** A field the user had edited and the source has changed since. */
+export interface ChangeConflict {
+  field: string
+  yours: unknown
+  theirs: unknown
+  was: unknown
+}
+
+export interface AppliedChanges {
+  values: Record<string, unknown>
+  conflicts: ChangeConflict[]
+}
+
+export interface PublicationComparison {
+  previous_version: string | null
+  previous: Record<string, number>
+  current: Record<string, number>
+}

@@ -87,7 +87,7 @@ describe('CompleteMetadataForm', () => {
       version: '1.0',
       license: { id: 'CC-BY-4.0', name: 'CC BY 4.0', url: '' },
       authors: [{ name: 'Alice', affiliation: '' }],
-    })
+    }, undefined)
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith(expect.objectContaining({ title: 'My Dataset' })))
   })
 

@@ -22,6 +22,7 @@ from wildintel_publisher.modules.repositories.b2share.domain.ports import B2Shar
 from wildintel_publisher.modules.repositories.gbif.domain.ports import GBIFService
 from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
 from wildintel_publisher.modules.products.domain.ports import ProductExport
+from wildintel_publisher.modules.publications.domain.ports import PublicationsService
 from wildintel_publisher.modules.publishing.application.closing import Closing
 from wildintel_publisher.modules.publishing.application.configuration import RepositoryConfiguration
 from wildintel_publisher.modules.publishing.application.copies import Copies
@@ -52,7 +53,7 @@ class PublishingUseCases(PublishingService):
         self, *, hfh: HFHService, zenodo: ZenodoService, b2share: B2ShareService, gbif: GBIFService,
         sessions: SessionsService, reports: ReportsService, export: ProductExport, files: PublicationFiles,
         config: PublishingConfig, previous: PreviousVersionLookup, tasks: dict[str, dict[str, Any]],
-        running: set[asyncio.Task],
+        running: set[asyncio.Task], publications: PublicationsService,
     ) -> None:
         """Puts the phases together.
 
@@ -69,7 +70,9 @@ class PublishingUseCases(PublishingService):
             previous: Finds earlier versions.
             tasks: The state of every run, in the memory of the process; the session on disk is what survives it.
             running: The runs going on, held so that they are not collected before they end.
+            publications: The record of what is published.
         """
+        self._publications = publications
         self._sessions, self._reports, self._export, self._files = sessions, reports, export, files
         self._config, self._previous = config, previous
         self._tasks, self._running = tasks, running
@@ -161,6 +164,26 @@ class PublishingUseCases(PublishingService):
             )
         except Exception:
             logger.warning("Could not make the publication report", exc_info=True)
+
+    def _keep_record(self, task_id: str, task: dict, *, input_dir: Path, repos: list[dict]) -> None:
+        """Writes what the run released in the record of publications.
+
+        A failure does not change how the run ended, as what is published stays so: it is told in ``record_error``.
+
+        Args:
+            task_id: The run, and its session.
+            task: Its state.
+            input_dir: The product.
+            repos: The configurations.
+        """
+        try:
+            task["record_id"] = self._publications.record_publication(
+                task_id, input_dir, [scrub_secrets(cfg, SECRET_CFG_KEYS) for cfg in repos], task["repos"],
+                version=repos[0].get("version") if repos else None,
+            )
+        except Exception as exc:
+            logger.warning("Could not write the record of the publication", exc_info=True)
+            task["record_error"] = str(exc)
 
     # ── starting ──
 
@@ -431,6 +454,10 @@ class PublishingUseCases(PublishingService):
                 task["finished_at"] = datetime.now(timezone.utc).isoformat()
             if task["status"] in ("done", "error"):
                 self.keep_report(task, input_dir=input_dir, dry_run=dry_run)
+            # Whatever was released is recorded, also when another repository failed; before the session goes, which
+            # says where the product came from.
+            if not dry_run:
+                self._keep_record(task_id, task, input_dir=input_dir, repos=repos)
             # Only a run that succeeds removes its session.
             if task["status"] == "done" and session_dir is not None:
                 self._files.remove_tree(session_dir)

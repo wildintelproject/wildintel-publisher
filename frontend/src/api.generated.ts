@@ -841,6 +841,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/publications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Records
+         * @description Every published product, the last updated first.
+         */
+        get: operations["list_records_api_publications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publications/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Published
+         * @description Adds something published before there were records, by its DOI, address or id in one repository.
+         */
+        post: operations["add_published_api_publications_add_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publications/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Forget
+         * @description Removes a record from the list. What was published stays published.
+         */
+        delete: operations["forget_api_publications__record_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publications/{record_id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Changes
+         * @description The changes made before, over what the source gives now.
+         */
+        post: operations["apply_changes_api_publications__record_id__changes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publications/{record_id}/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare
+         * @description How much the product holds beside what the last version held.
+         */
+        post: operations["compare_api_publications__record_id__compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/publish/previous-version": {
         parameters: {
             query?: never;
@@ -1777,6 +1877,24 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AddPublishedRequest
+         * @description Something published before there were records, by one identifier of it.
+         */
+        AddPublishedRequest: {
+            /** Identifier */
+            identifier: string;
+            /**
+             * Product Type
+             * @enum {string}
+             */
+            product_type: "camtrapdp" | "yolo" | "software";
+            /**
+             * Repo
+             * @enum {string}
+             */
+            repo: "hfh" | "zenodo" | "b2share" | "gbif";
+        };
+        /**
          * AgoutiConfigAnswer
          * @description The saved connection to Agouti.
          */
@@ -1853,6 +1971,33 @@ export interface components {
              * @default 240
              */
             export_timeout_minutes: number;
+        };
+        /**
+         * AppliedChangesAnswer
+         * @description The values to apply over the source, and where they part from it.
+         */
+        AppliedChangesAnswer: {
+            /** Conflicts */
+            conflicts: components["schemas"]["ConflictAnswer"][];
+            /** Values */
+            values: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * ApplyChangesRequest
+         * @description The fields of the source now, to put the user's changes over.
+         */
+        ApplyChangesRequest: {
+            /** Fields */
+            fields: {
+                [key: string]: unknown;
+            };
+            /**
+             * Section
+             * @enum {string}
+             */
+            section: "datapackage" | "data_yaml";
         };
         /**
          * Author
@@ -2153,6 +2298,30 @@ export interface components {
             username?: string | null;
         };
         /**
+         * CompareRequest
+         * @description The product to compare with the last version.
+         */
+        CompareRequest: {
+            /** Input Dir */
+            input_dir: string;
+        };
+        /**
+         * ComparisonAnswer
+         * @description How much the product holds, now and in the last version.
+         */
+        ComparisonAnswer: {
+            /** Current */
+            current: {
+                [key: string]: number;
+            };
+            /** Previous */
+            previous: {
+                [key: string]: number;
+            };
+            /** Previous Version */
+            previous_version: string | null;
+        };
+        /**
          * ConfigFileAnswer
          * @description A config the user can switch to.
          */
@@ -2165,6 +2334,20 @@ export interface components {
             name: string;
             /** Path */
             path: string;
+        };
+        /**
+         * ConflictAnswer
+         * @description A field the user had edited and the source has changed since.
+         */
+        ConflictAnswer: {
+            /** Field */
+            field: string;
+            /** Theirs */
+            theirs: unknown;
+            /** Was */
+            was: unknown;
+            /** Yours */
+            yours: unknown;
         };
         /**
          * DataYamlFieldsAnswer
@@ -2645,6 +2828,8 @@ export interface components {
              * @default false
              */
             randomize_media_ids: boolean;
+            /** Record Id */
+            record_id?: string | null;
             /** Session Task Id */
             session_task_id?: string | null;
         };
@@ -3094,6 +3279,10 @@ export interface components {
         PublishStatusAnswer: {
             /** Dry Run */
             dry_run?: boolean | null;
+            /** Record Error */
+            record_error?: string | null;
+            /** Record Id */
+            record_id?: string | null;
             /** Repos */
             repos?: {
                 [key: string]: {
@@ -3119,6 +3308,41 @@ export interface components {
             title?: unknown;
             /** Version */
             version?: unknown;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * RecordAnswer
+         * @description The record of a published product.
+         */
+        RecordAnswer: {
+            /** Changes */
+            changes: {
+                [key: string]: {
+                    [key: string]: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** Created At */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Options */
+            options: {
+                [key: string]: unknown;
+            };
+            /** Product Type */
+            product_type: string;
+            /** Sandbox */
+            sandbox: boolean;
+            source?: components["schemas"]["SourceAnswer"] | null;
+            /** Title */
+            title: string;
+            /** Updated At */
+            updated_at: string;
+            /** Versions */
+            versions: components["schemas"]["wildintel_publisher__modules__publications__infrastructure__api_schemas__VersionAnswer"][];
         } & {
             [key: string]: unknown;
         };
@@ -3638,6 +3862,20 @@ export interface components {
             url: string;
         };
         /**
+         * SourceAnswer
+         * @description Where a product comes from, with no credential.
+         */
+        SourceAnswer: {
+            /** Kind */
+            kind: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * StructureCheckAnswer
          * @description One structural requirement.
          */
@@ -3662,6 +3900,26 @@ export interface components {
             checks: components["schemas"]["StructureCheckAnswer"][];
             /** Ok */
             ok: boolean;
+        };
+        /**
+         * TargetAnswer
+         * @description One repository of one version.
+         */
+        TargetAnswer: {
+            /** Doi */
+            doi?: string | null;
+            /** Environment */
+            environment?: string | null;
+            /** Id */
+            id?: string | null;
+            /** Pid */
+            pid?: string | null;
+            /** Repo */
+            repo: string;
+            /** Url */
+            url?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * TaskAnswer
@@ -3791,6 +4049,8 @@ export interface components {
             input_dir: string;
             license?: components["schemas"]["YoloLicense"] | null;
             publisher?: components["schemas"]["YoloPublisher"] | null;
+            /** Session Task Id */
+            session_task_id?: string | null;
             /** Title */
             title?: string | null;
             /** Version */
@@ -3813,6 +4073,8 @@ export interface components {
             input_dir: string;
             /** Name */
             name?: string | null;
+            /** Session Task Id */
+            session_task_id?: string | null;
             /** Title */
             title?: string | null;
             /** Version */
@@ -3832,6 +4094,8 @@ export interface components {
             /** Input Dir */
             input_dir: string;
             license?: components["schemas"]["ProductLicense"] | null;
+            /** Session Task Id */
+            session_task_id?: string | null;
             /** Title */
             title?: string | null;
             /** Version */
@@ -3849,14 +4113,6 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
-        };
-        /**
-         * VersionAnswer
-         * @description The version that runs.
-         */
-        VersionAnswer: {
-            /** Current */
-            current: string;
         };
         /**
          * VersionCheckAnswer
@@ -4096,6 +4352,32 @@ export interface components {
             environment?: ("sandbox" | "production") | null;
             /** Token */
             token?: string | null;
+        };
+        /**
+         * VersionAnswer
+         * @description The version that runs.
+         */
+        wildintel_publisher__entrypoints__api__api_schemas__VersionAnswer: {
+            /** Current */
+            current: string;
+        };
+        /**
+         * VersionAnswer
+         * @description One publication.
+         */
+        wildintel_publisher__modules__publications__infrastructure__api_schemas__VersionAnswer: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Published At */
+            published_at?: string | null;
+            /** Targets */
+            targets: components["schemas"]["TargetAnswer"][];
+            /** Version */
+            version?: string | null;
+        } & {
+            [key: string]: unknown;
         };
     };
     responses: never;
@@ -5291,6 +5573,160 @@ export interface operations {
             };
         };
     };
+    list_records_api_publications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordAnswer"][];
+                };
+            };
+        };
+    };
+    add_published_api_publications_add_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddPublishedRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forget_api_publications__record_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_changes_api_publications__record_id__changes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyChangesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppliedChangesAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_api_publications__record_id__compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     previous_version_api_publish_previous_version_post: {
         parameters: {
             query?: never;
@@ -6370,7 +6806,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VersionAnswer"];
+                    "application/json": components["schemas"]["wildintel_publisher__entrypoints__api__api_schemas__VersionAnswer"];
                 };
             };
         };

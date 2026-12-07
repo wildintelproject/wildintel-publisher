@@ -18,6 +18,7 @@ from wildintel_publisher.modules.products.infrastructure.api_schemas import (
     DeepChecksAnswer,
     StructureChecksAnswer,
 )
+from wildintel_publisher.modules.publications.domain.ports import PublicationsService
 from wildintel_publisher.shared.answers import (
     LocalSourceAnswer,
     OkAnswer,
@@ -67,7 +68,9 @@ def data_yaml_fields(path: str, yolo: FromDishka[YoloService]) -> dict:
 
 
 @router.post("/update-data-yaml", response_model=OkAnswer, response_model_exclude_unset=True)
-def update_data_yaml(req: UpdateDataYamlRequest, yolo: FromDishka[YoloService]) -> dict:
+def update_data_yaml(
+    req: UpdateDataYamlRequest, yolo: FromDishka[YoloService], publications: FromDishka[PublicationsService],
+) -> dict:
     """Writes the edited keys in the working copy of data.yaml.
 
     It is meant to be called before generating the metadata.
@@ -77,6 +80,7 @@ def update_data_yaml(req: UpdateDataYamlRequest, yolo: FromDishka[YoloService]) 
     Args:
         req: The request.
         yolo: The YOLO use cases.
+        publications: The record of publications.
 
     Returns:
         ``ok``.
@@ -85,6 +89,8 @@ def update_data_yaml(req: UpdateDataYamlRequest, yolo: FromDishka[YoloService]) 
         HTTPException: 400.
     """
     try:
+        if req.session_task_id:
+            publications.note_source_values(req.session_task_id, "data_yaml", yolo.read_data_yaml_fields(Path(req.input_dir)))
         yolo.update_data_yaml(Path(req.input_dir), req.fields())
     except RuntimeError as exc:
         raise HTTPException(400, str(exc)) from exc

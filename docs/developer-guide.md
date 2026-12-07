@@ -113,6 +113,7 @@ detail (see [API errors](errors.md)); a new class needs its kind there and its e
 |---|---|
 | [`sources`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/sources/README.md) | Where products come from: TRAPPER, Agouti, archives, folders, git |
 | [`products`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/products/README.md) | Product types, their metadata and their exports |
+| [`publications`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/publications/README.md) | The record of what has been published |
 | [`repositories/hfh`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/repositories/hfh/README.md) | Hugging Face Hub |
 | [`repositories/zenodo`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/repositories/zenodo/README.md) | Zenodo |
 | [`repositories/b2share`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/repositories/b2share/README.md) | B2SHARE |

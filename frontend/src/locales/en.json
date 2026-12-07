@@ -1,5 +1,6 @@
 {
   "navbar": {
+    "published": "Published",
     "home": "Go to the welcome screen",
     "help": "Help",
     "helpTitle": "User and developer documentation",

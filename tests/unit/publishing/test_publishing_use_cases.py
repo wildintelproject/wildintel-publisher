@@ -94,6 +94,35 @@ def test_a_finished_run_removes_its_session_and_keeps_its_report():
     assert world.reports.saved[0]["title"] == "Publication of Wolves"
 
 
+def test_what_is_released_is_recorded_without_secrets_while_the_session_is_still_there():
+    world = World()
+
+    task_id = publish(world, repos(ZENODO, HFH))
+
+    recorded = world.publications.recorded[0]
+    assert (recorded["session_id"], recorded["done"], recorded["session_there"]) == (task_id, ["zenodo", "hfh"], True)
+    assert not any("token" in cfg for cfg in recorded["configs"])
+    assert world.tasks[task_id]["record_id"] == "r1"
+
+
+def test_a_dry_run_is_not_recorded():
+    world = World()
+
+    publish(world, repos(ZENODO), dry_run=True)
+
+    assert world.publications.recorded == []
+
+
+def test_a_record_that_cannot_be_written_is_told_and_does_not_break_the_publication():
+    world = World()
+    world.publications.broken = True
+
+    task_id = publish(world, repos(ZENODO))
+
+    assert world.tasks[task_id]["status"] == "done"
+    assert world.tasks[task_id]["record_error"] == "no space left"
+
+
 def test_an_upload_that_fails_releases_nothing_and_leaves_a_session_without_secrets():
     world = World()
     world.calls.pending[("hfh", "upload")] = "the Hub is down"
