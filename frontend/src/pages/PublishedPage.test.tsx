@@ -74,4 +74,12 @@ describe('PublishedPage', () => {
     expect(await screen.findByRole('article', { name: 'Birds' })).toBeInTheDocument()
     expect(mockedApi.addPublished).toHaveBeenLastCalledWith('camtrapdp', 'zenodo', '10.5281/zenodo.5')
   })
+
+  it('offers to repeat only what has its recipe', async () => {
+    const onRepeat = vi.fn()
+    mockedApi.publications.mockResolvedValue([record, { ...record, id: 'c', title: 'Again', recipe: { repos: [{}] } }])
+    render(<PublishedPage onNewVersion={vi.fn()} onRepeat={onRepeat} onClose={vi.fn()} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Repeat' }))
+    expect(onRepeat).toHaveBeenCalledWith(expect.objectContaining({ title: 'Again' }))
+  })
 })

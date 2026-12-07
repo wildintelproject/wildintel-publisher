@@ -125,6 +125,53 @@ def overlay(changes: dict[str, dict], current: dict) -> tuple[dict[str, Any], li
     return values, conflicts
 
 
+# What of the configuration of a repository is needed to publish there again. Nothing else is kept: no credential can slip in.
+RECIPE_KEYS = (
+    "repo", "output_dir", "mirror_images", "output_mode", "repo_id", "private", "environment", "communities", "community_id",
+    "fit_archive_size", "max_zip_file", "min_image_edge", "archive_url", "publishing_organization_key", "installation_key",
+    "registry_language", "timeout",
+)
+
+
+def recipe_of(
+    previous: Optional[dict], configs: Iterable[dict], *, primary_doi_source: Optional[str], checks: Optional[dict],
+    same_version: bool,
+) -> dict:
+    """What is needed to publish again the same way.
+
+    Args:
+        previous: The recipe the record had.
+        configs: The configuration of each repository of the run, in order.
+        primary_doi_source: The main DOI.
+        checks: How strict each check was, if the run said.
+        same_version: Whether the run completes the last version, as when only what failed is tried again.
+
+    Returns:
+        ``repos``, ``primary_doi_source`` and ``checks``.
+
+    Examples:
+        >>> first = recipe_of(None, [{"repo": "hfh", "repo_id": "me/x", "token": "t"}, {"repo": "zenodo"}],
+        ...                   primary_doi_source="zenodo", checks={"class_ids": "must"}, same_version=False)
+        >>> first["repos"], first["checks"]
+        ([{'repo': 'hfh', 'repo_id': 'me/x'}, {'repo': 'zenodo'}], {'class_ids': 'must'})
+        >>> again = recipe_of(first, [{"repo": "zenodo", "environment": "sandbox"}], primary_doi_source=None,
+        ...                   checks=None, same_version=True)
+        >>> [r["repo"] for r in again["repos"]], again["primary_doi_source"], again["checks"]
+        (['hfh', 'zenodo'], 'zenodo', {'class_ids': 'must'})
+    """
+    previous = previous or {}
+    repos = [{key: cfg[key] for key in RECIPE_KEYS if cfg.get(key) is not None} for cfg in configs]
+    if same_version:
+        new = {repo["repo"]: repo for repo in repos}
+        merged = [new.pop(repo["repo"], repo) for repo in previous.get("repos", [])]
+        repos = merged + list(new.values())
+    return {
+        "repos": repos,
+        "primary_doi_source": primary_doi_source or (previous.get("primary_doi_source") if same_version else None),
+        "checks": checks or previous.get("checks") or {},
+    }
+
+
 def without_credentials(url: str) -> str:
     """An address without the user and password some write inside it.
 

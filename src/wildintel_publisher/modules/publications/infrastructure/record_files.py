@@ -49,6 +49,7 @@ class _Record(BaseModel):
     source: Optional[dict[str, Any]] = None
     changes: dict[str, dict[str, dict[str, Any]]] = {}
     options: dict[str, Any] = {}
+    recipe: Optional[dict[str, Any]] = None
     versions: list[_Version]
     created_at: str
     updated_at: str

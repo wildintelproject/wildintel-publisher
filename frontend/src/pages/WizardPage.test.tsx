@@ -172,7 +172,7 @@ afterEach(() => {
 
 /** The three steps a YOLO dataset goes through before its metadata: the folder, the checks, and their results. */
 async function passYoloFolderSteps(folder = '/data/yolo') {
-  await userEvent.type(screen.getByLabelText('Folder'), folder)
+  await userEvent.type(screen.getByLabelText('Folder, zip file or URL'), folder)
   await userEvent.click(screen.getByRole('button', { name: 'Check the structure' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Continue to the checks' }))
   await userEvent.click(screen.getByRole('button', { name: 'Run checks' }))
@@ -234,7 +234,7 @@ describe('WizardPage', () => {
     render(<WizardPage />)
 
     expect(screen.getByText('Source: TRAPPER')).toBeInTheDocument()
-    expect(screen.getByText('Source: Local YOLO folder')).toBeInTheDocument()
+    expect(screen.getByText('Source: YOLO folder, zip or URL')).toBeInTheDocument()
     expect(screen.getByText('Source: Git repository')).toBeInTheDocument()
   })
 

@@ -858,6 +858,20 @@
             "title": "Dirs",
             "type": "array"
           },
+          "files": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FolderEntry"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files"
+          },
           "parent": {
             "anyOf": [
               {
@@ -1162,6 +1176,33 @@
           "active"
         ],
         "title": "ConfigFileAnswer",
+        "type": "object"
+      },
+      "ConfirmFlowRequest": {
+        "description": "Publishing what a flow prepared.",
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "tokens": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "propertyNames": {
+              "enum": [
+                "hfh",
+                "zenodo",
+                "b2share"
+              ]
+            },
+            "title": "Tokens",
+            "type": "object"
+          }
+        },
+        "title": "ConfirmFlowRequest",
         "type": "object"
       },
       "ConflictAnswer": {
@@ -1532,6 +1573,136 @@
           "error"
         ],
         "title": "FetchStatusAnswer",
+        "type": "object"
+      },
+      "FlowAnswer": {
+        "description": "Where a flow stands. The configurations it will publish with are not told.",
+        "properties": {
+          "comparison": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparison"
+          },
+          "flow_id": {
+            "title": "Flow Id",
+            "type": "string"
+          },
+          "needs_token": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Needs Token",
+            "type": "array"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "previous_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Version"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "record_id": {
+            "title": "Record Id",
+            "type": "string"
+          },
+          "resolved": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Resolved",
+            "type": "object"
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          },
+          "steps": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StepAnswer"
+            },
+            "title": "Steps",
+            "type": "object"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/FlowTargetAnswer"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "flow_id",
+          "record_id",
+          "title",
+          "path",
+          "resolved",
+          "running",
+          "ready",
+          "steps",
+          "targets",
+          "needs_token"
+        ],
+        "title": "FlowAnswer",
+        "type": "object"
+      },
+      "FlowTargetAnswer": {
+        "description": "Where it will be published.",
+        "properties": {
+          "environment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
+          "repo": {
+            "title": "Repo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repo"
+        ],
+        "title": "FlowTargetAnswer",
         "type": "object"
       },
       "FolderEntry": {
@@ -2545,6 +2716,17 @@
         "additionalProperties": false,
         "description": "A working copy of a local product: \"invalid\" says why in `error`, and keeps its session.",
         "properties": {
+          "datasetDir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasetdir"
+          },
           "error": {
             "anyOf": [
               {
@@ -2759,6 +2941,66 @@
           "path"
         ],
         "title": "OpenDirectoryRequest",
+        "type": "object"
+      },
+      "OpenFlowRequest": {
+        "description": "Which record to repeat, and what the user decided after a flow stopped.",
+        "properties": {
+          "flow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flow Id"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "record_id": {
+            "title": "Record Id",
+            "type": "string"
+          },
+          "resolved": {
+            "additionalProperties": {
+              "enum": [
+                "mine",
+                "source"
+              ],
+              "type": "string"
+            },
+            "default": {},
+            "title": "Resolved",
+            "type": "object"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "record_id"
+        ],
+        "title": "OpenFlowRequest",
         "type": "object"
       },
       "OpenFolderRequest": {
@@ -3371,6 +3613,18 @@
           "product_type": {
             "title": "Product Type",
             "type": "string"
+          },
+          "recipe": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipe"
           },
           "sandbox": {
             "title": "Sandbox",
@@ -4766,6 +5020,53 @@
         "title": "SourceAnswer",
         "type": "object"
       },
+      "StepAnswer": {
+        "description": "One step.",
+        "properties": {
+          "conflicts": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "report_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Id"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "running",
+              "ok",
+              "warning",
+              "waiting",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "StepAnswer",
+        "type": "object"
+      },
       "StructureCheckAnswer": {
         "additionalProperties": true,
         "description": "One structural requirement.",
@@ -5600,6 +5901,36 @@
           "input_dir": {
             "title": "Input Dir",
             "type": "string"
+          },
+          "session_task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Task Id"
+          },
+          "strictness": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "enum": [
+                    "skip",
+                    "warn",
+                    "must"
+                  ],
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strictness"
           }
         },
         "required": [
@@ -7250,6 +7581,185 @@
         ]
       }
     },
+    "/api/flows": {
+      "post": {
+        "description": "Starts the steps before publishing a new version of a record; poll ``GET /api/flows/{flow_id}``.",
+        "operationId": "open_flow_api_flows_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenFlowRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Flow",
+        "tags": [
+          "flows"
+        ]
+      }
+    },
+    "/api/flows/{flow_id}": {
+      "delete": {
+        "description": "Forgets a flow that has not published.",
+        "operationId": "cancel_api_flows__flow_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flow_id",
+            "required": true,
+            "schema": {
+              "title": "Flow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel",
+        "tags": [
+          "flows"
+        ]
+      },
+      "get": {
+        "description": "Where a flow stands.",
+        "operationId": "get_flow_api_flows__flow_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flow_id",
+            "required": true,
+            "schema": {
+              "title": "Flow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Flow",
+        "tags": [
+          "flows"
+        ]
+      }
+    },
+    "/api/flows/{flow_id}/confirm": {
+      "post": {
+        "description": "Publishes what a flow prepared; follow it with ``GET /api/publish/{task_id}``.",
+        "operationId": "confirm_api_flows__flow_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flow_id",
+            "required": true,
+            "schema": {
+              "title": "Flow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmFlowRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm",
+        "tags": [
+          "flows"
+        ]
+      }
+    },
     "/api/fs/browse": {
       "get": {
         "description": "The folders inside a path, for the folder picker.\n\nA path that is no longer there is corrected to the nearest one that is, or to the home folder.",
@@ -7263,6 +7773,16 @@
               "default": "",
               "title": "Path",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "zips",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Zips",
+              "type": "boolean"
             }
           }
         ],
@@ -7373,6 +7893,48 @@
           }
         },
         "summary": "Pick Directory",
+        "tags": [
+          "fs"
+        ]
+      }
+    },
+    "/api/fs/pick-zip": {
+      "post": {
+        "description": "Opens the file dialog of the operating system for a zip.",
+        "operationId": "pick_zip_api_fs_pick_zip_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickDirectoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickDirectoryAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pick Zip",
         "tags": [
           "fs"
         ]

@@ -74,6 +74,15 @@ class PublicationsService(ABC):
         """
 
     @abstractmethod
+    def note_checks(self, session_id: str, strictness: dict[str, str]) -> None:
+        """Keeps how strict each check of a session was, to run them the same way the next time.
+
+        Args:
+            session_id: The session.
+            strictness: ``skip``, ``warn`` or ``must`` by check.
+        """
+
+    @abstractmethod
     def link_session(self, session_id: str, record_id: str | None) -> None:
         """Says whether a session prepares a new version of a record.
 
@@ -85,6 +94,7 @@ class PublicationsService(ABC):
     @abstractmethod
     def record_publication(
         self, session_id: str, input_dir: Path, configs: list[dict], statuses: dict[str, dict], *, version: str | None = None,
+        primary_doi_source: str | None = None,
     ) -> Optional[str]:
         """Writes what a run published, in the record it follows or in a new one.
 
@@ -93,6 +103,7 @@ class PublicationsService(ABC):
             input_dir: The product as published.
             configs: The configuration of each repository.
             statuses: The state of each one; only those done are recorded.
+            primary_doi_source: The main DOI of the run.
             version: The version of the run; the product's own by default.
 
         Returns:

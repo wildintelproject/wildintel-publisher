@@ -7,7 +7,7 @@ import YoloFolderSteps from './YoloFolderSteps'
 vi.mock('../api', () => ({
   api: {
     yoloStructureCheck: vi.fn(), yoloResolveLocalSource: vi.fn(), generateProductMetadata: vi.fn(),
-    yoloDeepChecks: vi.fn(), fsPickDirectory: vi.fn(), fsBrowse: vi.fn(),
+    yoloDeepChecks: vi.fn(), fsPickDirectory: vi.fn(), fsPickZip: vi.fn(), fsBrowse: vi.fn(),
     reportUrl: (id: string, format: string) => `/api/reports/${id}/download?format=${format}`,
   },
 }))
@@ -29,7 +29,7 @@ function renderSteps(props = {}) {
 }
 
 async function readFolder(path = '/data/yolo') {
-  await userEvent.type(screen.getByLabelText('Folder'), path)
+  await userEvent.type(screen.getByLabelText('Folder, zip file or URL'), path)
   await userEvent.click(screen.getByRole('button', { name: 'Check the structure' }))
 }
 
@@ -82,7 +82,9 @@ describe('YoloFolderSteps', () => {
     expect(await screen.findByText('Every check passed.')).toBeInTheDocument()
     expect(screen.getByLabelText('Summary')).toHaveTextContent('Checks run')
     expect(screen.getAllByText('Skipped').length).toBeGreaterThan(0)  // a check with no result is shown as skipped
-    expect(mockedApi.yoloDeepChecks).toHaveBeenCalledWith('/work', ['orphan_labels', 'class_use', 'class_ids'])
+    expect(mockedApi.yoloDeepChecks).toHaveBeenCalledWith('/work', ['orphan_labels', 'class_use', 'class_ids'], 't1', {
+      image_labels: 'skip', orphan_labels: 'warn', class_use: 'warn', class_ids: 'must',
+    })
     expect(screen.getByRole('link', { name: 'Download report' })).toHaveAttribute('href', '/api/reports/r1/download?format=csv')
     await userEvent.click(screen.getByRole('button', { name: 'Continue to the metadata' }))
     expect(onContinue).toHaveBeenCalled()
@@ -116,7 +118,7 @@ describe('YoloFolderSteps', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Continue to the checks' }))
 
     expect(screen.getAllByRole('img', { name: 'Locked' })).toHaveLength(1)  // only the results are still locked
-    expect(screen.getByRole('button', { name: 'Edit Select the folder' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit Select the dataset' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Open / })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Run checks' }))
@@ -129,5 +131,36 @@ describe('YoloFolderSteps', () => {
     const { onBack } = renderSteps()
     await userEvent.click(screen.getByRole('button', { name: /back/i }))
     expect(onBack).toHaveBeenCalled()
+  })
+
+  it('extracts a zip before reading its structure', async () => {
+    mockedApi.yoloResolveLocalSource.mockResolvedValue({
+      status: 'valid', workingDir: '/work', sourceDir: '/data/birds.zip', datasetDir: '/session/dataset', taskId: 't1', error: null,
+    })
+    const { onSelectionChange } = renderSteps()
+    await readFolder('/data/birds.zip')
+
+    expect(await screen.findByText('The YOLO structure was read correctly')).toBeInTheDocument()
+    expect(mockedApi.yoloStructureCheck).toHaveBeenCalledWith('/session/dataset')
+    expect(mockedApi.yoloStructureCheck).not.toHaveBeenCalledWith('/data/birds.zip')
+    await waitFor(() => expect(onSelectionChange).toHaveBeenLastCalledWith({ path: '/work', sourcePath: '/data/birds.zip', sessionTaskId: 't1' }))
+  })
+
+  it('says why a zip that cannot be read does not do', async () => {
+    mockedApi.yoloResolveLocalSource.mockResolvedValue({
+      status: 'invalid', workingDir: null, sourceDir: 'https://example.org/a.zip', datasetDir: null, taskId: 't1', error: 'Not a zip archive.',
+    })
+    renderSteps()
+    await readFolder('https://example.org/a.zip')
+
+    expect(await screen.findByText('Not a zip archive.')).toBeInTheDocument()
+    expect(mockedApi.yoloStructureCheck).not.toHaveBeenCalled()
+  })
+
+  it('chooses a zip with the file dialog', async () => {
+    mockedApi.fsPickZip.mockResolvedValue({ path: '/data/birds.zip' })
+    renderSteps()
+    await userEvent.click(screen.getByRole('button', { name: 'ZIP…' }))
+    await waitFor(() => expect(mockedApi.yoloResolveLocalSource).toHaveBeenCalledWith('/data/birds.zip', undefined))
   })
 })

@@ -24,7 +24,7 @@ const REPO_TITLES: Record<string, string> = {
 }
 
 const SOURCE_TYPE_TITLES: Record<string, string> = {
-  trapper: 'Trapper', agouti: 'Agouti', git: 'a git repository', archive: 'a public URL', local: 'a local directory',
+  trapper: 'Trapper', agouti: 'Agouti', git: 'a git repository', archive: 'a public URL', local: 'a local directory', zip: 'a zip file',
 }
 
 const PRODUCT_TYPE_TITLES: Record<string, string> = {

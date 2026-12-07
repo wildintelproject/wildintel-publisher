@@ -4,6 +4,7 @@ import type {
   BrowseResult, Organization, ClassificationProject, DatapackageFields, DatapackageSummary, Deployment,
   YoloDataYamlFields, YoloDataYamlMetadata, PreviousVersion, ProductAuthor,
   AppliedChanges, PublicationComparison, PublicationRecord, BackupContents, Restoration,
+  Flow, FlowDecisions,
   ConfigInfo, VersionCheck, Report, ReportSummary, StructureCheck, DeepCheckResult, GBIFInstallation, OutputMode, PublishRepoConfig, ResearchProject, S3Remote, SessionSummary,
 } from './types'
 import { ACCESS_REFUSED, isNotOpenedByTheApp } from './access'
@@ -68,6 +69,12 @@ export const api = {
     req<BackupContents>('/api/backup/read', { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file }),
   restoreBackup: (file: Blob, replace: boolean) =>
     req<Restoration>(`/api/backup/restore?replace=${replace}`, { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file }),
+
+  openFlow: (recordId: string, decisions: FlowDecisions = {}) => post<Flow>('/api/flows', { record_id: recordId, ...decisions }),
+  getFlow: (id: string) => req<Flow>(`/api/flows/${encodeURIComponent(id)}`),
+  confirmFlow: (id: string, tokens: Record<string, string>, dryRun: boolean) =>
+    post<{ task_id: string }>(`/api/flows/${encodeURIComponent(id)}/confirm`, { tokens, dry_run: dryRun }),
+  cancelFlow: (id: string) => req<{ ok: boolean }>(`/api/flows/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   listReports: () => req<ReportSummary[]>('/api/reports'),
   getReport: (id: string) => req<Report>(`/api/reports/${encodeURIComponent(id)}`),
@@ -239,10 +246,10 @@ export const api = {
   // BEFORE generateProductMetadata, which re-reads them from there.
   yoloStructureCheck: (inputDir: string) =>
     post<{ checks: StructureCheck[]; ok: boolean }>('/api/yolo/structure-check', { input_dir: inputDir }),
-  yoloDeepChecks: (inputDir: string, checks: string[]) =>
-    post<{ results: DeepCheckResult[]; report_id: string | null }>('/api/yolo/deep-checks', { input_dir: inputDir, checks }),
+  yoloDeepChecks: (inputDir: string, checks: string[], sessionTaskId?: string, strictness?: Record<string, string>) =>
+    post<{ results: DeepCheckResult[]; report_id: string | null }>('/api/yolo/deep-checks', { input_dir: inputDir, checks, session_task_id: sessionTaskId, strictness }),
   yoloResolveLocalSource: (path: string, sessionTaskId?: string) =>
-    post<{ status: 'valid' | 'invalid'; workingDir: string | null; sourceDir: string; taskId: string; error: string | null }>(
+    post<{ status: 'valid' | 'invalid'; workingDir: string | null; sourceDir: string; datasetDir?: string | null; taskId: string; error: string | null }>(
       '/api/yolo/resolve-local-source', { path, session_task_id: sessionTaskId },
     ),
 
@@ -280,8 +287,13 @@ export const api = {
   fsPickDirectory: (initialPath?: string, title?: string) =>
     post<{ path: string | null }>('/api/fs/pick-directory', { initial_path: initialPath || null, title: title || null }),
 
-  fsBrowse: (path?: string) =>
-    req<BrowseResult>(`/api/fs/browse${path ? `?path=${encodeURIComponent(path)}` : ''}`),
+  fsPickZip: (initialPath?: string, title?: string) =>
+    post<{ path: string | null }>('/api/fs/pick-zip', { initial_path: initialPath || null, title: title || null }),
+
+  fsBrowse: (path?: string, zips?: boolean) => {
+    const query = new URLSearchParams({ ...(path ? { path } : {}), ...(zips ? { zips: 'true' } : {}) }).toString()
+    return req<BrowseResult>(`/api/fs/browse${query ? `?${query}` : ''}`)
+  },
 
   hfhGetConfig: () =>
     req<{ username: string | null; output_dir: string; version: string; timeout: number; has_token: boolean }>(
@@ -614,6 +626,7 @@ export const api = {
       dry_run: boolean
       /** Why what was published is not in the list of published products. */
       record_error?: string | null
+      record_id?: string | null
       repos: Record<string, {
         status: 'pending' | 'running' | 'done' | 'error'
         stage: string

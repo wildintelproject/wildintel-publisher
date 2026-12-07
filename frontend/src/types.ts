@@ -443,7 +443,7 @@ export type SessionPhase = 'fetching' | 'fetched' | 'preprocessing' | 'preproces
  * non-secret fields) through every later phase. `params` never includes
  * Trapper's username/password — see services.session_store.write_fetch_phase. */
 export interface SessionFetch {
-  source_type: 'trapper' | 'git' | 'archive' | 'local'
+  source_type: 'trapper' | 'git' | 'archive' | 'local' | 'zip'
   params: Record<string, unknown>
   output_dir: string
   input_dir: string | null
@@ -472,7 +472,7 @@ interface SessionSummaryBase {
   status: 'running' | 'done' | 'error'
   phase: SessionPhase
   product_type: ProductType | null
-  source_type: 'trapper' | 'git' | 'archive' | 'local' | null
+  source_type: 'trapper' | 'git' | 'archive' | 'local' | 'zip' | null
   error?: string | null
 }
 
@@ -685,7 +685,7 @@ export interface PublishedVersion {
 }
 
 export interface PublicationSource {
-  kind: 'local' | 'trapper' | 'agouti' | 'git' | 'archive'
+  kind: 'local' | 'zip' | 'trapper' | 'agouti' | 'git' | 'archive'
   /** What locates the product there; never a credential. */
   params: Record<string, unknown>
 }
@@ -698,6 +698,8 @@ export interface PublicationRecord {
   source?: PublicationSource | null
   changes: Record<string, Record<string, { value: unknown; source: unknown }>>
   options: SessionPreprocessingOptions
+  /** How it was published, to do it again; records made before it was kept have none. */
+  recipe?: { repos?: unknown[] } | null
   versions: PublishedVersion[]
   created_at: string
   updated_at: string
@@ -747,4 +749,38 @@ export interface BackupContents {
 export interface Restoration {
   summary: Record<BackupKind, { added: number; replaced: number; kept: number }>
   missing_folders: MissingFolder[]
+}
+
+// ── Flows: publishing a record again ─────────────────────────────────────
+
+export type FlowStepStatus = 'pending' | 'running' | 'ok' | 'warning' | 'waiting' | 'failed'
+
+export interface FlowStep {
+  status: FlowStepStatus
+  message: string
+  conflicts?: ChangeConflict[]
+  report_id?: string | null
+}
+
+export interface Flow {
+  flow_id: string
+  record_id: string
+  title: string
+  path: string
+  version?: string | null
+  previous_version?: string | null
+  resolved: Record<string, 'mine' | 'source'>
+  running: boolean
+  ready: boolean
+  steps: Record<'source' | 'checks' | 'previous' | 'metadata' | 'destinations', FlowStep>
+  targets: { repo: PublicationTarget['repo']; environment?: string | null }[]
+  needs_token: string[]
+  comparison?: PublicationComparison | null
+}
+
+export interface FlowDecisions {
+  path?: string
+  version?: string
+  resolved?: Record<string, 'mine' | 'source'>
+  flow_id?: string
 }

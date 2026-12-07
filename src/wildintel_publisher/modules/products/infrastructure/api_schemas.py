@@ -1,5 +1,5 @@
 """The Pydantic schemas the API takes and answers with for products."""
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel
 
@@ -24,6 +24,9 @@ class YoloDeepChecksRequest(YoloStructureCheckRequest):
     # Ids of yolo_adapter.DEEP_CHECKS to run over every image.
     """The deeper checks to run on it."""
     checks: list[str]
+    # To keep with the session how strict each one is, and run them so the next time.
+    session_task_id: Optional[str] = None
+    strictness: Optional[dict[str, Literal["skip", "warn", "must"]]] = None
 
 
 class LocalSourceResolveRequest(BaseModel):

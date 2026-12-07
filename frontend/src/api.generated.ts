@@ -520,6 +520,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/flows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Flow
+         * @description Starts the steps before publishing a new version of a record; poll ``GET /api/flows/{flow_id}``.
+         */
+        post: operations["open_flow_api_flows_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flows/{flow_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Flow
+         * @description Where a flow stands.
+         */
+        get: operations["get_flow_api_flows__flow_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Cancel
+         * @description Forgets a flow that has not published.
+         */
+        delete: operations["cancel_api_flows__flow_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flows/{flow_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm
+         * @description Publishes what a flow prepared; follow it with ``GET /api/publish/{task_id}``.
+         */
+        post: operations["confirm_api_flows__flow_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fs/browse": {
         parameters: {
             query?: never;
@@ -576,6 +640,26 @@ export interface paths {
          * @description Opens the folder dialog of the operating system.
          */
         post: operations["pick_directory_api_fs_pick_directory_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fs/pick-zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pick Zip
+         * @description Opens the file dialog of the operating system for a zip.
+         */
+        post: operations["pick_zip_api_fs_pick_zip_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2309,6 +2393,8 @@ export interface components {
             current: string;
             /** Dirs */
             dirs: components["schemas"]["FolderEntry"][];
+            /** Files */
+            files?: components["schemas"]["FolderEntry"][] | null;
             /** Parent */
             parent: string | null;
         };
@@ -2442,6 +2528,24 @@ export interface components {
             name: string;
             /** Path */
             path: string;
+        };
+        /**
+         * ConfirmFlowRequest
+         * @description Publishing what a flow prepared.
+         */
+        ConfirmFlowRequest: {
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /**
+             * Tokens
+             * @default {}
+             */
+            tokens: {
+                [key: string]: string;
+            };
         };
         /**
          * ConflictAnswer
@@ -2606,6 +2710,54 @@ export interface components {
             path: string | null;
             /** Status */
             status: string;
+        };
+        /**
+         * FlowAnswer
+         * @description Where a flow stands. The configurations it will publish with are not told.
+         */
+        FlowAnswer: {
+            /** Comparison */
+            comparison?: {
+                [key: string]: unknown;
+            } | null;
+            /** Flow Id */
+            flow_id: string;
+            /** Needs Token */
+            needs_token: string[];
+            /** Path */
+            path: string;
+            /** Previous Version */
+            previous_version?: string | null;
+            /** Ready */
+            ready: boolean;
+            /** Record Id */
+            record_id: string;
+            /** Resolved */
+            resolved: {
+                [key: string]: string;
+            };
+            /** Running */
+            running: boolean;
+            /** Steps */
+            steps: {
+                [key: string]: components["schemas"]["StepAnswer"];
+            };
+            /** Targets */
+            targets: components["schemas"]["FlowTargetAnswer"][];
+            /** Title */
+            title: string;
+            /** Version */
+            version?: string | null;
+        };
+        /**
+         * FlowTargetAnswer
+         * @description Where it will be published.
+         */
+        FlowTargetAnswer: {
+            /** Environment */
+            environment?: string | null;
+            /** Repo */
+            repo: string;
         };
         /**
          * FolderEntry
@@ -3076,6 +3228,8 @@ export interface components {
          * @description A working copy of a local product: "invalid" says why in `error`, and keeps its session.
          */
         LocalSourceAnswer: {
+            /** Datasetdir */
+            datasetDir?: string | null;
             /** Error */
             error: string | null;
             /** Sourcedir */
@@ -3184,6 +3338,27 @@ export interface components {
         OpenDirectoryRequest: {
             /** Path */
             path: string;
+        };
+        /**
+         * OpenFlowRequest
+         * @description Which record to repeat, and what the user decided after a flow stopped.
+         */
+        OpenFlowRequest: {
+            /** Flow Id */
+            flow_id?: string | null;
+            /** Path */
+            path?: string | null;
+            /** Record Id */
+            record_id: string;
+            /**
+             * Resolved
+             * @default {}
+             */
+            resolved: {
+                [key: string]: "mine" | "source";
+            };
+            /** Version */
+            version?: string | null;
         };
         /**
          * OpenFolderRequest
@@ -3452,6 +3627,10 @@ export interface components {
             };
             /** Product Type */
             product_type: string;
+            /** Recipe */
+            recipe?: {
+                [key: string]: unknown;
+            } | null;
             /** Sandbox */
             sandbox: boolean;
             source?: components["schemas"]["SourceAnswer"] | null;
@@ -4018,6 +4197,28 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * StepAnswer
+         * @description One step.
+         */
+        StepAnswer: {
+            /**
+             * Conflicts
+             * @default []
+             */
+            conflicts: {
+                [key: string]: unknown;
+            }[];
+            /** Message */
+            message: string;
+            /** Report Id */
+            report_id?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "running" | "ok" | "warning" | "waiting" | "failed";
+        };
+        /**
          * StructureCheckAnswer
          * @description One structural requirement.
          */
@@ -4293,6 +4494,12 @@ export interface components {
             checks: string[];
             /** Input Dir */
             input_dir: string;
+            /** Session Task Id */
+            session_task_id?: string | null;
+            /** Strictness */
+            strictness?: {
+                [key: string]: "skip" | "warn" | "must";
+            } | null;
         };
         /**
          * YoloLicense
@@ -5315,10 +5522,141 @@ export interface operations {
             };
         };
     };
+    open_flow_api_flows_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenFlowRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_flow_api_flows__flow_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_flows__flow_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_api_flows__flow_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmFlowRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     browse_api_fs_browse_get: {
         parameters: {
             query?: {
                 path?: string;
+                zips?: boolean;
             };
             header?: never;
             path?: never;
@@ -5380,6 +5718,39 @@ export interface operations {
         };
     };
     pick_directory_api_fs_pick_directory_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickDirectoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickDirectoryAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_zip_api_fs_pick_zip_post: {
         parameters: {
             query?: never;
             header?: never;

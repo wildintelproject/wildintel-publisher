@@ -5,11 +5,15 @@ from pathlib import Path
 from typing import Any
 
 from wildintel_publisher.modules.products.domain.ports import YoloDatasets
-from wildintel_publisher.modules.products.infrastructure import yolo_adapter
+from wildintel_publisher.modules.products.infrastructure import yolo_adapter, yolo_archives
 
 
 class DiskYoloDatasets(YoloDatasets):
     """``YoloDatasets`` on disk, through ``yolo_adapter``."""
+
+    def extract_source(self, source: str, target: Path) -> Path:
+        """See ``YoloDatasets.extract_source``."""
+        return yolo_archives.extract_source(source, target)
 
     def create_working_copy(self, source: Path, target: Path) -> Path:
         """See ``YoloDatasets.create_working_copy``."""

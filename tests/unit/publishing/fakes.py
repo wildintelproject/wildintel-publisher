@@ -223,7 +223,7 @@ class FakePublications:
     def __init__(self, files) -> None:
         self.files, self.recorded, self.broken = files, [], False
 
-    def record_publication(self, session_id, input_dir, configs, statuses, *, version=None):
+    def record_publication(self, session_id, input_dir, configs, statuses, *, version=None, primary_doi_source=None):
         if self.broken:
             raise OSError("no space left")
         done = [c["repo"] for c in configs if statuses[c["repo"]]["status"] == "done"]

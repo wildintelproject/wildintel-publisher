@@ -43,6 +43,8 @@ class LocalSourceAnswer(ExactAnswer):
     status: str
     workingDir: str | None
     sourceDir: str
+    # Only a YOLO dataset says it: the folder with the images, which for a zip is where it was extracted.
+    datasetDir: str | None = None
     taskId: str
     error: str | None
 

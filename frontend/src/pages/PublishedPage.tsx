@@ -40,8 +40,15 @@ function VersionLine({ version }: { version: PublishedVersion }) {
   )
 }
 
-function RecordCard({ record, onNewVersion, onForget }: { record: PublicationRecord; onNewVersion: () => void; onForget: () => void }) {
+function RecordCard({ record, onNewVersion, onForget, onRepeat }: {
+  record: PublicationRecord
+  onNewVersion: () => void
+  onForget: () => void
+  onRepeat?: () => void
+}) {
   const latest = lastVersion(record)
+  // For now only an AI dataset, once how it was published is known.
+  const repeatable = record.product_type === 'yolo' && ['local', 'zip', 'archive'].includes(record.source?.kind ?? '') && Boolean(record.recipe?.repos?.length)
   const earlier = record.versions.slice(0, -1).reverse()
   return (
     <article aria-label={record.title} className="rounded-xl border-2 border-zinc-300 dark:border-zinc-700 p-5">
@@ -63,7 +70,8 @@ function RecordCard({ record, onNewVersion, onForget }: { record: PublicationRec
         </details>
       )}
       <div className="mt-4 flex items-center gap-2">
-        <button type="button" className={btnPrimary} onClick={onNewVersion}>Publish a new version</button>
+        {onRepeat && repeatable && <button type="button" className={btnPrimary} onClick={onRepeat}>Repeat</button>}
+        <button type="button" className={onRepeat && repeatable ? btnOutline : btnPrimary} onClick={onNewVersion}>Publish a new version</button>
         <button type="button" className={btnDanger} onClick={onForget}>Remove from the list</button>
       </div>
     </article>
@@ -123,10 +131,12 @@ function AddPublished({ onAdded }: { onAdded: (record: PublicationRecord) => voi
 
 interface Props {
   onNewVersion: (record: PublicationRecord) => void
+  /** Publishes a new version the way the last one was, without the assistant. */
+  onRepeat?: (record: PublicationRecord) => void
   onClose: () => void
 }
 
-export default function PublishedPage({ onNewVersion, onClose }: Props) {
+export default function PublishedPage({ onNewVersion, onRepeat, onClose }: Props) {
   usePageTrail({ title: 'Published', icon: TRAIL_ICONS.published, description: 'What has been published, to publish new versions of it' })
   const [records, setRecords] = useState<PublicationRecord[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -156,7 +166,7 @@ export default function PublishedPage({ onNewVersion, onClose }: Props) {
       )}
       <div className="space-y-4">
         {records?.map((record) => (
-          <RecordCard key={record.id} record={record} onNewVersion={() => onNewVersion(record)} onForget={() => void forget(record)} />
+          <RecordCard key={record.id} record={record} onNewVersion={() => onNewVersion(record)} onForget={() => void forget(record)} onRepeat={onRepeat && (() => onRepeat(record))} />
         ))}
       </div>
       <AddPublished onAdded={(record) => setRecords((all) => [record, ...(all ?? [])])} />
