@@ -21,6 +21,8 @@ class HFHTestTokenRequest(BaseModel):
     # was already published there (see HFHService.test_token) —
     # just a heads-up, publishing still enforces it for real.
     version: Optional[str] = None
+    # An AI model is looked for among the repositories of models.
+    product_type: Optional[str] = None
 
 
 class HFHPublishRequest(BaseModel):

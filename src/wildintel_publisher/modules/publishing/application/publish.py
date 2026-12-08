@@ -190,6 +190,20 @@ class PublishingUseCases(PublishingService):
 
     # ── starting ──
 
+    def _product_type(self, input_dir: Path) -> str | None:
+        """The type of a product.
+
+        Args:
+            input_dir: The product.
+
+        Returns:
+            It, or None without metadata.
+        """
+        try:
+            return self._export.metadata(input_dir)["product_type"]
+        except RuntimeError:
+            return None
+
     def _default_primary_doi_source(self, input_dir: Path, repos: list[dict]) -> str | None:
         """The main DOI when none was chosen.
 
@@ -200,11 +214,8 @@ class PublishingUseCases(PublishingService):
         Returns:
             See ``default_primary_doi_source``; None without metadata.
         """
-        try:
-            product_type = self._export.metadata(input_dir)["product_type"]
-        except RuntimeError:
-            return None
-        return default_primary_doi_source(product_type, repos)
+        product_type = self._product_type(input_dir)
+        return default_primary_doi_source(product_type, repos) if product_type else None
 
     def _refuse_if_running(self, task_id: str) -> None:
         """Stops a run that is going from being started again or discarded: its files and session are in use.
@@ -429,7 +440,10 @@ class PublishingUseCases(PublishingService):
             # Zenodo and B2SHARE link to the Hugging Face dataset of the same run, which is how looking for a previous
             # version finds it from them.
             hfh_repo_in_run = next((c.get("repo_id") for c in repos if c["repo"] == "hfh"), None)
+            product_type = self._product_type(input_dir)
             for cfg in repos:
+                if cfg["repo"] == "hfh":
+                    cfg["product_type"] = product_type  # an AI model goes to a repository of models
                 if cfg["repo"] in ("zenodo", "b2share") and hfh_repo_in_run:
                     cfg["related_hfh_repo_id"] = hfh_repo_in_run
 

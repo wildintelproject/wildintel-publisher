@@ -45,14 +45,14 @@ def parse_citation(text: str) -> Citation:
 
 class HttpPublishedRepositories(PublishedRepositories):
     """``PublishedRepositories`` over HTTP and the Hugging Face Hub."""
-    def hub_tags(self, repo_id: str, token: str | None) -> list[str]:
+    def hub_tags(self, repo_id: str, token: str | None, kind: str) -> list[str]:
         """See ``PublishedRepositories.hub_tags``."""
-        return [tag.name for tag in HfApi(token=token).list_repo_refs(repo_id, repo_type="dataset").tags]
+        return [tag.name for tag in HfApi(token=token).list_repo_refs(repo_id, repo_type=kind).tags]
 
-    def hub_citation(self, repo_id: str, token: str | None) -> Citation:
+    def hub_citation(self, repo_id: str, token: str | None, kind: str) -> Citation:
         """See ``PublishedRepositories.hub_citation``."""
         try:
-            path = hf_hub_download(repo_id, CITATION_FILENAME, repo_type="dataset", token=token)
+            path = hf_hub_download(repo_id, CITATION_FILENAME, repo_type=kind, token=token)
         except EntryNotFoundError:
             return Citation()  # as for a record without one
         return parse_citation(Path(path).read_text(encoding="utf-8"))

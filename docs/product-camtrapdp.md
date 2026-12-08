@@ -117,7 +117,7 @@ An already-local, self-contained Camtrap DP package (the standard's own alternat
 an absolute URL) instead has `filePath` values as paths *relative to the package
 itself* — e.g. `images/<file>.jpg`, resolving against a sibling `images/` folder next to
 `datapackage.json` (the same convention this project's own `camtrapdp-local.zip`
-generates — see this repository's own `examples/camtrapdp/` for a working example you
+generates — see this repository's own `examples/camtrapdp/basic/` for a working example you
 can point **Local Directory** at). Publishing in mirror mode picks either one up
 transparently — an absolute `http(s)://` URL is downloaded, anything else is copied
 straight from the local package.

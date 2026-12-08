@@ -15,6 +15,11 @@ import type { S3Config } from '../components/S3ImageUploadPicker'
 import type { HfhPublishConfig } from '../components/HFHPublishForm'
 import LocalDirectoryForm from '../components/LocalDirectoryForm'
 import YoloFolderSteps from '../components/YoloFolderSteps'
+import CardSourceStep from '../components/CardSourceStep'
+import GalleryCardEditor from '../components/GalleryCardEditor'
+import { formOfGallery, galleryFormComplete, galleryOfForm, type GalleryForm } from '../galleryCard'
+import ModelCardEditor from '../components/ModelCardEditor'
+import { cardOfForm, formOfCard, modelFormComplete, type ModelForm } from '../modelCard'
 import ChoiceCards from '../components/ChoiceCards'
 import RepoPanel from '../components/RepoPanel'
 import ReorderList from '../components/ReorderList'
@@ -74,16 +79,16 @@ const EDITABLE_CONTRIBUTOR_ROLES = CAMTRAPDP_CONTRIBUTOR_ROLES.filter(
   (role) => role !== 'publisher' && role !== 'rightsHolder',
 )
 
-// AI Model/EBV/Image Gallery have no adapter (or wizard/backend wiring) of
-// their own yet — flip to true once one exists (see developer-guide.md's
+// EBV has no adapter (or wizard/backend wiring) of
+// its own yet — flip to true once one exists (see developer-guide.md's
 // "Adding a new product type").
 const PRODUCT_OPTIONS: ProductChoice[] = [
   { value: 'camtrapdp', title: 'Camtrap DP', description: 'A camera-trap data package fetched from TRAPPER.', available: true, source: 'TRAPPER' },
   { value: 'yolo', title: 'AI Dataset', description: 'An image dataset in YOLO training format (images/train, val, test + data.yaml).', available: true, source: 'YOLO folder, zip or URL' },
   { value: 'software', title: 'Software Application', description: 'A software application published from its own git repository.', available: true, source: 'Git repository' },
-  { value: 'ai_model', title: 'AI Model', description: 'A trained AI model artifact.', available: false },
+  { value: 'ai_model', title: 'AI Model', description: 'A trained AI model: its weights and what it does.', available: true, source: 'Folder, zip or URL' },
   { value: 'ebv', title: 'EBV', description: 'Essential Biodiversity Variables derived from the project data.', available: false },
-  { value: 'image_gallery', title: 'Image Gallery', description: 'A curated gallery of camera-trap images.', available: false },
+  { value: 'image_gallery', title: 'Image Gallery', description: 'A curated gallery of camera-trap images.', available: true, source: 'Folder, zip or URL' },
 ]
 
 type SourceType = 'local' | 'trapper' | 'agouti' | 'git' | 'archive'
@@ -113,9 +118,13 @@ const SOURCE_OPTIONS_BY_PRODUCT_TYPE: Record<ProductType, SourceOption[]> = {
   software: [
     { value: 'git', emoji: '🔗', title: 'Git Repository', description: 'Clone a software application from a git repository URL.', available: true },
   ],
-  ai_model: [],
+  ai_model: [
+    { value: 'local', emoji: '📁', title: 'Local Directory', description: 'Use a model already available on this machine.', available: true },
+  ],
   ebv: [],
-  image_gallery: [],
+  image_gallery: [
+    { value: 'local', emoji: '📁', title: 'Local Directory', description: 'Use images already available on this machine.', available: true },
+  ],
 }
 
 type RepoId = 'hfh' | 'zenodo' | 'b2share' | 'gbif'
@@ -129,7 +138,7 @@ interface RepoOption {
 }
 
 const REPO_OPTIONS: RepoOption[] = [
-  { value: 'hfh', emoji: '🤗', title: 'Hugging Face Hub', description: 'Publish as a dataset repository on Hugging Face Hub.', implemented: true },
+  { value: 'hfh', emoji: '🤗', title: 'Hugging Face Hub', description: 'Publish as a repository on Hugging Face Hub.', implemented: true },
   { value: 'zenodo', emoji: '📚', title: 'Zenodo', description: 'Archive the package with a DOI on Zenodo.', implemented: true },
   { value: 'b2share', emoji: '🗄️', title: 'B2SHARE', description: 'Deposit the package into a EUDAT B2SHARE record.', implemented: true },
   { value: 'gbif', emoji: '🌐', title: 'GBIF', description: 'Register a Camtrap DP already hosted elsewhere with GBIF, so it gets crawled and indexed.', implemented: true },
@@ -151,9 +160,9 @@ const REPOS_BY_PRODUCT_TYPE: Record<ProductType, RepoId[]> = {
   camtrapdp: ['hfh', 'zenodo', 'b2share', 'gbif'],
   yolo: ['hfh', 'zenodo', 'b2share'],
   software: ['zenodo', 'b2share'],
-  ai_model: [],
+  ai_model: ['hfh', 'zenodo', 'b2share'],
   ebv: [],
-  image_gallery: [],
+  image_gallery: ['hfh', 'zenodo', 'b2share'],
 }
 
 // Repos that, once their product type is picked, are pre-selected and
@@ -166,6 +175,13 @@ const MANDATORY_REPOS_BY_PRODUCT_TYPE: Partial<Record<ProductType, RepoId[]>> = 
   camtrapdp: ['gbif'],
   yolo: ['zenodo'],
   software: ['zenodo'],
+  ai_model: ['zenodo'],
+  image_gallery: ['zenodo'],
+}
+
+/** Whether a product's source is typed or picked and read on the spot (a folder, a zip or a URL), with no package to prepare. */
+function isPickedAsSource(productType: string | null | undefined) {
+  return productType === 'yolo' || productType === 'ai_model' || productType === 'image_gallery'
 }
 
 /** The repositories of the last version of a record, Hugging Face Hub before GBIF as publishing requires. */
@@ -387,11 +403,11 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   const [step, setStep] = useState(() => {
     if (fromRecord) return 1
     const initial = initialStepForPhase(resumeSession?.phase)
-    return resumeSession?.product_type === 'yolo' && initial === 3 ? 4 : initial
+    return isPickedAsSource(resumeSession?.product_type) && initial === 3 ? 4 : initial
   })
   const [productType, setProductType] = useState<ProductType | null>(resumeSession?.product_type ?? fromRecord?.product_type ?? null)
   const [sourceType, setSourceType] = useState<SourceType | null>(
-    (resumeSession?.product_type === 'yolo' || fromRecord?.product_type === 'yolo'
+    (isPickedAsSource(resumeSession?.product_type ?? fromRecord?.product_type)
       ? 'local' : resumeSession?.source_type ?? fromRecord?.source?.kind ?? null) as SourceType | null)
   const [trapperSelection, setTrapperSelection] = useState<TrapperDownloadSelection | null>(null)
   const [agoutiSelection, setAgoutiSelection] = useState<AgoutiDownloadSelection | null>(null)
@@ -428,7 +444,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   // initialPath/initialSessionTaskId props below). "Start a new source
   // instead" sets this back to false, falling through to the normal flow.
   const [resumingFetch, setResumingFetch] = useState(
-    resumeSession?.phase === 'fetching' && resumeSession.source_type !== 'local' && resumeSession.product_type !== 'yolo')
+    resumeSession?.phase === 'fetching' && resumeSession.source_type !== 'local' && !isPickedAsSource(resumeSession.product_type))
   // Trapper's own username/password are never persisted (see
   // services.session_store's own docstring) — the resume-fetch prompt asks
   // for just these two fields again, not the full TrapperConnectionForm.
@@ -536,6 +552,14 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   const [yoloMetadata, setYoloMetadata] = useState<YoloDataYamlMetadata>({ authors: [], copyright_holders: [] })
   const [yoloOrganizationWarnings, setYoloOrganizationWarnings] = useState<string[]>([])
   const [yoloDatasetError, setYoloDatasetError] = useState<string | null>(null)
+  // AI model — the editor of model.yaml, written back before generateProductMetadata, which reads it from there.
+  const [modelForm, setModelForm] = useState<ModelForm | null>(null)
+  const [modelWeights, setModelWeights] = useState<{ name: string; size: number }[]>([])
+  const [modelError, setModelError] = useState<string | null>(null)
+  // The same for an image gallery and its gallery.yaml.
+  const [galleryForm, setGalleryForm] = useState<GalleryForm | null>(null)
+  const [galleryImages, setGalleryImages] = useState({ count: 0, size: 0, with_gps: 0 })
+  const [galleryError, setGalleryError] = useState<string | null>(null)
   // True while handleContinueToPreprocessing (step === 2's "Continue"
   // button) is running.
   const [preprocessing, setPreprocessing] = useState(false)
@@ -746,7 +770,8 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
     const nothing = { localSelection: null, gitUrl: null, archiveSourceUrl: null, agoutiSelection: null, trapperSelection: null }
     if (source.kind === 'local') {
       try {
-        const resolve = productType === 'yolo' ? api.yoloResolveLocalSource : api.resolveLocalSource
+        const resolve = productType === 'yolo' ? api.yoloResolveLocalSource : productType === 'ai_model' ? api.modelResolveSource
+          : productType === 'image_gallery' ? api.galleryResolveSource : api.resolveLocalSource
         const found = await resolve(param('path'))
         if (found.status !== 'valid' || !found.workingDir) {
           setRefetchError(found.error ?? 'That folder does not hold this product.')
@@ -1223,12 +1248,44 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the record never changes, and the rest only writes state
   }, [download.status, download.path, productType, organizationOptions])
 
+  // The same for a model.yaml.
+  useEffect(() => {
+    if (download.status !== 'done' || !download.path || productType !== 'ai_model') return
+    setModelForm(null)
+    setModelError(null)
+    api.modelCard(download.path)
+      .then(({ card, weights }) => {
+        const form = formOfCard(card)
+        setModelWeights(weights)
+        setModelForm({ ...form, version: suggestVersion(form.version) })
+      })
+      .catch((e) => setModelError(e instanceof Error ? e.message : 'Could not read model.yaml.'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- suggestVersion reads a ref
+  }, [download.status, download.path, productType])
+
+  // The same for a gallery.yaml.
+  useEffect(() => {
+    if (download.status !== 'done' || !download.path || productType !== 'image_gallery') return
+    setGalleryForm(null)
+    setGalleryError(null)
+    api.galleryCard(download.path)
+      .then(({ card, images }) => {
+        const form = formOfGallery(card)
+        setGalleryImages(images)
+        setGalleryForm({ ...form, version: suggestVersion(form.version) })
+      })
+      .catch((e) => setGalleryError(e instanceof Error ? e.message : 'Could not read gallery.yaml.'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- suggestVersion reads a ref
+  }, [download.status, download.path, productType])
+
   // A just-found previous version bumps whatever the editors currently hold
   // (unless it's already newer) — see suggestVersion.
   useEffect(() => {
     if (!previousVersion) return
     setYoloMetadata((m) => ({ ...m, version: suggestVersion(m.version) }))
     setDpVersion((v) => suggestVersion(v))
+    setModelForm((m) => (m ? { ...m, version: suggestVersion(m.version) } : m))
+    setGalleryForm((g) => (g ? { ...g, version: suggestVersion(g.version) } : g))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- suggestVersion reads the ref, always current
   }, [previousVersion])
 
@@ -1290,6 +1347,12 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
       }
       if (productType === 'yolo') {
         await api.updateYoloDataYaml(download.path, yoloMetadataForSave(yoloMetadata), sessionTaskId ?? undefined)
+      }
+      if (productType === 'image_gallery' && galleryForm) {
+        await api.updateGalleryCard(download.path, galleryOfForm(galleryForm))
+      }
+      if (productType === 'ai_model' && modelForm) {
+        await api.updateModelCard(download.path, cardOfForm(modelForm))
       }
       const newSummary = await api.generateProductMetadata(
         download.path, productType, anonymizeCoordinates, coordinateDecimals, randomizeMediaIds, mediaIdDomain,
@@ -1535,7 +1598,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
     }
   }
 
-  const skipsPackageStep = productType === 'yolo'
+  const skipsPackageStep = isPickedAsSource(productType)
   const stepLabels = skipsPackageStep ? STEP_LABELS.filter((label) => label !== 'Package') : STEP_LABELS
   // The position of the current step in the bar, which has one step fewer when "Package" is skipped.
   const barStep = skipsPackageStep && step > 3 ? step - 1 : step
@@ -1548,12 +1611,14 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
     || (productType === 'camtrapdp' && (!dpNameValid || !dpVersionValid || organizationOptions.length === 0))
     || (productType === 'yolo' && (!yoloDataset || !yoloMetadataValid(yoloMetadata) || organizationOptions.length === 0))
     || !publicationReady
+    || (productType === 'ai_model' && (!modelForm || !modelFormComplete(modelForm) || !isNewerVersion(modelForm.version, previousVersion)))
+    || (productType === 'image_gallery' && (!galleryForm || !galleryFormComplete(galleryForm) || !isNewerVersion(galleryForm.version, previousVersion)))
     || (productType === 'yolo' && (!yoloMetadata.title?.trim() || !yoloMetadata.description?.trim()))
     || (productType === 'yolo' && !isNewerVersion(yoloMetadata.version, previousVersion))
     || (productType === 'camtrapdp' && previousVersion !== null && !isNewerVersion(dpVersion, previousVersion))
     || !s3Answered
   // Camtrap DP and YOLO: the metadata step is two steps of its own — what is published, then its metadata.
-  const metadataSteps = productType === 'camtrapdp' || productType === 'yolo'
+  const metadataSteps = productType === 'camtrapdp' || isPickedAsSource(productType)
   const publicationSummary = publication?.kind === 'version'
     ? <>A new version{publication.previous?.title ? <> of {publication.previous.title}</> : null}{previousVersion ? <> (last published: {previousVersion})</> : null}</>
     : 'A new dataset'
@@ -1566,7 +1631,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   const partStatus = (part: 'kind' | 'find' | 'review') =>
     partRank[part] > partRank[metadataReached] ? 'locked' : metadataPart === part ? 'open' : 'done'
   const reviewMetadata = (content: ReactNode) => !metadataSteps ? content : (
-    <WizardStep n={isVersion ? 3 : 2} title={productType === 'yolo' ? 'Describe your dataset' : 'Review metadata'} status={!publicationReady ? 'locked' : partStatus('review')} canEdit={!preprocessing} onEdit={() => goToPart('review')}
+    <WizardStep n={isVersion ? 3 : 2} title={productType === 'yolo' ? 'Describe your dataset' : productType === 'ai_model' ? 'Describe your model' : productType === 'image_gallery' ? 'Describe your gallery' : 'Review metadata'} status={!publicationReady ? 'locked' : partStatus('review')} canEdit={!preprocessing} onEdit={() => goToPart('review')}
                 description={productType === 'camtrapdp'
                   ? "Review the package's own fields and choose any preprocessing, before continuing."
                   : 'Check what we found and fill in the rest. Everything marked Required is needed to publish.'}>
@@ -1703,7 +1768,25 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
         </div>
       )}
 
-      {step === 1 && !(refetching && record) && !resumingFetch && productType !== 'yolo' && (
+      {step === 1 && !(refetching && record) && !resumingFetch && (productType === 'ai_model' || productType === 'image_gallery') && (
+        <div>
+          <h4 className="text-lg font-semibold mb-1 text-zinc-900 dark:text-zinc-100">{productType === 'ai_model' ? 'AI model' : 'Image gallery'}</h4>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">Select the {productType === 'ai_model' ? 'model' : 'images'}, and go on to describe {productType === 'ai_model' ? 'it' : 'them'}.</p>
+          <CardSourceStep
+            kind={productType}
+            onSelectionChange={(selection) => { setSourceType('local'); setLocalSelection(selection) }}
+            onContinue={handleNext}
+            onBack={() => setStep(0)}
+            initialPath={
+              localSelection?.sourcePath
+              ?? (resumeSession ? String(sessionFetch(resumeSession)?.params.path ?? sessionFetch(resumeSession)?.params.url ?? '') : undefined)
+            }
+            initialSessionTaskId={localSelection?.sessionTaskId ?? resumeSession?.task_id}
+          />
+        </div>
+      )}
+
+      {step === 1 && !(refetching && record) && !resumingFetch && !isPickedAsSource(productType) && (
         <div>
           <h4 className="text-lg font-semibold mb-1">Where is it located?</h4>
           <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">Choose where to fetch the package from.</p>
@@ -1803,6 +1886,10 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             new version, find the previous one so every repository gets linked to it. Then{' '}
             {productType === 'camtrapdp'
               ? "review the package's own datapackage.json fields, and choose any preprocessing, before continuing."
+              : productType === 'ai_model'
+                ? 'describe the model: what you write is kept in its model.yaml.'
+              : productType === 'image_gallery'
+                ? 'describe the gallery: what you write is kept in its gallery.yaml.'
               : productType === 'yolo'
                 ? 'review the descriptive metadata stored in data.yaml (the dataset already passed validation) before continuing.'
                 : 'continue: this product\'s metadata comes from its own CITATION.cff.'}
@@ -1853,7 +1940,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                   <WizardStep n={2} title="Find the previous publication" status={partStatus('find')} canEdit={!preprocessing} onEdit={() => goToPart('find')}
                               description="The repository and the identifier of the dataset this is a new version of."
                               summary={<>{publication?.previous?.title ?? 'Previous publication found'}{previousVersion ? <><br />Last published version {previousVersion}</> : null}</>}>
-                    <PreviousPublicationFinder value={publication} onChange={setPublication} repos={lookupRepos} currentTitle={productType === 'yolo' ? yoloMetadata.title : null} />
+                    <PreviousPublicationFinder value={publication} onChange={setPublication} repos={lookupRepos} productType={productType} currentTitle={productType === 'yolo' ? yoloMetadata.title : productType === 'ai_model' ? modelForm?.title : productType === 'image_gallery' ? galleryForm?.title : null} />
                     <div className="flex items-center justify-between gap-3 mt-6">
                       <button type="button" className={btnOutline} onClick={() => goToPart('kind')}><span aria-hidden="true">← </span>Back</button>
                       <button type="button" aria-label="Continue to review the metadata" className={btnPrimary} disabled={!publicationReady} onClick={() => goToPart('review')}>
@@ -1891,6 +1978,21 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
               organizations={organizationOptions} authorOptions={authorOptions} organizationWarnings={yoloOrganizationWarnings}
               previousVersion={previousVersion}
             />
+          )}
+
+          {productType === 'image_gallery' && galleryError && <Notice kind="error" role="alert">{galleryError}</Notice>}
+          {productType === 'image_gallery' && !galleryForm && !galleryError && (
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">Reading the images…</p>
+          )}
+          {productType === 'image_gallery' && galleryForm && (
+            <GalleryCardEditor value={galleryForm} onChange={setGalleryForm} images={galleryImages} previousVersion={previousVersion} />
+          )}
+          {productType === 'ai_model' && modelError && <Notice kind="error" role="alert">{modelError}</Notice>}
+          {productType === 'ai_model' && !modelForm && !modelError && (
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">Reading model.yaml…</p>
+          )}
+          {productType === 'ai_model' && modelForm && (
+            <ModelCardEditor value={modelForm} onChange={setModelForm} weights={modelWeights} previousVersion={previousVersion} />
           )}
 
           {productType === 'camtrapdp' && (
@@ -2823,7 +2925,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
       })()}
 
       {/* Navigation */}
-      {step > 0 && !(step === 1 && refetching && record) && !(step === 4 && publishStarted) && !(step === 1 && productType === 'yolo' && !resumingFetch) && !(step === 2 && metadataSteps && download.status === 'done') && (
+      {step > 0 && !(step === 1 && refetching && record) && !(step === 4 && publishStarted) && !(step === 1 && isPickedAsSource(productType) && !resumingFetch) && !(step === 2 && metadataSteps && download.status === 'done') && (
         <div className="flex justify-between items-start mt-10">
           <button type="button" className={btnOutline} onClick={() => setStep((s) => (skipsPackageStep && s === 4 ? 2 : s - 1))}>
             Back

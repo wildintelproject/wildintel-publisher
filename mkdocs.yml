@@ -120,6 +120,7 @@ nav:
       - AI Dataset: product-yolo.md
       - Software Application: product-software.md
       - AI Model: product-ai-model.md
+      - Image Gallery: product-image-gallery.md
   - Publishing:
       - Overview: publishing-guide.md
       - Hugging Face Hub:

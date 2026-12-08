@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from wildintel_publisher.modules.products.domain.ports import ProductExport
-from wildintel_publisher.modules.products.infrastructure import common, product, yolo_adapter
+from wildintel_publisher.modules.products.infrastructure import common, image_gallery_adapter, product, yolo_adapter
 from wildintel_publisher.shared.folders import REPO_ROOT
 
 COMMON_TEMPLATES_DIR = REPO_ROOT / "templates" / "common"
@@ -40,6 +40,8 @@ class FileProductExport(ProductExport):
 
     def shard_for_hub(self, export_dir: Path) -> tuple[list[str], int]:
         """See ``ProductExport.shard_for_hub``."""
+        if (export_dir / image_gallery_adapter.GALLERY_YAML_FILENAME).is_file():
+            return image_gallery_adapter.shard_large_folders(export_dir), image_gallery_adapter.MAX_FILES_PER_FOLDER
         sharded = list(yolo_adapter.shard_large_splits(export_dir))
         # images/<split>/metadata.jsonl lets the Hub's viewer draw the boxes; after sharding, so that it names the
         # folders the images ended up in.

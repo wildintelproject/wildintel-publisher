@@ -5,6 +5,7 @@ import errno
 import shutil
 import zipfile
 from pathlib import Path
+from typing import Callable
 
 import httpx
 
@@ -61,12 +62,13 @@ def dataset_folder(extracted: Path) -> Path:
     raise InvalidProduct("The zip has no data.yaml at its root, nor inside a single folder.")
 
 
-def extract_source(source: str, target: Path) -> Path:
+def extract_source(source: str, target: Path, *, find: Callable[[Path], Path] = dataset_folder) -> Path:
     """Extracts the zip of a dataset, replacing what an earlier attempt left.
 
     Args:
         source: The zip file, or its address.
         target: The folder to extract into.
+        find: Which folder inside the zip is the product's; a YOLO dataset's by default.
 
     Returns:
         The folder of the dataset.
@@ -93,7 +95,7 @@ def extract_source(source: str, target: Path) -> Path:
             raise InvalidProduct(f"{source} is not a zip archive.{hint}")
         with zipfile.ZipFile(archive) as zf:
             extract_all(zf, target)
-        return dataset_folder(target)
+        return find(target)
     except (zipfile.BadZipFile, RuntimeError, OSError) as exc:
         shutil.rmtree(target, ignore_errors=True)
         if isinstance(exc, (InvalidProduct, SourceError, NotEnoughSpace)):

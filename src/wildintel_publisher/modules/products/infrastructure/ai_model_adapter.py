@@ -15,6 +15,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from rich.console import Console
 
+from wildintel_publisher.modules.products.domain.hub import hub_license
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.shared.archives import member_path
@@ -252,4 +253,4 @@ class AIModelAdapter(ProductAdapter):
     def readme_context(self, output_dir: Path) -> dict:
         """See ``ProductAdapter.readme_context``."""
         card = read_model_card(output_dir) if (output_dir / MODEL_YAML_FILENAME).is_file() else ModelCard()
-        return {"model": card.model_dump()}
+        return {"model": card.model_dump(), "hub_license": hub_license(card.license or "")}

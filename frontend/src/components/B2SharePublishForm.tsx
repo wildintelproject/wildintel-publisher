@@ -106,7 +106,7 @@ export default function B2SharePublishForm({ dryRun, productType, publication, o
     environment: initialConfig?.environment ?? found?.environment ?? 'sandbox',
     existingRecordId: initialConfig?.existingRecordId ?? found?.record_id ?? '',
   }))
-  const [mirrorImages, setMirrorImages] = useState(productType === 'yolo' || (initialConfig?.mirrorImages ?? true))
+  const [mirrorImages, setMirrorImages] = useState(productType === 'yolo' || productType === 'ai_model' || productType === 'image_gallery' || (initialConfig?.mirrorImages ?? true))
   const [outputMode, setOutputMode] = useState<OutputMode>(initialConfig?.outputMode ?? 'prepared')
   const [fitArchiveSize, setFitArchiveSize] = useState(initialConfig?.fitArchiveSize ?? true)
   const [maxZipFile, setMaxZipFile] = useState(initialConfig?.maxZipFile?.toString() ?? '')
@@ -299,7 +299,14 @@ export default function B2SharePublishForm({ dryRun, productType, publication, o
       )}
 
       <Section title="What gets uploaded">
-        {productType === 'yolo' ? (
+        {productType === 'ai_model' ? (
+          <LockedChoice
+            title="The whole model, in one zip."
+            description="model.yaml, the weights and any additional information. No source code."
+          />
+        ) : productType === 'image_gallery' ? (
+          <LockedChoice title="All the images, in one zip." description="Linking isn't available because they are local files with no other host." />
+        ) : productType === 'yolo' ? (
           <LockedChoice
             title="Images and labels, in full."
             description="Linking to the images isn't available because they are local files with no other host."

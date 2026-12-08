@@ -1,0 +1,46 @@
+{# Shared by hfh/zenodo/b2share for image galleries (see ImageGalleryAdapter.readme_context). #}
+---
+license: {{ hub_license }}
+pretty_name: {{ dataset_name | tojson }}
+size_categories:
+  - {{ size_category }}
+tags:
+  - wildlife
+  - images
+---
+
+# {{ dataset_name }}
+
+![License](https://img.shields.io/badge/license-{{ license_id | replace("-", "--") }}-blue.svg)
+[![WildINTEL](https://img.shields.io/badge/WildINTEL-project-blue)](https://wildintel.eu/)
+
+Version: `{{ version }}`
+
+{{ description }}
+
+A gallery of {{ image_count }} image{{ "" if image_count == 1 else "s" }}, with no detections, observations or labels.
+
+{% include format_template %}
+
+## Integrity verification
+
+`checksums-sha256.txt` lists the SHA-256 hash of every file in this {{ record_noun }}, to verify
+nothing was corrupted or truncated after downloading.
+
+## Source
+
+Generated via [wildintel-publisher](https://github.com/wildintelproject/wildintel-publisher).
+
+{% include "common/_readme-funding.md.j2" %}
+
+## License
+
+These images are released under: `{{ license_id }}`. See the `LICENSE` file.
+
+## Citation
+
+To cite this gallery:
+
+> {{ apa_citation }}
+
+This citation was generated from the [`CITATION.cff`](CITATION.cff) file.

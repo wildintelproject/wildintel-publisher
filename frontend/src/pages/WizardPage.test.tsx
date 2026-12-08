@@ -21,6 +21,12 @@ vi.mock('../api', () => ({
     resolveLocalSource: vi.fn(),
     yoloResolveLocalSource: vi.fn(),
     yoloStructureCheck: vi.fn(),
+    modelResolveSource: vi.fn(),
+    modelCard: vi.fn(),
+    updateModelCard: vi.fn(),
+    galleryResolveSource: vi.fn(),
+    galleryCard: vi.fn(),
+    updateGalleryCard: vi.fn(),
     yoloDeepChecks: vi.fn(),
     reportUrl: (id: string, format: string) => `/api/reports/${id}/download?format=${format}`,
     yoloDataYamlFields: vi.fn(),
@@ -194,18 +200,19 @@ describe('WizardPage', () => {
     expect(screen.getByText('Package')).toBeInTheDocument()
   })
 
-  it('shows the six product type options, with Camtrap DP, AI Dataset and Software Application enabled', () => {
-    // AI Model/EBV/Image Gallery have no adapter of their own yet (see
+  it('shows the six product type options, with Camtrap DP, AI Dataset, Software Application and AI Model enabled', () => {
+    // EBV has no adapter of its own yet (see
     // WizardPage's PRODUCT_OPTIONS comment).
     render(<WizardPage />)
 
     expect(screen.getByRole('radio', { name: /camtrap dp/i })).toBeEnabled()
     expect(screen.getByRole('radio', { name: /ai dataset/i })).toBeEnabled()
     expect(screen.getByRole('radio', { name: /software application/i })).toBeEnabled()
+    expect(screen.getByRole('radio', { name: /ai model/i })).toBeEnabled()
     // the ones still to come are not choices at all
-    expect(screen.queryByRole('radio', { name: /ai model|ebv|image gallery/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /ebv/i })).not.toBeInTheDocument()
     const soon = within(screen.getByRole('list', { name: /coming soon/i })).getAllByRole('listitem')
-    expect(soon.map((li) => li.querySelector('strong')?.textContent)).toEqual(['AI Model', 'EBV', 'Image Gallery'])
+    expect(soon.map((li) => li.querySelector('strong')?.textContent)).toEqual(['EBV'])
   })
 
   it('goes to the source step when Camtrap DP is chosen and Continue is clicked', async () => {
@@ -2480,5 +2487,82 @@ describe('WizardPage new version of a published product', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Read it again' }))
     await waitFor(() => expect(mockedApi.trapperStartDownload).toHaveBeenCalledWith('https://trapper.example', '', '', 7, 'd1', false, true))
+  })
+})
+
+describe('WizardPage AI model', () => {
+  async function reachModelEditor() {
+    mockedApi.modelResolveSource.mockResolvedValue({ status: 'valid', workingDir: '/work/model', sourceDir: '/data/model', taskId: 't-m', error: null })
+    mockedApi.modelCard.mockResolvedValue({ card: {}, weights: [{ name: 'best.pt', size: 2_000_000 }] })
+    mockedApi.updateModelCard.mockResolvedValue({ ok: true })
+    render(<WizardPage />)
+    await chooseProduct(/ai model/i)
+    await userEvent.type(screen.getByLabelText('Folder, zip file or URL'), '/data/model')
+    await userEvent.click(screen.getByRole('button', { name: 'Read' }))
+    await screen.findByText(/Model read/)
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await answerNewDataset()
+    await screen.findByLabelText(/^Title/)
+  }
+
+  const type = (label: RegExp | string, text: string) => userEvent.type(screen.getByLabelText(label), text)
+
+  it('writes what the editor holds to model.yaml and offers the repositories that take a model', async () => {
+    await reachModelEditor()
+    expect(screen.getByText('best.pt')).toBeInTheDocument()
+    const go = screen.getByRole('button', { name: 'Continue' })
+    expect(go).toBeDisabled()
+
+    await type(/^Title/, 'My detector')
+    await type(/^Description/, 'Finds lynxes.')
+    await type(/^Version/, '1.0')
+    await type(/^License/, 'AGPL-3.0')
+    await type('Name of author 1', 'Ana')
+    await type(/^Metrics/, 'F1: 0.9')
+    await type('Link to the code', 'github.com/x')
+    expect(go).toBeDisabled() // not a web address
+    await userEvent.clear(screen.getByLabelText('Link to the code'))
+    await userEvent.click(go)
+
+    await waitFor(() => expect(mockedApi.updateModelCard).toHaveBeenCalledWith('/work/model', expect.objectContaining({
+      title: 'My detector', version: '1.0', license: 'AGPL-3.0', metrics: { F1: '0.9' }, code_url: null,
+      authors: [{ name: 'Ana', affiliation: '' }],
+    })))
+    expect(await screen.findByText('Where do you want to publish it?')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /zenodo/i })).toHaveTextContent(/required/i)
+    expect(screen.getByRole('button', { name: /hugging face/i })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: /gbif/i })?.hasAttribute('disabled') ?? true).toBe(true)
+  })
+})
+
+describe('WizardPage image gallery', () => {
+  it('describes the images, warns of positions in them and offers the repositories of a dataset', async () => {
+    mockedApi.galleryResolveSource.mockResolvedValue({ status: 'valid', workingDir: '/work/gallery', sourceDir: '/data/photos', datasetDir: '/data/photos', taskId: 't-g', error: null })
+    mockedApi.galleryCard.mockResolvedValue({ card: { title: 'Doñana', version: '1.0' }, images: { count: 12, size: 3_000_000, with_gps: 2 } })
+    mockedApi.updateGalleryCard.mockResolvedValue({ ok: true })
+    render(<WizardPage />)
+    await chooseProduct(/image gallery/i)
+    await userEvent.type(screen.getByLabelText('Folder, zip file or URL'), '/data/photos')
+    await userEvent.click(screen.getByRole('button', { name: 'Read' }))
+    await screen.findByText(/Images read/)
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await answerNewDataset()
+
+    expect(await screen.findByText(/12 images/)).toBeInTheDocument()
+    expect(screen.getByText(/2 images say where/)).toBeInTheDocument()
+    const go = screen.getByRole('button', { name: 'Continue' })
+    expect(go).toBeDisabled()
+    await userEvent.type(screen.getByLabelText(/^Description/), 'Pictures.')
+    await userEvent.type(screen.getByLabelText(/^License/), 'CC-BY-4.0')
+    await userEvent.type(screen.getByLabelText('Name of author 1'), 'Ana')
+    await userEvent.click(go)
+
+    await waitFor(() => expect(mockedApi.updateGalleryCard).toHaveBeenCalledWith('/work/gallery', expect.objectContaining({
+      title: 'Doñana', description: 'Pictures.', license: 'CC-BY-4.0', authors: [{ name: 'Ana', affiliation: '' }],
+    })))
+    expect(await screen.findByText('Where do you want to publish it?')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /zenodo/i })).toHaveTextContent(/required/i)
+    expect(screen.getByRole('button', { name: /hugging face/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /b2share/i })).toBeEnabled()
   })
 })

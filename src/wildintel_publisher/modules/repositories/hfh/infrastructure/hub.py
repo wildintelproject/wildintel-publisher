@@ -8,6 +8,7 @@ import httpx
 from huggingface_hub import HfApi, create_repo, hf_hub_download, snapshot_download, upload_file, whoami
 from huggingface_hub.utils import EntryNotFoundError, HfHubHTTPError, RepositoryNotFoundError
 
+from wildintel_publisher.modules.products.domain.hub import DATASET, MODEL
 from wildintel_publisher.modules.repositories.hfh.domain.ports import Hub
 from wildintel_publisher.shared.errors import AlreadyPublished, RepositoryError
 
@@ -18,30 +19,31 @@ class HuggingFaceHub(Hub):
         """See ``Hub.whoami``."""
         return whoami(token=token)
 
-    def repo_exists(self, repo_id: str, token: str | None) -> bool:
+    def repo_exists(self, repo_id: str, token: str | None, kind: str = DATASET) -> bool:
         """See ``Hub.repo_exists``."""
         try:
-            HfApi(token=token).repo_info(repo_id=repo_id, repo_type="dataset", token=token)
+            HfApi(token=token).repo_info(repo_id=repo_id, repo_type=kind, token=token)
             return True
         except (RepositoryNotFoundError, HfHubHTTPError):
             return False
 
-    def create_repo(self, repo_id: str, token: str, *, private: bool) -> None:
+    def create_repo(self, repo_id: str, token: str, *, private: bool, kind: str = DATASET) -> None:
         """See ``Hub.create_repo``."""
-        create_repo(repo_id=repo_id, repo_type="dataset", private=private, token=token, exist_ok=True)
+        create_repo(repo_id=repo_id, repo_type=kind, private=private, token=token, exist_ok=True)
 
-    def tags(self, repo_id: str, token: str | None) -> list[str]:
+    def tags(self, repo_id: str, token: str | None, kind: str = DATASET) -> list[str]:
         """See ``Hub.tags``."""
         try:
-            refs = HfApi(token=token).list_repo_refs(repo_id=repo_id, repo_type="dataset", token=token)
+            refs = HfApi(token=token).list_repo_refs(repo_id=repo_id, repo_type=kind, token=token)
         except (RepositoryNotFoundError, HfHubHTTPError):
             return []
         return [ref.name for ref in refs.tags]
 
-    def datasets_of(self, token: str, owners: list[str]) -> list[dict]:
+    def datasets_of(self, token: str, owners: list[str], kind: str = DATASET) -> list[dict]:
         """See ``Hub.datasets_of``."""
         api = HfApi(token=token)
-        found = [d for owner in owners for d in api.list_datasets(author=owner, expand=["cardData", "lastModified"])]
+        listing = api.list_models if kind == MODEL else api.list_datasets
+        found = [d for owner in owners for d in listing(author=owner, expand=["cardData", "lastModified"])]
 
         def tags(repo_id: str) -> list[str]:
             """The tags of one dataset.
@@ -53,7 +55,7 @@ class HuggingFaceHub(Hub):
                 Its tags; none if they cannot be read.
             """
             try:
-                return [tag.name for tag in api.list_repo_refs(repo_id, repo_type="dataset").tags]
+                return [tag.name for tag in api.list_repo_refs(repo_id, repo_type=kind).tags]
             except Exception:
                 return []
 
@@ -68,22 +70,24 @@ class HuggingFaceHub(Hub):
             for d in found
         ]
 
-    def upload_export(self, folder: Path, repo_id: str, token: str, *, message: str, ignore: list[str]) -> None:
+    def upload_export(
+        self, folder: Path, repo_id: str, token: str, *, message: str, ignore: list[str], kind: str = DATASET,
+    ) -> None:
         """See ``Hub.upload_export``."""
         # The client itself holds the token: when nothing has changed, huggingface_hub asks for the latest commit without
         # the one given to the call, which a private repository answers with 401.
         HfApi(token=token).upload_folder(
-            folder_path=str(folder), repo_id=repo_id, repo_type="dataset", token=token, commit_message=message,
+            folder_path=str(folder), repo_id=repo_id, repo_type=kind, token=token, commit_message=message,
             ignore_patterns=ignore,
             # "main", and the tag made from it, holds exactly this export: what an earlier version had and this one has not
             # is deleted in the same commit (earlier tags keep it; .gitattributes is never deleted).
             delete_patterns="*",
         )
 
-    def create_tag(self, repo_id: str, tag: str, token: str) -> None:
+    def create_tag(self, repo_id: str, tag: str, token: str, kind: str = DATASET) -> None:
         """See ``Hub.create_tag``."""
         try:
-            HfApi(token=token).create_tag(repo_id=repo_id, tag=tag, repo_type="dataset", token=token)
+            HfApi(token=token).create_tag(repo_id=repo_id, tag=tag, repo_type=kind, token=token)
         except HfHubHTTPError as exc:
             status = exc.response.status_code if exc.response is not None else None
             if status == 409:
@@ -93,19 +97,21 @@ class HuggingFaceHub(Hub):
                 ) from exc
             raise RepositoryError(f"Could not tag {repo_id} with version '{tag}': {exc}") from exc
 
-    def is_private(self, repo_id: str, token: str) -> bool:
+    def is_private(self, repo_id: str, token: str, kind: str = DATASET) -> bool:
         """See ``Hub.is_private``."""
-        return bool(HfApi(token=token).dataset_info(repo_id=repo_id, token=token).private)
+        api = HfApi(token=token)
+        info = api.model_info if kind == MODEL else api.dataset_info
+        return bool(info(repo_id=repo_id, token=token).private)
 
-    def make_public(self, repo_id: str, token: str) -> None:
+    def make_public(self, repo_id: str, token: str, kind: str = DATASET) -> None:
         """See ``Hub.make_public``."""
         api = HfApi(token=token)
         # huggingface_hub renamed this between versions.
         try:
-            api.update_repo_settings(repo_id=repo_id, repo_type="dataset", private=False, token=token)
+            api.update_repo_settings(repo_id=repo_id, repo_type=kind, private=False, token=token)
         except (TypeError, AttributeError):
             api.update_repo_visibility(  # type: ignore[attr-defined]  # only in older versions
-                repo_id=repo_id, repo_type="dataset", private=False, token=token,
+                repo_id=repo_id, repo_type=kind, private=False, token=token,
             )
 
     def is_reachable(self, url: str) -> bool:
@@ -118,21 +124,21 @@ class HuggingFaceHub(Hub):
         except httpx.HTTPError:
             return False
 
-    def snapshot(self, repo_id: str, token: str, target_dir: Path) -> None:
+    def snapshot(self, repo_id: str, token: str, target_dir: Path, kind: str = DATASET) -> None:
         """See ``Hub.snapshot``."""
         target_dir.mkdir(parents=True, exist_ok=True)
-        snapshot_download(repo_id=repo_id, repo_type="dataset", token=token, local_dir=str(target_dir))
+        snapshot_download(repo_id=repo_id, repo_type=kind, token=token, local_dir=str(target_dir))
 
-    def download_file(self, repo_id: str, token: str, name: str, folder: Path) -> None:
+    def download_file(self, repo_id: str, token: str, name: str, folder: Path, kind: str = DATASET) -> None:
         """See ``Hub.download_file``."""
         try:
-            hf_hub_download(repo_id=repo_id, repo_type="dataset", filename=name, token=token, local_dir=str(folder))
+            hf_hub_download(repo_id=repo_id, repo_type=kind, filename=name, token=token, local_dir=str(folder))
         except EntryNotFoundError:
             pass
 
-    def upload_file(self, repo_id: str, token: str, name: str, path: Path, message: str) -> None:
+    def upload_file(self, repo_id: str, token: str, name: str, path: Path, message: str, kind: str = DATASET) -> None:
         """See ``Hub.upload_file``."""
         upload_file(
-            path_or_fileobj=str(path), path_in_repo=name, repo_id=repo_id, repo_type="dataset", token=token,
+            path_or_fileobj=str(path), path_in_repo=name, repo_id=repo_id, repo_type=kind, token=token,
             commit_message=message,
         )

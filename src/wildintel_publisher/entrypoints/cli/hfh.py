@@ -171,6 +171,21 @@ def upload(
         raise typer.Exit(1) from exc
 
 
+def _product_type(output_dir: Optional[str]) -> Optional[str]:
+    """The type of the product of an export, which says what kind of repository it went to.
+
+    Args:
+        output_dir: The export; the default one if None.
+
+    Returns:
+        The type, or None if the export cannot be read: then a dataset is assumed.
+    """
+    try:
+        return wiring.build_product_metadata().read(Path(output_dir) if output_dir else get_hfh_output_dir()).get("product_type")
+    except Exception:
+        return None
+
+
 @app.command("release")
 def release(
     output_dir: Optional[str] = typer.Option(
@@ -206,13 +221,17 @@ def release(
         try:
             product_meta = wiring.build_product_metadata().read(resolved_output_dir)
             version = product_meta.get("version") or DEFAULT_VERSION
-            wiring.build_hfh().tag_release(repo_id=repo_id, token=token, version=version)
+            wiring.build_hfh().tag_release(
+                repo_id=repo_id, token=token, version=version, product_type=product_meta.get("product_type"),
+            )
         except Exception as exc:
             logging.error("Could not tag the repository: %s", exc)
             raise typer.Exit(1) from exc
 
     try:
-        wiring.build_hfh().release(repo_id=repo_id, token=token, dry_run=dry_run, verify_only=verify_only)
+        wiring.build_hfh().release(
+            repo_id=repo_id, token=token, dry_run=dry_run, verify_only=verify_only, product_type=_product_type(output_dir),
+        )
     except Exception as exc:
         logging.error("Could not make the repository public: %s", exc)
         raise typer.Exit(1) from exc
@@ -421,8 +440,11 @@ def pipeline(
     try:
         product_meta = wiring.build_product_metadata().read(resolved_output_dir)
         release_version = product_meta.get("version") or DEFAULT_VERSION
-        wiring.build_hfh().tag_release(repo_id=repo_id, token=token, version=release_version)
-        wiring.build_hfh().release(repo_id=repo_id, token=token, dry_run=False, verify_only=False)
+        product_type = product_meta.get("product_type")
+        wiring.build_hfh().tag_release(repo_id=repo_id, token=token, version=release_version, product_type=product_type)
+        wiring.build_hfh().release(
+            repo_id=repo_id, token=token, dry_run=False, verify_only=False, product_type=product_type,
+        )
     except Exception as exc:
         logging.error("release failed: %s", exc)
         raise typer.Exit(1) from exc

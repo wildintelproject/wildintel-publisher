@@ -45,12 +45,13 @@ def get_config(hfh: FromDishka[HFHService]) -> dict:
 
 
 @router.get("/datasets", response_model=list[PublishedItemAnswer], response_model_exclude_unset=True)
-def my_datasets(hfh: FromDishka[HFHService]) -> list[dict]:
+def my_datasets(hfh: FromDishka[HFHService], product_type: str | None = None) -> list[dict]:
     """The saved token's own datasets (its user's and its organizations')
     — for the wizard's "new version" picker.\f
 
     Args:
         hfh: The module.
+        product_type: The type being published: an AI model lists the models.
 
     Returns:
         See ``HFHService.list_my_datasets``.
@@ -63,13 +64,13 @@ def my_datasets(hfh: FromDishka[HFHService]) -> list[dict]:
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     try:
-        return hfh.list_my_datasets(token)
+        return hfh.list_my_datasets(token, product_type)
     except HfHubHTTPError as exc:
         raise HTTPException(401, "Incorrect or expired HuggingFace Hub token.") from exc
 
 
 @router.get("/repo-exists", response_model=HFHRepoExistsAnswer, response_model_exclude_unset=True)
-def repo_exists(repo_id: str, hfh: FromDishka[HFHService]) -> dict:
+def repo_exists(repo_id: str, hfh: FromDishka[HFHService], product_type: str | None = None) -> dict:
     """Whether a Hugging Face Hub dataset already exists — for the wizard
     to warn when a "new dataset" would actually publish on top of an
     existing one. Uses the saved token when there is one, so the user's own
@@ -78,6 +79,7 @@ def repo_exists(repo_id: str, hfh: FromDishka[HFHService]) -> dict:
     Args:
         repo_id: ``user_or_organization/dataset``.
         hfh: The module.
+        product_type: The type being published: an AI model looks among the models.
 
     Returns:
         ``exists``.
@@ -86,7 +88,7 @@ def repo_exists(repo_id: str, hfh: FromDishka[HFHService]) -> dict:
         token = hfh.resolve_token(None)
     except ValueError:
         token = None
-    return {"exists": hfh.repo_exists(repo_id, token)}
+    return {"exists": hfh.repo_exists(repo_id, token, product_type)}
 
 
 @router.post("/test-token", response_model=HFHTokenAnswer, response_model_exclude_unset=True)
@@ -110,7 +112,7 @@ def test_token(req: HFHTestTokenRequest, hfh: FromDishka[HFHService]) -> dict:
         raise HTTPException(400, str(exc)) from exc
 
     try:
-        result = hfh.test_token(token, req.repo_id, req.version)
+        result = hfh.test_token(token, req.repo_id, req.version, req.product_type)
     except HfHubHTTPError as exc:
         status_code = exc.response.status_code if exc.response is not None else None
         if status_code in (401, 403):

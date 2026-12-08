@@ -254,24 +254,26 @@ class PublishedRepositories(ABC):
     """Reading what is already published: public addresses, and the Hub with the saved token."""
 
     @abstractmethod
-    def hub_tags(self, repo_id: str, token: str | None) -> list[str]:
-        """The tags of a dataset of the Hub.
+    def hub_tags(self, repo_id: str, token: str | None, kind: str) -> list[str]:
+        """The tags of a repository of the Hub.
 
         Args:
-            repo_id: The dataset, ``owner/name``.
+            repo_id: ``owner/name``.
             token: A token, or None.
+            kind: ``dataset`` or ``model``.
 
         Returns:
             Their names.
         """
 
     @abstractmethod
-    def hub_citation(self, repo_id: str, token: str | None) -> Citation:
-        """The citation of a dataset of the Hub.
+    def hub_citation(self, repo_id: str, token: str | None, kind: str) -> Citation:
+        """The citation of a repository of the Hub.
 
         Args:
-            repo_id: The dataset, ``owner/name``.
+            repo_id: ``owner/name``.
             token: A token, or None.
+            kind: ``dataset`` or ``model``.
 
         Returns:
             It; empty if it has none.

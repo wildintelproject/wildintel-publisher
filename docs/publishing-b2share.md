@@ -66,7 +66,8 @@ example per product type — see:
 |---|---|
 | [Camtrap DP](publishing-b2share-camtrapdp.md) | ✅ Available |
 | [AI Dataset](publishing-b2share-yolo.md) | ✅ Available |
-| YOLO-based AI models | 🔜 Coming soon |
+| [AI Model](product-ai-model.md) | ✅ Available |
+| [Image Gallery](product-image-gallery.md) | ✅ Available |
 
 Each link details exactly what ends up stored in the B2SHARE record for that product
 type, and how the choice of [publishing mode](publishing-guide.md#publishing-modes) changes it.

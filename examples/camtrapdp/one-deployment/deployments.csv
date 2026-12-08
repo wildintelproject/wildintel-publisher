@@ -1,0 +1,2 @@
+deploymentID,locationID,locationName,latitude,longitude,coordinateUncertainty,deploymentStart,deploymentEnd,setupBy,cameraID,cameraModel,cameraDelay,cameraHeight,cameraDepth,cameraTilt,cameraHeading,detectionDistance,timestampIssues,baitUse,featureType,habitat,deploymentGroups,deploymentTags,deploymentComments
+d1,loc1,Example North Trail,37.02,-6.43,50,2026-01-10T00:00:00+01:00,2026-01-20T00:00:00+01:00,,cam1,Example-TrailCam,,1.0,,0,0,,false,false,trailGame,scrubland,,,

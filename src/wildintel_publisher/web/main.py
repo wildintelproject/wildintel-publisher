@@ -18,6 +18,8 @@ from wildintel_publisher.web.access import LocalAccess
 from wildintel_publisher.web.settings import configure_logging, settings
 from wildintel_publisher.entrypoints.api import (
     agouti,
+    ai_model,
+    image_gallery,
     app_settings,
     b2share,
     backup,
@@ -84,6 +86,8 @@ for _router in [
     publish.router,
     software.router,
     yolo.router,
+    ai_model.router,
+    image_gallery.router,
     s3.router,
     reports.router,
 ]:

@@ -104,6 +104,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai-model/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Card
+         * @description What model.yaml says, and the files of weights.
+         */
+        get: operations["card_api_ai_model_card_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai-model/resolve-source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Source
+         * @description Takes a model as source: a folder, a zip or the address of a zip.
+         */
+        post: operations["resolve_source_api_ai_model_resolve_source_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai-model/update-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Update Card
+         * @description Writes model.yaml in the working copy. It is meant to be called before generating the metadata.
+         */
+        post: operations["update_card_api_ai_model_update_card_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/b2share/config": {
         parameters: {
             query?: never;
@@ -939,6 +999,66 @@ export interface paths {
          *     to settings.toml once verified — so it doesn't need to be retyped.
          */
         post: operations["test_token_api_hfh_test_token_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/image-gallery/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Card
+         * @description What gallery.yaml says, and the images in numbers.
+         */
+        get: operations["card_api_image_gallery_card_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/image-gallery/resolve-source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Source
+         * @description Takes a gallery as source: a folder of images, a zip or the address of a zip.
+         */
+        post: operations["resolve_source_api_image_gallery_resolve_source_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/image-gallery/update-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Update Card
+         * @description Writes gallery.yaml in the working copy. It is meant to be called before generating the metadata.
+         */
+        post: operations["update_card_api_image_gallery_update_card_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2031,7 +2151,7 @@ export interface components {
              * Product Type
              * @enum {string}
              */
-            product_type: "camtrapdp" | "yolo" | "software" | "ai_model";
+            product_type: "camtrapdp" | "yolo" | "software" | "ai_model" | "image_gallery";
             /**
              * Repo
              * @enum {string}
@@ -3031,6 +3151,47 @@ export interface components {
             archive_url: string;
         };
         /**
+         * GalleryCard
+         * @description What gallery.yaml says. All optional here: what publishing needs is asked of the user if missing.
+         *
+         *     A key it does not know is refused, so that a misspelt one is not silently left out of the publication.
+         */
+        GalleryCard: {
+            /** Authors */
+            authors?: components["schemas"]["ProductAuthor"][];
+            /** Copyright Holders */
+            copyright_holders?: string[];
+            /** Description */
+            description?: string | null;
+            /** License */
+            license?: string | null;
+            publisher?: components["schemas"]["ProductPublisher"] | null;
+            /** Title */
+            title?: string | null;
+            /** Version */
+            version?: string | null;
+        };
+        /**
+         * GalleryCardAnswer
+         * @description What the editor of a gallery shows.
+         */
+        GalleryCardAnswer: {
+            card: components["schemas"]["GalleryCard"];
+            images: components["schemas"]["GalleryImagesAnswer"];
+        };
+        /**
+         * GalleryImagesAnswer
+         * @description The images of a gallery in numbers.
+         */
+        GalleryImagesAnswer: {
+            /** Count */
+            count: number;
+            /** Size */
+            size: number;
+            /** With Gps */
+            with_gps: number;
+        };
+        /**
          * GeneralSettings
          * @description The section of the app itself: its log, its folders and its welcome page.
          */
@@ -3191,6 +3352,8 @@ export interface components {
          * @description A token to be tried.
          */
         HFHTestTokenRequest: {
+            /** Product Type */
+            product_type?: string | null;
             /** Repo Id */
             repo_id?: string | null;
             /** Token */
@@ -3306,6 +3469,66 @@ export interface components {
             path: string;
             /** Title */
             title: string;
+        };
+        /**
+         * ModelCard
+         * @description What model.yaml says. All optional here: what publishing needs is asked of the user if missing.
+         *
+         *     A key it does not know is refused, so that a misspelt one is not silently left out of the publication.
+         */
+        ModelCard: {
+            /** Architecture */
+            architecture?: string | null;
+            /** Authors */
+            authors?: components["schemas"]["ProductAuthor"][];
+            /** Classes */
+            classes?: string[];
+            /** Code Url */
+            code_url?: string | null;
+            /** Copyright Holders */
+            copyright_holders?: string[];
+            /** Description */
+            description?: string | null;
+            /** Framework */
+            framework?: string | null;
+            /** Input Size */
+            input_size?: string | null;
+            /** License */
+            license?: string | null;
+            /** Limitations */
+            limitations?: string | null;
+            /** Metrics */
+            metrics?: {
+                [key: string]: string;
+            };
+            publisher?: components["schemas"]["ProductPublisher"] | null;
+            /** Task */
+            task?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Training Dataset */
+            training_dataset?: string | null;
+            /** Version */
+            version?: string | null;
+        };
+        /**
+         * ModelCardAnswer
+         * @description What the editor of a model shows.
+         */
+        ModelCardAnswer: {
+            card: components["schemas"]["ModelCard"];
+            /** Weights */
+            weights: components["schemas"]["ModelWeightsAnswer"][];
+        };
+        /**
+         * ModelWeightsAnswer
+         * @description One file of weights.
+         */
+        ModelWeightsAnswer: {
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
         };
         /**
          * NewConfigRequest
@@ -3500,6 +3723,18 @@ export interface components {
             name?: string | null;
             /** Url */
             url?: string | null;
+        };
+        /**
+         * ProductPublisher
+         * @description The ``publisher`` of metadata.json, written in the ``preferred-citation`` of CITATION.cff.
+         */
+        ProductPublisher: {
+            /** Email */
+            email?: string | null;
+            /** Name */
+            name: string;
+            /** Website */
+            website?: string | null;
         };
         /**
          * ProductSettings
@@ -4424,6 +4659,15 @@ export interface components {
             version?: string | null;
         };
         /**
+         * UpdateGalleryCardRequest
+         * @description What to write in the gallery.yaml of a working copy.
+         */
+        UpdateGalleryCardRequest: {
+            card: components["schemas"]["GalleryCard"];
+            /** Input Dir */
+            input_dir: string;
+        };
+        /**
          * UpdateMetadataRequest
          * @description What the user fills in of the metadata.
          */
@@ -4443,6 +4687,15 @@ export interface components {
             title?: string | null;
             /** Version */
             version?: string | null;
+        };
+        /**
+         * UpdateModelCardRequest
+         * @description What to write in the model.yaml of a working copy.
+         */
+        UpdateModelCardRequest: {
+            card: components["schemas"]["ModelCard"];
+            /** Input Dir */
+            input_dir: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -4876,6 +5129,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgoutiProjectsAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    card_api_ai_model_card_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCardAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_source_api_ai_model_resolve_source_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalSourceResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalSourceAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_card_api_ai_model_update_card_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateModelCardRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkAnswer"];
                 };
             };
             /** @description Validation Error */
@@ -5997,7 +6347,9 @@ export interface operations {
     };
     my_datasets_api_hfh_datasets_get: {
         parameters: {
-            query?: never;
+            query?: {
+                product_type?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6011,6 +6363,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublishedItemAnswer"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -6083,6 +6444,7 @@ export interface operations {
         parameters: {
             query: {
                 repo_id: string;
+                product_type?: string | null;
             };
             header?: never;
             path?: never;
@@ -6130,6 +6492,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HFHTokenAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    card_api_image_gallery_card_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalleryCardAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_source_api_image_gallery_resolve_source_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalSourceResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalSourceAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_card_api_image_gallery_update_card_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGalleryCardRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkAnswer"];
                 };
             };
             /** @description Validation Error */

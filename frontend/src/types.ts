@@ -784,3 +784,9 @@ export interface FlowDecisions {
   resolved?: Record<string, 'mine' | 'source'>
   flow_id?: string
 }
+
+/** What an AI model's model.yaml says. */
+export type ModelCard = components['schemas']['ModelCard']
+
+/** What an image gallery's gallery.yaml says. */
+export type GalleryCard = components['schemas']['GalleryCard']

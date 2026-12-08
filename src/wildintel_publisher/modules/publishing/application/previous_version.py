@@ -17,17 +17,23 @@ from wildintel_publisher.modules.publishing.domain.previous import (
     Repo,
     Visit,
     is_doi,
+    HFH_MODEL_PREFIX,
     links_from,
     normalize,
     other_environment,
 )
+from wildintel_publisher.modules.products.domain.hub import DATASET, MODEL, hub_url
 from wildintel_publisher.modules.products.domain.versions import highest_version
 from wildintel_publisher.modules.repositories.zenodo.domain import deposit as zenodo
 from wildintel_publisher.shared.errors import RepositoryError
 
 
+# Relations to something else: what a model was trained on and its code are not copies of it.
+_NOT_THE_SAME = {"isDerivedFrom", "isSupplementedBy"}
+
+
 def _related(metadata: dict) -> list[str]:
-    """The related identifiers of a record.
+    """The related identifiers of a record that can be the same publication elsewhere.
 
     Args:
         metadata: Its metadata.
@@ -39,7 +45,10 @@ def _related(metadata: dict) -> list[str]:
         >>> _related({"related_identifiers": [{"identifier": "https://example.org"}, "x"]})
         ['https://example.org']
     """
-    return [str(r.get("identifier", "")) for r in metadata.get("related_identifiers") or [] if isinstance(r, dict)]
+    return [
+        str(r.get("identifier", "")) for r in metadata.get("related_identifiers") or []
+        if isinstance(r, dict) and r.get("relation") not in _NOT_THE_SAME
+    ]
 
 
 class PreviousVersionLookup:
@@ -54,22 +63,31 @@ class PreviousVersionLookup:
         """
         self._repositories, self._config = repositories, config
 
-    def _visit_hfh(self, repo_id: str, result: PreviousVersion) -> Visit:
-        """Reads a dataset of Hugging Face.
+    def _visit_hfh(self, identifier: str, result: PreviousVersion) -> Visit:
+        """Reads a repository of Hugging Face.
 
         Args:
-            repo_id: The dataset.
+            identifier: ``owner/name``, of a dataset or, if there is no such dataset, of a model; ``models/owner/name``
+                of a model.
             result: Where what is found goes.
 
         Returns:
             What it says.
         """
         token = self._config.settings().HFH.token or None
-        tags = self._repositories.hub_tags(repo_id, token)
-        result.hfh = FoundHfh(
-            repo_id=repo_id, url=f"https://huggingface.co/datasets/{repo_id}", version=highest_version(tags),
-        )
-        citation = self._repositories.hub_citation(repo_id, token)
+        repo_id = identifier.removeprefix(HFH_MODEL_PREFIX)
+        kind = MODEL if identifier.startswith(HFH_MODEL_PREFIX) else DATASET
+        try:
+            tags = self._repositories.hub_tags(repo_id, token, kind)
+        except Exception as missing:
+            if kind == MODEL:
+                raise
+            try:
+                tags, kind = self._repositories.hub_tags(repo_id, token, MODEL), MODEL
+            except Exception:
+                raise missing
+        result.hfh = FoundHfh(repo_id=repo_id, url=hub_url(repo_id, kind), version=highest_version(tags))
+        citation = self._repositories.hub_citation(repo_id, token, kind)
         return Visit(title=citation.title, links=links_from(citation, []))
 
     def _latest(self, api: str, record_id: str) -> tuple[dict, str, dict, Citation]:

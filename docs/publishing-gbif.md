@@ -58,7 +58,7 @@ after publishing a new version is always safe.
     only keeps observations whose own `observationLevel` (`"event"` or `"media"`, per the
     Camtrap DP standard) matches a `gbifIngestion.observationLevel` field in
     `datapackage.json` — **defaulting to `"event"` when that field is absent**. Trapper's
-    own exports (and this project's own `examples/camtrapdp/`) are always media-level, so
+    own exports (and this project's own `examples/camtrapdp/basic/`) are always media-level, so
     without this field every observation gets silently filtered out — the crawl still
     finishes `NORMAL`, `camtraptor` still writes `occurrence.csv`, just with zero rows in
     it, with no error surfaced anywhere (this project, the GBIF Registry API, or the
