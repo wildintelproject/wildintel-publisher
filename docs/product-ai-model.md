@@ -1,0 +1,52 @@
+# AI Model
+
+A trained model: its weights and the description of what it does. **No source code** is published; `model.yaml` may link
+to it.
+
+!!! note
+    Not in the web wizard yet, and not published to Hugging Face yet: for now it goes to Zenodo and B2SHARE.
+
+## Layout
+
+```text
+my-model/
+├── model.yaml          what the model is
+├── weights/            .pt, .onnx or any other format
+└── additional_info/    optional: curves, confusion matrix, profiles…
+```
+
+Anything else in the folder is left out of the publication.
+
+## model.yaml
+
+```yaml
+title: My detector
+description: What it detects and where.
+version: "1.0"
+license: AGPL-3.0            # an SPDX identifier
+authors:
+  - name: Jane Doe
+    affiliation: Some university
+# Optional
+task: object detection
+architecture: YOLOv8x6
+framework: Ultralytics
+input_size: 832 x 832
+classes: [circle, square]
+metrics:
+  Macro F1: "0.89"
+limitations: Where it should not be trusted.
+training_dataset: 10.5281/zenodo.123456     # a DOI or a web address
+code_url: https://github.com/user/repo
+```
+
+`publisher` and `copyright_holders` are taken too, as in a YOLO `data.yaml`. A key not listed here is refused, so that a
+misspelt one is not silently lost.
+
+The weights are never opened: loading some formats runs the code they carry. Everything said about the model comes from
+`model.yaml`.
+
+## What is published
+
+A record with `ai_model.zip` (the three entries above), `README.md`, `CITATION.cff`, `LICENSE` and the checksums. On
+Zenodo the record also links to the training dataset and to the code, if `model.yaml` names them.

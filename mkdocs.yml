@@ -119,6 +119,7 @@ nav:
       - Camtrap DP: product-camtrapdp.md
       - AI Dataset: product-yolo.md
       - Software Application: product-software.md
+      - AI Model: product-ai-model.md
   - Publishing:
       - Overview: publishing-guide.md
       - Hugging Face Hub:

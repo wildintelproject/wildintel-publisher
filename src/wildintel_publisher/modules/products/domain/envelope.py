@@ -11,6 +11,7 @@ DEFAULT_COORDINATE_DECIMALS = 2
 CAMTRAPDP = "camtrapdp"
 YOLO = "yolo"
 SOFTWARE = "software"
+AI_MODEL = "ai_model"
 
 # Filenames every repo's prepare_*_export writes on top of a product's own
 # files — a generic zip bundler (see zip_directory) excludes these so it

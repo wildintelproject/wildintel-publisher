@@ -8,7 +8,7 @@ from wildintel_publisher.shared.answers import Answer, ExactAnswer
 
 class AddPublishedRequest(BaseModel):
     """Something published before there were records, by one identifier of it."""
-    product_type: Literal["camtrapdp", "yolo", "software"]
+    product_type: Literal["camtrapdp", "yolo", "software", "ai_model"]
     repo: Literal["hfh", "zenodo", "b2share", "gbif"]
     identifier: str = Field(min_length=1)
 

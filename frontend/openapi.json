@@ -13,7 +13,8 @@
             "enum": [
               "camtrapdp",
               "yolo",
-              "software"
+              "software",
+              "ai_model"
             ],
             "title": "Product Type",
             "type": "string"

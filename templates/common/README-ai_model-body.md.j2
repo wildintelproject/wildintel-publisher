@@ -1,0 +1,87 @@
+{# Shared by Zenodo's and B2SHARE's README for AI models. `model` is what model.yaml says (see
+   AIModelAdapter.readme_context); only the layout of the record is repository specific. #}
+---
+license: {{ license_id | lower }}
+pretty_name: {{ dataset_name | tojson }}
+---
+
+# {{ dataset_name }}
+
+![License](https://img.shields.io/badge/license-{{ license_id | replace("-", "--") }}-blue.svg)
+[![WildINTEL](https://img.shields.io/badge/WildINTEL-project-blue)](https://wildintel.eu/)
+
+Version: `{{ version }}`
+
+{{ description }}
+
+## Model
+
+| Property | Value |
+|----------|-------|
+{% for label, value in [("Task", model.task), ("Architecture", model.architecture), ("Framework", model.framework), ("Input size", model.input_size)] %}
+{% if value %}
+| {{ label }} | {{ value }} |
+{% endif %}
+{% endfor %}
+| Classes | {{ model.classes | length if model.classes else "not stated" }} |
+{% if model.classes %}
+
+### Classes
+
+{% for name in model.classes %}
+- `{{ loop.index0 }}` {{ name }}
+{% endfor %}
+{% endif %}
+{% if model.metrics %}
+
+## Evaluation
+
+| Metric | Value |
+|--------|-------|
+{% for name, value in model.metrics.items() %}
+| {{ name }} | {{ value }} |
+{% endfor %}
+{% endif %}
+{% if model.training_dataset %}
+
+## Training data
+
+{{ model.training_dataset }}
+{% endif %}
+{% if model.code_url %}
+
+## Code
+
+The code is not part of this {{ record_noun }}: {{ model.code_url }}
+{% endif %}
+{% if model.limitations %}
+
+## Limitations
+
+{{ model.limitations }}
+{% endif %}
+
+{% include format_template %}
+
+## Integrity verification
+
+`checksums-sha256.txt` lists the SHA-256 hash of every file in this {{ record_noun }}, to verify
+nothing was corrupted or truncated after downloading.
+
+## Source
+
+Generated via [wildintel-publisher](https://github.com/wildintelproject/wildintel-publisher).
+
+{% include "common/_readme-funding.md.j2" %}
+
+## License
+
+This model is released under: `{{ license_id }}`. See the `LICENSE` file.
+
+## Citation
+
+To cite this model:
+
+> {{ apa_citation }}
+
+This citation was generated from the [`CITATION.cff`](CITATION.cff) file.
