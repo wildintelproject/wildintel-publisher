@@ -513,6 +513,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../product-image-gallery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Image Gallery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1866,7 +1894,7 @@ anywhere in this project either).</p>
 only keeps observations whose own <code>observationLevel</code> (<code>"event"</code> or <code>"media"</code>, per the
 Camtrap DP standard) matches a <code>gbifIngestion.observationLevel</code> field in
 <code>datapackage.json</code> — <strong>defaulting to <code>"event"</code> when that field is absent</strong>. Trapper's
-own exports (and this project's own <code>examples/camtrapdp/</code>) are always media-level, so
+own exports (and this project's own <code>examples/camtrapdp/basic/</code>) are always media-level, so
 without this field every observation gets silently filtered out — the crawl still
 finishes <code>NORMAL</code>, <code>camtraptor</code> still writes <code>occurrence.csv</code>, just with zero rows in
 it, with no error surfaced anywhere (this project, the GBIF Registry API, or the

@@ -113,6 +113,13 @@
         <xhtml:link rel="alternate" hreflang="es" href="https://wildintelproject.github.io/wildintel-publisher/deves/product-camtrapdp/"/>
     </url>
     <url>
+        <loc>https://wildintelproject.github.io/wildintel-publisher/dev/product-image-gallery/</loc>
+        <lastmod>2026-12-08</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://wildintelproject.github.io/wildintel-publisher/dev/product-image-gallery/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://wildintelproject.github.io/wildintel-publisher/deves/product-image-gallery/"/>
+    </url>
+    <url>
         <loc>https://wildintelproject.github.io/wildintel-publisher/dev/product-software/</loc>
         <lastmod>2026-12-08</lastmod>
         <changefreq>daily</changefreq>
@@ -321,6 +328,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="es" href="https://wildintelproject.github.io/wildintel-publisher/dev/es/product-camtrapdp/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://wildintelproject.github.io/wildintel-publisher/devproduct-camtrapdp/"/>
+    </url>
+    <url>
+        <loc>https://wildintelproject.github.io/wildintel-publisher/dev/es/product-image-gallery/</loc>
+        <lastmod>2026-12-08</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://wildintelproject.github.io/wildintel-publisher/dev/es/product-image-gallery/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://wildintelproject.github.io/wildintel-publisher/devproduct-image-gallery/"/>
     </url>
     <url>
         <loc>https://wildintelproject.github.io/wildintel-publisher/dev/es/product-software/</loc>

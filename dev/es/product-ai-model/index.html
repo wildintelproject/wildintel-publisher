@@ -16,7 +16,7 @@
         <link rel="prev" href="../product-software/">
       
       
-        <link rel="next" href="../publishing-guide/">
+        <link rel="next" href="../product-image-gallery/">
       
       
         
@@ -592,6 +592,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../product-image-gallery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Image Gallery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1794,10 +1822,10 @@
 <h1 id="ai-model">AI Model</h1>
 <p>A trained model: its weights and the description of what it does. <strong>No source code</strong> is published; <code>model.yaml</code> may link
 to it.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Not in the web wizard yet, and not published to Hugging Face yet: for now it goes to Zenodo and B2SHARE.</p>
-</div>
+<p>It goes to Hugging Face Hub, Zenodo and B2SHARE; the web app always includes Zenodo.</p>
+<p>In the web app, pick <strong>AI Model</strong>, give the folder, zip or address, and fill in the editor. A folder with only
+<code>weights/</code> is enough: the editor writes <code>model.yaml</code> in a working copy, and your folder is not changed. What you
+write there is not saved back to your folder.</p>
 <h2 id="layout">Layout</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>my-model/
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── model.yaml          what the model is
@@ -1830,7 +1858,8 @@ misspelt one is not silently lost.</p>
 <p>The weights are never opened: loading some formats runs the code they carry. Everything said about the model comes from
 <code>model.yaml</code>.</p>
 <h2 id="what-is-published">What is published</h2>
-<p>A record with <code>ai_model.zip</code> (the three entries above), <code>README.md</code>, <code>CITATION.cff</code>, <code>LICENSE</code> and the checksums. On
+<p>On Hugging Face Hub, a <strong>model</strong> repository (not a dataset one) with the files as they are and a model card.</p>
+<p>On Zenodo and B2SHARE, a record with <code>ai_model.zip</code> (the three entries above), <code>README.md</code>, <code>CITATION.cff</code>, <code>LICENSE</code> and the checksums. On
 Zenodo the record also links to the training dataset and to the code, if <code>model.yaml</code> names them.</p>
 
 
@@ -1884,13 +1913,13 @@ Zenodo the record also links to the training dataset and to the code, if <code>m
         
         
           
-          <a href="../publishing-guide/" class="md-footer__link md-footer__link--next" aria-label="Siguiente: Overview">
+          <a href="../product-image-gallery/" class="md-footer__link md-footer__link--next" aria-label="Siguiente: Image Gallery">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Siguiente
               </span>
               <div class="md-ellipsis">
-                Overview
+                Image Gallery
               </div>
             </div>
             <div class="md-footer__button md-icon">
