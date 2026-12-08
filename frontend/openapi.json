@@ -14,7 +14,8 @@
               "camtrapdp",
               "yolo",
               "software",
-              "ai_model"
+              "ai_model",
+              "image_gallery"
             ],
             "title": "Product Type",
             "type": "string"
@@ -2288,6 +2289,123 @@
         "title": "GBIFValidateArchiveRequest",
         "type": "object"
       },
+      "GalleryCard": {
+        "additionalProperties": false,
+        "description": "What gallery.yaml says. All optional here: what publishing needs is asked of the user if missing.\n\nA key it does not know is refused, so that a misspelt one is not silently left out of the publication.",
+        "properties": {
+          "authors": {
+            "items": {
+              "$ref": "#/components/schemas/ProductAuthor"
+            },
+            "title": "Authors",
+            "type": "array"
+          },
+          "copyright_holders": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Copyright Holders",
+            "type": "array"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductPublisher"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "title": "GalleryCard",
+        "type": "object"
+      },
+      "GalleryCardAnswer": {
+        "description": "What the editor of a gallery shows.",
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/GalleryCard"
+          },
+          "images": {
+            "$ref": "#/components/schemas/GalleryImagesAnswer"
+          }
+        },
+        "required": [
+          "card",
+          "images"
+        ],
+        "title": "GalleryCardAnswer",
+        "type": "object"
+      },
+      "GalleryImagesAnswer": {
+        "description": "The images of a gallery in numbers.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "with_gps": {
+            "title": "With Gps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "size",
+          "with_gps"
+        ],
+        "title": "GalleryImagesAnswer",
+        "type": "object"
+      },
       "GeneralSettings": {
         "description": "The section of the app itself: its log, its folders and its welcome page.",
         "properties": {
@@ -2616,6 +2734,17 @@
       "HFHTestTokenRequest": {
         "description": "A token to be tried.",
         "properties": {
+          "product_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Type"
+          },
           "repo_id": {
             "anyOf": [
               {
@@ -5906,6 +6035,24 @@
         "title": "UpdateDatapackageRequest",
         "type": "object"
       },
+      "UpdateGalleryCardRequest": {
+        "description": "What to write in the gallery.yaml of a working copy.",
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/GalleryCard"
+          },
+          "input_dir": {
+            "title": "Input Dir",
+            "type": "string"
+          }
+        },
+        "required": [
+          "input_dir",
+          "card"
+        ],
+        "title": "UpdateGalleryCardRequest",
+        "type": "object"
+      },
       "UpdateMetadataRequest": {
         "description": "What the user fills in of the metadata.",
         "properties": {
@@ -8598,6 +8745,24 @@
       "get": {
         "description": "The saved token's own datasets (its user's and its organizations')\n— for the wizard's \"new version\" picker.",
         "operationId": "my_datasets_api_hfh_datasets_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "product_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Type"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -8612,6 +8777,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "My Datasets",
@@ -8718,6 +8893,22 @@
               "title": "Repo Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "product_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Type"
+            }
           }
         ],
         "responses": {
@@ -8787,6 +8978,133 @@
         "summary": "Test Token",
         "tags": [
           "hfh"
+        ]
+      }
+    },
+    "/api/image-gallery/card": {
+      "get": {
+        "description": "What gallery.yaml says, and the images in numbers.",
+        "operationId": "card_api_image_gallery_card_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GalleryCardAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Card",
+        "tags": [
+          "image-gallery"
+        ]
+      }
+    },
+    "/api/image-gallery/resolve-source": {
+      "post": {
+        "description": "Takes a gallery as source: a folder of images, a zip or the address of a zip.",
+        "operationId": "resolve_source_api_image_gallery_resolve_source_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalSourceResolveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalSourceAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Source",
+        "tags": [
+          "image-gallery"
+        ]
+      }
+    },
+    "/api/image-gallery/update-card": {
+      "post": {
+        "description": "Writes gallery.yaml in the working copy. It is meant to be called before generating the metadata.",
+        "operationId": "update_card_api_image_gallery_update_card_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGalleryCardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Card",
+        "tags": [
+          "image-gallery"
         ]
       }
     },

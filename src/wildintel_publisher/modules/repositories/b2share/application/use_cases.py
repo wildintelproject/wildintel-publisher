@@ -41,6 +41,7 @@ from wildintel_publisher.modules.products.domain.envelope import (
     YOLO,
 )
 from wildintel_publisher.modules.products.domain.limits import gb_to_bytes
+from wildintel_publisher.modules.products.domain.hub import hub_kind, hub_url
 from wildintel_publisher.modules.products.domain.ports import ProductExport, RecordFiles
 from wildintel_publisher.shared.errors import AlreadyPublished, BadCredentials, LimitExceeded, MissingCredentials, NotPrepared, RepositoryError
 from wildintel_publisher.shared.environment import Environment
@@ -282,7 +283,7 @@ class B2ShareUseCases(B2ShareService):
         body = build_b2share_metadata(
             title=meta["title"], description=meta["description"], authors=meta["authors"],
             license_id=meta["license"]["id"],
-            related_identifier_url=f"https://huggingface.co/datasets/{hfh_repo_id}" if hfh_repo_id else None,
+            related_identifier_url=hub_url(hfh_repo_id, hub_kind(meta.get("product_type"))) if hfh_repo_id else None,
             version=meta.get("version"),
         )
         api = self._api

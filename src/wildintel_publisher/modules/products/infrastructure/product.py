@@ -36,6 +36,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from wildintel_publisher.modules.products.domain.envelope import (  # noqa: F401
     AI_MODEL,
+    IMAGE_GALLERY,
     BOOKKEEPING_FILENAMES, HUB_VIEWER_FILENAME, RECORD_FILENAMES,
     CAMTRAPDP,
     GENERATED_FILENAMES,
@@ -189,7 +190,7 @@ def get_adapter(product_type: str) -> ProductAdapter:
     """The adapter of a type.
 
     Args:
-        product_type: ``camtrapdp``, ``yolo``, ``software`` or ``ai_model``.
+        product_type: ``camtrapdp``, ``yolo``, ``software``, ``ai_model`` or ``image_gallery``.
 
     Returns:
         It.
@@ -304,7 +305,7 @@ def generate_metadata_json(
     read again.
 
     Args:
-        product_type: ``camtrapdp``, ``yolo``, ``software`` or ``ai_model``.
+        product_type: ``camtrapdp``, ``yolo``, ``software``, ``ai_model`` or ``image_gallery``.
         input_dir: The product.
         anonymize_coordinates: Round the coordinates.
         coordinate_decimals: Decimals kept.

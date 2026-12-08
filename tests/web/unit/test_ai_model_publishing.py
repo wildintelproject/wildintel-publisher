@@ -3,9 +3,11 @@ import time
 import zipfile
 from pathlib import Path
 
+import httpx
 import pytest
 import yaml
 from fastapi.testclient import TestClient
+from huggingface_hub.utils import RepositoryNotFoundError
 
 import wildintel_publisher.entrypoints.wiring.products  # noqa: F401  (registers the adapters)
 from wildintel_publisher.modules.products.infrastructure import product
@@ -89,15 +91,33 @@ def test_both_records_hold_the_model_and_no_code(tmp_path, monkeypatch, first, s
         assert "10.5281/zenodo.123" in text and "https://github.com/example/toy" in text
 
 
-def test_hugging_face_does_not_take_models_yet(tmp_path):
+def test_hugging_face_gets_the_model_and_hands_it_on(tmp_path, monkeypatch):
     from wildintel_publisher.web.main import app
     folder = _write_model(tmp_path / "model")
     product.generate_metadata_json(product.AI_MODEL, folder)
+    seen = {}
+    hfh_upload, record_upload = repositories.HfhSteps.upload, repositories.RecordSteps.upload
 
+    async def to_hub(self, cfg, upload):
+        await hfh_upload(self, cfg, upload)
+        seen["hub_files"] = sorted(
+            p.relative_to(upload.build_dir).as_posix() for p in upload.build_dir.rglob("*") if p.is_file()
+        )
+        seen["card"] = (upload.build_dir / "README.md").read_text(encoding="utf-8")
+
+    async def to_record(self, cfg, upload):
+        await record_upload(self, cfg, upload)
+        with zipfile.ZipFile(upload.build_dir / "ai_model.zip") as zf:
+            seen["zipped"] = sorted(zf.namelist())
+
+    monkeypatch.setattr(repositories.HfhSteps, "upload", to_hub)
+    monkeypatch.setattr(repositories.RecordSteps, "upload", to_record)
     with TestClient(app) as client:
         task = client.post("/api/publish/start", json={
-            "input_dir": str(folder), "version": "1.0", "dry_run": True,
-            "repos": [{"repo": "hfh", "repo_id": "me/model", "output_dir": str(tmp_path / "hfh")}],
+            "input_dir": str(folder), "version": "1.0", "dry_run": True, "repos": [
+                {"repo": "hfh", "repo_id": "me/model", "output_dir": str(tmp_path / "hfh")},
+                {"repo": "zenodo", "environment": "sandbox", "output_dir": str(tmp_path / "zenodo")},
+            ],
         }).json()["task_id"]
         for _ in range(500):
             status = client.get(f"/api/publish/{task}").json()
@@ -105,7 +125,38 @@ def test_hugging_face_does_not_take_models_yet(tmp_path):
                 break
             time.sleep(0.02)
 
-    assert status["status"] == "error" and "does not accept 'ai_model'" in status["error"], status
+    assert status["status"] == "done", status
+    assert status["repos"]["hfh"]["repo_url"] == "https://huggingface.co/me/model"  # a model, not a dataset
+    assert {"model.yaml", "weights/toy.pt", "additional_info/results.csv"} <= set(seen["hub_files"])
+    assert "train.py" not in seen["hub_files"] and not [f for f in seen["hub_files"] if f.endswith(".zip")]
+    assert seen["card"].startswith("---\nlicense: agpl-3.0\n")
+    assert seen["zipped"] == ["additional_info/results.csv", "model.yaml", "weights/toy.pt"]
+
+
+def test_a_model_is_uploaded_to_a_repository_of_models(tmp_path):
+    from unittest.mock import MagicMock, patch
+
+    from wildintel_publisher.entrypoints.wiring import hfh as wiring
+
+    folder = _write_model(tmp_path / "model")
+    product.generate_metadata_json(product.AI_MODEL, folder)
+    hub = "wildintel_publisher.modules.repositories.hfh.infrastructure.hub"
+    api = MagicMock()
+    api.repo_info.side_effect = RepositoryNotFoundError("no", response=httpx.Response(404, request=httpx.Request("GET", "https://x")))
+    api.list_repo_refs.return_value.tags = []
+    service = wiring.build_hfh()
+    export = tmp_path / "export"
+    service.prepare(input_dir=folder, output_dir=export, metadata=MagicMock(message=None, repository_code=None))
+
+    with patch(f"{hub}.whoami", return_value={"name": "me"}), patch(f"{hub}.HfApi", return_value=api), \
+         patch(f"{hub}.create_repo") as create:
+        url = service.upload(export, repo_id="me/model", token="hf_x")
+        service.tag_release(repo_id="me/model", token="hf_x", version="1.0", product_type="ai_model")
+
+    assert url == "https://huggingface.co/me/model"
+    assert create.call_args.kwargs["repo_type"] == "model"
+    assert api.upload_folder.call_args.kwargs["repo_type"] == "model"
+    assert api.create_tag.call_args.kwargs["repo_type"] == "model"
 
 
 def test_the_zenodo_record_links_the_training_data_and_the_code():

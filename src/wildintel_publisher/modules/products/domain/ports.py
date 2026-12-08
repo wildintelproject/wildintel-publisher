@@ -1230,3 +1230,110 @@ class ModelFolders(ABC):
         Returns:
             ``{"name", "size"}`` of each.
         """
+
+
+class GalleryService(ABC):
+    """A local image gallery, which is never modified: a session's working copy holds its gallery.yaml and links to its images."""
+
+    @abstractmethod
+    def resolve_source(self, path: str, *, task_id: str | None = None) -> dict[str, Any]:
+        """Makes or refreshes the working copy of a gallery.
+
+        Args:
+            path: The folder of the images, a zip file with them or the address of one.
+            task_id: The session of an earlier attempt, or None.
+
+        Returns:
+            ``{"status", "workingDir", "sourceDir", "datasetDir", "taskId", "error"}``; a source that is not valid is told in
+            ``error``.
+        """
+
+    @abstractmethod
+    def read_card(self, input_dir: Path) -> dict[str, Any]:
+        """What the editor shows.
+
+        Args:
+            input_dir: The working copy.
+
+        Returns:
+            ``{"card", "images"}``: what gallery.yaml says, and how many images there are, their size and how many say where they were taken.
+
+        Raises:
+            InvalidProduct: gallery.yaml cannot be read.
+        """
+
+    @abstractmethod
+    def update_card(self, input_dir: Path, card: Any) -> None:
+        """Writes gallery.yaml in the working copy.
+
+        Args:
+            input_dir: The working copy.
+            card: What it is to say.
+        """
+
+
+class GalleryFolders(ABC):
+    """Image galleries on disk. Its methods raise ``InvalidProduct`` on one that cannot be read."""
+
+    @abstractmethod
+    def extract_source(self, source: str, target: Path) -> Path:
+        """Extracts a gallery that comes in a zip.
+
+        Args:
+            source: The zip file, or its address.
+            target: The folder to extract into; what it had is replaced.
+
+        Returns:
+            The folder of the gallery.
+
+        Raises:
+            InvalidProduct: it is not a zip with images.
+            SourceError: it cannot be downloaded.
+            NotEnoughSpace: it does not fit.
+        """
+
+    @abstractmethod
+    def create_working_copy(self, source: Path, target: Path) -> Path:
+        """A folder with its own gallery.yaml, empty if the source has none, and links to the images under ``images/``.
+
+        Args:
+            source: The folder of the gallery.
+            target: The folder to make; what it had is replaced.
+
+        Returns:
+            It.
+
+        Raises:
+            InvalidProduct: there are no images, or its gallery.yaml is not valid.
+        """
+
+    @abstractmethod
+    def read_card(self, directory: Path) -> dict[str, Any]:
+        """What gallery.yaml says.
+
+        Args:
+            directory: The folder of the gallery.
+
+        Returns:
+            Its keys.
+        """
+
+    @abstractmethod
+    def write_card(self, directory: Path, card: Any) -> None:
+        """Writes gallery.yaml, without the keys left empty.
+
+        Args:
+            directory: The folder of the gallery.
+            card: What it is to say.
+        """
+
+    @abstractmethod
+    def summary(self, directory: Path) -> dict[str, int]:
+        """The images in numbers.
+
+        Args:
+            directory: The folder of the gallery.
+
+        Returns:
+            ``count``, ``size`` in bytes and ``with_gps``.
+        """

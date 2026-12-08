@@ -18,6 +18,9 @@ Link = tuple[Repo, str, Optional[Environment]]
 CITATION_FILENAME = "CITATION.cff"
 
 _HFH_URL = re.compile(r"huggingface\.co/datasets/([\w.-]+/[\w.-]+)")
+_HFH_MODEL_URL = re.compile(r"huggingface\.co/(?!datasets/|spaces/|settings/)([\w.-]+/[\w.-]+)")
+# What the identifier of a model of the Hub begins with, to tell it from a dataset of the same name.
+HFH_MODEL_PREFIX = "models/"
 _ZENODO_DOI = re.compile(r"^10\.\d{4,9}/zenodo\.(\d+)$", re.IGNORECASE)
 _ZENODO_URL = re.compile(r"(sandbox\.)?zenodo\.org/(?:records?|deposit|uploads)/(\d+)")
 _B2SHARE_DOI = re.compile(r"^10\.\d{4,9}/b2share\.([a-z0-9]{5}-[a-z0-9]{5})$", re.IGNORECASE)
@@ -160,6 +163,8 @@ def links_from(citation: Citation, related_urls: list[str]) -> list[Link]:
     for url in [*citation.urls, *related_urls]:
         if match := _HFH_URL.search(url):
             links.append(("hfh", match.group(1), None))
+        elif match := _HFH_MODEL_URL.search(url):
+            links.append(("hfh", HFH_MODEL_PREFIX + match.group(1), None))
     return links
 
 
@@ -197,11 +202,15 @@ def normalize(repo: Repo, identifier: str) -> tuple[str, Optional[Environment]]:
         ('42', 'sandbox')
         >>> normalize("hfh", " me/lynx ")
         ('me/lynx', None)
+        >>> normalize("hfh", "https://huggingface.co/me/detector")
+        ('models/me/detector', None)
     """
     value = identifier.strip().removeprefix("https://doi.org/").removeprefix("http://doi.org/")
     if repo == "hfh":
         if match := _HFH_URL.search(value):
             return match.group(1), None
+        if match := _HFH_MODEL_URL.search(value):
+            return HFH_MODEL_PREFIX + match.group(1), None
         if re.fullmatch(r"[\w.-]+/[\w.-]+", value):
             return value, None
         raise InvalidValue(f"{identifier!r} is not a Hugging Face Hub dataset (expected owner/name or its URL).")

@@ -14,8 +14,10 @@
   repository's `prepare`/`upload`/`release` commands work identically regardless of
   product type — see the [Developer Guide](developer-guide.md#adding-a-new-product-type)
   for what adding a new one involves.
-- **AI models** — trained weights published as their own citable artifact, to Zenodo and
-  B2SHARE; see [AI Model](product-ai-model.md).
+- **AI models** — trained weights published as their own citable artifact, to Hugging Face
+  Hub (as a model), Zenodo and B2SHARE; see [AI Model](product-ai-model.md).
+- **Image galleries** — images on their own, to the same repositories; see
+  [Image Gallery](product-image-gallery.md).
 
 ## Repository integrations
 

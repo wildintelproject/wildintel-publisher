@@ -19,11 +19,11 @@ from wildintel_publisher.modules.repositories.hfh.domain.repository import (
     RECORD_FILENAME,
     SYNC_FILENAMES,
     check_repo_id,
-    dataset_url,
     with_new_hashes,
 )
 from wildintel_publisher.modules.products.domain.citation import format_apa_citation
-from wildintel_publisher.modules.products.domain.envelope import CAMTRAPDP, DEFAULT_IMAGE_TIMEOUT, HUB_VIEWER_FILENAME, METADATA_FILENAME, YOLO
+from wildintel_publisher.modules.products.domain.envelope import AI_MODEL, CAMTRAPDP, DEFAULT_IMAGE_TIMEOUT, HUB_VIEWER_FILENAME, IMAGE_GALLERY, METADATA_FILENAME, YOLO
+from wildintel_publisher.modules.products.domain.hub import DATASET, MODEL, hub_kind, hub_url
 from wildintel_publisher.modules.products.domain.ports import CitationTexts, ProductExport
 from wildintel_publisher.modules.products.domain.versions import highest_version
 from wildintel_publisher.shared.errors import AlreadyPublished, MissingCredentials, NotPrepared, RepositoryError
@@ -75,21 +75,23 @@ class HFHUseCases(HFHService):
         """See ``HFHService.save_config``."""
         self._config.save(repo_id.split("/", 1)[0] if repo_id else None, token)
 
-    def test_token(self, token: str, repo_id: str | None = None, version: str | None = None) -> dict:
+    def test_token(
+        self, token: str, repo_id: str | None = None, version: str | None = None, product_type: str | None = None,
+    ) -> dict:
         """See ``HFHService.test_token``."""
         info = self._hub.whoami(token)
-        conflict = bool(repo_id and version and self.tag_exists(repo_id, version, token))
+        conflict = bool(repo_id and version and self.tag_exists(repo_id, version, token, product_type))
         return {"ok": True, "username": info.get("name"), "version_conflict": conflict}
 
-    def repo_exists(self, repo_id: str, token: str | None) -> bool:
+    def repo_exists(self, repo_id: str, token: str | None, product_type: str | None = None) -> bool:
         """See ``HFHService.repo_exists``."""
-        return self._hub.repo_exists(repo_id, token)
+        return self._hub.repo_exists(repo_id, token, hub_kind(product_type))
 
-    def list_my_datasets(self, token: str) -> list[dict]:
+    def list_my_datasets(self, token: str, product_type: str | None = None) -> list[dict]:
         """See ``HFHService.list_my_datasets``."""
         info = self._hub.whoami(token)
         owners = [info.get("name"), *(org.get("name") for org in info.get("orgs") or [])]
-        datasets = self._hub.datasets_of(token, [owner for owner in owners if owner])
+        datasets = self._hub.datasets_of(token, [owner for owner in owners if owner], hub_kind(product_type))
         return sorted(
             (
                 {"id": d["id"], "title": d["title"], "version": highest_version(d["tags"]), "published": d["published"]}
@@ -98,9 +100,9 @@ class HFHUseCases(HFHService):
             key=lambda d: d["title"].lower(),
         )
 
-    def tag_exists(self, repo_id: str, tag: str, token: str) -> bool:
+    def tag_exists(self, repo_id: str, tag: str, token: str, product_type: str | None = None) -> bool:
         """See ``HFHService.tag_exists``."""
-        return tag in self._hub.tags(repo_id, token)
+        return tag in self._hub.tags(repo_id, token, hub_kind(product_type))
 
     # ── the publication ──
 
@@ -126,7 +128,7 @@ class HFHUseCases(HFHService):
             input_dir, output_dir, product_type=product_type, mirror=mirror_images, image_timeout=image_timeout,
             media_dir=media_dir, media_cache_dir=media_cache_dir,
         )
-        if product_type == YOLO:
+        if product_type in (YOLO, IMAGE_GALLERY):
             sharded, limit = export.shard_for_hub(output_dir)
             for split in sharded:
                 self._say(
@@ -152,8 +154,8 @@ class HFHUseCases(HFHService):
             version=version, date_released=released, license_id=license_["id"], repository_code=metadata.repository_code,
             publisher=publisher, copyright_holders=holders,
         )
-        # Not for YOLO: its loose files are the whole dataset already, and a zip would double the repository.
-        if mirror_images and product_type != YOLO:
+        # Only for the others: the loose files of these are the whole product already, and a zip would double the repository.
+        if mirror_images and product_type not in (YOLO, AI_MODEL, IMAGE_GALLERY):
             export.bundle_local_zip(input_dir, output_dir, product_type, f"{product_type}-local.zip", embed_images=False)
         export.write_checksums(output_dir)
         self._say(f"[green]✔  HuggingFace Hub export prepared in {output_dir}[/green]")
@@ -173,7 +175,7 @@ class HFHUseCases(HFHService):
             "location_template": "hfh/_readme-location.md.j2",
             "apa_citation": format_apa_citation(
                 authors=authors, title=title, version=version, date_released=date_released,
-                publisher=(publisher or {}).get("name") or "Hugging Face", url=dataset_url(PLACEHOLDER_REPO_ID),
+                publisher=(publisher or {}).get("name") or "Hugging Face", url=hub_url(PLACEHOLDER_REPO_ID, hub_kind(product_type)),
                 copyright_holders=copyright_holders,
             ),
         })
@@ -191,21 +193,22 @@ class HFHUseCases(HFHService):
         product_type = meta["product_type"]
         mirror_images = mirror_images or export.always_mirrors(product_type)
         version = meta.get("version") or DEFAULT_VERSION
+        kind = hub_kind(product_type)
 
-        if not self._hub.repo_exists(repo_id, token):
+        if not self._hub.repo_exists(repo_id, token, kind):
             self._say(f"Repository {repo_id} does not exist — creating it ({'private' if private else 'public'})...")
             try:
-                self._hub.create_repo(repo_id, token, private=private)
+                self._hub.create_repo(repo_id, token, private=private, kind=kind)
             except Exception as exc:
                 raise RepositoryError(f"Could not create repository {repo_id}: {exc}") from exc
-        elif self.tag_exists(repo_id, version, token):
+        elif self.tag_exists(repo_id, version, token, product_type):
             # Before spending bandwidth; the check that cannot be raced is the one when tagging.
             raise AlreadyPublished(
                 f"Version '{version}' has already been published to {repo_id} (a tag with that name "
                 "already exists) — bump metadata.json's version before publishing again."
             )
 
-        url = dataset_url(repo_id)
+        url = hub_url(repo_id, kind)
         self._files.set_repo_id_in_readme(output_dir / README_FILENAME, PLACEHOLDER_REPO_ID, repo_id)
         self._files.set_url_in_citation(output_dir / CITATION_FILENAME, url)
         if mirror_images:
@@ -220,7 +223,7 @@ class HFHUseCases(HFHService):
         try:
             self._hub.upload_export(
                 output_dir, repo_id, token, message=f"Publish version {version} via wildintel-publisher",
-                ignore=[METADATA_FILENAME, HUB_VIEWER_FILENAME, RECORD_FILENAME],
+                ignore=[METADATA_FILENAME, HUB_VIEWER_FILENAME, RECORD_FILENAME], kind=kind,
             )
         except Exception as exc:
             raise RepositoryError(f"Could not upload the export to {repo_id}: {exc}") from exc
@@ -231,25 +234,29 @@ class HFHUseCases(HFHService):
         self._say(f"[green]✔  Uploaded to {url} (not tagged yet — see 'hfh release').[/green]")
         return url
 
-    def tag_release(self, *, repo_id: str, token: str, version: str) -> str:
+    def tag_release(self, *, repo_id: str, token: str, version: str, product_type: str | None = None) -> str:
         """See ``HFHService.tag_release``."""
-        self._hub.create_tag(repo_id, version, token)
+        kind = hub_kind(product_type)
+        self._hub.create_tag(repo_id, version, token, kind)
         self._say(f"  Tagged {repo_id} as '{version}'.")
-        url = dataset_url(repo_id)
+        url = hub_url(repo_id, kind)
         self._say(f"[green]✔  Published at {url}[/green]")
         return url
 
-    def release(self, *, repo_id: str, token: str, dry_run: bool = False, verify_only: bool = False) -> bool:
+    def release(
+        self, *, repo_id: str, token: str, dry_run: bool = False, verify_only: bool = False, product_type: str | None = None,
+    ) -> bool:
         """See ``HFHService.release``."""
-        if not self._hub.is_private(repo_id, token):
+        kind = hub_kind(product_type)
+        if not self._hub.is_private(repo_id, token, kind):
             self._say(f"Repository {repo_id} is already public.")
         elif dry_run or verify_only:
             self._say(f"[yellow]Repository {repo_id} is still private.[/yellow]")
         else:
             self._say(f"Making repository {repo_id} public ...")
-            self._hub.make_public(repo_id, token)
+            self._hub.make_public(repo_id, token, kind)
 
-        url = dataset_url(repo_id)
+        url = hub_url(repo_id, kind)
         accessible = self._hub.is_reachable(url) and self._hub.is_reachable(f"{url}/tree/main")
         if verify_only and not accessible:
             raise RepositoryError(f"{repo_id} is not publicly accessible yet ({url}).")
@@ -267,16 +274,47 @@ class HFHUseCases(HFHService):
         self._files.copy_present(KEPT_EXTRA_FILES, output_dir, target_dir)
         return target_dir
 
-    def download_repo(self, *, repo_id: str, token: str, target_dir: Path) -> Path:
+    def download_repo(self, *, repo_id: str, token: str, target_dir: Path, product_type: str | None = None) -> Path:
         """See ``HFHService.download_repo``."""
-        self._hub.snapshot(repo_id, token, target_dir)
+        self._hub.snapshot(repo_id, token, target_dir, hub_kind(product_type))
         return target_dir
 
-    def sync_in_repo(self, *, repo_id: str, token: str, commit_message: str, edit: Callable[[Path], Optional[_T]]) -> Optional[_T]:
+    def _kind_of(self, repo_id: str, token: str) -> str:
+        """Whether a published repository is of datasets or of models, when nothing else says.
+
+        Args:
+            repo_id: ``user_or_organization/name``.
+            token: The Hub token.
+
+        Returns:
+            ``model`` if only a model has that name and a citation; ``dataset`` otherwise.
+
+        Raises:
+            RepositoryError: A dataset and a model of that name both have one.
+        """
+        if not self._hub.repo_exists(repo_id, token, MODEL):
+            return DATASET
+        with self._files.scratch_folder("hfh-kind-") as folder:
+            self._hub.download_file(repo_id, token, CITATION_FILENAME, folder, MODEL)
+            if not self._files.is_file(folder / CITATION_FILENAME):
+                return DATASET
+        if self._hub.repo_exists(repo_id, token, DATASET):
+            with self._files.scratch_folder("hfh-kind-") as folder:
+                self._hub.download_file(repo_id, token, CITATION_FILENAME, folder, DATASET)
+                if self._files.is_file(folder / CITATION_FILENAME):
+                    raise RepositoryError(
+                        f"{repo_id} is both a published dataset and a published model: which one is meant cannot be told."
+                    )
+        return MODEL
+
+    def sync_in_repo(
+        self, *, repo_id: str, token: str, commit_message: str, edit: Callable[[Path], Optional[_T]],
+    ) -> Optional[_T]:
         """See ``HFHService.sync_in_repo``."""
         with self._files.scratch_folder("hfh-sync-") as folder:
+            kind = self._kind_of(repo_id, token)
             for name in SYNC_FILENAMES:
-                self._hub.download_file(repo_id, token, name, folder)
+                self._hub.download_file(repo_id, token, name, folder, kind)
             if not self._files.is_file(folder / CITATION_FILENAME):
                 raise NotPrepared(f"{repo_id} has no CITATION.cff — publish the dataset there first.")
             sums = folder / CHECKSUM_FILENAME
@@ -297,7 +335,7 @@ class HFHUseCases(HFHService):
 
             for name in SYNC_FILENAMES:
                 if self._files.is_file(folder / name):
-                    self._hub.upload_file(repo_id, token, name, folder / name, commit_message)
+                    self._hub.upload_file(repo_id, token, name, folder / name, commit_message, kind)
             return result
 
     # ── in the background ──
@@ -327,10 +365,14 @@ class HFHUseCases(HFHService):
                     self._tasks[task_id]["stage"] = "releasing"
                     # The version in metadata.json wins over the one asked for, as in the upload.
                     meta = await asyncio.to_thread(self._export.metadata, build_dir)
+                    product_type = meta.get("product_type")
                     await asyncio.to_thread(
                         self.tag_release, repo_id=repo_id, token=token, version=meta.get("version") or version,
+                        product_type=product_type,
                     )
-                    await asyncio.to_thread(self.release, repo_id=repo_id, token=token, dry_run=False, verify_only=False)
+                    await asyncio.to_thread(
+                        self.release, repo_id=repo_id, token=token, dry_run=False, verify_only=False, product_type=product_type,
+                    )
                     await asyncio.to_thread(self.copy_prepared_output, output_dir=build_dir, target_dir=output_dir)
                     self._tasks[task_id] = {
                         "status": "done", "stage": "done", "repo_url": url,

@@ -21,22 +21,6 @@ KEPT_EXTRA_FILES = [CITATION_FILENAME, CHECKSUM_FILENAME, README_FILENAME]
 SYNC_FILENAMES = (CITATION_FILENAME, README_FILENAME, CHECKSUM_FILENAME)
 
 
-def dataset_url(repo_id: str) -> str:
-    """The address of a dataset.
-
-    Args:
-        repo_id: ``user_or_organization/dataset``.
-
-    Returns:
-        Its page on the Hub.
-
-    Examples:
-        >>> dataset_url("org/camera-traps")
-        'https://huggingface.co/datasets/org/camera-traps'
-    """
-    return f"https://huggingface.co/datasets/{repo_id}"
-
-
 def check_repo_id(repo_id: str) -> None:
     """Checks that a repository id says its owner.
 

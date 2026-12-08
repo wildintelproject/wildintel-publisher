@@ -3,8 +3,7 @@
 A trained model: its weights and the description of what it does. **No source code** is published; `model.yaml` may link
 to it.
 
-!!! note
-    Not published to Hugging Face yet: it goes to Zenodo and B2SHARE.
+It goes to Hugging Face Hub, Zenodo and B2SHARE; the web app always includes Zenodo.
 
 In the web app, pick **AI Model**, give the folder, zip or address, and fill in the editor. A folder with only
 `weights/` is enough: the editor writes `model.yaml` in a working copy, and your folder is not changed. What you
@@ -52,5 +51,7 @@ The weights are never opened: loading some formats runs the code they carry. Eve
 
 ## What is published
 
-A record with `ai_model.zip` (the three entries above), `README.md`, `CITATION.cff`, `LICENSE` and the checksums. On
+On Hugging Face Hub, a **model** repository (not a dataset one) with the files as they are and a model card.
+
+On Zenodo and B2SHARE, a record with `ai_model.zip` (the three entries above), `README.md`, `CITATION.cff`, `LICENSE` and the checksums. On
 Zenodo the record also links to the training dataset and to the code, if `model.yaml` names them.

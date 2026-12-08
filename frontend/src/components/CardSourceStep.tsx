@@ -12,8 +12,22 @@ const PICKER_TITLE = 'Select the directory'
 const ZIP_PICKER_TITLE = 'Select the zip file'
 const isAddress = (text: string) => /^https?:\/\//i.test(text.trim())
 
+const KINDS = {
+  ai_model: {
+    resolve: api.modelResolveSource, noun: 'model', read: 'Model read. Go on to describe it.', example: '/path/to/my-model',
+    notIt: 'That does not hold an AI model.',
+    hint: <>It needs the weights in <code>weights/</code>. <code>model.yaml</code> and <code>additional_info/</code> are optional; nothing else is published.</>,
+  },
+  image_gallery: {
+    resolve: api.galleryResolveSource, noun: 'gallery', read: 'Images read. Go on to describe them.', example: '/path/to/my-images',
+    notIt: 'That does not hold images.',
+    hint: <>A folder of images, or one with them in <code>images/</code>. <code>gallery.yaml</code> is optional; only the images and it are published.</>,
+  },
+}
+
 interface Props {
-  /** Called with the working copy once the model is read, or null while it is not. */
+  kind: keyof typeof KINDS
+  /** Called with the working copy once the source is read, or null while it is not. */
   onSelectionChange: (selection: LocalSourceSelection | null) => void
   onContinue: () => void
   onBack: () => void
@@ -21,8 +35,9 @@ interface Props {
   initialSessionTaskId?: string
 }
 
-/** The first step of an AI model: a folder, a zip or the address of a zip, with its weights/. */
-export default function ModelSourceStep({ onSelectionChange, onContinue, onBack, initialPath, initialSessionTaskId }: Props) {
+/** The first step of an AI model or an image gallery: a folder, a zip or the address of a zip. */
+export default function CardSourceStep({ kind: productKind, onSelectionChange, onContinue, onBack, initialPath, initialSessionTaskId }: Props) {
+  const product = KINDS[productKind]
   const [path, setPath] = useState(initialPath ?? '')
   const [reading, setReading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -40,16 +55,16 @@ export default function ModelSourceStep({ onSelectionChange, onContinue, onBack,
     setReading(true); setError(null); setRead(false)
     onSelectionChange(null)
     try {
-      const found = await api.modelResolveSource(source, sessionTaskIdRef.current)
+      const found = await product.resolve(source, sessionTaskIdRef.current)
       sessionTaskIdRef.current = found.taskId
       if (found.status !== 'valid' || !found.workingDir) {
-        setError(found.error ?? 'That does not hold an AI model.')
+        setError(found.error ?? product.notIt)
         return
       }
       setRead(true)
       onSelectionChange({ path: found.workingDir, sourcePath: source, sessionTaskId: found.taskId })
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The model could not be read.')
+      setError(e instanceof Error ? e.message : `The ${product.noun} could not be read.`)
     } finally {
       setReading(false)
     }
@@ -72,22 +87,22 @@ export default function ModelSourceStep({ onSelectionChange, onContinue, onBack,
 
   return (
     <div>
-      <label htmlFor="model-source" className="block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300">Folder, zip file or URL</label>
+      <label htmlFor="card-source" className="block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300">Folder, zip file or URL</label>
       <div className="flex gap-2">
         <input
-          id="model-source" type="text" className={inputClass} value={path} placeholder="/path/to/my-model"
+          id="card-source" type="text" className={inputClass} value={path} placeholder={product.example}
           onChange={(e) => change(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void resolve(path) }}
         />
         <button type="button" className={btnOutline} disabled={reading} onClick={() => browse('folder')}>Folder…</button>
         <button type="button" className={btnOutline} disabled={reading} onClick={() => browse('zip')}>ZIP…</button>
       </div>
       <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-        It needs the weights in <code>weights/</code>. <code>model.yaml</code> and <code>additional_info/</code> are optional; nothing else is published.
+        {product.hint}
       </p>
 
-      {reading && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400 mt-3">Reading the model…</p>}
+      {reading && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400 mt-3">Reading the {product.noun}…</p>}
       {error && <Notice kind="error" role="alert" className="mt-3">{error}</Notice>}
-      {read && <Notice kind="info" role="status" className="mt-3">Model read. Go on to describe it.</Notice>}
+      {read && <Notice kind="info" role="status" className="mt-3">{product.read}</Notice>}
 
       <div className="flex items-center justify-between gap-3 mt-8">
         <button type="button" className={btnOutline} disabled={reading} onClick={onBack}>Back</button>

@@ -11,6 +11,8 @@ export function preparedCoreFiles(productType: ProductType | null | undefined): 
       return { what: 'the dataset files (data.yaml, images/, labels/)', imagesSeparate: false }
     case 'ai_model':
       return { what: 'the model files (model.yaml, weights/, additional_info/)', imagesSeparate: false }
+    case 'image_gallery':
+      return { what: 'the gallery files (gallery.yaml, images/)', imagesSeparate: false }
     case 'software':
       return { what: "the application's own files", imagesSeparate: false }
     case 'camtrapdp':

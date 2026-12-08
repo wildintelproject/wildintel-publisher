@@ -182,7 +182,7 @@ On the wizard's first screen, pick what you want to publish. Currently we can pu
 - **[AI Model](product-ai-model.md)** — a trained model, from a folder, a zip or the address of a zip.
 - **EBV** *(coming soon)* — Essential Biodiversity Variables derived from the project
   data.
-- **Image Gallery** *(coming soon)* — a curated gallery of camera-trap images.
+- **[Image Gallery](product-image-gallery.md)** — images from a folder, a zip or the address of a zip.
 
 Each of the first three links above walks through the wizard for that product, screen by
 screen, with screenshots — the rest are shown on this screen but aren't selectable yet.

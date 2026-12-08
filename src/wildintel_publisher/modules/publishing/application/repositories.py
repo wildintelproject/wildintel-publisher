@@ -18,6 +18,7 @@ from wildintel_publisher.modules.repositories.hfh.domain import repository as hf
 from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
 from wildintel_publisher.modules.products.domain.envelope import CAMTRAPDP
 from wildintel_publisher.modules.products.domain.homepage import hfh_repo_id_of
+from wildintel_publisher.modules.products.domain.hub import MODEL, hub_kind
 from wildintel_publisher.modules.products.domain.ports import ProductExport
 from wildintel_publisher.modules.publishing.application.session_files import SessionFiles
 from wildintel_publisher.modules.publishing.domain.plan import (
@@ -125,6 +126,19 @@ class HfhSteps(RepositorySteps):
         """
         self._hfh, self._session = hfh, session
 
+    @staticmethod
+    def _kind(cfg: dict) -> dict:
+        """What the calls that only get a repository's id are told, so that they look among the right ones.
+
+        Args:
+            cfg: The configuration of the repository.
+
+        Returns:
+            The type of product for an AI model; nothing for the rest, which are datasets, the default.
+        """
+        product_type = cfg.get("product_type")
+        return {"product_type": product_type} if hub_kind(product_type) == MODEL else {}
+
     async def upload(self, cfg: dict, upload: Upload) -> None:
         """See ``RepositorySteps.upload``."""
         upload.status["stage"] = "preparing"
@@ -164,9 +178,12 @@ class HfhSteps(RepositorySteps):
         if dry_run:
             return
         version = await asyncio.to_thread(self._session.read_hfh_version, build_dir, session_dir)
-        await asyncio.to_thread(self._hfh.tag_release, repo_id=cfg["repo_id"], token=cfg["token"], version=version)
+        await asyncio.to_thread(
+            self._hfh.tag_release, repo_id=cfg["repo_id"], token=cfg["token"], version=version, **self._kind(cfg),
+        )
         await asyncio.to_thread(
             self._hfh.release, repo_id=cfg["repo_id"], token=cfg["token"], dry_run=False, verify_only=False,
+            **self._kind(cfg),
         )
 
     async def copy_output(self, *, build_dir: Path, output_dir: Path) -> None:
@@ -176,7 +193,10 @@ class HfhSteps(RepositorySteps):
     async def download(self, cfg: dict, *, session_dir: Path, build_dir: Path, target_dir: Path) -> None:
         # The files are already on the default branch, tagged or not: the repository's id is enough.
         """See ``RepositorySteps.download``: the files are on the default branch, tagged or not."""
-        await asyncio.to_thread(self._hfh.download_repo, repo_id=cfg["repo_id"], token=cfg["token"], target_dir=target_dir)
+        await asyncio.to_thread(
+            self._hfh.download_repo, repo_id=cfg["repo_id"], token=cfg["token"], target_dir=target_dir,
+            **self._kind(cfg),
+        )
 
 
 class RecordSteps(RepositorySteps):

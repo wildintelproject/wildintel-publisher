@@ -68,6 +68,17 @@ interface Props {
   onConfigured: (config: HfhPublishConfig) => void
 }
 
+/** The products whose files are all uploaded: there is nothing to link to instead. */
+function isAlwaysComplete(productType: ProductType | null | undefined) {
+  return productType === 'yolo' || productType === 'ai_model' || productType === 'image_gallery'
+}
+
+function completeChoice(productType: ProductType | null | undefined) {
+  if (productType === 'ai_model') return { title: 'The whole model.', description: 'Its weights and its model card, to a model repository.' }
+  if (productType === 'image_gallery') return { title: 'All the images.', description: 'Linking isn\'t available because they are local files with no other host.' }
+  return { title: 'Images and labels, in full.', description: "Linking to the images isn't available because they are local files with no other host." }
+}
+
 function slugifyRepoName(title: string): string {
   return title.toLowerCase().replace(/\s+/g, '')
 }
@@ -82,7 +93,7 @@ export default function HFHPublishForm({ productType, publication, productTitle,
     const [hfUser, repoName] = initialConfig.repoId.split('/')
     return { outputDir: initialConfig.outputDir, hfUser: hfUser ?? '', repoName: repoName ?? '' }
   })
-  const [mirrorImages, setMirrorImages] = useState(productType === 'yolo' || (initialConfig?.mirrorImages ?? true))
+  const [mirrorImages, setMirrorImages] = useState(isAlwaysComplete(productType) || (initialConfig?.mirrorImages ?? true))
   const [outputMode, setOutputMode] = useState<OutputMode>(initialConfig?.outputMode ?? 'prepared')
   const [priv, setPriv] = useState(initialConfig?.priv ?? false)
   const [hasSavedToken, setHasSavedToken] = useState(false)
@@ -97,12 +108,12 @@ export default function HFHPublishForm({ productType, publication, productTitle,
     if (publication?.kind !== 'new' || !repoId) return
     let cancelled = false
     const handle = setTimeout(() => {
-      api.hfhRepoExists(repoId)
+      ;(productType === 'ai_model' ? api.hfhRepoExists(repoId, productType) : api.hfhRepoExists(repoId))
         .then((r) => { if (!cancelled && r.exists) setExistingRepo(repoId) })
         .catch(() => { /* just no warning */ })
     }, 400)
     return () => { cancelled = true; clearTimeout(handle) }
-  }, [repoId, publication?.kind])
+  }, [repoId, publication?.kind, productType])
 
   // Prefill the username/org from settings.toml — the same file 'hfh
   // config' reads/writes on the CLI. Only the username is remembered
@@ -186,7 +197,7 @@ export default function HFHPublishForm({ productType, publication, productTitle,
           <input
             id="hfh-repo-name"
             className={inputClass}
-            placeholder="dataset"
+            placeholder={productType === 'ai_model' ? 'model' : 'dataset'}
             value={form.repoName}
             onChange={(e) => setField('repoName', e.target.value)}
           />
@@ -206,7 +217,7 @@ export default function HFHPublishForm({ productType, publication, productTitle,
       )}
       {publication?.kind === 'version' && !found && (
         <p className={hintClass}>
-          No Hugging Face Hub dataset was found for the previous version — this creates its first one.
+          No Hugging Face Hub {productType === 'ai_model' ? 'model' : 'dataset'} was found for the previous version — this creates its first one.
         </p>
       )}
       {existingRepo && existingRepo === repoId && (
@@ -241,11 +252,8 @@ export default function HFHPublishForm({ productType, publication, productTitle,
       </Section>
 
       <Section title="What gets uploaded">
-        {productType === 'yolo' ? (
-          <LockedChoice
-            title="Images and labels, in full."
-            description="Linking to the images isn't available because they are local files with no other host."
-          />
+        {isAlwaysComplete(productType) ? (
+          <LockedChoice {...completeChoice(productType)} />
         ) : (
           <ChoiceCards
             name="hfh-mode" label="What gets uploaded" layout="row"

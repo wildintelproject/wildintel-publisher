@@ -15,6 +15,7 @@ it can be published to.
 | [AI Dataset](product-yolo.md) | An already-local dataset in YOLO training format | Available |
 | [Software Application](product-software.md) | A git repository, cloned via its URL | Available |
 | [AI Model](product-ai-model.md) | A folder, a zip or the address of a zip, with its weights | Available |
+| [Image Gallery](product-image-gallery.md) | A folder of images, a zip or the address of a zip | Available |
 
 - **[Camtrap DP](product-camtrapdp.md)** — camera-trap deployments, media, and species
   observations, in the [Camtrap DP](https://camtrap-dp.tdwg.org/) standard. Comes from a
@@ -27,6 +28,8 @@ it can be published to.
   citable artifact. Comes from a `git clone` of a repository URL you provide.
 - **[AI Model](product-ai-model.md)** — trained weights and the description of the model,
   published as their own citable artifact. No source code.
+- **[Image Gallery](product-image-gallery.md)** — images on their own, with no detections,
+  observations or labels.
 
 More product types are planned as WildINTEL produces more kinds of data and models to
 share. Every product type shares a common description — title, description, version,
@@ -49,12 +52,12 @@ fit for either. Conversely, a software application has no media/dataset content 
 own, so Hugging Face Hub isn't a fit for it either — only Zenodo/B2SHARE, which mint a
 DOI for the code itself.
 
-| Repository | Camtrap DP | AI Dataset | Software Application | AI Model |
-|---|:---:|:---:|:---:|:---:|
-| [Hugging Face Hub](publishing-hfh.md) | ✅ | ✅ | ❌ | 🔜 |
-| [Zenodo](publishing-zenodo.md) | ✅ | ✅ | ✅ | ✅ |
-| [B2SHARE (EUDAT)](publishing-b2share.md) 🇪🇺 | ✅ | ✅ | ✅ | ✅ |
-| [GBIF](publishing-gbif.md) | ✅ | ❌ | ❌ | ❌ |
+| Repository | Camtrap DP | AI Dataset | Software Application | AI Model | Image Gallery |
+|---|:---:|:---:|:---:|:---:|:---:|
+| [Hugging Face Hub](publishing-hfh.md) | ✅ | ✅ | ❌ | ✅ | ✅ |
+| [Zenodo](publishing-zenodo.md) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [B2SHARE (EUDAT)](publishing-b2share.md) 🇪🇺 | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [GBIF](publishing-gbif.md) | ✅ | ❌ | ❌ | ❌ | ❌ |
 
 ✅ available today · 🔜 planned · ❌ not applicable
 

@@ -28,7 +28,7 @@ def test_a_dataset_without_citation_has_an_empty_one(monkeypatch):
 
     monkeypatch.setattr(published, "hf_hub_download", missing)
 
-    assert published.HttpPublishedRepositories().hub_citation("someone/data", None) == Citation()
+    assert published.HttpPublishedRepositories().hub_citation("someone/data", None, "dataset") == Citation()
 
 
 @pytest.mark.parametrize("repo, identifier", [("zenodo", "12345"), ("b2share", "abcde-12345")])

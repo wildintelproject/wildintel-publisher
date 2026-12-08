@@ -3,7 +3,7 @@ import Notice from './Notice'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import ChoiceCards from './ChoiceCards'
-import type { PreviousVersion, Publication, PublicationKind } from '../types'
+import type { PreviousVersion, ProductType, Publication, PublicationKind } from '../types'
 
 const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
 const selectClass = 'px-2 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
@@ -42,10 +42,11 @@ function sortPublished(items: Published[], order: SortOrder): Published[] {
 
 /** The identifier the lookup gets for an item picked from a list: its URL,
  * so the environment it lives on is never guessed. */
-function identifierFor(repo: LookupRepo, environment: Environment, id: string): string {
+function identifierFor(repo: LookupRepo, environment: Environment, id: string, productType?: ProductType | null): string {
   const sandbox = environment === 'sandbox'
   switch (repo) {
-    case 'hfh': return id
+    // A model's address tells it from a dataset of the same name.
+    case 'hfh': return productType === 'ai_model' ? `https://huggingface.co/${id}` : id
     case 'zenodo': return `https://${sandbox ? 'sandbox.zenodo.org' : 'zenodo.org'}/records/${id}`
     case 'b2share': return `https://${sandbox ? 'trng-b2share.eudat.eu' : 'b2share.eudat.eu'}/records/${id}`
     case 'gbif': return sandbox ? `https://registry.gbif-test.org/dataset/${id}` : `https://www.gbif.org/dataset/${id}`
@@ -53,17 +54,17 @@ function identifierFor(repo: LookupRepo, environment: Environment, id: string): 
 }
 
 /** Where to see a published item on the repository's own website. */
-function pageUrlFor(repo: LookupRepo, environment: Environment, id: string): string {
-  return repo === 'hfh' ? `https://huggingface.co/datasets/${id}` : identifierFor(repo, environment, id)
+function pageUrlFor(repo: LookupRepo, environment: Environment, id: string, productType?: ProductType | null): string {
+  return repo === 'hfh' && productType !== 'ai_model' ? `https://huggingface.co/datasets/${id}` : identifierFor(repo, environment, id, productType)
 }
 
 /** Everything already published to `repo` with the saved credentials —
  * the same searches each repository's own form offers (Zenodo/B2SHARE: the
  * token's own; GBIF: the configured publishing organization's; HFH: the
  * token's user and organizations). */
-async function listPublished(repo: LookupRepo, environment: Environment, gbifOrganizationKey: string | null): Promise<Published[]> {
+async function listPublished(repo: LookupRepo, environment: Environment, gbifOrganizationKey: string | null, productType?: ProductType | null): Promise<Published[]> {
   switch (repo) {
-    case 'hfh': return api.hfhDatasets()
+    case 'hfh': return api.hfhDatasets(productType)
     case 'zenodo': return api.zenodoDepositions(environment, '')
     case 'b2share': return api.b2shareRecords(environment, '')
     case 'gbif': {
@@ -90,9 +91,11 @@ interface Props {
 
 /** Finds the publication a new version is a version of: one identifier from any repository is enough to find the rest
  * (see services.previous_version_service) — what is found pre-fills every repository's form, and the version number to publish. */
-export function PreviousPublicationFinder({ value, onChange, repos, currentTitle }: Omit<Props, 'showHeading'> & {
+export function PreviousPublicationFinder({ value, onChange, repos, currentTitle, productType }: Omit<Props, 'showHeading'> & {
   /** The title of the dataset being published, when it is already known — a warning is shown if it looks nothing like the previous one's. */
   currentTitle?: string | null
+  /** An AI model is on the Hub as a model, not as a dataset. */
+  productType?: ProductType | null
 }) {
   const [repo, setRepo] = useState<LookupRepo>(repos[0] ?? 'zenodo')
   const [identifier, setIdentifier] = useState('')
@@ -124,7 +127,7 @@ export function PreviousPublicationFinder({ value, onChange, repos, currentTitle
     setFilter('')
     setPublished({ status: 'loading', message: '', items: [] })
     try {
-      const items = await listPublished(repo, environment, gbifOrganizationKey)
+      const items = await listPublished(repo, environment, gbifOrganizationKey, productType)
       setPublished({ status: 'ok', message: items.length === 0 ? 'Nothing published here yet.' : '', items })
     } catch (e) {
       setPublished({ status: 'error', message: e instanceof Error ? e.message : 'Could not list what you published.', items: [] })
@@ -140,7 +143,7 @@ export function PreviousPublicationFinder({ value, onChange, repos, currentTitle
   )
 
   function handlePick(item: Published) {
-    const picked = identifierFor(repo, environment, item.id)
+    const picked = identifierFor(repo, environment, item.id, productType)
     setIdentifier(picked)
     setPublished({ status: 'idle', message: '', items: [] })
     void handleFind(picked)
@@ -254,7 +257,7 @@ export function PreviousPublicationFinder({ value, onChange, repos, currentTitle
                 </div>
               </button>
               <a
-                href={pageUrlFor(repo, environment, item.id)} target="_blank" rel="noreferrer"
+                href={pageUrlFor(repo, environment, item.id, productType)} target="_blank" rel="noreferrer"
                 aria-label={`Open ${item.title} in a new tab`} title="Open it on the repository's website"
                 className="flex items-center px-3 text-sm text-blue-600 dark:text-blue-400 hover:bg-zinc-100 dark:hover:bg-zinc-700 border-l border-zinc-200 dark:border-zinc-700 whitespace-nowrap"
               >

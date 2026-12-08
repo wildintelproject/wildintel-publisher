@@ -16,6 +16,7 @@ from wildintel_publisher.modules.products.domain.envelope import (
     YOLO,
 )
 from wildintel_publisher.modules.products.domain.limits import gb_to_bytes
+from wildintel_publisher.modules.products.domain.hub import hub_kind, hub_url
 from wildintel_publisher.modules.products.domain.ports import ProductExport, RecordFiles
 from wildintel_publisher.modules.repositories.zenodo.domain.deposit import (
     CITATION_FILENAME,
@@ -281,7 +282,7 @@ class ZenodoUseCases(ZenodoService):
         zenodo_metadata = build_zenodo_metadata(
             title=meta["title"], description=meta["description"], authors=meta["authors"],
             license_id=meta["license"]["id"], communities=communities,
-            related_identifier_url=f"https://huggingface.co/datasets/{hfh_repo_id}" if hfh_repo_id else None,
+            related_identifier_url=hub_url(hfh_repo_id, hub_kind(meta.get("product_type"))) if hfh_repo_id else None,
             version=meta.get("version"), collection_period=meta.get("collection_period"),
             product_type=meta.get("product_type"), training_dataset=meta.get("training_dataset"), code_url=meta.get("code_url"),
         )

@@ -2,6 +2,7 @@
 from typing import Any, Literal, Optional
 
 from wildintel_publisher.modules.products.infrastructure.ai_model_adapter import ModelCard
+from wildintel_publisher.modules.products.infrastructure.image_gallery_adapter import GalleryCard
 from pydantic import BaseModel
 
 from wildintel_publisher.modules.products.infrastructure.product import ProductAuthor, ProductLicense
@@ -258,3 +259,25 @@ class ModelCardAnswer(BaseModel):
     card: ModelCard
     weights: list[ModelWeightsAnswer]
 
+
+
+class UpdateGalleryCardRequest(BaseModel):
+    """What to write in the gallery.yaml of a working copy."""
+
+    input_dir: str
+    card: GalleryCard
+
+
+class GalleryImagesAnswer(BaseModel):
+    """The images of a gallery in numbers."""
+
+    count: int
+    size: int
+    with_gps: int
+
+
+class GalleryCardAnswer(BaseModel):
+    """What the editor of a gallery shows."""
+
+    card: GalleryCard
+    images: GalleryImagesAnswer

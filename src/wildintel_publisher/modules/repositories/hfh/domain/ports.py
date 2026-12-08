@@ -6,13 +6,14 @@ from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Any, Callable, Optional, TypeVar
 
+from wildintel_publisher.modules.products.domain.hub import DATASET
 from wildintel_publisher.modules.products.domain.ports import CitationTexts
 
 _T = TypeVar("_T")
 
 
 class HFHService(ABC):
-    """The contract of the module: preparing, uploading, tagging and releasing a dataset on Hugging Face Hub."""
+    """The contract of the module: preparing, uploading, tagging and releasing a dataset, or a model, on Hugging Face Hub."""
     @abstractmethod
     def connection_defaults(self) -> dict:
         """The defaults of the settings; of the token, only whether it is there.
@@ -57,13 +58,16 @@ class HFHService(ABC):
         """
 
     @abstractmethod
-    def test_token(self, token: str, repo_id: str | None = None, version: str | None = None) -> dict:
+    def test_token(
+        self, token: str, repo_id: str | None = None, version: str | None = None, product_type: str | None = None,
+    ) -> dict:
         """Checks a token, and warns if a version is already published. The warning is only a heads-up: the upload checks it for real.
 
         Args:
             token: The Hub token.
             repo_id: ``user_or_organization/dataset``.
             version: The version about to be published.
+            product_type: Says whether it is a repository of datasets or of models; datasets if None.
 
         Returns:
             ``ok``, ``username`` and ``version_conflict``.
@@ -77,12 +81,13 @@ class HFHService(ABC):
         """
 
     @abstractmethod
-    def repo_exists(self, repo_id: str, token: str | None) -> bool:
+    def repo_exists(self, repo_id: str, token: str | None, product_type: str | None = None) -> bool:
         """Whether a dataset exists, as far as this token can see.
 
         Args:
             repo_id: ``user_or_organization/dataset``.
             token: The token; None sees only what is public.
+            product_type: Says whether it is a repository of datasets or of models; datasets if None.
 
         Returns:
             True if it does.
@@ -93,11 +98,12 @@ class HFHService(ABC):
         """
 
     @abstractmethod
-    def list_my_datasets(self, token: str) -> list[dict]:
+    def list_my_datasets(self, token: str, product_type: str | None = None) -> list[dict]:
         """The datasets of the user of a token and of their organizations.
 
         Args:
             token: The Hub token.
+            product_type: Says whether it is a repository of datasets or of models; datasets if None.
 
         Returns:
             ``id``, ``title``, ``version`` (the highest tag) and ``published`` for each, by title.
@@ -108,13 +114,14 @@ class HFHService(ABC):
         """
 
     @abstractmethod
-    def tag_exists(self, repo_id: str, tag: str, token: str) -> bool:
+    def tag_exists(self, repo_id: str, tag: str, token: str, product_type: str | None = None) -> bool:
         """Whether a dataset has a tag.
 
         Args:
             repo_id: ``user_or_organization/dataset``.
             tag: The tag.
             token: The Hub token.
+            product_type: Says whether it is a repository of datasets or of models; datasets if None.
 
         Returns:
             False too if the repository does not exist.
@@ -216,13 +223,14 @@ class HFHService(ABC):
         """
 
     @abstractmethod
-    def tag_release(self, *, repo_id: str, token: str, version: str) -> str:
+    def tag_release(self, *, repo_id: str, token: str, version: str, product_type: str | None = None) -> str:
         """Tags what was uploaded: from then on that version is closed.
 
         Args:
             repo_id: ``user_or_organization/dataset``.
             token: The Hub token.
             version: The tag.
+            product_type: Says whether it is a repository of datasets or of models; datasets if None.
 
         Returns:
             The address of the repository.
@@ -237,7 +245,9 @@ class HFHService(ABC):
         """
 
     @abstractmethod
-    def release(self, *, repo_id: str, token: str, dry_run: bool = False, verify_only: bool = False) -> bool:
+    def release(
+        self, *, repo_id: str, token: str, dry_run: bool = False, verify_only: bool = False, product_type: str | None = None,
+    ) -> bool:
         """Makes a repository public and checks, without a token, that it is.
 
         Args:
@@ -245,6 +255,7 @@ class HFHService(ABC):
             token: The Hub token.
             dry_run: Only report; change nothing.
             verify_only: Change nothing, and fail if it is not public.
+            product_type: Says whether it is a repository of datasets or of models; datasets if None.
 
         Returns:
             Whether it can be reached without a token.
@@ -274,13 +285,14 @@ class HFHService(ABC):
         """
 
     @abstractmethod
-    def download_repo(self, *, repo_id: str, token: str, target_dir: Path) -> Path:
+    def download_repo(self, *, repo_id: str, token: str, target_dir: Path, product_type: str | None = None) -> Path:
         """Downloads a whole dataset.
 
         Args:
             repo_id: ``user_or_organization/dataset``.
             token: The Hub token.
             target_dir: Where to.
+            product_type: Says whether it is a repository of datasets or of models; datasets if None.
 
         Returns:
             ``target_dir``.
@@ -291,7 +303,9 @@ class HFHService(ABC):
         """
 
     @abstractmethod
-    def sync_in_repo(self, *, repo_id: str, token: str, commit_message: str, edit: Callable[[Path], Optional[_T]]) -> Optional[_T]:
+    def sync_in_repo(
+        self, *, repo_id: str, token: str, commit_message: str, edit: Callable[[Path], Optional[_T]],
+    ) -> Optional[_T]:
         """Edits the citation of a published dataset in place on the Hub, from any computer.
 
         CITATION.cff, README.md and checksums are downloaded to a scratch folder, edited and uploaded back. Only the lines of the changed files are replaced in the checksums.
@@ -307,6 +321,7 @@ class HFHService(ABC):
 
         Raises:
             NotPrepared: The repository has no CITATION.cff.
+            RepositoryError: A dataset and a model of that name both have one.
 
         Example::
 
@@ -358,7 +373,7 @@ class HFHService(ABC):
 
 
 class Hub(ABC):
-    """Hugging Face Hub, datasets only."""
+    """Hugging Face Hub: repositories of datasets and of models, told apart by ``kind`` (``products.domain.hub``)."""
 
     @abstractmethod
     def whoami(self, token: str) -> dict:
@@ -376,12 +391,13 @@ class Hub(ABC):
         """
 
     @abstractmethod
-    def repo_exists(self, repo_id: str, token: str | None) -> bool:
+    def repo_exists(self, repo_id: str, token: str | None, kind: str = DATASET) -> bool:
         """Whether a dataset exists.
 
         Args:
             repo_id: ``user_or_organization/dataset``.
             token: The token, if any.
+            kind: ``dataset`` or ``model``.
 
         Returns:
             False too if it cannot be seen.
@@ -392,13 +408,14 @@ class Hub(ABC):
         """
 
     @abstractmethod
-    def create_repo(self, repo_id: str, token: str, *, private: bool) -> None:
+    def create_repo(self, repo_id: str, token: str, *, private: bool, kind: str = DATASET) -> None:
         """Creates a dataset; nothing happens if it is there.
 
         Args:
             repo_id: ``user_or_organization/dataset``.
             token: The Hub token.
             private: Whether it is private.
+            kind: ``dataset`` or ``model``.
 
         Example::
 
@@ -406,12 +423,13 @@ class Hub(ABC):
         """
 
     @abstractmethod
-    def tags(self, repo_id: str, token: str | None) -> list[str]:
+    def tags(self, repo_id: str, token: str | None, kind: str = DATASET) -> list[str]:
         """The tags of a dataset.
 
         Args:
             repo_id: ``user_or_organization/dataset``.
             token: The token, if any.
+            kind: ``dataset`` or ``model``.
 
         Returns:
             Empty if the repository does not exist.
@@ -422,12 +440,13 @@ class Hub(ABC):
         """
 
     @abstractmethod
-    def datasets_of(self, token: str, owners: list[str]) -> list[dict]:
+    def datasets_of(self, token: str, owners: list[str], kind: str = DATASET) -> list[dict]:
         """The datasets of some owners.
 
         Args:
             token: The Hub token.
             owners: Users and organizations.
+            kind: ``dataset`` or ``model``.
 
         Returns:
             ``id``, ``title``, ``tags`` and ``published`` for each.
@@ -438,7 +457,9 @@ class Hub(ABC):
         """
 
     @abstractmethod
-    def upload_export(self, folder: Path, repo_id: str, token: str, *, message: str, ignore: list[str]) -> None:
+    def upload_export(
+        self, folder: Path, repo_id: str, token: str, *, message: str, ignore: list[str], kind: str = DATASET,
+    ) -> None:
         """One commit after which the repository holds exactly a folder.
 
         Args:
@@ -447,6 +468,7 @@ class Hub(ABC):
             token: The Hub token.
             message: The message of the commit.
             ignore: Files not to upload.
+            kind: ``dataset`` or ``model``.
 
         Example::
 
@@ -454,13 +476,14 @@ class Hub(ABC):
         """
 
     @abstractmethod
-    def create_tag(self, repo_id: str, tag: str, token: str) -> None:
+    def create_tag(self, repo_id: str, tag: str, token: str, kind: str = DATASET) -> None:
         """Tags the current state of a dataset.
 
         Args:
             repo_id: ``user_or_organization/dataset``.
             tag: The tag.
             token: The Hub token.
+            kind: ``dataset`` or ``model``.
 
         Raises:
             AlreadyPublished: The tag is already there.
@@ -472,12 +495,13 @@ class Hub(ABC):
         """
 
     @abstractmethod
-    def is_private(self, repo_id: str, token: str) -> bool:
+    def is_private(self, repo_id: str, token: str, kind: str = DATASET) -> bool:
         """Whether a dataset is private.
 
         Args:
             repo_id: ``user_or_organization/dataset``.
             token: The Hub token.
+            kind: ``dataset`` or ``model``.
 
         Returns:
             True if it is.
@@ -488,12 +512,13 @@ class Hub(ABC):
         """
 
     @abstractmethod
-    def make_public(self, repo_id: str, token: str) -> None:
+    def make_public(self, repo_id: str, token: str, kind: str = DATASET) -> None:
         """Makes a dataset public.
 
         Args:
             repo_id: ``user_or_organization/dataset``.
             token: The Hub token.
+            kind: ``dataset`` or ``model``.
 
         Example::
 
@@ -516,13 +541,14 @@ class Hub(ABC):
         """
 
     @abstractmethod
-    def snapshot(self, repo_id: str, token: str, target_dir: Path) -> None:
+    def snapshot(self, repo_id: str, token: str, target_dir: Path, kind: str = DATASET) -> None:
         """Downloads a whole dataset.
 
         Args:
             repo_id: ``user_or_organization/dataset``.
             token: The Hub token.
             target_dir: Where to.
+            kind: ``dataset`` or ``model``.
 
         Example::
 
@@ -530,7 +556,7 @@ class Hub(ABC):
         """
 
     @abstractmethod
-    def download_file(self, repo_id: str, token: str, name: str, folder: Path) -> None:
+    def download_file(self, repo_id: str, token: str, name: str, folder: Path, kind: str = DATASET) -> None:
         """Downloads one file; nothing happens if the repository has no such file.
 
         Args:
@@ -538,6 +564,7 @@ class Hub(ABC):
             token: The Hub token.
             name: The file.
             folder: Where to.
+            kind: ``dataset`` or ``model``.
 
         Example::
 
@@ -545,7 +572,7 @@ class Hub(ABC):
         """
 
     @abstractmethod
-    def upload_file(self, repo_id: str, token: str, name: str, path: Path, message: str) -> None:
+    def upload_file(self, repo_id: str, token: str, name: str, path: Path, message: str, kind: str = DATASET) -> None:
         """Uploads one file in a commit of its own.
 
         Args:
@@ -554,6 +581,7 @@ class Hub(ABC):
             name: Its name in the repository.
             path: The file.
             message: The message of the commit.
+            kind: ``dataset`` or ``model``.
 
         Example::
 

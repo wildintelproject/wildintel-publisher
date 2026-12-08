@@ -2,7 +2,7 @@ import type {
   AgoutiProject,
   AppSettings, AppSettingsUpdate,
   BrowseResult, Organization, ClassificationProject, DatapackageFields, DatapackageSummary, Deployment,
-  YoloDataYamlFields, YoloDataYamlMetadata, PreviousVersion, ProductAuthor, ModelCard,
+  YoloDataYamlFields, YoloDataYamlMetadata, PreviousVersion, ProductAuthor, ModelCard, GalleryCard, ProductType,
   AppliedChanges, PublicationComparison, PublicationRecord, BackupContents, Restoration,
   Flow, FlowDecisions,
   ConfigInfo, VersionCheck, Report, ReportSummary, StructureCheck, DeepCheckResult, GBIFInstallation, OutputMode, PublishRepoConfig, ResearchProject, S3Remote, SessionSummary,
@@ -265,6 +265,16 @@ export const api = {
   updateModelCard: (inputDir: string, card: ModelCard) =>
     post<{ ok: boolean }>('/api/ai-model/update-card', { input_dir: inputDir, card }),
 
+  // Image gallery: the same, with gallery.yaml.
+  galleryResolveSource: (path: string, sessionTaskId?: string) =>
+    post<{ status: 'valid' | 'invalid'; workingDir: string | null; sourceDir: string; datasetDir: string | null; taskId: string; error: string | null }>(
+      '/api/image-gallery/resolve-source', { path, session_task_id: sessionTaskId },
+    ),
+  galleryCard: (path: string) =>
+    req<{ card: GalleryCard; images: { count: number; size: number; with_gps: number } }>(`/api/image-gallery/card?path=${encodeURIComponent(path)}`),
+  updateGalleryCard: (inputDir: string, card: GalleryCard) =>
+    post<{ ok: boolean }>('/api/image-gallery/update-card', { input_dir: inputDir, card }),
+
   yoloDataYamlFields: (path: string) =>
     req<YoloDataYamlFields>(`/api/yolo/data-yaml-fields?path=${encodeURIComponent(path)}`),
 
@@ -316,10 +326,15 @@ export const api = {
   // warns when a "new dataset" would publish on top of it.
   // The saved token's own datasets (its user's and organizations') — the
   // "new version" picker's list (see PublicationKindPicker).
-  hfhDatasets: () => req<{ id: string; title: string; version?: string | null; published?: string | null }[]>('/api/hfh/datasets'),
+  hfhDatasets: (productType?: ProductType | null) =>
+    req<{ id: string; title: string; version?: string | null; published?: string | null }[]>(
+      productType === 'ai_model' ? '/api/hfh/datasets?product_type=ai_model' : '/api/hfh/datasets',
+    ),
 
-  hfhRepoExists: (repoId: string) =>
-    req<{ exists: boolean }>(`/api/hfh/repo-exists?repo_id=${encodeURIComponent(repoId)}`),
+  hfhRepoExists: (repoId: string, productType?: ProductType | null) =>
+    req<{ exists: boolean }>(
+      `/api/hfh/repo-exists?repo_id=${encodeURIComponent(repoId)}${productType === 'ai_model' ? '&product_type=ai_model' : ''}`,
+    ),
 
   // The previous version of an already-published dataset, found on every
   // repository reachable from one identifier (a HFH repo_id, a Zenodo/

@@ -101,7 +101,7 @@ def test_test_token_warns_when_the_version_was_already_published(tmp_path):
         })
     assert response.status_code == 200
     assert response.json() == {"ok": True, "username": "alice", "version_conflict": True}
-    mock_tag_exists.assert_called_once_with("alice/dataset", "1.0", "hf_x")
+    mock_tag_exists.assert_called_once_with("alice/dataset", "1.0", "hf_x", None)
 
 
 def test_test_token_reports_no_conflict_when_the_version_is_new():
@@ -332,7 +332,7 @@ def test_repo_exists_reports_whether_the_dataset_is_already_there():
     from fastapi.testclient import TestClient
     from wildintel_publisher.web.main import app
 
-    with patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.HuggingFaceHub.repo_exists", side_effect=lambda repo_id, token: repo_id == "alice/taken"):
+    with patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.HuggingFaceHub.repo_exists", side_effect=lambda repo_id, token, product_type=None: repo_id == "alice/taken"):
         client = TestClient(app)
         assert client.get("/api/hfh/repo-exists", params={"repo_id": "alice/taken"}).json() == {"exists": True}
         assert client.get("/api/hfh/repo-exists", params={"repo_id": "alice/free"}).json() == {"exists": False}

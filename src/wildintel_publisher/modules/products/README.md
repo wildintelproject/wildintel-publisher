@@ -8,6 +8,7 @@ completing its metadata, and building the export each repository uploads.
 | Contract | What it is | Operations |
 |---|---|---|
 | `ProductMetadataService` | The metadata of a product of any type | `product_types`, `generate`, `read`, `update`, `summary`, `read_datapackage_fields`, `update_datapackage`, `datapackage_path`, `open_folder` |
+| `GalleryService` | A local image gallery | `resolve_source`, `read_card`, `update_card` |
 | `ModelService` | A local AI model | `resolve_source`, `read_card`, `update_card` |
 | `YoloService` | A local YOLO dataset | `resolve_local_source`, `read_data_yaml_fields`, `update_data_yaml`, `structure_checks`, `run_deep_checks` |
 
