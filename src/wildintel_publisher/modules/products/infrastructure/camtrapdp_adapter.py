@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from wildintel_publisher.shared.archives import member_path
+from wildintel_publisher.shared.errors import SourceError
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import common, product
 
@@ -42,6 +43,24 @@ def _append_description_footer(description: Optional[str]) -> str:
     if not description:
         return CAMTRAPDP_DESCRIPTION_FOOTER
     return f"{description}\n\n{CAMTRAPDP_DESCRIPTION_FOOTER}"
+
+
+def _missing_images(failures: list[tuple[str, str]]) -> str:
+    """What to say when some images could not be got.
+
+    Args:
+        failures: The (file name, reason) of each.
+
+    Returns:
+        How many, the first ones with their reason, and what to do.
+
+    Examples:
+        >>> print(_missing_images([("a.jpg", "not found"), ("b.jpg", "HTTP 404")]))
+        2 image(s) could not be got, so nothing was published: a.jpg (not found); b.jpg (HTTP 404). Fix them and try again.
+    """
+    listed = "; ".join(f"{name} ({reason})" for name, reason in failures[:3])
+    more = f"; and {len(failures) - 3} more" if len(failures) > 3 else ""
+    return f"{len(failures)} image(s) could not be got, so nothing was published: {listed}{more}. Fix them and try again."
 
 
 class CamtrapDPAdapter(ProductAdapter):
@@ -105,6 +124,9 @@ class CamtrapDPAdapter(ProductAdapter):
 
         The published datapackage.json gets the same attribution as the metadata; the input is not touched. Private media and their
         observations are removed.
+
+        Raises:
+            SourceError: with ``mirror``, some public image could not be got.
         """
         common.copy_core_camtrapdp_files(input_dir, output_dir)
 
@@ -127,10 +149,13 @@ class CamtrapDPAdapter(ProductAdapter):
         public_media_ids = common.keep_only_public_media(output_dir)
         common.drop_observations_of_removed_media(output_dir, public_media_ids)
         if mirror:
-            common.download_public_images(
+            failures = common.download_public_images(
                 output_dir, input_dir=media_dir or input_dir, timeout=image_timeout, cache_dir=media_cache_dir,
                 workers=self._download_workers(),
-            )
+            )["failures"]
+            # A package that says it holds the images and does not is not published.
+            if failures:
+                raise SourceError(_missing_images(failures))
 
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
         """See ``ProductAdapter.anonymize_coordinates``."""

@@ -84,3 +84,38 @@ def test_the_local_images_reach_a_repository_behind_one_that_only_links(tmp_path
     _dry_run(tmp_path, folder, "1.0", "hfh:link", "zenodo")
 
     assert any(name.endswith("/m1.jpg") for name in zipped["zenodo"]), zipped["zenodo"]
+
+
+def test_a_missing_image_stops_the_publication_before_anything_is_released(tmp_path, monkeypatch):
+    from wildintel_publisher.web.main import app
+    monkeypatch.setattr(
+        "wildintel_publisher.modules.products.infrastructure.common.validate_camtrap_dp", lambda *a, **k: None,
+    )
+    folder = _write_camtrapdp(tmp_path / "package", include_private_media=False)
+    (folder / "media.csv").write_text(
+        "mediaID,deploymentID,filePath,fileName,filePublic\nm1,d1,pics/gone.jpg,gone.jpg,true\n", encoding="utf-8",
+    )
+    product.generate_metadata_json(product.CAMTRAPDP, folder)
+    released = []
+
+    async def release(self, cfg, **kwargs):
+        released.append(cfg["repo"])
+
+    monkeypatch.setattr(repositories.RecordSteps, "release", release)
+    monkeypatch.setattr(repositories.HfhSteps, "release", release)
+    with TestClient(app) as client:
+        task = client.post("/api/publish/start", json={
+            "input_dir": str(folder), "version": "1.0", "dry_run": True, "repos": [
+                {"repo": "hfh", "mirror_images": False, "repo_id": "me/data", "output_dir": str(tmp_path / "hfh")},
+                {"repo": "zenodo", "environment": "sandbox", "output_dir": str(tmp_path / "zenodo")},
+            ],
+        }).json()["task_id"]
+        for _ in range(500):
+            status = client.get(f"/api/publish/{task}").json()
+            if status["status"] != "running":
+                break
+            time.sleep(0.02)
+
+    assert status["status"] == "error", status
+    assert "gone.jpg" in status["error"] and "nothing was published" in status["error"]
+    assert released == []
