@@ -35,7 +35,7 @@ from typing import AbstractSet, Any, Optional
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from wildintel_publisher.modules.products.domain.envelope import (  # noqa: F401
-    BOOKKEEPING_FILENAMES, RECORD_FILENAMES,
+    BOOKKEEPING_FILENAMES, HUB_VIEWER_FILENAME, RECORD_FILENAMES,
     CAMTRAPDP,
     GENERATED_FILENAMES,
     METADATA_FILENAME,

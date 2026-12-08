@@ -25,7 +25,10 @@ SOURCE_POINTER_FILENAME = "yolo-source.json"
 
 # Pipeline bookkeeping a build directory carries along but that is never part of a record: not
 # uploaded, not listed in checksums-sha256.txt, not counted against a repository's limits.
-BOOKKEEPING_FILENAMES = {METADATA_FILENAME, SOURCE_POINTER_FILENAME}
+# Names the files an export for Hugging Face added only for its viewer, which are not handed on to another repository.
+HUB_VIEWER_FILENAME = "hfh-viewer-files.json"
+
+BOOKKEEPING_FILENAMES = {METADATA_FILENAME, SOURCE_POINTER_FILENAME, HUB_VIEWER_FILENAME}
 
 # What each repository writes in its build folder about its own record: never a file of the product.
 RECORD_FILENAMES = {"hfh_record.json", "zenodo_record.json", "b2share_record.json"}

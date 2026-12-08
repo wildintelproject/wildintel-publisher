@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from tests.conftest import _write_camtrapdp
+from tests.integration.test_yolo_hfh_pipeline_cli import _write_yolo_dataset
 from tests.unit.test_software_adapter import _init_real_git_repo
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.modules.publishing.application import repositories
@@ -119,3 +120,31 @@ def test_a_missing_image_stops_the_publication_before_anything_is_released(tmp_p
     assert status["status"] == "error", status
     assert "gone.jpg" in status["error"] and "nothing was published" in status["error"]
     assert released == []
+
+
+@pytest.mark.parametrize("output_mode", ["prepared", "passthrough"])
+def test_what_only_hugging_face_needs_does_not_reach_the_next_repository(tmp_path, zipped, output_mode):
+    from wildintel_publisher.web.main import app
+    folder = _write_yolo_dataset(tmp_path / "yolo")
+    (folder / "images" / "val" / "metadata.jsonl").write_text('{"file_name": "img0.jpg", "mine": 1}\n', encoding="utf-8")
+    product.generate_metadata_json(product.YOLO, folder)
+    with TestClient(app) as client:
+        task = client.post("/api/publish/start", json={
+            "input_dir": str(folder), "version": "1.0", "dry_run": True, "repos": [
+                {"repo": "hfh", "repo_id": "me/data", "output_mode": output_mode, "output_dir": str(tmp_path / "hfh")},
+                {"repo": "zenodo", "environment": "sandbox", "fit_archive_size": False,
+                 "output_dir": str(tmp_path / "zenodo")},
+            ],
+        }).json()["task_id"]
+        for _ in range(500):
+            status = client.get(f"/api/publish/{task}").json()
+            if status["status"] != "running":
+                break
+            time.sleep(0.02)
+
+    assert status["status"] == "done", status
+    names = zipped["zenodo"]
+    assert "images/train/img0.jpg" in names and "labels/train/img0.txt" in names
+    # The dataset's own metadata.jsonl is kept under its name; the generated ones and the record are not there.
+    assert [n for n in names if n.endswith(".jsonl")] == ["images/val/metadata.jsonl"], names
+    assert not [n for n in names if "record" in n or "hfh" in n], names
