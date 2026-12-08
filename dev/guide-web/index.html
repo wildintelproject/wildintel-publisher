@@ -1353,6 +1353,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Published products and new versions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#repeat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repeat
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1832,6 +1849,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Published products and new versions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#repeat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repeat
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1986,6 +2020,18 @@ kept, and neither is a copy of the data.</p>
 <li>Before publishing, the number of items is shown beside the previous one. Equal numbers do not
    mean nothing changed: it is you who decides whether a new version is worth publishing.</li>
 </ol>
+<h3 id="repeat">Repeat</h3>
+<p>An AI dataset published with the assistant also has <strong>Repeat</strong>: a new version published the way the
+last one was, shown as a flow of steps. It reads the folder, runs the same checks, finds the last
+version, puts your changes over <code>data.yaml</code> and proposes the next version. Nothing is published until
+you confirm, and you can try it first with a dry run.</p>
+<p>It stops where it needs you: the folder is gone, a check that must pass fails, the source changed a
+field you had edited, the version is not newer, or an earlier record cannot be found. A token that is
+not saved is asked when you confirm. If the publication is interrupted, resume it from the unfinished
+sessions.</p>
+<p>For now only AI datasets can be repeated, and only once they have been published with this version
+of the app. A zip file or an address is read again; if the new one is called otherwise, say so in the
+flow.</p>
 <p><strong>Add something published before</strong> adds a publication made without the list, from its DOI, address
 or identifier. Where it was read from is not known, so you choose the source for the next version.</p>
 <p><strong>Remove from the list</strong> forgets the entry only; what was published stays published. The list is
