@@ -4,7 +4,11 @@ A trained model: its weights and the description of what it does. **No source co
 to it.
 
 !!! note
-    Not in the web wizard yet, and not published to Hugging Face yet: for now it goes to Zenodo and B2SHARE.
+    Not published to Hugging Face yet: it goes to Zenodo and B2SHARE.
+
+In the web app, pick **AI Model**, give the folder, zip or address, and fill in the editor. A folder with only
+`weights/` is enough: the editor writes `model.yaml` in a working copy, and your folder is not changed. What you
+write there is not saved back to your folder.
 
 ## Layout
 

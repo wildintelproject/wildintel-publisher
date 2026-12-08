@@ -118,3 +118,54 @@ def test_the_zenodo_record_links_the_training_data_and_the_code():
     assert [(r["relation"], r["scheme"]) for r in metadata["related_identifiers"]] == [
         ("isDerivedFrom", "doi"), ("isSupplementedBy", "url"),
     ]
+
+
+def _api():
+    from wildintel_publisher.web.main import app
+    return TestClient(app, base_url="http://127.0.0.1:8000")
+
+
+def test_a_folder_with_only_weights_is_completed_in_the_editor_without_touching_it(tmp_path):
+    folder = tmp_path / "bare"
+    (folder / "weights").mkdir(parents=True)
+    (folder / "weights" / "m.pt").write_bytes(b"1234")
+
+    with _api() as client:
+        found = client.post("/api/ai-model/resolve-source", json={"path": str(folder)}).json()
+        assert found["status"] == "valid", found
+        shown = client.get("/api/ai-model/card", params={"path": found["workingDir"]}).json()
+        assert shown["weights"] == [{"name": "m.pt", "size": 4}] and shown["card"]["title"] is None
+        saved = client.post("/api/ai-model/update-card", json={
+            "input_dir": found["workingDir"],
+            "card": {"title": "Mine", "version": "1.0", "authors": [{"name": "Ana"}], "metrics": {"F1": "0.5"}},
+        })
+        assert saved.status_code == 200, saved.json()
+        again = client.get("/api/ai-model/card", params={"path": found["workingDir"]}).json()["card"]
+
+    assert (again["title"], again["metrics"]) == ("Mine", {"F1": "0.5"})
+    assert sorted(p.name for p in folder.rglob("*")) == ["m.pt", "weights"]
+
+
+def test_a_model_in_a_zip_inside_a_folder_is_found(tmp_path):
+    source = _write_model(tmp_path / "model")
+    archive = tmp_path / "model.zip"
+    with zipfile.ZipFile(archive, "w") as zf:
+        for path in source.rglob("*"):
+            zf.write(path, f"inner/{path.relative_to(source).as_posix()}")
+
+    with _api() as client:
+        found = client.post("/api/ai-model/resolve-source", json={"path": str(archive)}).json()
+        shown = client.get("/api/ai-model/card", params={"path": found["workingDir"]}).json()
+
+    assert shown["card"]["title"] == "Toy detector" and [w["name"] for w in shown["weights"]] == ["toy.pt"]
+
+
+def test_what_is_wrong_with_a_source_is_told(tmp_path):
+    (tmp_path / "empty").mkdir()
+
+    with _api() as client:
+        found = client.post("/api/ai-model/resolve-source", json={"path": str(tmp_path / "empty")}).json()
+        refused = client.post("/api/ai-model/update-card", json={"input_dir": str(tmp_path), "card": {"code_url": "x"}})
+
+    assert found["status"] == "invalid" and "weights" in found["error"]
+    assert refused.status_code == 422

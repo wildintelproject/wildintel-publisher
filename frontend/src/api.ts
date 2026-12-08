@@ -2,7 +2,7 @@ import type {
   AgoutiProject,
   AppSettings, AppSettingsUpdate,
   BrowseResult, Organization, ClassificationProject, DatapackageFields, DatapackageSummary, Deployment,
-  YoloDataYamlFields, YoloDataYamlMetadata, PreviousVersion, ProductAuthor,
+  YoloDataYamlFields, YoloDataYamlMetadata, PreviousVersion, ProductAuthor, ModelCard,
   AppliedChanges, PublicationComparison, PublicationRecord, BackupContents, Restoration,
   Flow, FlowDecisions,
   ConfigInfo, VersionCheck, Report, ReportSummary, StructureCheck, DeepCheckResult, GBIFInstallation, OutputMode, PublishRepoConfig, ResearchProject, S3Remote, SessionSummary,
@@ -252,6 +252,18 @@ export const api = {
     post<{ status: 'valid' | 'invalid'; workingDir: string | null; sourceDir: string; datasetDir?: string | null; taskId: string; error: string | null }>(
       '/api/yolo/resolve-local-source', { path, session_task_id: sessionTaskId },
     ),
+
+  // AI model: a session working copy with its model.yaml, which the editor writes before generateProductMetadata.
+  modelResolveSource: (path: string, sessionTaskId?: string) =>
+    post<{ status: 'valid' | 'invalid'; workingDir: string | null; sourceDir: string; taskId: string; error: string | null }>(
+      '/api/ai-model/resolve-source', { path, session_task_id: sessionTaskId },
+    ),
+
+  modelCard: (path: string) =>
+    req<{ card: ModelCard; weights: { name: string; size: number }[] }>(`/api/ai-model/card?path=${encodeURIComponent(path)}`),
+
+  updateModelCard: (inputDir: string, card: ModelCard) =>
+    post<{ ok: boolean }>('/api/ai-model/update-card', { input_dir: inputDir, card }),
 
   yoloDataYamlFields: (path: string) =>
     req<YoloDataYamlFields>(`/api/yolo/data-yaml-fields?path=${encodeURIComponent(path)}`),

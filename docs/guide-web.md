@@ -179,7 +179,7 @@ On the wizard's first screen, pick what you want to publish. Currently we can pu
   already available locally.
 - **[AI Dataset](guide-web-yolo.md)** — a local dataset in YOLO training format.
 - **[Software Application](guide-web-software.md)** — a git repository.
-- **AI Model** *(coming soon)* — a trained AI model artifact.
+- **[AI Model](product-ai-model.md)** — a trained model, from a folder, a zip or the address of a zip.
 - **EBV** *(coming soon)* — Essential Biodiversity Variables derived from the project
   data.
 - **Image Gallery** *(coming soon)* — a curated gallery of camera-trap images.

@@ -2886,6 +2886,213 @@
         "title": "MissingFolderAnswer",
         "type": "object"
       },
+      "ModelCard": {
+        "additionalProperties": false,
+        "description": "What model.yaml says. All optional here: what publishing needs is asked of the user if missing.\n\nA key it does not know is refused, so that a misspelt one is not silently left out of the publication.",
+        "properties": {
+          "architecture": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Architecture"
+          },
+          "authors": {
+            "items": {
+              "$ref": "#/components/schemas/ProductAuthor"
+            },
+            "title": "Authors",
+            "type": "array"
+          },
+          "classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "code_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Url"
+          },
+          "copyright_holders": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Copyright Holders",
+            "type": "array"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "framework": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Framework"
+          },
+          "input_size": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Size"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License"
+          },
+          "limitations": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limitations"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductPublisher"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "task": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "training_dataset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Training Dataset"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "title": "ModelCard",
+        "type": "object"
+      },
+      "ModelCardAnswer": {
+        "description": "What the editor of a model shows.",
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/ModelCard"
+          },
+          "weights": {
+            "items": {
+              "$ref": "#/components/schemas/ModelWeightsAnswer"
+            },
+            "title": "Weights",
+            "type": "array"
+          }
+        },
+        "required": [
+          "card",
+          "weights"
+        ],
+        "title": "ModelCardAnswer",
+        "type": "object"
+      },
+      "ModelWeightsAnswer": {
+        "description": "One file of weights.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "size"
+        ],
+        "title": "ModelWeightsAnswer",
+        "type": "object"
+      },
       "NewConfigRequest": {
         "description": "The name of a new config.",
         "properties": {
@@ -3355,6 +3562,43 @@
           }
         },
         "title": "ProductLicense",
+        "type": "object"
+      },
+      "ProductPublisher": {
+        "additionalProperties": false,
+        "description": "The ``publisher`` of metadata.json, written in the ``preferred-citation`` of CITATION.cff.",
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ProductPublisher",
         "type": "object"
       },
       "ProductSettings": {
@@ -5755,6 +5999,24 @@
         "title": "UpdateMetadataRequest",
         "type": "object"
       },
+      "UpdateModelCardRequest": {
+        "description": "What to write in the model.yaml of a working copy.",
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/ModelCard"
+          },
+          "input_dir": {
+            "title": "Input Dir",
+            "type": "string"
+          }
+        },
+        "required": [
+          "input_dir",
+          "card"
+        ],
+        "title": "UpdateModelCardRequest",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -6740,6 +7002,133 @@
         "summary": "Projects",
         "tags": [
           "agouti"
+        ]
+      }
+    },
+    "/api/ai-model/card": {
+      "get": {
+        "description": "What model.yaml says, and the files of weights.",
+        "operationId": "card_api_ai_model_card_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCardAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Card",
+        "tags": [
+          "ai-model"
+        ]
+      }
+    },
+    "/api/ai-model/resolve-source": {
+      "post": {
+        "description": "Takes a model as source: a folder, a zip or the address of a zip.",
+        "operationId": "resolve_source_api_ai_model_resolve_source_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalSourceResolveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalSourceAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Source",
+        "tags": [
+          "ai-model"
+        ]
+      }
+    },
+    "/api/ai-model/update-card": {
+      "post": {
+        "description": "Writes model.yaml in the working copy. It is meant to be called before generating the metadata.",
+        "operationId": "update_card_api_ai_model_update_card_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateModelCardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Card",
+        "tags": [
+          "ai-model"
         ]
       }
     },

@@ -104,6 +104,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai-model/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Card
+         * @description What model.yaml says, and the files of weights.
+         */
+        get: operations["card_api_ai_model_card_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai-model/resolve-source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Source
+         * @description Takes a model as source: a folder, a zip or the address of a zip.
+         */
+        post: operations["resolve_source_api_ai_model_resolve_source_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai-model/update-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Update Card
+         * @description Writes model.yaml in the working copy. It is meant to be called before generating the metadata.
+         */
+        post: operations["update_card_api_ai_model_update_card_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/b2share/config": {
         parameters: {
             query?: never;
@@ -3308,6 +3368,66 @@ export interface components {
             title: string;
         };
         /**
+         * ModelCard
+         * @description What model.yaml says. All optional here: what publishing needs is asked of the user if missing.
+         *
+         *     A key it does not know is refused, so that a misspelt one is not silently left out of the publication.
+         */
+        ModelCard: {
+            /** Architecture */
+            architecture?: string | null;
+            /** Authors */
+            authors?: components["schemas"]["ProductAuthor"][];
+            /** Classes */
+            classes?: string[];
+            /** Code Url */
+            code_url?: string | null;
+            /** Copyright Holders */
+            copyright_holders?: string[];
+            /** Description */
+            description?: string | null;
+            /** Framework */
+            framework?: string | null;
+            /** Input Size */
+            input_size?: string | null;
+            /** License */
+            license?: string | null;
+            /** Limitations */
+            limitations?: string | null;
+            /** Metrics */
+            metrics?: {
+                [key: string]: string;
+            };
+            publisher?: components["schemas"]["ProductPublisher"] | null;
+            /** Task */
+            task?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Training Dataset */
+            training_dataset?: string | null;
+            /** Version */
+            version?: string | null;
+        };
+        /**
+         * ModelCardAnswer
+         * @description What the editor of a model shows.
+         */
+        ModelCardAnswer: {
+            card: components["schemas"]["ModelCard"];
+            /** Weights */
+            weights: components["schemas"]["ModelWeightsAnswer"][];
+        };
+        /**
+         * ModelWeightsAnswer
+         * @description One file of weights.
+         */
+        ModelWeightsAnswer: {
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
+        };
+        /**
          * NewConfigRequest
          * @description The name of a new config.
          */
@@ -3500,6 +3620,18 @@ export interface components {
             name?: string | null;
             /** Url */
             url?: string | null;
+        };
+        /**
+         * ProductPublisher
+         * @description The ``publisher`` of metadata.json, written in the ``preferred-citation`` of CITATION.cff.
+         */
+        ProductPublisher: {
+            /** Email */
+            email?: string | null;
+            /** Name */
+            name: string;
+            /** Website */
+            website?: string | null;
         };
         /**
          * ProductSettings
@@ -4444,6 +4576,15 @@ export interface components {
             /** Version */
             version?: string | null;
         };
+        /**
+         * UpdateModelCardRequest
+         * @description What to write in the model.yaml of a working copy.
+         */
+        UpdateModelCardRequest: {
+            card: components["schemas"]["ModelCard"];
+            /** Input Dir */
+            input_dir: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -4876,6 +5017,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgoutiProjectsAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    card_api_ai_model_card_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCardAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_source_api_ai_model_resolve_source_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalSourceResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalSourceAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_card_api_ai_model_update_card_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateModelCardRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkAnswer"];
                 };
             };
             /** @description Validation Error */

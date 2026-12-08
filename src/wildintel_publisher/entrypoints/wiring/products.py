@@ -8,14 +8,16 @@ from dishka import Provider, Scope, provide
 from wildintel_publisher.entrypoints import config
 from wildintel_publisher.entrypoints.wiring.reports import build_reports
 from wildintel_publisher.entrypoints.wiring.sessions import build_sessions
+from wildintel_publisher.modules.products.application.ai_model import ModelUseCases
 from wildintel_publisher.modules.products.application.metadata import MetadataUseCases
 from wildintel_publisher.modules.products.application.yolo import YoloUseCases
-from wildintel_publisher.modules.products.domain.ports import ProductMetadataService, YoloService
+from wildintel_publisher.modules.products.domain.ports import ModelService, ProductMetadataService, YoloService
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter import CamtrapDPAdapter
 from wildintel_publisher.modules.products.infrastructure.desktop import SystemDesktop
 from wildintel_publisher.modules.products.infrastructure.product_store import DiskProductStore
 from wildintel_publisher.modules.products.infrastructure.ai_model_adapter import AIModelAdapter
+from wildintel_publisher.modules.products.infrastructure.ai_model_folders import DiskModelFolders
 from wildintel_publisher.modules.products.infrastructure.software_adapter import SoftwareAdapter
 from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloAdapter
 from wildintel_publisher.modules.products.infrastructure.yolo_datasets import DiskYoloDatasets
@@ -59,6 +61,15 @@ def build_yolo() -> YoloService:
     return YoloUseCases(DiskYoloDatasets(), build_sessions(), build_reports())
 
 
+def build_models() -> ModelService:
+    """The AI model use cases, with the sessions.
+
+    Returns:
+        Them.
+    """
+    return ModelUseCases(DiskModelFolders(), build_sessions())
+
+
 class ProductsProvider(Provider):
     """Gives the contracts of products to the routers."""
 
@@ -71,3 +82,8 @@ class ProductsProvider(Provider):
     def yolo(self) -> YoloService:
         """One for the whole app."""
         return build_yolo()
+
+    @provide(scope=Scope.APP)
+    def models(self) -> ModelService:
+        """One for the whole app."""
+        return build_models()

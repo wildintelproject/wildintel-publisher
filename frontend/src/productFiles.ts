@@ -9,6 +9,8 @@ export function preparedCoreFiles(productType: ProductType | null | undefined): 
   switch (productType) {
     case 'yolo':
       return { what: 'the dataset files (data.yaml, images/, labels/)', imagesSeparate: false }
+    case 'ai_model':
+      return { what: 'the model files (model.yaml, weights/, additional_info/)', imagesSeparate: false }
     case 'software':
       return { what: "the application's own files", imagesSeparate: false }
     case 'camtrapdp':

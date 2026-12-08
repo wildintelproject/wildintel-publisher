@@ -1,6 +1,7 @@
 """The Pydantic schemas the API takes and answers with for products."""
 from typing import Any, Literal, Optional
 
+from wildintel_publisher.modules.products.infrastructure.ai_model_adapter import ModelCard
 from pydantic import BaseModel
 
 from wildintel_publisher.modules.products.infrastructure.product import ProductAuthor, ProductLicense
@@ -235,3 +236,25 @@ class AuthorAnswer(Answer):
     """An author to add."""
     name: str
     affiliation: str | None = None
+
+
+class UpdateModelCardRequest(BaseModel):
+    """What to write in the model.yaml of a working copy."""
+
+    input_dir: str
+    card: ModelCard
+
+
+class ModelWeightsAnswer(BaseModel):
+    """One file of weights."""
+
+    name: str
+    size: int
+
+
+class ModelCardAnswer(BaseModel):
+    """What the editor of a model shows."""
+
+    card: ModelCard
+    weights: list[ModelWeightsAnswer]
+
