@@ -178,7 +178,7 @@ def test_prepare_appends_the_footer_to_the_published_datapackage_json(tmp_path):
     output_dir.mkdir()
 
     with patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.validate_camtrap_dp"), \
-         patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images"):
+         patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images", return_value={"failures": []}):
         _adapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
 
     output_data = json.loads((output_dir / "datapackage.json").read_text(encoding="utf-8"))
@@ -201,7 +201,7 @@ def test_prepare_mirrors_from_media_dir_when_given(tmp_path):
     settings = Settings(TRAPPER=TrapperSettings(download_workers=7))
     with patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.validate_camtrap_dp"), \
          patch("wildintel_publisher.entrypoints.config.load_settings", return_value=settings), \
-         patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images") as mock_download:
+         patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images", return_value={"failures": []}) as mock_download:
         product.get_adapter(product.CAMTRAPDP).prepare(input_dir, output_dir, mirror=True, image_timeout=60, media_dir=media_dir)
 
     # workers comes from the active TRAPPER.download_workers setting.
@@ -216,7 +216,7 @@ def test_prepare_mirrors_from_input_dir_when_media_dir_not_given(tmp_path):
     output_dir.mkdir()
 
     with patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.validate_camtrap_dp"), \
-         patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images") as mock_download:
+         patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images", return_value={"failures": []}) as mock_download:
         _adapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60)
 
     mock_download.assert_called_once_with(output_dir, input_dir=input_dir, timeout=60, cache_dir=None, workers=ANY)
@@ -232,7 +232,7 @@ def test_prepare_passes_media_cache_dir_through_to_download_public_images(tmp_pa
     cache_dir = tmp_path / "media-cache"
 
     with patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.validate_camtrap_dp"), \
-         patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images") as mock_download:
+         patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images", return_value={"failures": []}) as mock_download:
         _adapter().prepare(input_dir, output_dir, mirror=True, image_timeout=60, media_cache_dir=cache_dir)
 
     mock_download.assert_called_once_with(output_dir, input_dir=input_dir, timeout=60, cache_dir=cache_dir, workers=ANY)

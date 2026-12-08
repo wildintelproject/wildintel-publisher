@@ -510,9 +510,11 @@ def test_zenodo_upload_production_mode_reserves_doi_and_patches_citation_and_rea
     monkeypatch.setenv("ZENODO_TOKEN", "faketoken")
     input_dir = camtrapdp_dir("trapper_out", include_private_media=False)
     output_dir = tmp_path / "zenodo_out"
-    prepare_result = runner.invoke(app, [
-        "zenodo", "prepare", "--input-dir", str(input_dir), "--output-dir", str(output_dir), "--self-contained",
-    ])
+    # The images of the sample package are at an address that does not exist.
+    with patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images", return_value={"failures": []}):
+        prepare_result = runner.invoke(app, [
+            "zenodo", "prepare", "--input-dir", str(input_dir), "--output-dir", str(output_dir), "--self-contained",
+        ])
     assert prepare_result.exit_code == 0, prepare_result.output
     assert "(DOI assigned by Zenodo upon publication)" in (output_dir / "README.md").read_text(encoding="utf-8")
 
@@ -554,9 +556,11 @@ def test_zenodo_upload_sandbox_mode_never_patches_readme_with_the_test_doi(camtr
     monkeypatch.setenv("ZENODO_TOKEN", "faketoken")
     input_dir = camtrapdp_dir("trapper_out", include_private_media=False)
     output_dir = tmp_path / "zenodo_out"
-    prepare_result = runner.invoke(app, [
-        "zenodo", "prepare", "--input-dir", str(input_dir), "--output-dir", str(output_dir), "--self-contained",
-    ])
+    # The images of the sample package are at an address that does not exist.
+    with patch("wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter.common.download_public_images", return_value={"failures": []}):
+        prepare_result = runner.invoke(app, [
+            "zenodo", "prepare", "--input-dir", str(input_dir), "--output-dir", str(output_dir), "--self-contained",
+        ])
     assert prepare_result.exit_code == 0, prepare_result.output
 
     draft_deposition = {
