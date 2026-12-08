@@ -12,6 +12,7 @@ from wildintel_publisher.shared.errors import InvalidRequest
 
 # Where a session keeps what the record needs.
 RECORD_ID = "record_id"
+CHECKS = "checks"
 SOURCE_VALUES = "source_values"
 
 
@@ -84,6 +85,12 @@ class PublicationsUseCases(PublicationsService):
         params = (manifest.get("fetch") or {}).get("params")
         self._sessions.write_manifest(session_id, {**manifest, SOURCE_VALUES: {"params": params, "sections": sections}})
 
+    def note_checks(self, session_id: str, strictness: dict[str, str]) -> None:
+        """See ``PublicationsService.note_checks``."""
+        manifest = self._sessions.read_manifest(session_id)
+        if manifest is not None:
+            self._sessions.write_manifest(session_id, {**manifest, CHECKS: dict(strictness)})
+
     def link_session(self, session_id: str, record_id: str | None) -> None:
         """See ``PublicationsService.link_session``."""
         manifest = self._sessions.read_manifest(session_id)
@@ -116,6 +123,7 @@ class PublicationsUseCases(PublicationsService):
 
     def record_publication(
         self, session_id: str, input_dir: Path, configs: list[dict], statuses: dict[str, dict], *, version: str | None = None,
+        primary_doi_source: str | None = None,
     ) -> Optional[str]:
         """See ``PublicationsService.record_publication``."""
         targets = rules.targets_of(configs, statuses)
@@ -148,8 +156,13 @@ class PublicationsUseCases(PublicationsService):
             "options": rules.options_of(manifest) or record.get("options") or {},
             "updated_at": now,
         }
+        published = version or metadata.get("version")
+        record["recipe"] = rules.recipe_of(
+            record.get("recipe"), configs, primary_doi_source=primary_doi_source, checks=manifest.get(CHECKS),
+            same_version=bool(record["versions"]) and record["versions"][-1].get("version") == published,
+        )
         record = rules.with_version(record, {
-            "version": version or metadata.get("version"), "published_at": now,
+            "version": published, "published_at": now,
             "counts": self._facts.counts(input_dir, product_type), "targets": targets,
         })
         self._store.save(record)

@@ -79,7 +79,7 @@ const EDITABLE_CONTRIBUTOR_ROLES = CAMTRAPDP_CONTRIBUTOR_ROLES.filter(
 // "Adding a new product type").
 const PRODUCT_OPTIONS: ProductChoice[] = [
   { value: 'camtrapdp', title: 'Camtrap DP', description: 'A camera-trap data package fetched from TRAPPER.', available: true, source: 'TRAPPER' },
-  { value: 'yolo', title: 'AI Dataset', description: 'An image dataset in YOLO training format (images/train, val, test + data.yaml).', available: true, source: 'Local YOLO folder' },
+  { value: 'yolo', title: 'AI Dataset', description: 'An image dataset in YOLO training format (images/train, val, test + data.yaml).', available: true, source: 'YOLO folder, zip or URL' },
   { value: 'software', title: 'Software Application', description: 'A software application published from its own git repository.', available: true, source: 'Git repository' },
   { value: 'ai_model', title: 'AI Model', description: 'A trained AI model artifact.', available: false },
   { value: 'ebv', title: 'EBV', description: 'Essential Biodiversity Variables derived from the project data.', available: false },
@@ -390,7 +390,9 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
     return resumeSession?.product_type === 'yolo' && initial === 3 ? 4 : initial
   })
   const [productType, setProductType] = useState<ProductType | null>(resumeSession?.product_type ?? fromRecord?.product_type ?? null)
-  const [sourceType, setSourceType] = useState<SourceType | null>((resumeSession?.source_type ?? fromRecord?.source?.kind ?? null) as SourceType | null)
+  const [sourceType, setSourceType] = useState<SourceType | null>(
+    (resumeSession?.product_type === 'yolo' || fromRecord?.product_type === 'yolo'
+      ? 'local' : resumeSession?.source_type ?? fromRecord?.source?.kind ?? null) as SourceType | null)
   const [trapperSelection, setTrapperSelection] = useState<TrapperDownloadSelection | null>(null)
   const [agoutiSelection, setAgoutiSelection] = useState<AgoutiDownloadSelection | null>(null)
   const [localSelection, setLocalSelection] = useState<LocalSourceSelection | null>(null)
@@ -425,7 +427,8 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   // LocalDirectoryForm's own path from this same session (see its
   // initialPath/initialSessionTaskId props below). "Start a new source
   // instead" sets this back to false, falling through to the normal flow.
-  const [resumingFetch, setResumingFetch] = useState(resumeSession?.phase === 'fetching' && resumeSession.source_type !== 'local')
+  const [resumingFetch, setResumingFetch] = useState(
+    resumeSession?.phase === 'fetching' && resumeSession.source_type !== 'local' && resumeSession.product_type !== 'yolo')
   // Trapper's own username/password are never persisted (see
   // services.session_store's own docstring) — the resume-fetch prompt asks
   // for just these two fields again, not the full TrapperConnectionForm.
@@ -1690,11 +1693,11 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             onBack={() => setStep(0)}
             initialPath={
               localSelection?.sourcePath
-              ?? (resumeSession?.source_type === 'local' ? String(sessionFetch(resumeSession)?.params.path ?? '') : undefined)
+              ?? (resumeSession ? String(sessionFetch(resumeSession)?.params.path ?? sessionFetch(resumeSession)?.params.url ?? '') : undefined)
             }
             initialSessionTaskId={
               localSelection?.sessionTaskId
-              ?? (resumeSession?.source_type === 'local' ? resumeSession.task_id : undefined)
+              ?? resumeSession?.task_id
             }
           />
         </div>

@@ -165,7 +165,9 @@ class PublishingUseCases(PublishingService):
         except Exception:
             logger.warning("Could not make the publication report", exc_info=True)
 
-    def _keep_record(self, task_id: str, task: dict, *, input_dir: Path, repos: list[dict]) -> None:
+    def _keep_record(
+        self, task_id: str, task: dict, *, input_dir: Path, repos: list[dict], primary_doi_source: str | None,
+    ) -> None:
         """Writes what the run released in the record of publications.
 
         A failure does not change how the run ended, as what is published stays so: it is told in ``record_error``.
@@ -175,11 +177,12 @@ class PublishingUseCases(PublishingService):
             task: Its state.
             input_dir: The product.
             repos: The configurations.
+            primary_doi_source: The main DOI.
         """
         try:
             task["record_id"] = self._publications.record_publication(
                 task_id, input_dir, [scrub_secrets(cfg, SECRET_CFG_KEYS) for cfg in repos], task["repos"],
-                version=repos[0].get("version") if repos else None,
+                version=repos[0].get("version") if repos else None, primary_doi_source=primary_doi_source,
             )
         except Exception as exc:
             logger.warning("Could not write the record of the publication", exc_info=True)
@@ -457,7 +460,7 @@ class PublishingUseCases(PublishingService):
             # Whatever was released is recorded, also when another repository failed; before the session goes, which
             # says where the product came from.
             if not dry_run:
-                self._keep_record(task_id, task, input_dir=input_dir, repos=repos)
+                self._keep_record(task_id, task, input_dir=input_dir, repos=repos, primary_doi_source=primary_doi_source)
             # Only a run that succeeds removes its session.
             if task["status"] == "done" and session_dir is not None:
                 self._files.remove_tree(session_dir)

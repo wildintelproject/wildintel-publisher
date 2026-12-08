@@ -8,12 +8,14 @@ interface Props {
   onClose: () => void
   initialPath?: string
   title?: string
+  /** Choose a zip file instead of a folder. */
+  zip?: boolean
 }
 
 const btnOutline = 'px-3 py-1 text-sm border border-zinc-400 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50'
 const btnPrimary = 'px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors disabled:opacity-50'
 
-export default function DirectoryPicker({ onSelect, onClose, initialPath, title }: Props) {
+export default function DirectoryPicker({ onSelect, onClose, initialPath, title, zip = false }: Props) {
   const [data, setData] = useState<BrowseResult | null>(null)
   const [manualPath, setManualPath] = useState('')
   const [loading, setLoading] = useState(false)
@@ -25,7 +27,7 @@ export default function DirectoryPicker({ onSelect, onClose, initialPath, title 
     setLoading(true)
     setError(null)
     try {
-      const result = await api.fsBrowse(path)
+      const result = zip ? await api.fsBrowse(path, true) : await api.fsBrowse(path)
       setData(result)
       setManualPath(result.current)
     } catch (e) {
@@ -96,8 +98,8 @@ export default function DirectoryPicker({ onSelect, onClose, initialPath, title 
                   </button>
                 </li>
               )}
-              {data.dirs.length === 0 && (
-                <li className="text-sm text-zinc-500 dark:text-zinc-400 px-2 py-1">No subdirectories</li>
+              {data.dirs.length === 0 && !data.files?.length && (
+                <li className="text-sm text-zinc-500 dark:text-zinc-400 px-2 py-1">{zip ? 'No subdirectories or zip files' : 'No subdirectories'}</li>
               )}
               {data.dirs.map((d) => (
                 <li key={d.path}>
@@ -108,6 +110,18 @@ export default function DirectoryPicker({ onSelect, onClose, initialPath, title 
                     onDoubleClick={() => browse(d.path)}
                   >
                     📁 {d.name}
+                  </button>
+                </li>
+              ))}
+              {zip && data.files?.map((f) => (
+                <li key={f.path}>
+                  <button
+                    type="button"
+                    className="w-full text-left px-2 py-1.5 text-sm rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200"
+                    onClick={() => setManualPath(f.path)}
+                    onDoubleClick={() => { onSelect(f.path); onClose() }}
+                  >
+                    🗜️ {f.name}
                   </button>
                 </li>
               ))}
@@ -122,7 +136,7 @@ export default function DirectoryPicker({ onSelect, onClose, initialPath, title 
             <button
               type="button"
               className={btnPrimary}
-              disabled={!manualPath}
+              disabled={!manualPath || (zip && !manualPath.toLowerCase().endsWith('.zip'))}
               onClick={() => { onSelect(manualPath); onClose() }}
             >
               Select

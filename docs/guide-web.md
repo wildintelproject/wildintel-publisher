@@ -121,6 +121,22 @@ kept, and neither is a copy of the data.
 4. Before publishing, the number of items is shown beside the previous one. Equal numbers do not
    mean nothing changed: it is you who decides whether a new version is worth publishing.
 
+### Repeat
+
+An AI dataset published with the assistant also has **Repeat**: a new version published the way the
+last one was, shown as a flow of steps. It reads the folder, runs the same checks, finds the last
+version, puts your changes over `data.yaml` and proposes the next version. Nothing is published until
+you confirm, and you can try it first with a dry run.
+
+It stops where it needs you: the folder is gone, a check that must pass fails, the source changed a
+field you had edited, the version is not newer, or an earlier record cannot be found. A token that is
+not saved is asked when you confirm. If the publication is interrupted, resume it from the unfinished
+sessions.
+
+For now only AI datasets can be repeated, and only once they have been published with this version
+of the app. A zip file or an address is read again; if the new one is called otherwise, say so in the
+flow.
+
 **Add something published before** adds a publication made without the list, from its DOI, address
 or identifier. Where it was read from is not known, so you choose the source for the next version.
 

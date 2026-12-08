@@ -57,6 +57,7 @@ class RecordAnswer(Answer):
     source: SourceAnswer | None = None
     changes: dict[str, dict[str, dict[str, Any]]]
     options: dict[str, Any]
+    recipe: dict[str, Any] | None = None
     versions: list[VersionAnswer]
     created_at: str
     updated_at: str

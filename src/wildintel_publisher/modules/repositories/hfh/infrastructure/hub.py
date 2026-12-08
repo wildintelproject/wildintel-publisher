@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
-from huggingface_hub import HfApi, create_repo, hf_hub_download, snapshot_download, upload_file, upload_folder, whoami
+from huggingface_hub import HfApi, create_repo, hf_hub_download, snapshot_download, upload_file, whoami
 from huggingface_hub.utils import EntryNotFoundError, HfHubHTTPError, RepositoryNotFoundError
 
 from wildintel_publisher.modules.repositories.hfh.domain.ports import Hub
@@ -70,7 +70,9 @@ class HuggingFaceHub(Hub):
 
     def upload_export(self, folder: Path, repo_id: str, token: str, *, message: str, ignore: list[str]) -> None:
         """See ``Hub.upload_export``."""
-        upload_folder(
+        # The client itself holds the token: when nothing has changed, huggingface_hub asks for the latest commit without
+        # the one given to the call, which a private repository answers with 401.
+        HfApi(token=token).upload_folder(
             folder_path=str(folder), repo_id=repo_id, repo_type="dataset", token=token, commit_message=message,
             ignore_patterns=ignore,
             # "main", and the tag made from it, holds exactly this export: what an earlier version had and this one has not

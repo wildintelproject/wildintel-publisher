@@ -34,6 +34,7 @@ class BrowseAnswer(ExactAnswer):
     current: str
     parent: str | None
     dirs: list[FolderEntry]
+    files: list[FolderEntry] | None = None
 
 
 class PickDirectoryAnswer(ExactAnswer):

@@ -1734,13 +1734,18 @@ def read_editable_fields(directory: Path) -> dict:
     }
 
 
-def update_editable_fields(directory: Path, fields: YoloEditableMetadata) -> None:
+def update_editable_fields(directory: Path, fields: YoloEditableMetadata | dict) -> None:
     """Writes the editable keys in data.yaml, leaving the rest; YAML comments are lost, so it is meant for a working copy.
 
     Args:
         directory: The folder of the dataset.
         fields: The values; an empty one removes its key.
+
+    Raises:
+        ValueError: a value is not valid.
     """
+    if isinstance(fields, dict):
+        fields = YoloEditableMetadata.model_validate(fields)
     data = _load_data_yaml(directory)
     for key, value in fields.model_dump().items():
         if key in ("license", "publisher") and value:

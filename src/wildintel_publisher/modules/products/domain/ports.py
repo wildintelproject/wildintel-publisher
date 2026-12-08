@@ -735,11 +735,12 @@ class YoloService(ABC):
         """Makes or refreshes the working copy of a dataset.
 
         Args:
-            path: The dataset.
+            path: The folder of the dataset, a zip file with it or the address of one.
             task_id: The session of an earlier attempt, or None.
 
         Returns:
-            ``{"status", "workingDir", "sourceDir", "taskId", "error"}``.
+            ``{"status", "workingDir", "sourceDir", "datasetDir", "taskId", "error"}``; ``datasetDir`` is where the images
+            are: the folder given, or the one a zip was extracted into (None if it could not be).
         """
 
     @abstractmethod
@@ -860,6 +861,23 @@ class Desktop(ABC):
 
 class YoloDatasets(ABC):
     """YOLO datasets on disk. Its methods raise ``InvalidProduct`` on one that cannot be read."""
+
+    @abstractmethod
+    def extract_source(self, source: str, target: Path) -> Path:
+        """Extracts a dataset that comes in a zip.
+
+        Args:
+            source: The zip file, or its address.
+            target: The folder to extract into; what it had is replaced.
+
+        Returns:
+            The folder of the dataset.
+
+        Raises:
+            InvalidProduct: it is not a zip of a dataset.
+            SourceError: it cannot be downloaded.
+            NotEnoughSpace: it does not fit.
+        """
 
     @abstractmethod
     def create_working_copy(self, source: Path, target: Path) -> Path:

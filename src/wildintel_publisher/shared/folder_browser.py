@@ -18,7 +18,7 @@ def existing_folder(path: str) -> Path | None:
     return folder if folder.is_dir() else None
 
 
-def browse(path: str = "") -> dict[str, Any]:
+def browse(path: str = "", *, zips: bool = False) -> dict[str, Any]:
     """The subfolders of a folder, hidden ones left out.
 
     A path that is empty or is not a folder is corrected to its nearest ancestor that is one, or to the home folder, so
@@ -26,9 +26,10 @@ def browse(path: str = "") -> dict[str, Any]:
 
     Args:
         path: The folder to list.
+        zips: Whether its zip files are listed too, to choose one.
 
     Returns:
-        {"current", "parent" (None at the root), "dirs": [{"name", "path"}]}.
+        {"current", "parent" (None at the root), "dirs": [{"name", "path"}]}, and "files" alike when `zips`.
 
     Raises:
         PermissionError: the folder cannot be listed.
@@ -43,8 +44,15 @@ def browse(path: str = "") -> dict[str, Any]:
         (item for item in p.iterdir() if item.is_dir() and not item.name.startswith(".")),
         key=lambda x: x.name.lower(),
     )
-    return {
+    found: dict[str, Any] = {
         "current": str(p),
         "parent": str(p.parent) if p.parent != p else None,
         "dirs": [{"name": d.name, "path": str(d)} for d in dirs],
     }
+    if zips:
+        files = sorted(
+            (i for i in p.iterdir() if i.suffix.lower() == ".zip" and not i.name.startswith(".") and i.is_file()),
+            key=lambda x: x.name.lower(),
+        )
+        found["files"] = [{"name": f.name, "path": str(f)} for f in files]
+    return found

@@ -13,6 +13,7 @@ export function describeSource(source: PublicationSource): string {
   const p = source.params
   switch (source.kind) {
     case 'local': return `Folder ${String(p.path ?? '')}`
+    case 'zip': return `Zip file ${String(p.path ?? '')}`
     case 'git': return `Git repository ${String(p.url ?? '')}`
     case 'archive': return `Zip archive ${String(p.url ?? '')}`
     case 'agouti': return `Agouti project ${String(p.project_id ?? '')} (${String(p.url ?? '')})`

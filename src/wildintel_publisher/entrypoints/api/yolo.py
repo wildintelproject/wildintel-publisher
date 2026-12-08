@@ -114,7 +114,9 @@ def structure_check(req: YoloStructureCheckRequest, yolo: FromDishka[YoloService
 
 
 @router.post("/deep-checks", response_model=DeepChecksAnswer, response_model_exclude_unset=True)
-def deep_checks(req: YoloDeepChecksRequest, yolo: FromDishka[YoloService]) -> dict:
+def deep_checks(
+    req: YoloDeepChecksRequest, yolo: FromDishka[YoloService], publications: FromDishka[PublicationsService],
+) -> dict:
     """Runs the deeper checks over every image and keeps the report.
 
     \f
@@ -122,6 +124,7 @@ def deep_checks(req: YoloDeepChecksRequest, yolo: FromDishka[YoloService]) -> di
     Args:
         req: The request.
         yolo: The YOLO use cases.
+        publications: The record of publications.
 
     Returns:
         The results.
@@ -130,6 +133,9 @@ def deep_checks(req: YoloDeepChecksRequest, yolo: FromDishka[YoloService]) -> di
         HTTPException: 400.
     """
     try:
-        return yolo.run_deep_checks(Path(req.input_dir), req.checks)
+        results = yolo.run_deep_checks(Path(req.input_dir), req.checks)
+        if req.session_task_id and req.strictness:
+            publications.note_checks(req.session_task_id, dict(req.strictness))
+        return results
     except RuntimeError as exc:
         raise HTTPException(400, str(exc)) from exc

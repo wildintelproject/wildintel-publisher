@@ -1,4 +1,4 @@
-"""A local YOLO dataset: a working copy for the session, its metadata and its checks."""
+"""A YOLO dataset of a folder or a zip: a working copy for the session, its metadata and its checks."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -6,6 +6,7 @@ from typing import Any
 
 from wildintel_publisher.modules.products.domain.envelope import YOLO
 from wildintel_publisher.modules.products.domain.ports import YoloDatasets, YoloService
+from wildintel_publisher.modules.products.domain.yolo_source import SOURCE_TYPES, source_kind
 from wildintel_publisher.modules.reports.domain.ports import ReportsService
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
 
@@ -31,8 +32,15 @@ class YoloUseCases(YoloService):
         the same session.
         """
         task_id = task_id or self._sessions.new_task_id()
-        output_dir = self._sessions.session_dir(task_id) / "source"
-        fetch = {"source_type": "local", "params": {"path": path}, "output_dir": str(output_dir), "input_dir": None}
+        session = self._sessions.session_dir(task_id)
+        output_dir = session / "source"
+        path = path.strip()
+        kind = source_kind(path)
+        source_type = SOURCE_TYPES[kind]
+        fetch = {
+            "source_type": source_type, "params": {"url" if kind == "url" else "path": path},
+            "output_dir": str(output_dir), "input_dir": None,
+        }
 
         def keep(status: str, error: str | None) -> None:
             """Writes how the attempt went in the session.
@@ -42,18 +50,21 @@ class YoloUseCases(YoloService):
                 error: Why.
             """
             self._sessions.write_fetch_phase(
-                task_id, product_type=YOLO, source_type="local", fetch=fetch, status=status, error=error,
+                task_id, product_type=YOLO, source_type=source_type, fetch=fetch, status=status, error=error,
             )
 
+        answer: dict[str, Any] = {"workingDir": None, "sourceDir": path, "datasetDir": None, "taskId": task_id}
         try:
-            working_dir = self._datasets.create_working_copy(Path(path), output_dir)
+            dataset = Path(path) if kind == "folder" else self._datasets.extract_source(path, session / "dataset")
+            answer["datasetDir"] = str(dataset)
+            working_dir = self._datasets.create_working_copy(dataset, output_dir)
             self._datasets.check(working_dir)
             fetch["input_dir"] = str(working_dir)
             keep("done", None)
-            return {"status": "valid", "workingDir": str(working_dir), "sourceDir": path, "taskId": task_id, "error": None}
+            return {**answer, "status": "valid", "workingDir": str(working_dir), "error": None}
         except RuntimeError as exc:
             keep("error", str(exc))
-            return {"status": "invalid", "workingDir": None, "sourceDir": path, "taskId": task_id, "error": str(exc)}
+            return {**answer, "status": "invalid", "error": str(exc)}
 
     def read_data_yaml_fields(self, input_dir: Path) -> dict[str, Any]:
         """See ``YoloService.read_data_yaml_fields``."""

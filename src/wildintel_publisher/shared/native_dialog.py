@@ -57,6 +57,41 @@ def _applescript_string(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def _zip_command(title: str, start: Path | None) -> list[str]:
+    """The command that opens the file dialog of this system for a zip.
+
+    Args:
+        title: Title of the dialog.
+        start: The folder it starts in, or None.
+
+    Returns:
+        The command.
+
+    Raises:
+        NativeDialogUnavailable: neither zenity nor kdialog on Linux.
+    """
+    if sys.platform == "darwin":
+        location = f" default location (POSIX file {_applescript_string(str(start))})" if start else ""
+        script = f'POSIX path of (choose file with prompt {_applescript_string(title)} of type {{"zip"}}{location})'
+        return ["osascript", "-e", script]
+    if sys.platform == "win32":
+        script = (
+            "Add-Type -AssemblyName System.Windows.Forms; "
+            "$d = New-Object System.Windows.Forms.OpenFileDialog; "
+            f"$d.Title = '{title.replace(chr(39), chr(39) * 2)}'; "
+            "$d.Filter = 'Zip files (*.zip)|*.zip'; "
+            + (f"$d.InitialDirectory = '{str(start).replace(chr(39), chr(39) * 2)}'; " if start else "")
+            + "if ($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.FileName) }"
+        )
+        return ["powershell", "-NoProfile", "-STA", "-Command", script]
+    if shutil.which("zenity"):
+        command = ["zenity", "--file-selection", f"--title={title}", "--file-filter=Zip files | *.zip *.ZIP"]
+        return command + [f"--filename={start}/"] if start else command
+    if shutil.which("kdialog"):
+        return ["kdialog", "--getopenfilename", str(start or "."), "*.zip *.ZIP|Zip files", "--title", title]
+    raise NativeDialogUnavailable("Neither zenity nor kdialog is installed.")
+
+
 def _command(title: str, start: Path | None) -> list[str]:
     """The command that opens the folder dialog of this system.
 
@@ -105,7 +140,37 @@ def pick_directory(initial_path: str | None = None, title: str = "Select the dir
     Raises:
         NativeDialogUnavailable: it can't be opened here.
     """
-    command = _command(title, _start_dir(initial_path))
+    return _ask(_command(title, _start_dir(initial_path)))
+
+
+def pick_zip(initial_path: str | None = None, title: str = "Select the zip file") -> str | None:
+    """Shows the file dialog for a zip, and waits until one is chosen or it is cancelled.
+
+    Args:
+        initial_path: Where to start: a folder, or a file in it.
+        title: Its title.
+
+    Returns:
+        The file, or None if cancelled.
+
+    Raises:
+        NativeDialogUnavailable: it can't be opened here.
+    """
+    return _ask(_zip_command(title, _start_dir(initial_path)))
+
+
+def _ask(command: list[str]) -> str | None:
+    """Runs a dialog.
+
+    Args:
+        command: The command that opens it.
+
+    Returns:
+        What was chosen, or None if cancelled.
+
+    Raises:
+        NativeDialogUnavailable: the program is not there.
+    """
     try:
         result = subprocess.run(command, capture_output=True, text=True)
     except FileNotFoundError as exc:

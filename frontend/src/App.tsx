@@ -3,6 +3,7 @@ import Navbar from './components/Navbar'
 import { TrailProvider } from './components/Trail'
 import Footer from './components/Footer'
 import PublishedPage from './pages/PublishedPage'
+import FlowPage from './pages/FlowPage'
 import ResumeSessionsPage from './pages/ResumeSessionsPage'
 import SettingsPage from './pages/SettingsPage'
 import WelcomePage from './pages/WelcomePage'
@@ -32,6 +33,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   // The list of what has been published, shown over the rest like the settings.
   const [publishedOpen, setPublishedOpen] = useState(false)
+  // The record being published again by its flow, shown over the list.
+  const [repeating, setRepeating] = useState<PublicationRecord | null>(null)
   // The record the wizard publishes a new version of, if it was started from one.
   const [fromRecord, setFromRecord] = useState<PublicationRecord | null>(null)
   // Whether the welcome page is turned off (GENERAL.show_welcome); null until the settings have been read.
@@ -86,6 +89,7 @@ export default function App() {
     if (wizardShown && !window.confirm('Leave the current publishing run? Its progress will be lost.')) return
     setSettingsOpen(false)
     setPublishedOpen(false)
+    setRepeating(null)
     setFromRecord(null)
     setResumeSession(null)
     setStarted(false)
@@ -95,6 +99,7 @@ export default function App() {
   const newVersionOf = (record: PublicationRecord) => {
     if (wizardShown && !window.confirm('Leave the current publishing run? Its progress will be lost.')) return
     setPublishedOpen(false)
+    setRepeating(null)
     setResumeSession(null)
     setFromRecord(record)
     setStarted(true)
@@ -129,10 +134,16 @@ export default function App() {
       )}
       <main className="flex-1">
         {settingsOpen && <SettingsPage onClose={() => setSettingsOpen(false)} />}
-        {publishedOpen && !settingsOpen && <PublishedPage onNewVersion={newVersionOf} onClose={() => setPublishedOpen(false)} />}
-        <div className={settingsOpen || publishedOpen ? 'hidden' : ''}>
+        {publishedOpen && !settingsOpen && !repeating && <PublishedPage onNewVersion={newVersionOf} onRepeat={setRepeating} onClose={() => setPublishedOpen(false)} />}
+        {repeating && (
+          // Kept while the settings are open: leaving it would lose sight of what is being published.
+          <div className={settingsOpen ? 'hidden' : ''}>
+            <FlowPage key={repeating.id} record={repeating} onClose={() => setRepeating(null)} onAssistant={newVersionOf} />
+          </div>
+        )}
+        <div className={settingsOpen || publishedOpen || repeating ? 'hidden' : ''}>
           {wizardShown
-            ? <WizardPage key={run} active={!settingsOpen && !publishedOpen} fromRecord={fromRecord ?? undefined} onBack={welcomeOff === false ? backToWelcome : undefined} resumeSession={resumeSession ?? undefined} onFinish={() => { setFromRecord(null); setResumeSession(null); setStarted(false); setRun((r) => r + 1) }} />
+            ? <WizardPage key={run} active={!settingsOpen && !publishedOpen && !repeating} fromRecord={fromRecord ?? undefined} onBack={welcomeOff === false ? backToWelcome : undefined} resumeSession={resumeSession ?? undefined} onFinish={() => { setFromRecord(null); setResumeSession(null); setStarted(false); setRun((r) => r + 1) }} />
             : showResumeScreen
               ? (
                 <ResumeSessionsPage
