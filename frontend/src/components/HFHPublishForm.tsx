@@ -83,7 +83,7 @@ export default function HFHPublishForm({ productType, publication, productTitle,
     return { outputDir: initialConfig.outputDir, hfUser: hfUser ?? '', repoName: repoName ?? '' }
   })
   const [mirrorImages, setMirrorImages] = useState(productType === 'yolo' || (initialConfig?.mirrorImages ?? true))
-  const [outputMode, setOutputMode] = useState<OutputMode>(initialConfig?.outputMode ?? 'passthrough')
+  const [outputMode, setOutputMode] = useState<OutputMode>(initialConfig?.outputMode ?? 'prepared')
   const [priv, setPriv] = useState(initialConfig?.priv ?? false)
   const [hasSavedToken, setHasSavedToken] = useState(false)
 

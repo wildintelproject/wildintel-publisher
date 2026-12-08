@@ -202,7 +202,7 @@ def test_hfh_upload_rewrites_media_csv_and_calls_upload_folder(camtrapdp_dir, tm
     fake_api.create_tag.assert_not_called()  # tagging moved to 'hfh release' — see the tests below
     # metadata.json/hfh_record.json are internal pipeline bookkeeping — never
     # meant to reach the published dataset repo itself.
-    assert fake_api.upload_folder.call_args.kwargs["ignore_patterns"] == ["metadata.json", "hfh_record.json"]
+    assert fake_api.upload_folder.call_args.kwargs["ignore_patterns"] == ["metadata.json", "hfh-viewer-files.json", "hfh_record.json"]
     # A new version replaces the previous one's files on "main" instead of
     # piling on top of them — earlier versions stay reachable by their tags.
     assert fake_api.upload_folder.call_args.kwargs["delete_patterns"] == "*"

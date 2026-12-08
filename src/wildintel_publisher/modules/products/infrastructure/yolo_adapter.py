@@ -91,7 +91,7 @@ SOURCE_POINTER_FILENAME = product.SOURCE_POINTER_FILENAME
 # Top-level names that are never "extra files": handled on their own
 # (data.yaml, images/, labels/), pipeline bookkeeping (the source pointer), or
 # editor leftovers nobody wants published (LibreOffice's .~lock.<file>#, .git).
-_NOT_EXTRA_NAMES = {DATA_YAML_FILENAME, IMAGES_DIRNAME, LABELS_DIRNAME, SOURCE_POINTER_FILENAME, ".git"}
+_NOT_EXTRA_NAMES = {DATA_YAML_FILENAME, IMAGES_DIRNAME, LABELS_DIRNAME, SOURCE_POINTER_FILENAME, product.HUB_VIEWER_FILENAME, ".git"}
 HF_METADATA_JSONL = "metadata.jsonl"
 ADDITIONAL_INFO_DIRNAME = "additional_info"
 
@@ -1324,6 +1324,9 @@ def write_hf_metadata_jsonl(output_dir: Path) -> None:
         output_dir: The folder of the export.
     """
     root = dataset_root(output_dir)
+    marker = output_dir / product.HUB_VIEWER_FILENAME
+    # Of an earlier run over the same folder: those files are this app's, not the dataset's.
+    written: list[str] = json.loads(marker.read_text(encoding="utf-8")) if marker.is_file() else []
     for split in [*REQUIRED_SPLITS, *OPTIONAL_SPLITS]:
         images_split_dir = root / IMAGES_DIRNAME / split
         images = _split_files(images_split_dir, suffixes=IMAGE_SUFFIXES)
@@ -1359,10 +1362,32 @@ def write_hf_metadata_jsonl(output_dir: Path) -> None:
                         entry["objects"] = {"bbox": bboxes, "categories": categories}
             lines.append(json.dumps(entry))
         jsonl_path = images_split_dir / HF_METADATA_JSONL
-        if jsonl_path.is_file():
+        if jsonl_path.is_file() and split not in written:
             # The dataset's own — keep it rather than silently overwrite.
             jsonl_path.replace(images_split_dir / f"SOURCE_{HF_METADATA_JSONL}")
         jsonl_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        if split not in written:
+            written.append(split)
+    if written:
+        marker.write_text(json.dumps(written), encoding="utf-8")
+
+
+def _remove_hub_viewer_files(export_dir: Path, target_dir: Path) -> None:
+    """Takes out of what is handed on the files added for the viewer of the Hub, putting the dataset's own back.
+
+    Args:
+        export_dir: The export they were written in.
+        target_dir: The copy being handed on.
+    """
+    marker = export_dir / product.HUB_VIEWER_FILENAME
+    if not marker.is_file():
+        return
+    for split in json.loads(marker.read_text(encoding="utf-8")):
+        split_dir = target_dir / IMAGES_DIRNAME / split
+        (split_dir / HF_METADATA_JSONL).unlink(missing_ok=True)
+        own = split_dir / f"SOURCE_{HF_METADATA_JSONL}"
+        if own.is_file():
+            own.replace(split_dir / HF_METADATA_JSONL)
 
 
 # A self-contained record (Zenodo, B2SHARE) holds the whole dataset in a single zip: the repositories
@@ -1565,8 +1590,9 @@ class YoloAdapter(ProductAdapter):
             _copy_splits(output_dir, target_dir, LABELS_DIRNAME)
             for entry in output_dir.iterdir():
                 # additional_info/ travels on;
-                # this repo's own generated files and zip don't.
-                if _is_extra_entry(entry) and entry.name not in product.GENERATED_FILENAMES and entry.suffix != ".zip":
+                # this repo's own generated files, record and zip don't.
+                own = product.GENERATED_FILENAMES | product.RECORD_FILENAMES
+                if _is_extra_entry(entry) and entry.name not in own and entry.suffix != ".zip":
                     if entry.is_dir():
                         shutil.copytree(entry, target_dir / entry.name, dirs_exist_ok=True)
                     else:
@@ -1576,6 +1602,7 @@ class YoloAdapter(ProductAdapter):
             # repo in the chain, the user's own output_dir) the original
             # layout instead.
             unshard_splits(target_dir)
+            _remove_hub_viewer_files(output_dir, target_dir)
             _copy_source_pointer(output_dir, target_dir)
             return
 
