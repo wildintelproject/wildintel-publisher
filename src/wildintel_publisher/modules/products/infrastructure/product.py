@@ -35,6 +35,7 @@ from typing import AbstractSet, Any, Optional
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from wildintel_publisher.modules.products.domain.envelope import (  # noqa: F401
+    AI_MODEL,
     BOOKKEEPING_FILENAMES, HUB_VIEWER_FILENAME, RECORD_FILENAMES,
     CAMTRAPDP,
     GENERATED_FILENAMES,
@@ -157,6 +158,9 @@ class ProductMetadata(BaseModel):
     # shows it under "Dates" as "Collected".
     collection_period: ProductPeriod | None = None
     homepage: str | None = None
+    # AI model only, from model.yaml: a DOI or address of what it was trained with, and the address of its code.
+    training_dataset: str | None = None
+    code_url: str | None = None
     publish_history: list[dict[str, Any]] = Field(default_factory=list)
 
 
@@ -185,7 +189,7 @@ def get_adapter(product_type: str) -> ProductAdapter:
     """The adapter of a type.
 
     Args:
-        product_type: ``camtrapdp``, ``yolo`` or ``software``.
+        product_type: ``camtrapdp``, ``yolo``, ``software`` or ``ai_model``.
 
     Returns:
         It.
@@ -300,7 +304,7 @@ def generate_metadata_json(
     read again.
 
     Args:
-        product_type: ``camtrapdp``, ``yolo`` or ``software``.
+        product_type: ``camtrapdp``, ``yolo``, ``software`` or ``ai_model``.
         input_dir: The product.
         anonymize_coordinates: Round the coordinates.
         coordinate_decimals: Decimals kept.

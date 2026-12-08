@@ -8,14 +8,15 @@ import uuid
 
 from wildintel_publisher.modules.repositories.b2share.domain import record as b2share
 from wildintel_publisher.modules.repositories.hfh.domain import repository as hfh
-from wildintel_publisher.modules.products.domain.envelope import CAMTRAPDP, SOFTWARE
+from wildintel_publisher.modules.products.domain.envelope import AI_MODEL, CAMTRAPDP, SOFTWARE
 from wildintel_publisher.modules.repositories.zenodo.domain import deposit as zenodo
 from wildintel_publisher.shared.errors import InvalidRequest, NotAccepted
 
 DEFAULT_TIMEOUT = 60
 
-# Whoever calls, these hold; a type not named here goes anywhere. A software has no biodiversity or media content.
-ALLOWED_REPOS_BY_PRODUCT_TYPE: dict[str, set[str]] = {SOFTWARE: {"zenodo", "b2share"}}
+# Whoever calls, these hold; a type not named here goes anywhere. A software has no biodiversity or media content; a model
+# does not go to Hugging Face yet, where it needs a repository of models and not of datasets.
+ALLOWED_REPOS_BY_PRODUCT_TYPE: dict[str, set[str]] = {SOFTWARE: {"zenodo", "b2share"}, AI_MODEL: {"zenodo", "b2share"}}
 
 # Never a real DOI prefix: a dry-run record cannot be taken for a real one.
 DRY_RUN_DOI_PREFIX = "10.0000/dry-run"

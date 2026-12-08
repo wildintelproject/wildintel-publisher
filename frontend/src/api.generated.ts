@@ -2031,7 +2031,7 @@ export interface components {
              * Product Type
              * @enum {string}
              */
-            product_type: "camtrapdp" | "yolo" | "software";
+            product_type: "camtrapdp" | "yolo" | "software" | "ai_model";
             /**
              * Repo
              * @enum {string}

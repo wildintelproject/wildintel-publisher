@@ -15,6 +15,7 @@ from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter import CamtrapDPAdapter
 from wildintel_publisher.modules.products.infrastructure.desktop import SystemDesktop
 from wildintel_publisher.modules.products.infrastructure.product_store import DiskProductStore
+from wildintel_publisher.modules.products.infrastructure.ai_model_adapter import AIModelAdapter
 from wildintel_publisher.modules.products.infrastructure.software_adapter import SoftwareAdapter
 from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloAdapter
 from wildintel_publisher.modules.products.infrastructure.yolo_datasets import DiskYoloDatasets
@@ -37,6 +38,7 @@ def _checkout_matching_tag(repository: Path, version: str) -> str | None:
 product.register_adapter(YoloAdapter())
 product.register_adapter(CamtrapDPAdapter(download_workers=lambda: config.load_settings().TRAPPER.download_workers))
 product.register_adapter(SoftwareAdapter(checkout_tag=_checkout_matching_tag))
+product.register_adapter(AIModelAdapter())
 
 
 def build_product_metadata() -> ProductMetadataService:

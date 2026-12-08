@@ -182,7 +182,8 @@ def is_already_published(deposition: dict) -> bool:
 def build_zenodo_metadata(
     *, title: str, description: str, authors: list, license_id: str, communities: Optional[str],
     related_identifier_url: Optional[str], version: Optional[str] = None,
-    collection_period: Optional[dict] = None,
+    collection_period: Optional[dict] = None, product_type: Optional[str] = None,
+    training_dataset: Optional[str] = None, code_url: Optional[str] = None,
 ) -> dict:
     """The metadata of a deposition, for Zenodo's legacy deposit API.
 
@@ -197,6 +198,9 @@ def build_zenodo_metadata(
         related_identifier_url: What the record supplements.
         version: The version of the dataset, shown on the record page.
         collection_period: ``start`` and ``end``, ISO dates: a Collected date of the record.
+        product_type: The type of the product; an AI model is not filed as a dataset.
+        training_dataset: DOI or address of what a model was trained with.
+        code_url: Address of the code of a model.
 
     Returns:
         The metadata, reserving a DOI.
@@ -220,7 +224,7 @@ def build_zenodo_metadata(
 
     metadata = {
         "title": title,
-        "upload_type": "dataset",
+        "upload_type": "other" if product_type == "ai_model" else "dataset",
         "description": description,
         "creators": creators,
         "access_right": "open",
@@ -238,10 +242,18 @@ def build_zenodo_metadata(
             "end": collection_period["end"],
             "description": "Period during which the data was collected.",
         }]
+    related = []
     if related_identifier_url:
-        metadata["related_identifiers"] = [
+        related.append(
             {"identifier": related_identifier_url, "relation": "isSupplementTo", "resource_type": "dataset", "scheme": "url"}
-        ]
+        )
+    if training_dataset:
+        scheme = "url" if training_dataset.startswith("http") else "doi"
+        related.append({"identifier": training_dataset, "relation": "isDerivedFrom", "resource_type": "dataset", "scheme": scheme})
+    if code_url:
+        related.append({"identifier": code_url, "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"})
+    if related:
+        metadata["related_identifiers"] = related
     if communities:
         community_slugs = [c.strip() for c in communities.split(",") if c.strip()]
         if community_slugs:

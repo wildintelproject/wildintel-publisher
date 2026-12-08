@@ -1,0 +1,255 @@
+"""The adapter of an AI model: a folder with model.yaml, ``weights/`` and, optionally, ``additional_info/``. See ``ProductAdapter``.
+
+The weights are never opened: loading some formats runs the code they carry, so all that is said about the model is read from
+model.yaml. No source code is published; model.yaml may link to it.
+"""
+from __future__ import annotations
+
+import re
+import shutil
+import zipfile
+from pathlib import Path
+from typing import Any, Optional
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from rich.console import Console
+
+from wildintel_publisher.modules.products.domain.ports import ProductAdapter
+from wildintel_publisher.modules.products.infrastructure import product
+from wildintel_publisher.shared.archives import member_path
+from wildintel_publisher.shared.errors import InvalidProduct
+
+console = Console()
+
+MODEL_YAML_FILENAME = "model.yaml"
+WEIGHTS_DIRNAME = "weights"
+ADDITIONAL_INFO_DIRNAME = "additional_info"
+# All a model publishes of its folder.
+PUBLISHED_ENTRIES = (MODEL_YAML_FILENAME, WEIGHTS_DIRNAME, ADDITIONAL_INFO_DIRNAME)
+
+_DOI = re.compile(r"^10\.\d{4,9}/\S+$")
+_WEB = re.compile(r"^https?://\S+$")
+
+
+class ModelCard(BaseModel):
+    """What model.yaml says. All optional here: what publishing needs is asked of the user if missing.
+
+    A key it does not know is refused, so that a misspelt one is not silently left out of the publication.
+    """
+
+    model_config = ConfigDict(extra="forbid", coerce_numbers_to_str=True)
+
+    title: str | None = None
+    description: str | None = None
+    version: str | None = None
+    license: str | None = None
+    authors: list[product.ProductAuthor] = Field(default_factory=list)
+    publisher: product.ProductPublisher | None = None
+    copyright_holders: list[str] = Field(default_factory=list)
+    task: str | None = None
+    architecture: str | None = None
+    framework: str | None = None
+    input_size: str | None = None
+    classes: list[str] = Field(default_factory=list)
+    metrics: dict[str, str] = Field(default_factory=dict)
+    limitations: str | None = None
+    training_dataset: str | None = None
+    code_url: str | None = None
+
+    @field_validator("classes", mode="before")
+    @classmethod
+    def _classes_by_number(cls, value: Any) -> Any:
+        """Takes the ``{0: name}`` form of a data.yaml too.
+
+        Args:
+            value: What was written.
+
+        Returns:
+            The names, in the order of their numbers.
+        """
+        if isinstance(value, dict):
+            return [value[key] for key in sorted(value)]
+        return value
+
+    @field_validator("training_dataset")
+    @classmethod
+    def _doi_or_address(cls, value: str | None) -> str | None:
+        """Checks that the dataset can be linked to.
+
+        Args:
+            value: What was written.
+
+        Returns:
+            It.
+
+        Raises:
+            ValueError: it is neither a DOI nor a web address.
+        """
+        if value and not (_DOI.match(value) or _WEB.match(value)):
+            raise ValueError("must be a DOI (10.…/…) or a web address (https://…)")
+        return value or None
+
+    @field_validator("code_url")
+    @classmethod
+    def _address(cls, value: str | None) -> str | None:
+        """Checks that the link to the code is a web address.
+
+        Args:
+            value: What was written.
+
+        Returns:
+            It.
+
+        Raises:
+            ValueError: it is not.
+        """
+        if value and not _WEB.match(value):
+            raise ValueError("must be a web address (https://…)")
+        return value or None
+
+
+def read_model_card(directory: Path) -> ModelCard:
+    """Reads model.yaml.
+
+    Args:
+        directory: The folder of the model.
+
+    Returns:
+        What it says.
+
+    Raises:
+        InvalidProduct: there is none, it is not YAML, or something in it is not valid.
+    """
+    path = directory / MODEL_YAML_FILENAME
+    if not path.is_file():
+        raise InvalidProduct(f"{directory} has no {MODEL_YAML_FILENAME}, which describes the model.")
+    try:
+        return ModelCard.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    except (OSError, yaml.YAMLError, ValidationError) as exc:
+        raise InvalidProduct(f"{path} is not valid: {exc}") from exc
+
+
+def _published_files(directory: Path) -> list[Path]:
+    """The files of a model that are published.
+
+    Args:
+        directory: The folder of the model.
+
+    Returns:
+        model.yaml and everything under ``weights/`` and ``additional_info/``.
+    """
+    found: list[Path] = []
+    for name in PUBLISHED_ENTRIES:
+        entry = directory / name
+        if entry.is_file():
+            found.append(entry)
+        elif entry.is_dir():
+            found.extend(sorted(p for p in entry.rglob("*") if p.is_file()))
+    return found
+
+
+class AIModelAdapter(ProductAdapter):
+    """``ProductAdapter`` of an AI model, whose record always holds the weights."""
+    product_type = product.AI_MODEL
+    always_mirror = True
+
+    def validate(self, input_dir: Path) -> None:
+        """See ``ProductAdapter.validate``."""
+        read_model_card(input_dir)
+        weights = input_dir / WEIGHTS_DIRNAME
+        if not weights.is_dir() or not any(p.is_file() for p in weights.rglob("*")):
+            raise InvalidProduct(f"{input_dir} has no files in {WEIGHTS_DIRNAME}/, where the weights of the model go.")
+
+    def extract_metadata(self, input_dir: Path) -> dict:
+        """See ``ProductAdapter.extract_metadata``."""
+        card = read_model_card(input_dir)
+        license_info = None
+        if card.license:
+            license_info = {
+                "id": card.license, "name": card.license, "url": f"https://spdx.org/licenses/{card.license}.html",
+            }
+        return {
+            "title": card.title,
+            "description": card.description,
+            "version": card.version,
+            "license": license_info,
+            "authors": [author.model_dump(exclude_none=True) for author in card.authors],
+            "publisher": card.publisher.model_dump(exclude_none=True) if card.publisher else None,
+            "copyright_holders": card.copyright_holders,
+            "homepage": None,
+            "training_dataset": card.training_dataset,
+            "code_url": card.code_url,
+        }
+
+    def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:
+        """See ``ProductAdapter.checkout_release``."""
+        return None
+
+    def prepare(
+        self, input_dir: Path, output_dir: Path, *, mirror: bool, image_timeout: int,
+        media_dir: Optional[Path] = None, media_cache_dir: Optional[Path] = None,
+    ) -> None:
+        """See ``ProductAdapter.prepare``.
+
+        Only model.yaml, ``weights/`` and ``additional_info/`` are taken: anything else in the folder, such as source code, is
+        left out and named.
+        """
+        self.validate(input_dir)
+        for source in _published_files(input_dir):
+            destination = output_dir / source.relative_to(input_dir)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, destination)
+        left_out = sorted(
+            entry.name for entry in input_dir.iterdir()
+            if entry.name not in PUBLISHED_ENTRIES and entry.name != product.METADATA_FILENAME
+        )
+        if left_out:
+            console.print(f"[yellow]⚠[/yellow] Not published: {', '.join(left_out)}.")
+
+    def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
+        """See ``ProductAdapter.anonymize_coordinates``."""
+        pass  # a model has no coordinates
+
+    def randomize_media_ids(self, input_dir: Path, *, domain: str = "localhost") -> None:
+        """See ``ProductAdapter.randomize_media_ids``."""
+        pass  # a model has no media
+
+    def extract_core_files(self, output_dir: Path, target_dir: Path) -> None:
+        """See ``ProductAdapter.extract_core_files``.
+
+        From a self-contained export, the usual one, they are taken out of its zip.
+        """
+        target_dir.mkdir(parents=True, exist_ok=True)
+        loose = _published_files(output_dir)
+        if loose:
+            for source in loose:
+                destination = target_dir / source.relative_to(output_dir)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, destination)
+            return
+        for zip_path in sorted(output_dir.glob("*.zip")):
+            with zipfile.ZipFile(zip_path) as zf:
+                for member in zf.infolist():
+                    if member.is_dir():
+                        continue
+                    destination = member_path(target_dir, member.filename)
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    # In pieces: the weights can be larger than the memory.
+                    with zf.open(member) as source_file, destination.open("wb") as target_file:
+                        shutil.copyfileobj(source_file, target_file)
+
+    def link_media_to_hfh(self, output_dir: Path, hfh_repo_id: str) -> int:
+        """See ``ProductAdapter.link_media_to_hfh``."""
+        return 0  # a model has no media
+
+    def bundle_local_zip(self, input_dir: Path, output_dir: Path, zip_path: Path, *, embed_images: bool) -> None:
+        """See ``ProductAdapter.bundle_local_zip``."""
+        with zipfile.ZipFile(zip_path, "w") as zf:
+            for source in _published_files(input_dir):
+                zf.write(source, source.relative_to(input_dir).as_posix())
+
+    def readme_context(self, output_dir: Path) -> dict:
+        """See ``ProductAdapter.readme_context``."""
+        card = read_model_card(output_dir) if (output_dir / MODEL_YAML_FILENAME).is_file() else ModelCard()
+        return {"model": card.model_dump()}
