@@ -19,17 +19,16 @@ generated placeholders (simple drawn scenes), not real photographs.
 ```
 
 `labels/` travels alongside `images/` into every publish (mirror mode) — see
-[services/yolo_adapter.py](../../wildintel_publisher/services/yolo_adapter.py)'s
-`prepare()`.
+the YOLO adapter's `prepare()`.
 
 ## Try it
 
 ```bash
 wildintel-publisher product generate-metadata \
-  --input-dir examples/yolo-dataset --product-type yolo
+  --input-dir examples/yolo/basic --product-type yolo
 
 wildintel-publisher hfh prepare \
-  --input-dir examples/yolo-dataset --output-dir /tmp/yolo-hfh-out
+  --input-dir examples/yolo/basic --output-dir /tmp/yolo-hfh-out
 ```
 
 No `--link-images`/`--mirror-images` distinction matters here the way it does

@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it.
+title: Example Date Formatter
+abstract: A made-up function that formats the date of a photograph.
+version: 2.1.0
+license: MIT
+authors:
+- given-names: Jane
+  family-names: Researcher
+  affiliation: WildINTEL Example Institute

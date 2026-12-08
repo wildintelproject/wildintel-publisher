@@ -3,7 +3,7 @@ filePath can be either an absolute http(s) URL (as delivered by Trapper, or
 by an already-published Camtrap DP fetched via a public URL) or a path
 relative to input_dir (an already-local, self-contained Camtrap DP package —
 the same convention write_local_zip's own generated media.csv uses, e.g.
-examples/camtrapdp)."""
+examples/camtrapdp/basic)."""
 import csv
 import threading
 from pathlib import Path
@@ -44,7 +44,7 @@ def test_download_public_images_fetches_absolute_urls_over_http(tmp_path):
 
 def test_download_public_images_copies_relative_filepath_from_input_dir(tmp_path):
     """A locally-sourced, already self-contained Camtrap DP package (see
-    examples/camtrapdp) uses filePath values relative to its own directory
+    examples/camtrapdp/basic) uses filePath values relative to its own directory
     instead of a downloadable URL — mirror mode must copy these, not try to
     fetch them over HTTP (which used to fail for every row, silently
     degrading to link-mode-like behavior)."""

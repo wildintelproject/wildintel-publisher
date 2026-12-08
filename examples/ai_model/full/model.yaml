@@ -1,0 +1,21 @@
+title: Example Shape Detector
+description: A made-up detector of drawn shapes. The weights are placeholders.
+version: '1.0'
+license: AGPL-3.0
+authors:
+- name: Jane Researcher
+  affiliation: WildINTEL Example Institute
+task: object detection
+architecture: YOLOv8n
+framework: Ultralytics
+input_size: 320 x 320
+classes:
+- circle
+- square
+- triangle
+metrics:
+  Macro F1: '0.90'
+  mAP50: '0.93'
+limitations: It is not a real model.
+training_dataset: https://github.com/wildintelproject/wildintel-publisher/tree/development/examples/yolo/basic
+code_url: https://github.com/wildintelproject/wildintel-publisher

@@ -16,5 +16,5 @@ Since the structure has problems, the wizard shows them and does not let you go 
 deeper checks.
 
 ```bash
-wildintel-publisher product generate-metadata --input-dir examples/yolo-dataset-broken --product-type yolo
+wildintel-publisher product generate-metadata --input-dir examples/yolo/broken --product-type yolo
 ```
