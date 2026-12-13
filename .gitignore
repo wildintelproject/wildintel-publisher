@@ -24,3 +24,7 @@ site/
 # OS
 .DS_Store
 /.claude/
+
+# Written by `wpcli dump-source`
+/source.txt
+/source-[0-9][0-9][0-9].txt

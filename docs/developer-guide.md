@@ -180,6 +180,7 @@ each piece individually, useful when you only need one side running:
 | `uv run wpcli frontend lint` | oxlint over the frontend source. |
 | `uv run wpcli frontend test` | Frontend Vitest suite. |
 | `uv run wpcli docs serve\|build\|pdf\|screenshots` | These docs: serve them, build the site or a single PDF, regenerate the web manual's screenshots. |
+| `uv run wpcli dump-source [-o source.txt] [--split] [--max-kb 500]` | The app's source (`src/wildintel_publisher`) in a text file; with `--split`, in parts of at most `--max-kb` named `source-001.txt`, `source-002.txt`… |
 | `uv run wpcli package build` | The executable for this system (AppImage / `.exe` / `.dmg`) in `dist/` — one binary: no arguments starts the web app, any runs the CLI. |
 
 This `dev` command is for local development only — end users run the app from the
