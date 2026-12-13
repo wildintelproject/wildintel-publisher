@@ -101,6 +101,14 @@ def test_test_token_maps_unexpected_server_error_to_502():
     assert response.status_code == 502
 
 
+def test_test_token_does_not_take_any_value_error_for_a_refused_token():
+    """An invalid value is not a rejected token: only ``BadCredentials`` is a 401."""
+    from wildintel_publisher.shared.errors import InvalidValue
+    with patch("wildintel_publisher.modules.repositories.zenodo.application.use_cases.ZenodoUseCases.test_token", side_effect=InvalidValue("bad environment")):
+        response = _client().post("/api/zenodo/test-token", json={"token": "x"})
+    assert response.status_code == 502
+
+
 def test_test_token_maps_network_error_to_502():
     with patch("wildintel_publisher.modules.repositories.zenodo.infrastructure.zenodo_api.httpx.get", side_effect=RuntimeError("connection refused")):
         response = _client().post("/api/zenodo/test-token", json={"token": "zen_x"})

@@ -90,7 +90,9 @@ class TrapperService(ABC):
             ``{"ok": True, "research_projects_count"}``.
 
         Raises:
-            Exception: whatever the client of Trapper raises, as it is.
+            BadCredentials: Trapper refused the user or the password.
+            SourceError: Trapper could not answer; ``SourceForbidden``, ``SourceNotFound``,
+                ``SourceUnreachable`` and ``SourceTimeout`` say why.
         """
 
     @abstractmethod
@@ -123,7 +125,9 @@ class TrapperService(ABC):
             ``{"pk", "name", "acronym"}`` each.
 
         Raises:
-            Exception: whatever the client of Trapper raises, as it is.
+            BadCredentials: Trapper refused the user or the password.
+            SourceError: Trapper could not answer; ``SourceForbidden``, ``SourceNotFound``,
+                ``SourceUnreachable`` and ``SourceTimeout`` say why.
         """
 
     @abstractmethod
@@ -140,7 +144,9 @@ class TrapperService(ABC):
             ``{"pk", "name", "is_active"}`` each.
 
         Raises:
-            Exception: whatever the client of Trapper raises, as it is.
+            BadCredentials: Trapper refused the user or the password.
+            SourceError: Trapper could not answer; ``SourceForbidden``, ``SourceNotFound``,
+                ``SourceUnreachable`` and ``SourceTimeout`` say why.
         """
 
     @abstractmethod
@@ -157,7 +163,9 @@ class TrapperService(ABC):
             ``{"pk", "deployment_id", "location_id"}`` each; ``deployment_id`` is the one a download takes.
 
         Raises:
-            Exception: whatever the client of Trapper raises, as it is.
+            BadCredentials: Trapper refused the user or the password.
+            SourceError: Trapper could not answer; ``SourceForbidden``, ``SourceNotFound``,
+                ``SourceUnreachable`` and ``SourceTimeout`` say why.
         """
 
     @abstractmethod
@@ -657,7 +665,9 @@ class TrapperGateway(ABC):
             The number.
 
         Raises:
-            Exception: whatever the client of Trapper raises, as it is.
+            BadCredentials: Trapper refused the user or the password.
+            SourceError: Trapper could not answer; ``SourceForbidden``, ``SourceNotFound``,
+                ``SourceUnreachable`` and ``SourceTimeout`` say why.
         """
 
     @abstractmethod

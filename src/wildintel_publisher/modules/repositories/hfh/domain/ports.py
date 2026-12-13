@@ -73,7 +73,8 @@ class HFHService(ABC):
             ``ok``, ``username`` and ``version_conflict``.
 
         Raises:
-            HfHubHTTPError: The Hub refuses the token; its errors pass through.
+            BadCredentials: The Hub refuses the token.
+            RepositoryError: The Hub fails in any other way.
 
         Example::
 
