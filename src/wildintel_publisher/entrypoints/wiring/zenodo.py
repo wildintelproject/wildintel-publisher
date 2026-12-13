@@ -7,11 +7,10 @@ from pathlib import Path
 from typing import Any
 
 from dishka import Provider, Scope, provide
-from dynaconf import loaders
-from rich.console import Console
 
 from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
 from wildintel_publisher.modules.products.infrastructure.record_files import DiskRecordFiles
+from wildintel_publisher.entrypoints.wiring.say import Say, log_say, terminal_say
 from wildintel_publisher.entrypoints import config
 from wildintel_publisher.entrypoints.wiring.hfh import build_hfh
 from wildintel_publisher.modules.repositories.zenodo.application.use_cases import ZenodoUseCases
@@ -21,7 +20,6 @@ from wildintel_publisher.shared.environment import Environment
 
 TOKEN_ENV_VAR = "ZENODO_TOKEN"
 
-console = Console()
 _publish_tasks: dict[str, dict[str, Any]] = {}
 
 
@@ -58,19 +56,22 @@ class SettingsZenodoConfig(ZenodoConfig):
             setattr(settings.ZENODO, f"{settings.ZENODO.environment}_communities", communities)
         if token:
             setattr(settings.ZENODO, f"{settings.ZENODO.environment}_token", token)
-        loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
+        config.save_settings(settings)
 
 
 @cache
-def build_zenodo() -> ZenodoService:
-    """The publication on Zenodo, built once.
+def build_zenodo(say: Say = terminal_say) -> ZenodoService:
+    """The publication on Zenodo, built once for each ``say``.
+
+    Args:
+        say: Where the progress is said; the terminal by default.
 
     Returns:
         The service.
     """
     return ZenodoUseCases(
-        SettingsZenodoConfig(), HttpZenodoApi(), DiskRecordFiles(), FileProductExport(), build_hfh(), _publish_tasks,
-        console.print,
+        SettingsZenodoConfig(), HttpZenodoApi(), DiskRecordFiles(), FileProductExport(), build_hfh(say), _publish_tasks,
+        say,
     )
 
 
@@ -81,6 +82,6 @@ class ZenodoProvider(Provider):
         """The service, one for the whole app.
 
         Returns:
-            ``build_zenodo()``.
+            ``build_zenodo(log_say)``.
         """
-        return build_zenodo()
+        return build_zenodo(log_say)

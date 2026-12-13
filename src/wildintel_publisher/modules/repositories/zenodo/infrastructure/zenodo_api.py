@@ -204,5 +204,5 @@ class HttpZenodoApi(ZenodoApi):
             if not name or not url:
                 continue
             response = httpx.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=300)
-            response.raise_for_status()
+            _check_response(response, (200,), f"Downloading {name} from Zenodo")
             (target_dir / name).write_bytes(response.content)

@@ -5,10 +5,8 @@ No server-side session: every endpoint resolves credentials fresh per call
 """
 import logging
 
-import httpx
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
-from trapper_client import err
 
 from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
     ClassificationProjectsRequest,
@@ -28,7 +26,14 @@ from wildintel_publisher.shared.answers import (
     FetchStatusAnswer,
     TaskAnswer,
 )
-from wildintel_publisher.shared.errors import AlreadyRunning
+from wildintel_publisher.shared.errors import (
+    AlreadyRunning,
+    BadCredentials,
+    SourceForbidden,
+    SourceNotFound,
+    SourceTimeout,
+    SourceUnreachable,
+)
 
 router = APIRouter(prefix="/api/trapper", tags=["trapper"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
@@ -38,23 +43,21 @@ def _http_exc(exc: Exception) -> HTTPException:
     """What a failure of Trapper answers.
 
     Args:
-        exc: The failure.
+        exc: The failure, as the gateway raises it.
 
     Returns:
         401, 403, 404, 502, 504 or 400.
     """
-    if isinstance(exc, err.UnauthorizedError):
-        return HTTPException(401, "Incorrect Trapper username or password.")
-    if isinstance(exc, err.ForbiddenError):
-        return HTTPException(403, "You don't have permission to access this Trapper resource.")
-    if isinstance(exc, err.NotFoundError):
-        return HTTPException(404, "Trapper resource not found.")
-    if isinstance(exc, err.APIError):
-        return HTTPException(400, str(exc))
-    if isinstance(exc, httpx.ConnectError):
-        return HTTPException(502, f"Could not connect to the Trapper server: {exc}")
-    if isinstance(exc, httpx.TimeoutException):
-        return HTTPException(504, f"Timed out connecting to the Trapper server: {exc}")
+    if isinstance(exc, BadCredentials):
+        return HTTPException(401, str(exc))
+    if isinstance(exc, SourceForbidden):
+        return HTTPException(403, str(exc))
+    if isinstance(exc, SourceNotFound):
+        return HTTPException(404, str(exc))
+    if isinstance(exc, SourceUnreachable):
+        return HTTPException(502, str(exc))
+    if isinstance(exc, SourceTimeout):
+        return HTTPException(504, str(exc))
     return HTTPException(400, str(exc))
 
 

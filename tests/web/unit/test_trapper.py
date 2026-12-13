@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
-from trapper_client import err
+from wildintel_publisher.shared.errors import BadCredentials, SourceForbidden, SourceUnreachable
 
 
 def _client() -> TestClient:
@@ -71,7 +71,7 @@ def test_test_connection_saves_credentials_on_success():
 
 
 def test_test_connection_does_not_save_credentials_on_failure():
-    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", side_effect=err.UnauthorizedError("bad credentials")):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", side_effect=BadCredentials("Incorrect Trapper username or password.")):
         _client().post("/api/trapper/test-connection", json=CREDS)
 
     config_response = _client().get("/api/trapper/config")
@@ -96,21 +96,22 @@ def test_test_connection_reports_missing_fields_when_nothing_saved():
 
 
 def test_test_connection_maps_unauthorized_to_401():
-    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", side_effect=err.UnauthorizedError("bad credentials")):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", side_effect=BadCredentials("Incorrect Trapper username or password.")):
         response = _client().post("/api/trapper/test-connection", json=CREDS)
     assert response.status_code == 401
     assert "Incorrect Trapper username or password" in response.json()["detail"]
+    assert response.json()["type"].endswith("bad-credentials")
 
 
 def test_test_connection_maps_forbidden_to_403():
-    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", side_effect=err.ForbiddenError("no access")):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", side_effect=SourceForbidden("no access")):
         response = _client().post("/api/trapper/test-connection", json=CREDS)
     assert response.status_code == 403
+    assert response.json()["type"].endswith("source-failed")
 
 
 def test_test_connection_maps_connect_error_to_502():
-    import httpx
-    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", side_effect=httpx.ConnectError("refused")):
+    with patch("wildintel_publisher.modules.sources.application.trapper.TrapperUseCases.test_connection", side_effect=SourceUnreachable("refused")):
         response = _client().post("/api/trapper/test-connection", json=CREDS)
     assert response.status_code == 502
 

@@ -7,11 +7,10 @@ from pathlib import Path
 from typing import Any
 
 from dishka import Provider, Scope, provide
-from dynaconf import loaders
-from rich.console import Console
 
 from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
 from wildintel_publisher.modules.products.infrastructure.record_files import DiskRecordFiles
+from wildintel_publisher.entrypoints.wiring.say import Say, log_say, terminal_say
 from wildintel_publisher.entrypoints import config
 from wildintel_publisher.entrypoints.wiring.hfh import build_hfh
 from wildintel_publisher.modules.repositories.b2share.application.use_cases import B2ShareUseCases
@@ -21,7 +20,6 @@ from wildintel_publisher.shared.environment import Environment
 
 TOKEN_ENV_VAR = "B2SHARE_TOKEN"
 
-console = Console()
 _publish_tasks: dict[str, dict[str, Any]] = {}
 
 
@@ -58,19 +56,22 @@ class SettingsB2ShareConfig(B2ShareConfig):
             setattr(settings.B2SHARE, f"{settings.B2SHARE.environment}_community_id", community_id)
         if token:
             setattr(settings.B2SHARE, f"{settings.B2SHARE.environment}_token", token)
-        loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
+        config.save_settings(settings)
 
 
 @cache
-def build_b2share() -> B2ShareService:
-    """The publication on B2SHARE, built once.
+def build_b2share(say: Say = terminal_say) -> B2ShareService:
+    """The publication on B2SHARE, built once for each ``say``.
+
+    Args:
+        say: Where the progress is said; the terminal by default.
 
     Returns:
         The service.
     """
     return B2ShareUseCases(
-        SettingsB2ShareConfig(), HttpB2ShareApi(), DiskRecordFiles(), FileProductExport(), build_hfh(), _publish_tasks,
-        console.print,
+        SettingsB2ShareConfig(), HttpB2ShareApi(), DiskRecordFiles(), FileProductExport(), build_hfh(say), _publish_tasks,
+        say,
     )
 
 
@@ -81,6 +82,6 @@ class B2ShareProvider(Provider):
         """The service, one for the whole app.
 
         Returns:
-            ``build_b2share()``.
+            ``build_b2share(log_say)``.
         """
-        return build_b2share()
+        return build_b2share(log_say)

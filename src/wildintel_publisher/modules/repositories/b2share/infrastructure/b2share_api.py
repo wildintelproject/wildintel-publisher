@@ -154,5 +154,5 @@ class HttpB2ShareApi(B2ShareApi):
                 f"{api_base_url(environment)}/records/{record_id}/draft/files/{name}/content",
                 headers={"Authorization": f"Bearer {token}"}, timeout=300,
             )
-            response.raise_for_status()
+            _check_response(response, (200,), f"Downloading {name} from B2SHARE")
             (target_dir / name).write_bytes(response.content)

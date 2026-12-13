@@ -6,10 +6,9 @@ from functools import cache
 from typing import Any
 
 from dishka import Provider, Scope, provide
-from dynaconf import loaders
-from rich.console import Console
 
 from wildintel_publisher.modules.products.infrastructure.package_files import FilePackageFiles
+from wildintel_publisher.entrypoints.wiring.say import Say, log_say, terminal_say
 from wildintel_publisher.entrypoints import config
 from wildintel_publisher.entrypoints.wiring.sessions import build_sessions
 from wildintel_publisher.modules.sources.application.agouti import AgoutiUseCases
@@ -35,7 +34,6 @@ from wildintel_publisher.modules.sources.infrastructure.trapper_api import SdkTr
 
 AGOUTI_KEY_ENV_VAR = "AGOUTI_API_KEY"
 
-console = Console()
 
 # The state of the background fetches, one process wide.
 _downloads: dict[str, dict[str, Any]] = {}
@@ -67,7 +65,7 @@ class SettingsTrapperConfig(TrapperConfig):
         """See ``TrapperConfig.save_connection``."""
         settings = config.load_settings()
         settings.TRAPPER.base_url, settings.TRAPPER.user_name, settings.TRAPPER.user_password = url, username, password
-        loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
+        config.save_settings(settings)
 
     def fetch_defaults(self) -> FetchDefaults:
         """See ``TrapperConfig.fetch_defaults``."""
@@ -98,7 +96,7 @@ class SettingsAgoutiConfig(AgoutiConfig):
         # A key taken from the environment stays there, not in the file.
         if connection.api_key != self.environment_key():
             settings.AGOUTI.api_key = connection.api_key
-        loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
+        config.save_settings(settings)
 
     def export_timeout_seconds(self) -> float:
         """See ``AgoutiConfig.export_timeout_seconds``."""
@@ -106,15 +104,18 @@ class SettingsAgoutiConfig(AgoutiConfig):
 
 
 @cache
-def build_agouti() -> AgoutiService:
+def build_agouti(say: Say = terminal_say) -> AgoutiService:
     """Agouti as a source.
 
+    Args:
+        say: Where the progress is said; the terminal by default.
+
     Returns:
-        The service, one per process.
+        The service, one per process and ``say``.
     """
     tasks = BackgroundFetches(build_sessions(), _agouti_downloads, product_type="camtrapdp", source_type="agouti")
     return AgoutiUseCases(
-        HttpAgoutiGateway(), SettingsAgoutiConfig(), DiskSourceFiles(), _package_files(), tasks, console.print,
+        HttpAgoutiGateway(), SettingsAgoutiConfig(), DiskSourceFiles(), _package_files(), tasks, say,
     )
 
 
@@ -129,14 +130,17 @@ def _package_files():
 
 
 @cache
-def build_trapper() -> TrapperService:
+def build_trapper(say: Say = terminal_say) -> TrapperService:
     """Trapper as a source.
 
+    Args:
+        say: Where the progress is said; the terminal by default.
+
     Returns:
-        The service, one per process.
+        The service, one per process and ``say``.
     """
     tasks = BackgroundFetches(build_sessions(), _downloads, product_type="camtrapdp", source_type="trapper")
-    return TrapperUseCases(SdkTrapperGateway(), SettingsTrapperConfig(), DiskSourceFiles(), _package_files(), tasks, console.print)
+    return TrapperUseCases(SdkTrapperGateway(), SettingsTrapperConfig(), DiskSourceFiles(), _package_files(), tasks, say)
 
 
 @cache
@@ -174,7 +178,7 @@ class SourcesProvider(Provider):
         Returns:
             The service, one for the app.
         """
-        return build_agouti()
+        return build_agouti(log_say)
 
     @provide(scope=Scope.APP)
     def trapper(self) -> TrapperService:
@@ -183,7 +187,7 @@ class SourcesProvider(Provider):
         Returns:
             The service, one for the app.
         """
-        return build_trapper()
+        return build_trapper(log_say)
 
     @provide(scope=Scope.APP)
     def camtrap_source(self) -> CamtrapSourceService:

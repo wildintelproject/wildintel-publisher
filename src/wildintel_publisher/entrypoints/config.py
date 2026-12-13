@@ -3,6 +3,7 @@ the pending modules. No separated module asks for it."""
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from wildintel_publisher.entrypoints.wiring.settings import (  # noqa: F401
     build_settings,
@@ -163,4 +164,31 @@ def get_sessions_dir(settings: Settings | None = None) -> Path:
 
 logging_setup.level_from(lambda: load_settings().GENERAL.log_level)
 
-settings = load_settings()
+
+_settings: Settings | None = None
+
+if TYPE_CHECKING:
+    settings: Settings
+
+
+def __getattr__(name: str) -> Settings:
+    """``settings``: the settings as they were when it was first asked for, read then and not on import.
+
+    The command line takes the defaults of its options from it, so it reads it as it is defined; the web app, which reads
+    the settings on each call, never asks, and importing this module does not touch the disk.
+
+    Args:
+        name: What is asked for.
+
+    Returns:
+        The settings, the same object each time.
+
+    Raises:
+        AttributeError: It is not ``settings``.
+    """
+    global _settings
+    if name != "settings":
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    if _settings is None:
+        _settings = load_settings()
+    return _settings
