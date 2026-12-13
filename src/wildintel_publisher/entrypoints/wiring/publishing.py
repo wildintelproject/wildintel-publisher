@@ -14,6 +14,7 @@ from wildintel_publisher.entrypoints.wiring.gbif import build_gbif
 from wildintel_publisher.entrypoints.wiring.hfh import build_hfh
 from wildintel_publisher.entrypoints.wiring.publications import build_publications
 from wildintel_publisher.entrypoints.wiring.reports import build_reports
+from wildintel_publisher.entrypoints.wiring.say import Say, log_say, terminal_say
 from wildintel_publisher.entrypoints.wiring.sessions import build_sessions
 from wildintel_publisher.entrypoints.wiring.zenodo import build_zenodo
 from wildintel_publisher.modules.publishing.application.previous_version import PreviousVersionLookup
@@ -41,15 +42,18 @@ class SettingsPublishingConfig(PublishingConfig):
         return config.load_settings()
 
 
-def build_publishing() -> PublishingService:
+def build_publishing(say: Say = terminal_say) -> PublishingService:
     """Publishing, over every repository.
+
+    Args:
+        say: Where the repositories say their progress; the terminal by default.
 
     Returns:
         The service; the state of the runs is shared by all of them.
     """
     settings = SettingsPublishingConfig()
     return PublishingUseCases(
-        hfh=build_hfh(), zenodo=build_zenodo(), b2share=build_b2share(), gbif=build_gbif(), sessions=build_sessions(),
+        hfh=build_hfh(say), zenodo=build_zenodo(say), b2share=build_b2share(say), gbif=build_gbif(say), sessions=build_sessions(),
         reports=build_reports(), publications=build_publications(), export=FileProductExport(), files=DiskPublicationFiles(), config=settings,
         previous=PreviousVersionLookup(HttpPublishedRepositories(), settings), tasks=_publish_tasks, running=_running,
     )
@@ -64,4 +68,4 @@ class PublishingProvider(Provider):
         Returns:
             The service, one for the app.
         """
-        return build_publishing()
+        return build_publishing(log_say)

@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import Any
 
 from dishka import Provider, Scope, provide
-from rich.console import Console
 
 from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
+from wildintel_publisher.entrypoints.wiring.say import Say, log_say, terminal_say
 from wildintel_publisher.entrypoints import config
 from wildintel_publisher.modules.repositories.hfh.application.use_cases import HFHUseCases
 from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHConfig, HFHService
@@ -19,7 +19,6 @@ from wildintel_publisher.modules.products.domain.ports import CitationTexts
 
 TOKEN_ENV_VAR = "HF_TOKEN"
 
-console = Console()
 _publish_tasks: dict[str, dict[str, Any]] = {}
 
 
@@ -58,14 +57,17 @@ class SettingsHFHConfig(HFHConfig):
 
 
 @cache
-def build_hfh() -> HFHService:
-    """The publication on Hugging Face Hub, built once.
+def build_hfh(say: Say = terminal_say) -> HFHService:
+    """The publication on Hugging Face Hub, built once for each ``say``.
+
+    Args:
+        say: Where the progress is said; the terminal by default.
 
     Returns:
         The service.
     """
     return HFHUseCases(
-        SettingsHFHConfig(), HuggingFaceHub(), DiskExportFiles(), FileProductExport(), _publish_tasks, console.print,
+        SettingsHFHConfig(), HuggingFaceHub(), DiskExportFiles(), FileProductExport(), _publish_tasks, say,
     )
 
 
@@ -76,6 +78,6 @@ class HFHProvider(Provider):
         """The service, one for the whole app.
 
         Returns:
-            ``build_hfh()``.
+            ``build_hfh(log_say)``.
         """
-        return build_hfh()
+        return build_hfh(log_say)
