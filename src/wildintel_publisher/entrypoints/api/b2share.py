@@ -22,6 +22,7 @@ from wildintel_publisher.modules.repositories.b2share.infrastructure.api_schemas
     B2ShareConfigAnswer,
     B2ShareSyncPidAnswer,
 )
+from wildintel_publisher.shared.errors import BadCredentials
 from wildintel_publisher.shared.answers import (
     OkAnswer,
     PublishedItemAnswer,
@@ -69,7 +70,7 @@ def test_token(req: B2ShareTestTokenRequest, b2share: FromDishka[B2ShareService]
     environment = req.environment or b2share.connection_defaults()["environment"]
     try:
         result = b2share.test_token(token, environment)
-    except ValueError as exc:
+    except BadCredentials as exc:
         logger.warning("B2SHARE test-token failed: %s", exc)
         raise HTTPException(401, str(exc)) from exc
     except Exception as exc:

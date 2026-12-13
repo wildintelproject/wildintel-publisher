@@ -132,6 +132,7 @@ def test_test_token_maps_invalid_token_to_401():
     with patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.whoami", side_effect=_hf_hub_http_error(401)):
         response = _client().post("/api/hfh/test-token", json={"token": "hf_bad"})
     assert response.status_code == 401
+    assert response.json()["type"].endswith("bad-credentials")
 
 
 def test_test_token_maps_unexpected_hf_hub_error_to_502():
@@ -141,6 +142,7 @@ def test_test_token_maps_unexpected_hf_hub_error_to_502():
     with patch("wildintel_publisher.modules.repositories.hfh.infrastructure.hub.whoami", side_effect=_hf_hub_http_error(500)):
         response = _client().post("/api/hfh/test-token", json={"token": "hf_x"})
     assert response.status_code == 502
+    assert response.json()["type"].endswith("repository-failed")
 
 
 def test_test_token_maps_network_error_to_502():

@@ -22,6 +22,7 @@ from wildintel_publisher.modules.repositories.zenodo.infrastructure.api_schemas 
     ZenodoConfigAnswer,
     ZenodoSyncDoiAnswer,
 )
+from wildintel_publisher.shared.errors import BadCredentials
 from wildintel_publisher.shared.answers import (
     OkAnswer,
     PublishedItemAnswer,
@@ -69,7 +70,7 @@ def test_token(req: ZenodoTestTokenRequest, zenodo: FromDishka[ZenodoService]) -
     environment = req.environment or zenodo.connection_defaults()["environment"]
     try:
         result = zenodo.test_token(token, environment)
-    except ValueError as exc:
+    except BadCredentials as exc:
         logger.warning("Zenodo test-token failed: %s", exc)
         raise HTTPException(401, str(exc)) from exc
     except Exception as exc:

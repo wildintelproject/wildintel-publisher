@@ -1,7 +1,9 @@
 """Hub with huggingface_hub."""
 from __future__ import annotations
 
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 
 import httpx
@@ -10,14 +12,35 @@ from huggingface_hub.utils import EntryNotFoundError, HfHubHTTPError, Repository
 
 from wildintel_publisher.modules.products.domain.hub import DATASET, MODEL
 from wildintel_publisher.modules.repositories.hfh.domain.ports import Hub
-from wildintel_publisher.shared.errors import AlreadyPublished, RepositoryError
+from wildintel_publisher.shared.errors import AlreadyPublished, BadCredentials, RepositoryError
+
+
+@contextmanager
+def _hub_errors() -> Iterator[None]:
+    """What the Hub refuses, as the errors of the app.
+
+    Yields:
+        Nothing; the body is the call.
+
+    Raises:
+        BadCredentials: The Hub answers 401 or 403.
+        RepositoryError: Any other error of the Hub.
+    """
+    try:
+        yield
+    except HfHubHTTPError as exc:
+        status = exc.response.status_code if exc.response is not None else None
+        if status in (401, 403):
+            raise BadCredentials("Incorrect or expired HuggingFace Hub token.") from exc
+        raise RepositoryError(f"Hugging Face Hub returned an unexpected error: {exc}") from exc
 
 
 class HuggingFaceHub(Hub):
     """``Hub`` with huggingface_hub."""
     def whoami(self, token: str) -> dict:
         """See ``Hub.whoami``."""
-        return whoami(token=token)
+        with _hub_errors():
+            return whoami(token=token)
 
     def repo_exists(self, repo_id: str, token: str | None, kind: str = DATASET) -> bool:
         """See ``Hub.repo_exists``."""
@@ -29,7 +52,8 @@ class HuggingFaceHub(Hub):
 
     def create_repo(self, repo_id: str, token: str, *, private: bool, kind: str = DATASET) -> None:
         """See ``Hub.create_repo``."""
-        create_repo(repo_id=repo_id, repo_type=kind, private=private, token=token, exist_ok=True)
+        with _hub_errors():
+            create_repo(repo_id=repo_id, repo_type=kind, private=private, token=token, exist_ok=True)
 
     def tags(self, repo_id: str, token: str | None, kind: str = DATASET) -> list[str]:
         """See ``Hub.tags``."""
@@ -43,7 +67,8 @@ class HuggingFaceHub(Hub):
         """See ``Hub.datasets_of``."""
         api = HfApi(token=token)
         listing = api.list_models if kind == MODEL else api.list_datasets
-        found = [d for owner in owners for d in listing(author=owner, expand=["cardData", "lastModified"])]
+        with _hub_errors():
+            found = [d for owner in owners for d in listing(author=owner, expand=["cardData", "lastModified"])]
 
         def tags(repo_id: str) -> list[str]:
             """The tags of one dataset.
@@ -76,13 +101,14 @@ class HuggingFaceHub(Hub):
         """See ``Hub.upload_export``."""
         # The client itself holds the token: when nothing has changed, huggingface_hub asks for the latest commit without
         # the one given to the call, which a private repository answers with 401.
-        HfApi(token=token).upload_folder(
-            folder_path=str(folder), repo_id=repo_id, repo_type=kind, token=token, commit_message=message,
-            ignore_patterns=ignore,
-            # "main", and the tag made from it, holds exactly this export: what an earlier version had and this one has not
-            # is deleted in the same commit (earlier tags keep it; .gitattributes is never deleted).
-            delete_patterns="*",
-        )
+        with _hub_errors():
+            HfApi(token=token).upload_folder(
+                folder_path=str(folder), repo_id=repo_id, repo_type=kind, token=token, commit_message=message,
+                ignore_patterns=ignore,
+                # "main", and the tag made from it, holds exactly this export: what an earlier version had and this one has
+                # not is deleted in the same commit (earlier tags keep it; .gitattributes is never deleted).
+                delete_patterns="*",
+            )
 
     def create_tag(self, repo_id: str, tag: str, token: str, kind: str = DATASET) -> None:
         """See ``Hub.create_tag``."""
@@ -101,7 +127,8 @@ class HuggingFaceHub(Hub):
         """See ``Hub.is_private``."""
         api = HfApi(token=token)
         info = api.model_info if kind == MODEL else api.dataset_info
-        return bool(info(repo_id=repo_id, token=token).private)
+        with _hub_errors():
+            return bool(info(repo_id=repo_id, token=token).private)
 
     def make_public(self, repo_id: str, token: str, kind: str = DATASET) -> None:
         """See ``Hub.make_public``."""
@@ -127,18 +154,21 @@ class HuggingFaceHub(Hub):
     def snapshot(self, repo_id: str, token: str, target_dir: Path, kind: str = DATASET) -> None:
         """See ``Hub.snapshot``."""
         target_dir.mkdir(parents=True, exist_ok=True)
-        snapshot_download(repo_id=repo_id, repo_type=kind, token=token, local_dir=str(target_dir))
+        with _hub_errors():
+            snapshot_download(repo_id=repo_id, repo_type=kind, token=token, local_dir=str(target_dir))
 
     def download_file(self, repo_id: str, token: str, name: str, folder: Path, kind: str = DATASET) -> None:
         """See ``Hub.download_file``."""
-        try:
-            hf_hub_download(repo_id=repo_id, repo_type=kind, filename=name, token=token, local_dir=str(folder))
-        except EntryNotFoundError:
-            pass
+        with _hub_errors():
+            try:
+                hf_hub_download(repo_id=repo_id, repo_type=kind, filename=name, token=token, local_dir=str(folder))
+            except EntryNotFoundError:
+                pass
 
     def upload_file(self, repo_id: str, token: str, name: str, path: Path, message: str, kind: str = DATASET) -> None:
         """See ``Hub.upload_file``."""
-        upload_file(
-            path_or_fileobj=str(path), path_in_repo=name, repo_id=repo_id, repo_type=kind, token=token,
-            commit_message=message,
-        )
+        with _hub_errors():
+            upload_file(
+                path_or_fileobj=str(path), path_in_repo=name, repo_id=repo_id, repo_type=kind, token=token,
+                commit_message=message,
+            )

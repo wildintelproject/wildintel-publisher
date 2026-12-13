@@ -65,5 +65,21 @@ class SourceError(PublisherError, RuntimeError):
     """A source (Trapper, a URL, git) could not give the product."""
 
 
+class SourceForbidden(SourceError):
+    """The source knows the user, but does not let them have this."""
+
+
+class SourceNotFound(SourceError):
+    """The source has no such thing."""
+
+
+class SourceUnreachable(SourceError):
+    """The source did not answer: no connection."""
+
+
+class SourceTimeout(SourceError):
+    """The source took too long to answer."""
+
+
 class NotEnoughSpace(PublisherError, RuntimeError):
     """The disk has no room for what is about to be written."""

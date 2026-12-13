@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 
 from dishka import Provider, Scope, provide
-from dynaconf import loaders
 from rich.console import Console
 
 from wildintel_publisher.modules.products.infrastructure.export_files import FileExportCitation, ZipCamtrapArchive
@@ -65,7 +64,7 @@ class SettingsGBIFConfig(GBIFConfig):
                 setattr(settings.GBIF, f"{prefix}_{name}", value)
         if registry_language:
             settings.GBIF.registry_language = registry_language
-        loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
+        config.save_settings(settings)
 
 
 def build_gbif() -> GBIFService:

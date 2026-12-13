@@ -15,9 +15,10 @@ from trapper_client import err
 from trapper_client.schemas.classifications import ResultsDataPackageData, ResultsDataPackageResponse
 
 from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.shared.errors import BadCredentials, SourceError, SourceForbidden, SourceTimeout, SourceUnreachable
 
 
-def test_test_connection_maps_unauthorized_to_runtime_error(monkeypatch):
+def test_test_connection_maps_unauthorized_to_bad_credentials(monkeypatch):
     class _FakeClient:
         def __init__(self, **kwargs):
             self.classification_projects = self
@@ -26,8 +27,28 @@ def test_test_connection_maps_unauthorized_to_runtime_error(monkeypatch):
             raise err.UnauthorizedError("bad credentials")
 
     monkeypatch.setattr("wildintel_publisher.modules.sources.infrastructure.trapper_api.TrapperClient", _FakeClient)
-    with pytest.raises(RuntimeError, match="Incorrect Trapper username or password"):
+    with pytest.raises(BadCredentials, match="Incorrect Trapper username or password"):
         wiring.build_trapper().check_project(trapper_url="https://trapper.example", trapper_user="u", trapper_password="p", project_id=1)
+
+
+@pytest.mark.parametrize("raised, expected", [
+    (err.ForbiddenError("no"), SourceForbidden),
+    (httpx.ConnectError("refused"), SourceUnreachable),
+    (httpx.ReadTimeout("slow"), SourceTimeout),
+    (err.APIError("boom"), SourceError),
+])
+def test_the_gateway_raises_the_errors_of_the_app_and_never_those_of_the_sdk(monkeypatch, raised, expected):
+    class _FakeClient:
+        def __init__(self, **kwargs):
+            self.research_projects = self
+
+        def get(self, **kwargs):
+            raise raised
+
+    monkeypatch.setattr("wildintel_publisher.modules.sources.infrastructure.trapper_api.TrapperClient", _FakeClient)
+    with pytest.raises(expected) as caught:
+        wiring.build_trapper().test_connection("https://trapper.example", "u", "p")
+    assert type(caught.value) is expected
 
 
 def test_test_connection_maps_not_found_to_runtime_error(monkeypatch):

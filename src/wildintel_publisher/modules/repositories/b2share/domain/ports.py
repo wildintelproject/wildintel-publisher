@@ -587,7 +587,7 @@ class B2ShareApi(ABC):
             target_dir: Where to; created if needed.
 
         Raises:
-            HTTPStatusError: A download answers with an error (the exception of httpx).
+            RepositoryError: A download answers with an error.
 
         Example::
 

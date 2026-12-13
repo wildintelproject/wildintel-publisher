@@ -7,7 +7,6 @@ from pathlib import Path
 
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
-from huggingface_hub.errors import HfHubHTTPError
 
 from wildintel_publisher.modules.repositories.hfh.infrastructure.api_schemas import (
     HFHPublishRequest,
@@ -26,6 +25,7 @@ from wildintel_publisher.shared.answers import (
     TaskAnswer,
     TaskStatusAnswer,
 )
+from wildintel_publisher.shared.errors import BadCredentials, RepositoryError
 
 router = APIRouter(prefix="/api/hfh", tags=["hfh"], route_class=DishkaSyncRoute)
 logger = logging.getLogger(__name__)
@@ -65,8 +65,10 @@ def my_datasets(hfh: FromDishka[HFHService], product_type: str | None = None) ->
         raise HTTPException(400, str(exc)) from exc
     try:
         return hfh.list_my_datasets(token, product_type)
-    except HfHubHTTPError as exc:
-        raise HTTPException(401, "Incorrect or expired HuggingFace Hub token.") from exc
+    except BadCredentials as exc:
+        raise HTTPException(401, str(exc)) from exc
+    except RepositoryError as exc:
+        raise HTTPException(502, str(exc)) from exc
 
 
 @router.get("/repo-exists", response_model=HFHRepoExistsAnswer, response_model_exclude_unset=True)
@@ -113,13 +115,12 @@ def test_token(req: HFHTestTokenRequest, hfh: FromDishka[HFHService]) -> dict:
 
     try:
         result = hfh.test_token(token, req.repo_id, req.version, req.product_type)
-    except HfHubHTTPError as exc:
-        status_code = exc.response.status_code if exc.response is not None else None
-        if status_code in (401, 403):
-            logger.warning("HFH test-token failed: %s", exc)
-            raise HTTPException(401, "Incorrect or expired HuggingFace Hub token.") from exc
+    except BadCredentials as exc:
+        logger.warning("HFH test-token failed: %s", exc)
+        raise HTTPException(401, str(exc)) from exc
+    except RepositoryError as exc:
         logger.warning("HFH test-token failed with an unexpected Hugging Face Hub error: %s", exc)
-        raise HTTPException(502, f"Hugging Face Hub returned an unexpected error: {exc}") from exc
+        raise HTTPException(502, str(exc)) from exc
     except Exception as exc:
         logger.warning("HFH test-token failed: %s", exc)
         raise HTTPException(502, f"Could not reach Hugging Face Hub: {exc}") from exc
