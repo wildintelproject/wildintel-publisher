@@ -67,7 +67,7 @@ def get_report(report_id: str, reports: Reports) -> dict:
     return _http(lambda: reports.read(report_id))
 
 
-@router.get("/{report_id}/download", response_model=None)
+@router.get("/{report_id}/download", response_class=Response, responses={200: {"content": {"application/json": {}, "text/csv": {}}}})
 def download_report(report_id: str, reports: Reports, format: str = "json") -> Response:
     """The report as a file: its own JSON, or a CSV with a row per entry.\f
 

@@ -50,7 +50,7 @@ class GBIFOrganizationDatasetsRequest(BaseModel):
 
 class GBIFConfigAnswer(ExactAnswer):
     """The defaults of the settings, without the credentials."""
-    environment: str
+    environment: Environment
     publishing_organization_key: str | None
     installation_key: str | None
     keys_by_environment: dict[str, dict[str, str | None]]

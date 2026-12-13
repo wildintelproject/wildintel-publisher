@@ -105,7 +105,7 @@ def set_show_welcome(req: ShowWelcomeRequest, service: Service) -> dict:
     return {"show_welcome": req.show}
 
 
-@router.get("/log", response_model=None)
+@router.get("/log", response_class=Response, responses={200: {"content": {"text/plain": {}}}})
 def download_log() -> Response:
     """The current log file, to attach to a bug report.
 
@@ -231,7 +231,7 @@ def _existing_config_file(config_id: str, service: SettingsService):
     return path
 
 
-@router.get("/configs/{config_id}/download")
+@router.get("/configs/{config_id}/download", response_class=FileResponse, responses={200: {"content": {"application/toml": {}}}})
 def download_config(config_id: str, service: Service) -> FileResponse:
     """The settings file itself, as saved, secrets included: it is a backup of the user's own file.
 

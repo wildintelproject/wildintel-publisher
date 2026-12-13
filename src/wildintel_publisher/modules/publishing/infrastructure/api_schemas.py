@@ -3,6 +3,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from wildintel_publisher.shared.environment import Environment
 from wildintel_publisher.shared.output_mode import OutputMode
 
 from wildintel_publisher.shared.answers import Answer, ExactAnswer
@@ -33,7 +34,7 @@ class RepoPublishConfig(BaseModel):
     repo_id: Optional[str] = None
     private: bool = True
     # zenodo/b2share
-    environment: Optional[str] = None
+    environment: Optional[Environment] = None
     communities: Optional[str] = None  # zenodo
     community_id: Optional[str] = None  # b2share
     # zenodo-only — numeric id of an already-published Zenodo deposition to
@@ -147,14 +148,31 @@ class PublishSessionAnswer(Answer):
 
 class PublicationStateAnswer(ExactAnswer):
     """What was done with a publication."""
-    status: str
+    status: Literal["cancelling", "discarded"]
+
+
+class RepoStatusAnswer(Answer):
+    """Where one repository of a publication stands. "uploaded": its files are there but nothing is released yet."""
+
+    status: Literal["pending", "running", "done", "error"]
+    stage: Literal["", "preparing", "uploading", "uploaded", "finalizing", "finalized", "releasing", "done"] = ""
+    error: str | None = None
+    repo_url: str | None = None
+    doi: str | None = None
+    pid: str | None = None
+    output_dir: str | None = None
+    # GBIF only: None until tried.
+    doi_synced_to_hfh: bool | None = None
+    archive_repointed_to_tag: bool | None = None
 
 
 class PublishStatusAnswer(Answer):
     """Where a publication stands, and each of its repositories."""
 
-    status: str
+    status: Literal["running", "done", "error", "cancelled"]
     dry_run: bool | None = None
-    repos: dict[str, dict] | None = None
+    repos: dict[str, RepoStatusAnswer] | None = None
+    error: str | None = None
+    created_at: str | None = None
     record_id: str | None = None
     record_error: str | None = None

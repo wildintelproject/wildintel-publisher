@@ -53,7 +53,8 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="WildINTEL Publisher API", lifespan=lifespan)
+app = FastAPI(title="WildINTEL Publisher API", lifespan=lifespan, responses=problems.RESPONSES)
+problems.describe(app)
 
 app.add_middleware(
     CORSMiddleware,

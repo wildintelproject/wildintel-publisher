@@ -63,7 +63,7 @@ class B2ShareRecordsRequest(BaseModel):
 
 class B2ShareConfigAnswer(ExactAnswer):
     """The defaults of the settings, without the token."""
-    environment: str
+    environment: Environment
     community_id: str | None
     community_id_by_environment: dict[str, str | None]
     output_dir: str

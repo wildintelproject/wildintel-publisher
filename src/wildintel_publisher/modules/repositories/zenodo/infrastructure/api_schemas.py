@@ -65,7 +65,7 @@ class ZenodoDepositionsRequest(BaseModel):
 
 class ZenodoConfigAnswer(ExactAnswer):
     """The defaults of the settings, without the token."""
-    environment: str
+    environment: Environment
     communities: str | None
     communities_by_environment: dict[str, str | None]
     output_dir: str

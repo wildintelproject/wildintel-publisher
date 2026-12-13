@@ -3,6 +3,7 @@ from typing import Optional
 
 from pydantic import BaseModel
 
+from wildintel_publisher.modules.products.domain.envelope import ProductType
 from wildintel_publisher.shared.output_mode import OutputMode
 
 from wildintel_publisher.shared.answers import ExactAnswer
@@ -22,7 +23,7 @@ class HFHTestTokenRequest(BaseModel):
     # just a heads-up, publishing still enforces it for real.
     version: Optional[str] = None
     # An AI model is looked for among the repositories of models.
-    product_type: Optional[str] = None
+    product_type: Optional[ProductType] = None
 
 
 class HFHPublishRequest(BaseModel):

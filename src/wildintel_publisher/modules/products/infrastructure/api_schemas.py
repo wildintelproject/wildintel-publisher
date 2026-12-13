@@ -5,6 +5,8 @@ from wildintel_publisher.modules.products.infrastructure.ai_model_adapter import
 from wildintel_publisher.modules.products.infrastructure.image_gallery_adapter import GalleryCard
 from pydantic import BaseModel
 
+from wildintel_publisher.modules.products.domain.envelope import ProductType
+
 from wildintel_publisher.modules.products.infrastructure.product import ProductAuthor, ProductLicense
 from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloEditableMetadata
 
@@ -54,7 +56,7 @@ class GenerateMetadataRequest(BaseModel):
     # with — "camtrapdp" or "yolo" today (see get_adapter).
     """A product to write the metadata of."""
     input_dir: str
-    product_type: str
+    product_type: ProductType
     # Camtrap DP only — rounds deployments.csv's latitude/longitude to
     # coordinate_decimals places, in input_dir itself, before metadata is
     # extracted. A privacy option for sensitive camera-trap locations,
@@ -163,15 +165,16 @@ class PickDirectoryRequest(BaseModel):
 
 
 class MetadataAnswer(Answer):
-    """What a product's metadata.json says. It is a file the person may have edited: what it holds is passed on."""
+    """What a product's metadata.json says (``ProductMetadata``, which it is checked against when read). Its other keys are
+    passed on."""
 
-    product_type: Any = None
-    title: Any = None
-    description: Any = None
-    version: Any = None
-    license: Any = None
-    authors: Any = None
-    homepage: Any = None
+    product_type: str | None = None
+    title: str | None = None
+    description: str | None = None
+    version: str | None = None
+    license: ProductLicense | None = None
+    authors: list[ProductAuthor] | None = None
+    homepage: str | None = None
 
 
 class MetadataSummaryAnswer(MetadataAnswer):

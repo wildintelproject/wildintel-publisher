@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/backup", tags=["backup"], route_class=DishkaSync
 ZipBody = Annotated[bytes, Body(media_type="application/zip")]
 
 
-@router.get("/download", response_class=Response)
+@router.get("/download", response_class=Response, responses={200: {"content": {"application/zip": {}}}})
 def download(backups: FromDishka[BackupService], reports: bool = False) -> Response:
     """A backup of the configs and the record of publications, to download.
 

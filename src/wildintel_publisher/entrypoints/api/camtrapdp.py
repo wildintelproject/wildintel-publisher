@@ -208,7 +208,7 @@ def summary(path: str, products: FromDishka[ProductMetadataService]) -> dict:
         raise HTTPException(404, str(exc)) from exc
 
 
-@router.get("/download")
+@router.get("/download", response_class=FileResponse, responses={200: {"content": {"application/json": {}}}})
 def download(path: str, products: FromDishka[ProductMetadataService]) -> FileResponse:
     """Serves datapackage.json for download.
 

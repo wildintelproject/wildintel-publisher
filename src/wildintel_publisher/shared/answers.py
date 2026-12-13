@@ -1,8 +1,13 @@
 """What the schemas of the answers of the web API are made of: they are what the OpenAPI shows, and what the frontend's
 types are generated from."""
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
+
+
+# Where something running in the background stands, and the steps of a publication to one repository.
+TaskState = Literal["running", "done", "error"]
+TaskStage = Literal["preparing", "uploading", "releasing", "done"]
 
 
 class Answer(BaseModel):
@@ -19,6 +24,18 @@ class ExactAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class Problem(BaseModel):
+    """An error, as every route answers it (RFC 9457)."""
+
+    type: str
+    title: str
+    status: int
+    detail: str | None = None
+    instance: str | None = None
+    # Only of a request that does not match its schema (422): each wrong field.
+    errors: list[dict[str, Any]] | None = None
+
+
 class OkAnswer(ExactAnswer):
     """A route that only says it was done."""
     ok: bool
@@ -32,7 +49,7 @@ class TaskAnswer(ExactAnswer):
 
 class FetchStatusAnswer(ExactAnswer):
     """Where a background fetch stands, with the folder it left or its error."""
-    status: str
+    status: TaskState
     path: str | None
     error: str | None
 
@@ -40,7 +57,7 @@ class FetchStatusAnswer(ExactAnswer):
 class LocalSourceAnswer(ExactAnswer):
     """A working copy of a local product: "invalid" says why in `error`, and keeps its session."""
 
-    status: str
+    status: Literal["valid", "invalid"]
     workingDir: str | None
     sourceDir: str
     # Only a YOLO dataset says it: the folder with the images, which for a zip is where it was extracted.
@@ -52,8 +69,8 @@ class LocalSourceAnswer(ExactAnswer):
 class TaskStatusAnswer(Answer):
     """Where a background publication stands. What each repository adds as it goes is passed on."""
 
-    status: str
-    stage: str | None = None
+    status: TaskState
+    stage: TaskStage | None = None
     error: str | None = None
     repo_url: str | None = None
     output_dir: str | None = None
