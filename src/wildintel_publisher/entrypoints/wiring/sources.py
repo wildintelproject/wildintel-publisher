@@ -6,7 +6,6 @@ from functools import cache
 from typing import Any
 
 from dishka import Provider, Scope, provide
-from dynaconf import loaders
 from rich.console import Console
 
 from wildintel_publisher.modules.products.infrastructure.package_files import FilePackageFiles
@@ -67,7 +66,7 @@ class SettingsTrapperConfig(TrapperConfig):
         """See ``TrapperConfig.save_connection``."""
         settings = config.load_settings()
         settings.TRAPPER.base_url, settings.TRAPPER.user_name, settings.TRAPPER.user_password = url, username, password
-        loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
+        config.save_settings(settings)
 
     def fetch_defaults(self) -> FetchDefaults:
         """See ``TrapperConfig.fetch_defaults``."""
@@ -98,7 +97,7 @@ class SettingsAgoutiConfig(AgoutiConfig):
         # A key taken from the environment stays there, not in the file.
         if connection.api_key != self.environment_key():
             settings.AGOUTI.api_key = connection.api_key
-        loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
+        config.save_settings(settings)
 
     def export_timeout_seconds(self) -> float:
         """See ``AgoutiConfig.export_timeout_seconds``."""

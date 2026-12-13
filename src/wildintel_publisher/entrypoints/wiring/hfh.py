@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any
 
 from dishka import Provider, Scope, provide
-from dynaconf import loaders
 from rich.console import Console
 
 from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
@@ -55,7 +54,7 @@ class SettingsHFHConfig(HFHConfig):
             settings.HFH.username = username
         if token:
             settings.HFH.token = token
-        loaders.toml_loader.write(str(config.active_config_file()), settings.model_dump(mode="json"), merge=False)
+        config.save_settings(settings)
 
 
 @cache
