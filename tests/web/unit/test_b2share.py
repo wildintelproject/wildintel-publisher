@@ -105,6 +105,14 @@ def test_test_token_maps_unexpected_server_error_to_502():
     assert response.status_code == 502
 
 
+def test_test_token_says_a_connection_that_fails_as_a_failure_of_the_repository():
+    import httpx
+    with patch("wildintel_publisher.modules.repositories.b2share.infrastructure.b2share_api.httpx.get", side_effect=httpx.ConnectError("refused")):
+        response = _client().post("/api/b2share/test-token", json={"token": "x"})
+    assert response.status_code == 502
+    assert response.json()["type"].endswith("repository-failed")
+
+
 def test_test_token_does_not_take_any_value_error_for_a_refused_token():
     """An invalid value is not a rejected token: only ``BadCredentials`` is a 401."""
     from wildintel_publisher.shared.errors import InvalidValue
