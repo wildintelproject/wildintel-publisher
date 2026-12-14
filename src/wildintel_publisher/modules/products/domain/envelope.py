@@ -1,6 +1,8 @@
 """What every product shares: its types, the names of its files and the metadata it cannot do without."""
 from __future__ import annotations
 
+from typing import Literal
+
 METADATA_FILENAME = "metadata.json"
 CHECKSUM_FILENAME = "checksums-sha256.txt"
 # Seconds to fetch one image.
@@ -13,6 +15,8 @@ YOLO = "yolo"
 SOFTWARE = "software"
 AI_MODEL = "ai_model"
 IMAGE_GALLERY = "image_gallery"
+# The five of them, for what takes or says one.
+ProductType = Literal["camtrapdp", "yolo", "software", "ai_model", "image_gallery"]
 
 # Filenames every repo's prepare_*_export writes on top of a product's own
 # files — a generic zip bundler (see zip_directory) excludes these so it

@@ -30,6 +30,7 @@ from wildintel_publisher.modules.backup.domain.archive import BackupError
 from wildintel_publisher.modules.reports.domain.ports import BadFormat, ReportError
 from wildintel_publisher.modules.sessions.domain.ports import InvalidSessionId
 from wildintel_publisher.shared import errors
+from wildintel_publisher.shared.answers import Problem
 from wildintel_publisher.shared.native_dialog import NativeDialogUnavailable
 
 logger = logging.getLogger(__name__)
@@ -87,6 +88,36 @@ WRONG_HOST = Kind("wrong-host", "Not an address of the app")
 WRONG_ORIGIN = Kind("wrong-origin", "Not a page of the app")
 NOT_OPENED_BY_THE_APP = Kind("not-opened-by-the-app", "Not opened by the app")
 OWN_KINDS = (INVALID_REQUEST, SERVER_ERROR, WRONG_HOST, WRONG_ORIGIN, NOT_OPENED_BY_THE_APP)
+
+
+# What every route of the app says it may answer besides its own: to be given to ``FastAPI(responses=…)``, so that
+# FastAPI's own 422, which this app does not answer, is not said either.
+RESPONSES: dict[int | str, dict[str, Any]] = {"default": {"model": Problem, "description": "An error"}}
+
+
+def describe(app: FastAPI) -> None:
+    """Says in the OpenAPI that the errors are sent as ``application/problem+json``.
+
+    Args:
+        app: The app, made with ``responses=RESPONSES``.
+    """
+    generate = app.openapi
+
+    def openapi() -> dict[str, Any]:
+        """The OpenAPI of the app, with the media type of its errors.
+
+        Returns:
+            It.
+        """
+        schema = generate()  # kept by FastAPI: the same each time, so moving it twice does nothing
+        for path in schema["paths"].values():
+            for operation in path.values():
+                content = operation["responses"].get("default", {}).get("content", {})
+                if "application/json" in content:
+                    content[MEDIA_TYPE] = content.pop("application/json")
+        return schema
+
+    app.openapi = openapi  # type: ignore[method-assign]
 
 
 def kind_of(exc: BaseException | None) -> Kind | None:

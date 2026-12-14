@@ -1,10 +1,12 @@
 """The answers of the routes that belong to no module: the app's health and version, and the folders of this machine."""
+from typing import Literal
+
 from wildintel_publisher.shared.answers import ExactAnswer
 
 
 class HealthAnswer(ExactAnswer):
     """That the app answers."""
-    status: str
+    status: Literal["ok"]
 
 
 class VersionAnswer(ExactAnswer):

@@ -1,5 +1,5 @@
 """The Pydantic schemas the API takes for s3."""
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel
 
@@ -69,8 +69,8 @@ class S3ConnectionAnswer(ExactAnswer):
 class S3UploadStatusAnswer(Answer):
     """The counts grow as the upload goes; what its end adds is passed on."""
 
-    status: str
-    stage: str
+    status: Literal["running", "done", "error"]
+    stage: Literal["", "downloading", "hashing", "uploading", "rewriting", "done"]
     error: str | None = None
     downloaded_images: int | None = None
     uploaded: int | None = None

@@ -16,6 +16,7 @@ import typer
 from rich.console import Console
 from rich.panel import Panel
 
+from wildintel_publisher.entrypoints.cli import source_dump
 from wildintel_publisher.web.settings import settings
 
 # ── Constantes ────────────────────────────────────────────────────────────────
@@ -378,6 +379,26 @@ def dev(
         for proc in (backend_proc, frontend_proc):
             proc.wait()
         console.print("[yellow]✔  Parado.[/yellow]")
+
+
+# ── dump-source (el código en ficheros de texto) ─────────────────────────────
+
+@app.command("dump-source")
+def dump_source(
+    output: Path = typer.Option(Path("source.txt"), "--output", "-o", help="Fichero de texto a escribir."),
+    split: bool  = typer.Option(False, "--split", help="Partirlo en ficheros de como máximo --max-kb: nombre-001.txt, nombre-002.txt…"),
+    max_kb: int  = typer.Option(500, "--max-kb", min=1, help="Tamaño de cada fichero con --split, en KB."),
+) -> None:
+    """Escribe el código de la app (src/wildintel_publisher) en un fichero de texto, uno tras otro.
+
+    Con --split lo reparte en ficheros de como máximo 500 KB (o --max-kb). Un fichero de código entra entero
+    en una parte si cabe; uno mayor que el límite se corta en finales de línea."""
+    parts = source_dump.build_parts(PACKAGE_DIR, max_kb * 1024 if split else None)
+    paths = source_dump.part_names(output, len(parts))
+    for path, text in zip(paths, parts):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        console.print(f"[green]✔[/green] {path} — {len(text.encode('utf-8')) / 1024:.1f} KB")
 
 
 # ── package ───────────────────────────────────────────────────────────────────

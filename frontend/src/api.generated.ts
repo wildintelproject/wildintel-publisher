@@ -2302,8 +2302,11 @@ export interface components {
             community_id_by_environment: {
                 [key: string]: string | null;
             };
-            /** Environment */
-            environment: string;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
             /** Has Token */
             has_token: boolean;
             /** Has Token By Environment */
@@ -2828,8 +2831,11 @@ export interface components {
             error: string | null;
             /** Path */
             path: string | null;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "error";
         };
         /**
          * FlowAnswer
@@ -2966,8 +2972,11 @@ export interface components {
          * @description The defaults of the settings, without the credentials.
          */
         GBIFConfigAnswer: {
-            /** Environment */
-            environment: string;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
             /** Has Credentials */
             has_credentials: boolean;
             /** Has Credentials By Environment */
@@ -3242,8 +3251,11 @@ export interface components {
              * @default localhost
              */
             media_id_domain: string;
-            /** Product Type */
-            product_type: string;
+            /**
+             * Product Type
+             * @enum {string}
+             */
+            product_type: "camtrapdp" | "yolo" | "software" | "ai_model" | "image_gallery";
             /**
              * Randomize Media Ids
              * @default false
@@ -3353,7 +3365,7 @@ export interface components {
          */
         HFHTestTokenRequest: {
             /** Product Type */
-            product_type?: string | null;
+            product_type?: ("camtrapdp" | "yolo" | "software" | "ai_model" | "image_gallery") | null;
             /** Repo Id */
             repo_id?: string | null;
             /** Token */
@@ -3373,18 +3385,16 @@ export interface components {
             /** Version Conflict */
             version_conflict: boolean;
         };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
         /**
          * HealthAnswer
          * @description That the app answers.
          */
         HealthAnswer: {
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @constant
+             */
+            status: "ok";
         };
         /**
          * LocalSourceAnswer
@@ -3397,8 +3407,11 @@ export interface components {
             error: string | null;
             /** Sourcedir */
             sourceDir: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "valid" | "invalid";
             /** Taskid */
             taskId: string;
             /** Workingdir */
@@ -3416,23 +3429,23 @@ export interface components {
         };
         /**
          * MetadataAnswer
-         * @description What a product's metadata.json says. It is a file the person may have edited: what it holds is passed on.
+         * @description What a product's metadata.json says (``ProductMetadata``, which it is checked against when read). Its other keys are
+         *     passed on.
          */
         MetadataAnswer: {
             /** Authors */
-            authors?: unknown;
+            authors?: components["schemas"]["ProductAuthor"][] | null;
             /** Description */
-            description?: unknown;
+            description?: string | null;
             /** Homepage */
-            homepage?: unknown;
-            /** License */
-            license?: unknown;
+            homepage?: string | null;
+            license?: components["schemas"]["ProductLicense"] | null;
             /** Product Type */
-            product_type?: unknown;
+            product_type?: string | null;
             /** Title */
-            title?: unknown;
+            title?: string | null;
             /** Version */
-            version?: unknown;
+            version?: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -3442,21 +3455,20 @@ export interface components {
          */
         MetadataSummaryAnswer: {
             /** Authors */
-            authors?: unknown;
+            authors?: components["schemas"]["ProductAuthor"][] | null;
             /** Description */
-            description?: unknown;
+            description?: string | null;
             /** Hfh Repo Id */
             hfh_repo_id?: string | null;
             /** Homepage */
-            homepage?: unknown;
-            /** License */
-            license?: unknown;
+            homepage?: string | null;
+            license?: components["schemas"]["ProductLicense"] | null;
             /** Product Type */
-            product_type?: unknown;
+            product_type?: string | null;
             /** Title */
-            title?: unknown;
+            title?: string | null;
             /** Version */
-            version?: unknown;
+            version?: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -3703,6 +3715,26 @@ export interface components {
             repo: "hfh" | "zenodo" | "b2share" | "gbif";
         };
         /**
+         * Problem
+         * @description An error, as every route answers it (RFC 9457).
+         */
+        Problem: {
+            /** Detail */
+            detail?: string | null;
+            /** Errors */
+            errors?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Instance */
+            instance?: string | null;
+            /** Status */
+            status: number;
+            /** Title */
+            title: string;
+            /** Type */
+            type: string;
+        };
+        /**
          * ProductAuthor
          * @description One entry of ``authors`` of metadata.json.
          */
@@ -3759,8 +3791,11 @@ export interface components {
          * @description What was done with a publication.
          */
         PublicationStateAnswer: {
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "cancelling" | "discarded";
         };
         /**
          * PublishAllRequest
@@ -3805,20 +3840,25 @@ export interface components {
          * @description Where a publication stands, and each of its repositories.
          */
         PublishStatusAnswer: {
+            /** Created At */
+            created_at?: string | null;
             /** Dry Run */
             dry_run?: boolean | null;
+            /** Error */
+            error?: string | null;
             /** Record Error */
             record_error?: string | null;
             /** Record Id */
             record_id?: string | null;
             /** Repos */
             repos?: {
-                [key: string]: {
-                    [key: string]: unknown;
-                };
+                [key: string]: components["schemas"]["RepoStatusAnswer"];
             } | null;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "error" | "cancelled";
         } & {
             [key: string]: unknown;
         };
@@ -3906,7 +3946,7 @@ export interface components {
             /** Dataset Key */
             dataset_key?: string | null;
             /** Environment */
-            environment?: string | null;
+            environment?: ("sandbox" | "production") | null;
             /** Existing Deposition Id */
             existing_deposition_id?: string | null;
             /** Existing Record Id */
@@ -3960,6 +4000,39 @@ export interface components {
             token?: string | null;
             /** Username */
             username?: string | null;
+        };
+        /**
+         * RepoStatusAnswer
+         * @description Where one repository of a publication stands. "uploaded": its files are there but nothing is released yet.
+         */
+        RepoStatusAnswer: {
+            /** Archive Repointed To Tag */
+            archive_repointed_to_tag?: boolean | null;
+            /** Doi */
+            doi?: string | null;
+            /** Doi Synced To Hfh */
+            doi_synced_to_hfh?: boolean | null;
+            /** Error */
+            error?: string | null;
+            /** Output Dir */
+            output_dir?: string | null;
+            /** Pid */
+            pid?: string | null;
+            /** Repo Url */
+            repo_url?: string | null;
+            /**
+             * Stage
+             * @default
+             * @enum {string}
+             */
+            stage: "" | "preparing" | "uploading" | "uploaded" | "finalizing" | "finalized" | "releasing" | "done";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "running" | "done" | "error";
+        } & {
+            [key: string]: unknown;
         };
         /**
          * ReportAnswer
@@ -4312,10 +4385,16 @@ export interface components {
             log?: unknown[] | null;
             /** Rewritten */
             rewritten?: number | null;
-            /** Stage */
-            stage: string;
-            /** Status */
-            status: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "" | "downloading" | "hashing" | "uploading" | "rewriting" | "done";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "error";
             /** Total */
             total?: number | null;
             /** Uploaded */
@@ -4519,9 +4598,12 @@ export interface components {
             /** Repo Url */
             repo_url?: string | null;
             /** Stage */
-            stage?: string | null;
-            /** Status */
-            status: string;
+            stage?: ("preparing" | "uploading" | "releasing" | "done") | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "error";
         } & {
             [key: string]: unknown;
         };
@@ -4697,19 +4779,6 @@ export interface components {
             /** Input Dir */
             input_dir: string;
         };
-        /** ValidationError */
-        ValidationError: {
-            /** Context */
-            ctx?: Record<string, never>;
-            /** Input */
-            input?: unknown;
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-        };
         /**
          * VersionCheckAnswer
          * @description Whether there is a newer version of the web app.
@@ -4802,8 +4871,11 @@ export interface components {
             communities_by_environment: {
                 [key: string]: string | null;
             };
-            /** Environment */
-            environment: string;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
             /** Has Token */
             has_token: boolean;
             /** Has Token By Environment */
@@ -5008,6 +5080,15 @@ export interface operations {
                     "application/json": components["schemas"]["AgoutiConfigAnswer"];
                 };
             };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     download_api_agouti_download_post: {
@@ -5032,13 +5113,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5063,13 +5144,13 @@ export interface operations {
                     "application/json": components["schemas"]["FetchStatusAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5098,13 +5179,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5131,13 +5212,13 @@ export interface operations {
                     "application/json": components["schemas"]["AgoutiProjectsAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5162,13 +5243,13 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCardAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5195,13 +5276,13 @@ export interface operations {
                     "application/json": components["schemas"]["LocalSourceAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5228,13 +5309,13 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5255,6 +5336,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["B2ShareConfigAnswer"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5281,13 +5371,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5312,13 +5402,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskStatusAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5345,13 +5435,13 @@ export interface operations {
                     "application/json": components["schemas"]["PublishedItemAnswer"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5378,13 +5468,13 @@ export interface operations {
                     "application/json": components["schemas"]["B2ShareSyncPidAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5411,13 +5501,13 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5438,15 +5528,17 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/zip": unknown;
+                };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5473,13 +5565,13 @@ export interface operations {
                     "application/json": components["schemas"]["BackupContentsAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5508,13 +5600,13 @@ export interface operations {
                     "application/json": components["schemas"]["RestorationAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5541,13 +5633,13 @@ export interface operations {
                     "application/json": components["schemas"]["MetadataAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5572,13 +5664,13 @@ export interface operations {
                     "application/json": components["schemas"]["DatapackageFieldsAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5603,13 +5695,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5636,13 +5728,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5667,13 +5759,13 @@ export interface operations {
                     "application/json": components["schemas"]["FetchStatusAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5698,13 +5790,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5731,13 +5823,13 @@ export interface operations {
                     "application/json": components["schemas"]["MetadataAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5764,13 +5856,13 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5797,13 +5889,13 @@ export interface operations {
                     "application/json": components["schemas"]["LocalSourceAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5828,13 +5920,13 @@ export interface operations {
                     "application/json": components["schemas"]["MetadataSummaryAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5861,13 +5953,13 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5894,13 +5986,13 @@ export interface operations {
                     "application/json": components["schemas"]["FlowAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5925,13 +6017,13 @@ export interface operations {
                     "application/json": components["schemas"]["FlowAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5956,13 +6048,13 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -5991,13 +6083,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6023,13 +6115,13 @@ export interface operations {
                     "application/json": components["schemas"]["BrowseAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6056,13 +6148,13 @@ export interface operations {
                     "application/json": components["schemas"]["OpenDirectoryAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6089,13 +6181,13 @@ export interface operations {
                     "application/json": components["schemas"]["PickDirectoryAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6122,13 +6214,13 @@ export interface operations {
                     "application/json": components["schemas"]["PickDirectoryAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6151,6 +6243,15 @@ export interface operations {
                     "application/json": components["schemas"]["GBIFConfigAnswer"];
                 };
             };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     installations_api_gbif_installations_get: {
@@ -6169,6 +6270,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GBIFInstallationAnswer"][];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6195,13 +6305,13 @@ export interface operations {
                     "application/json": components["schemas"]["PublishedItemAnswer"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6228,13 +6338,13 @@ export interface operations {
                     "application/json": components["schemas"]["GBIFSyncDoiAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6261,13 +6371,13 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6294,13 +6404,13 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6323,6 +6433,15 @@ export interface operations {
                     "application/json": components["schemas"]["HealthAnswer"];
                 };
             };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     get_config_api_hfh_config_get: {
@@ -6341,6 +6460,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HFHConfigAnswer"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6365,13 +6493,13 @@ export interface operations {
                     "application/json": components["schemas"]["PublishedItemAnswer"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6398,13 +6526,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6429,13 +6557,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskStatusAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6461,13 +6589,13 @@ export interface operations {
                     "application/json": components["schemas"]["HFHRepoExistsAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6494,13 +6622,13 @@ export interface operations {
                     "application/json": components["schemas"]["HFHTokenAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6525,13 +6653,13 @@ export interface operations {
                     "application/json": components["schemas"]["GalleryCardAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6558,13 +6686,13 @@ export interface operations {
                     "application/json": components["schemas"]["LocalSourceAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6591,13 +6719,13 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6620,6 +6748,15 @@ export interface operations {
                     "application/json": components["schemas"]["AuthorAnswer"][];
                 };
             };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     organizations_api_product_organizations_get: {
@@ -6640,6 +6777,15 @@ export interface operations {
                     "application/json": components["schemas"]["OrganizationAnswer"][];
                 };
             };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     list_records_api_publications_get: {
@@ -6658,6 +6804,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecordAnswer"][];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6684,13 +6839,13 @@ export interface operations {
                     "application/json": components["schemas"]["RecordAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6715,13 +6870,13 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6750,13 +6905,13 @@ export interface operations {
                     "application/json": components["schemas"]["AppliedChangesAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6785,13 +6940,13 @@ export interface operations {
                     "application/json": components["schemas"]["ComparisonAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6818,13 +6973,13 @@ export interface operations {
                     "application/json": components["schemas"]["PreviousVersion"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6845,6 +7000,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublishSessionAnswer"][];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6869,13 +7033,13 @@ export interface operations {
                     "application/json": components["schemas"]["PublicationStateAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6904,13 +7068,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6937,13 +7101,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6968,13 +7132,13 @@ export interface operations {
                     "application/json": components["schemas"]["PublishStatusAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -6999,13 +7163,13 @@ export interface operations {
                     "application/json": components["schemas"]["PublicationStateAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7026,6 +7190,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportSummaryAnswer"][];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7050,13 +7223,13 @@ export interface operations {
                     "application/json": components["schemas"]["ReportAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7081,13 +7254,13 @@ export interface operations {
                     "application/json": components["schemas"]["DeletedReportAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7112,15 +7285,16 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                    "text/csv": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7141,6 +7315,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["S3ConfigAnswer"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7167,13 +7350,13 @@ export interface operations {
                     "application/json": components["schemas"]["S3ConnectionAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7200,13 +7383,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7231,13 +7414,13 @@ export interface operations {
                     "application/json": components["schemas"]["S3UploadStatusAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7258,6 +7441,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettingsAnswer"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7284,13 +7476,13 @@ export interface operations {
                     "application/json": components["schemas"]["SettingsAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7311,6 +7503,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConfigFileAnswer"][];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7337,13 +7538,13 @@ export interface operations {
                     "application/json": components["schemas"]["ConfigFileAnswer"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7368,13 +7569,13 @@ export interface operations {
                     "application/json": components["schemas"]["ConfigFileAnswer"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7396,16 +7597,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/toml": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7430,13 +7631,13 @@ export interface operations {
                     "application/json": components["schemas"]["OpenedConfigFolderAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7456,7 +7657,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "text/plain": unknown;
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7477,6 +7687,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedLogAnswer"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7503,13 +7722,13 @@ export interface operations {
                     "application/json": components["schemas"]["ShowWelcomeAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7536,13 +7755,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7567,13 +7786,13 @@ export interface operations {
                     "application/json": components["schemas"]["FetchStatusAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7598,13 +7817,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7631,13 +7850,13 @@ export interface operations {
                     "application/json": components["schemas"]["ClassificationProjectsAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7658,6 +7877,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrapperConfigAnswer"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7684,13 +7912,13 @@ export interface operations {
                     "application/json": components["schemas"]["DeploymentsAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7717,13 +7945,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7748,13 +7976,13 @@ export interface operations {
                     "application/json": components["schemas"]["FetchStatusAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7783,13 +8011,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7816,13 +8044,13 @@ export interface operations {
                     "application/json": components["schemas"]["ResearchProjectsAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7849,13 +8077,13 @@ export interface operations {
                     "application/json": components["schemas"]["TrapperConnectionAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7878,6 +8106,15 @@ export interface operations {
                     "application/json": components["schemas"]["wildintel_publisher__entrypoints__api__api_schemas__VersionAnswer"];
                 };
             };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     version_check_api_version_check_get: {
@@ -7896,6 +8133,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionCheckAnswer"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7920,13 +8166,13 @@ export interface operations {
                     "application/json": components["schemas"]["DataYamlFieldsAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7953,13 +8199,13 @@ export interface operations {
                     "application/json": components["schemas"]["DeepChecksAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -7986,13 +8232,13 @@ export interface operations {
                     "application/json": components["schemas"]["LocalSourceAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -8019,13 +8265,13 @@ export interface operations {
                     "application/json": components["schemas"]["StructureChecksAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -8052,13 +8298,13 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -8079,6 +8325,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ZenodoConfigAnswer"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -8105,13 +8360,13 @@ export interface operations {
                     "application/json": components["schemas"]["PublishedItemAnswer"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -8138,13 +8393,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -8169,13 +8424,13 @@ export interface operations {
                     "application/json": components["schemas"]["TaskStatusAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -8202,13 +8457,13 @@ export interface operations {
                     "application/json": components["schemas"]["ZenodoSyncDoiAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -8235,13 +8490,13 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description An error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
