@@ -18,9 +18,8 @@ import yaml
 from frictionless import validate as frictionless_validate
 from jinja2 import Environment, FileSystemLoader
 from PIL import Image
-from rich.console import Console
-from rich.progress import track
 
+from wildintel_publisher.shared import output
 from wildintel_publisher.shared.folders import REPO_ROOT
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.modules.products.domain import checksums, datapackage, limits, tables
@@ -56,7 +55,6 @@ from wildintel_publisher.modules.products.domain.contributors import (  # noqa: 
 from wildintel_publisher.modules.products.domain.limits import GB, gb_to_bytes  # noqa: F401
 from wildintel_publisher.shared.errors import InvalidProduct, InvalidRequest
 
-console = Console()
 
 TEMPLATES_ROOT = REPO_ROOT / "templates"
 
@@ -167,7 +165,7 @@ def decompress_gzipped_tables(output_dir: Path) -> None:
         with gzip.open(gz_path, "rb") as f_in, open(csv_path, "wb") as f_out:
             f_out.write(f_in.read())
         gz_path.unlink()
-        console.print(f"  Decompressed {gz_path.name} -> {csv_path.name}")
+        output.say(f"  Decompressed {gz_path.name} -> {csv_path.name}")
         decompressed_names.add(csv_path.relative_to(output_dir).as_posix())
 
     if decompressed_names:
@@ -192,7 +190,7 @@ def _clear_datapackage_resource_compression(output_dir: Path, decompressed_names
         return
     if datapackage.clear_compression(data, decompressed_names):
         datapackage_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-        console.print("  datapackage.json: removed the compression marker from the already-decompressed resources.")
+        output.say("  datapackage.json: removed the compression marker from the already-decompressed resources.")
 
 
 _jinja_env = Environment(
@@ -390,20 +388,20 @@ def validate_camtrap_dp(output_dir: Path, *, patch_missing_profile: bool = True)
             )
         data["profile"] = CAMTRAP_DP_PROFILE_URL
         datapackage_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-        console.print(f"  datapackage.json: added \"profile\": \"{CAMTRAP_DP_PROFILE_URL}\" (it didn't have one).")
+        output.say(f"  datapackage.json: added \"profile\": \"{CAMTRAP_DP_PROFILE_URL}\" (it didn't have one).")
 
-    console.print("Validating the camtrapdp against the Camtrap DP schema (frictionless)...")
+    output.say("Validating the camtrapdp against the Camtrap DP schema (frictionless)...")
     report = frictionless_validate(str(datapackage_path))
 
     if report.valid:
-        console.print("[green]✔  The camtrapdp is valid according to the Camtrap DP schema.[/green]")
+        output.say("[green]✔  The camtrapdp is valid according to the Camtrap DP schema.[/green]")
         return
 
-    console.print("[red]✘  The camtrapdp is not valid according to the Camtrap DP schema:[/red]")
+    output.say("[red]✘  The camtrapdp is not valid according to the Camtrap DP schema:[/red]")
     error_lines = []
     for _type, title, message in report.flatten(["type", "title", "message"]):
         line = f"{title}: {message}"
-        console.print(f"  [red]•[/red] {line}")
+        output.say(f"  [red]•[/red] {line}")
         error_lines.append(line)
 
     # The errors above are also folded into the exception message itself —
@@ -526,7 +524,7 @@ def fix_datapackage_license(
     if not scopes:
         return
     datapackage_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    console.print(f"  datapackage.json: license '{license_id}' added for scope(s) {', '.join(scopes)}.")
+    output.say(f"  datapackage.json: license '{license_id}' added for scope(s) {', '.join(scopes)}.")
 
 
 def keep_only_public_media(output_dir: Path) -> set:
@@ -554,7 +552,7 @@ def keep_only_public_media(output_dir: Path) -> set:
 
     public_rows = tables.public_media(rows)
     write_csv(media_csv, fieldnames, public_rows)
-    console.print(
+    output.say(
         f"  {MEDIA_CSV_FILENAME}: {len(rows) - len(public_rows)} non-public media row(s) removed, {len(public_rows)} remain."
     )
     if MEDIA_ID_COLUMN in fieldnames:
@@ -579,7 +577,7 @@ def drop_observations_of_removed_media(output_dir: Path, public_media_ids: set) 
     removed = len(rows) - len(kept_rows)
     if removed:
         write_csv(observations_csv, fieldnames, kept_rows)
-        console.print(f"  {OBSERVATIONS_CSV_FILENAME}: {removed} non-public media row(s) removed, {len(kept_rows)} remain.")
+        output.say(f"  {OBSERVATIONS_CSV_FILENAME}: {removed} non-public media row(s) removed, {len(kept_rows)} remain.")
 
 
 def anonymize_deployment_coordinates(output_dir: Path, *, decimals: int = DEFAULT_COORDINATE_DECIMALS) -> int:
@@ -603,7 +601,7 @@ def anonymize_deployment_coordinates(output_dir: Path, *, decimals: int = DEFAUL
     rounded = tables.round_coordinates(rows, decimals)
     if rounded:
         write_csv(deployments_csv, fieldnames, rows)
-        console.print(f"  {DEPLOYMENTS_CSV_FILENAME}: {rounded} deployment(s) coordinates rounded to {decimals} decimal(s).")
+        output.say(f"  {DEPLOYMENTS_CSV_FILENAME}: {rounded} deployment(s) coordinates rounded to {decimals} decimal(s).")
     return rounded
 
 
@@ -631,7 +629,7 @@ def randomize_media_ids(output_dir: Path, *, domain: str = "localhost") -> int:
     if not replaced:
         return 0
     write_csv(media_csv, fieldnames, rows)
-    console.print(f"  {MEDIA_CSV_FILENAME}: {len(replaced)} mediaID(s) replaced with UUIDs derived from {domain!r}.")
+    output.say(f"  {MEDIA_CSV_FILENAME}: {len(replaced)} mediaID(s) replaced with UUIDs derived from {domain!r}.")
 
     observations_csv = output_dir / OBSERVATIONS_CSV_FILENAME
     if observations_csv.is_file():
@@ -640,7 +638,7 @@ def randomize_media_ids(output_dir: Path, *, domain: str = "localhost") -> int:
             updated = tables.apply_media_ids(obs_rows, replaced)
             if updated:
                 write_csv(observations_csv, obs_fieldnames, obs_rows)
-                console.print(f"  {OBSERVATIONS_CSV_FILENAME}: {updated} mediaID reference(s) updated to match.")
+                output.say(f"  {OBSERVATIONS_CSV_FILENAME}: {updated} mediaID reference(s) updated to match.")
 
     return len(replaced)
 
@@ -799,7 +797,7 @@ def _warn_kept_paths(missing: list[str], was_not: str) -> None:
         was_not: What did not happen to the file.
     """
     if missing:
-        console.print(
+        output.say(
             f"  [yellow]{len(missing)} row(s) of media.csv keep their original filePath "
             f"(the file was not {was_not}): {', '.join(missing[:5])}"
             + (", ..." if len(missing) > 5 else "") + "[/yellow]"
@@ -934,7 +932,7 @@ def download_public_images(
     fieldnames, rows = read_csv(media_csv)
     failures: list[tuple[str, str]] = []
     if FILE_PATH_COLUMN not in fieldnames:
-        console.print(f"  [yellow]{media_csv} does not have the '{FILE_PATH_COLUMN}' column — no image will be downloaded.[/yellow]")
+        output.say(f"  [yellow]{media_csv} does not have the '{FILE_PATH_COLUMN}' column — no image will be downloaded.[/yellow]")
         return {"failures": failures}
     if only_public and FILE_PUBLIC_COLUMN in fieldnames:
         rows = [row for row in rows if row.get(FILE_PUBLIC_COLUMN, "").strip().lower() in TRUTHY_VALUES]
@@ -943,10 +941,10 @@ def download_public_images(
     images_dir.mkdir(parents=True, exist_ok=True)
 
     if not rows:
-        console.print("  No public images to download.")
+        output.say("  No public images to download.")
         return {"failures": failures}
 
-    console.print(f"Fetching {len(rows)} public image(s) into {images_dir} ({workers} at once) ...")
+    output.say(f"Fetching {len(rows)} public image(s) into {images_dir} ({workers} at once) ...")
 
     def fetch_one(row: dict, client: httpx.Client) -> tuple[str, Optional[tuple[str, str]]]:
         """Brings one file, in a thread of its own.
@@ -994,14 +992,14 @@ def download_public_images(
                         response = client.get(file_path)
                         response.raise_for_status()
             except httpx.HTTPError as exc:
-                console.print(f"  [red]✘  Could not download {file_name}: {exc}[/red]")
+                output.say(f"  [red]✘  Could not download {file_name}: {exc}[/red]")
                 return "failed", (file_name, f"could not download {file_path}: {exc}")
             fetch_destination.write_bytes(response.content)
             outcome = "downloaded"
         else:
             source = input_dir / file_path
             if not source.is_file():
-                console.print(f"  [red]✘  {file_name}: local file not found at {source}[/red]")
+                output.say(f"  [red]✘  {file_name}: local file not found at {source}[/red]")
                 return "failed", (file_name, f"local file not found at {source}")
             shutil.copy2(source, fetch_destination)
             outcome = "copied"
@@ -1024,7 +1022,7 @@ def download_public_images(
     counts = {"downloaded": 0, "copied": 0, "cached": 0, "skipped": len(rows) - len(unique_rows), "failed": 0}
     with httpx.Client(timeout=timeout, limits=httpx.Limits(max_connections=workers)) as client, \
             ThreadPoolExecutor(max_workers=workers, thread_name_prefix="download") as pool:
-        for outcome, failure in track(
+        for outcome, failure in output.track(
             pool.map(lambda row: fetch_one(row, client), unique_rows), total=len(unique_rows), description="Fetching images",
         ):
             counts[outcome] += 1
@@ -1033,7 +1031,7 @@ def download_public_images(
     downloaded, copied, cached, skipped, failed = (counts[k] for k in ("downloaded", "copied", "cached", "skipped", "failed"))
 
     cache_note = f"{cached} reused from cache, " if cache_dir is not None else ""
-    console.print(
+    output.say(
         f"[green]✔  Images: {downloaded} downloaded, {copied} copied locally, {cache_note}"
         f"{skipped} already existed, {failed} failed.[/green]"
     )
@@ -1067,14 +1065,14 @@ def fit_images_to_size(images_dir: Path, *, target_bytes: int, min_edge: int = 6
         return
 
     scale = min(1.0, (target_bytes * _FIT_SIZE_TARGET_MARGIN / current_size) ** 0.5)
-    console.print(
+    output.say(
         f"  Images: {current_size / 1024**3:.2f} GiB would exceed the archive's "
         f"{target_bytes / 1024**3:.2f} GiB budget — resizing to ~{scale:.0%} of original "
         f"dimensions (never below {min_edge}px on the longest edge)..."
     )
 
     resized = skipped = failed = 0
-    for image_path in track(image_paths, description="Resizing images"):
+    for image_path in output.track(image_paths, description="Resizing images"):
         try:
             with Image.open(image_path) as img:
                 width, height = img.size
@@ -1105,11 +1103,11 @@ def fit_images_to_size(images_dir: Path, *, target_bytes: int, min_edge: int = 6
             tmp_path.replace(image_path)
             resized += 1
         except Exception as exc:
-            console.print(f"  [red]✘  Could not resize {image_path.name}: {exc}[/red]")
+            output.say(f"  [red]✘  Could not resize {image_path.name}: {exc}[/red]")
             failed += 1
 
     new_size_bytes = sum(p.stat().st_size for p in images_dir.rglob("*") if p.is_file())
-    console.print(
+    output.say(
         f"[green]✔  Images: {resized} resized, {skipped} already small enough, {failed} failed "
         f"— now {new_size_bytes / 1024**3:.2f} GiB.[/green]"
     )
@@ -1183,7 +1181,7 @@ def write_local_zip(
                     zf.write(image_path, arcname(f"{images_dirname}/{relative}"))
 
     note = " (images embedded, GBIF-ready)" if embed_images else ""
-    console.print(f"  {zip_filename}: created with filePath relative to {images_dirname}/{note}.")
+    output.say(f"  {zip_filename}: created with filePath relative to {images_dirname}/{note}.")
     return zip_path
 
 
@@ -1215,7 +1213,7 @@ def write_remote_zip(output_dir: Path, *, zip_filename: str = REMOTE_ZIP_FILENAM
                 zf.writestr(f"{root_dirname}/{filename}", json.dumps(datapackage, indent=2))
             else:
                 zf.write(source, f"{root_dirname}/{filename}")
-    console.print(f"  {zip_filename}: created for GBIF registration (media.csv already points to Hugging Face Hub).")
+    output.say(f"  {zip_filename}: created for GBIF registration (media.csv already points to Hugging Face Hub).")
     return zip_path
 
 
@@ -1263,4 +1261,4 @@ def cleanup_self_contained_sources(
         else:
             entry.unlink()
 
-    console.print(f"  Removed the loose {product_meta['product_type']} files (already bundled inside {zip_filename}).")
+    output.say(f"  Removed the loose {product_meta['product_type']} files (already bundled inside {zip_filename}).")

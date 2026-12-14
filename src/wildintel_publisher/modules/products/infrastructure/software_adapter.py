@@ -11,14 +11,13 @@ from pathlib import Path
 from typing import Callable, Optional
 
 import yaml
-from rich.console import Console
 
+from wildintel_publisher.shared import output
 from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.shared.errors import InvalidProduct
 
-console = Console()
 
 GIT_DIRNAME = ".git"
 CITATION_CFF_FILENAME = "CITATION.cff"
@@ -133,9 +132,9 @@ class SoftwareAdapter(ProductAdapter):
             return None
         tag = self._checkout_tag(input_dir, version)
         if tag:
-            console.print(f"[green]✓[/green] Checked out tag {tag!r} (CITATION.cff version {version!r}).")
+            output.say(f"[green]✓[/green] Checked out tag {tag!r} (CITATION.cff version {version!r}).")
         else:
-            console.print(
+            output.say(
                 f"[yellow]⚠[/yellow] No git tag matches version {version!r} — using the default "
                 "branch's latest commit."
             )
