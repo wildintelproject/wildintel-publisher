@@ -1,23 +1,14 @@
-"""What the services say as they work, for the entry point that runs them."""
+"""What the services say as they work, for the entry point that runs them: the channels of ``shared.output``."""
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable
 
-from rich.console import Console
+from wildintel_publisher.shared import output
 
 Say = Callable[[str], None]
 
-_progress = logging.getLogger("wildintel_publisher.progress")
-
 # What the command line says: the terminal, the same one for every service.
-terminal_say: Say = Console().print
+terminal_say: Say = output.TERMINAL.say
 
-
-def log_say(message: str) -> None:
-    """Says it in the log: what the web app does, which has no terminal to print to.
-
-    Args:
-        message: What is said.
-    """
-    _progress.info(message)
+# What the web app says, which has no terminal to print to: the log, in plain text.
+log_say: Say = output.LOG.say

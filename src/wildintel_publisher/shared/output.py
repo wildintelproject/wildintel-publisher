@@ -68,19 +68,23 @@ class LogOutput:
         return iter(items)
 
 
-_current: Output = TerminalOutput()
+# The two there are: the services that are given where to say it take their ``say``.
+TERMINAL = TerminalOutput()
+LOG = LogOutput()
+
+_current: Output = TERMINAL
 
 
 def use_log() -> None:
     """From now on, everything is said in the log: what the web app does."""
     global _current
-    _current = LogOutput()
+    _current = LOG
 
 
 def use_terminal() -> None:
     """From now on, everything is said on the terminal: the default."""
     global _current
-    _current = TerminalOutput()
+    _current = TERMINAL
 
 
 def say(message: str) -> None:
