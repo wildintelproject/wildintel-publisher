@@ -1,5 +1,6 @@
 """Who may use the local API (web.access): this computer's names, the app's own pages and, with a token, who has its cookie."""
 import doctest
+import asyncio
 import logging
 
 import pytest
@@ -77,6 +78,35 @@ def test_the_first_load_trades_the_token_for_a_cookie():
     cookie = first.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=strict" in cookie
     assert client.get("/api/settings").status_code == 200
+
+
+def _location_of_the_first_load(path: str) -> str:
+    """The ``location`` the app answers to the first load of a path, which reaches it as it is written (the test client
+    would take ``//host/x`` for another host)."""
+    app = _client(TOKEN).app
+    scope = {
+        "type": "http", "method": "GET", "path": path, "raw_path": path.encode(), "root_path": "", "scheme": "http",
+        "query_string": f"token={TOKEN}".encode(), "headers": [(b"host", b"127.0.0.1:8767")],
+        "server": ("127.0.0.1", 8767), "client": ("127.0.0.1", 50000),
+    }
+    sent: list[dict] = []
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    asyncio.run(app(scope, receive, send))
+    assert sent[0]["status"] == 303
+    return dict(sent[0]["headers"])[b"location"].decode()
+
+
+@pytest.mark.parametrize("path", ["//evil.example/x", "///evil.example", "//evil.example"])
+def test_the_first_load_never_sends_the_browser_to_another_site(path):
+    location = _location_of_the_first_load(path)
+
+    assert location.startswith("/") and not location.startswith("//") and "://" not in location
 
 
 @pytest.mark.parametrize("given", ["wrong", "año"])
