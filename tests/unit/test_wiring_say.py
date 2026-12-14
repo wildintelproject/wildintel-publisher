@@ -53,3 +53,20 @@ def test_the_flows_of_the_web_app_build_no_service_that_prints_on_the_terminal()
         container.close()
         for build in builders:
             build.cache_clear()
+
+
+def test_the_wiring_exports_every_builder_and_provider_it_has():
+    import inspect
+    import pkgutil
+
+    from wildintel_publisher.entrypoints.wiring import __all__ as exported
+
+    found = set()
+    for module in pkgutil.iter_modules(wiring.__path__):
+        loaded = __import__(f"{wiring.__name__}.{module.name}", fromlist=["*"])
+        found |= {
+            name for name, member in inspect.getmembers(loaded)
+            if getattr(member, "__module__", None) == loaded.__name__
+            and (name.startswith("build_") or name.endswith("Provider")) and not name.startswith("_")
+        }
+    assert sorted(found - set(exported)) == []
