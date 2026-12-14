@@ -49,10 +49,13 @@ class HttpB2ShareApi(B2ShareApi):
     def token_status(self, environment: str, token: str) -> int:
         # There is no "who am I": listing one record stands for it.
         """See ``B2ShareApi.token_status``."""
-        return httpx.get(
-            f"{api_base_url(environment)}/records", headers={"Authorization": f"Bearer {token}"}, params={"size": 1},
-            timeout=15,
-        ).status_code
+        try:
+            return httpx.get(
+                f"{api_base_url(environment)}/records", headers={"Authorization": f"Bearer {token}"}, params={"size": 1},
+                timeout=15,
+            ).status_code
+        except httpx.HTTPError as exc:
+            raise RepositoryError(f"Could not reach B2SHARE: {exc}") from exc
 
     def create_draft(self, environment: str, token: str, body: dict) -> dict:
         """See ``B2ShareApi.create_draft``."""

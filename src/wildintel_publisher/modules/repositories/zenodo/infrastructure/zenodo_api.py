@@ -105,9 +105,12 @@ class HttpZenodoApi(ZenodoApi):
     def token_status(self, environment: str, token: str) -> int:
         # Zenodo has no "who am I": listing one deposition stands for it.
         """See ``ZenodoApi.token_status``."""
-        return httpx.get(
-            self._depositions(environment), headers={"Authorization": f"Bearer {token}"}, params={"size": 1}, timeout=15,
-        ).status_code
+        try:
+            return httpx.get(
+                self._depositions(environment), headers={"Authorization": f"Bearer {token}"}, params={"size": 1}, timeout=15,
+            ).status_code
+        except httpx.HTTPError as exc:
+            raise RepositoryError(f"Could not reach Zenodo: {exc}") from exc
 
     def create(self, environment: str, token: str) -> dict:
         """See ``ZenodoApi.create``."""

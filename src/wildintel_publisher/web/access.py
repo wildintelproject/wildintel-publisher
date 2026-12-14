@@ -190,7 +190,8 @@ class LocalAccess:
         if given is not None and request.method == "GET" and _same(given, token):
             # The first load: the cookie, and the same address without the token.
             query = request.url.remove_query_params("token").query
-            answer = RedirectResponse(path + (f"?{query}" if query else ""), status_code=303)
+            # One slash at the start, not two: "//host" is an address of another site to the browser.
+            answer = RedirectResponse("/" + path.lstrip("/") + (f"?{query}" if query else ""), status_code=303)
             answer.set_cookie(name, token, httponly=True, samesite="strict", path="/")
             await answer(scope, receive, send)
             return

@@ -399,6 +399,9 @@ class ZenodoApi(ABC):
         Returns:
             The status of the answer; 200 if it is good.
 
+        Raises:
+            RepositoryError: Zenodo does not answer.
+
         Example::
 
             api.token_status("sandbox", token)
