@@ -46,8 +46,9 @@ gives up on anything else without saying why: `validate_archive` says it beforeh
 
 - `domain/` — plain Python: `registry.py` (environments, payload, checks) and `ports.py` (`GBIFService` and what it needs).
 - `application/use_cases.py` — `GBIFUseCases`.
-- `infrastructure/` — `registry_api.py` (`HttpGBIFRegistry`), `files.py` (the record, the download of an archive, Hugging Face Hub) and
-  `api_schemas.py` (what the web API takes and answers).
+- `infrastructure/` — `registry_api.py` (`HttpGBIFRegistry`), `files.py` (the record, the download of an archive, Hugging Face Hub).
+
+What the web API takes and answers is declared in `entrypoints/api/schemas/gbif.py`.
 
 The package inside the archive and the citation of an export are handled through ports of `products`.
 

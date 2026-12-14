@@ -6,7 +6,7 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException, Response
 
 from wildintel_publisher.modules.reports.domain.ports import BadFormat, ReportError, ReportsService
-from wildintel_publisher.modules.reports.infrastructure.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.reports import (
     DeletedReportAnswer,
     ReportAnswer,
     ReportSummaryAnswer,

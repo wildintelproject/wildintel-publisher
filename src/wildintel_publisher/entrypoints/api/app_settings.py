@@ -9,12 +9,12 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, Response
 
-from wildintel_publisher.modules.settings.infrastructure.api_schemas import NewConfigRequest, ShowWelcomeRequest
+from wildintel_publisher.entrypoints.api.schemas.settings import NewConfigRequest, ShowWelcomeRequest
 from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
 from wildintel_publisher.shared import logging_setup
 from wildintel_publisher.entrypoints.config import Settings, default_reports_dir, default_sessions_dir
 from wildintel_publisher.modules.settings.domain.ports import SettingsService
-from wildintel_publisher.modules.settings.infrastructure.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.settings import (
     ConfigFileAnswer,
     DeletedLogAnswer,
     OpenedConfigFolderAnswer,

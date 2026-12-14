@@ -13,15 +13,14 @@ from typing import Any, Optional
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
-from rich.console import Console
 
+from wildintel_publisher.shared import output
 from wildintel_publisher.modules.products.domain.hub import hub_license
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.shared.errors import InvalidProduct
 
-console = Console()
 
 MODEL_YAML_FILENAME = "model.yaml"
 WEIGHTS_DIRNAME = "weights"
@@ -206,7 +205,7 @@ class AIModelAdapter(ProductAdapter):
             if entry.name not in PUBLISHED_ENTRIES and entry.name != product.METADATA_FILENAME
         )
         if left_out:
-            console.print(f"[yellow]⚠[/yellow] Not published: {', '.join(left_out)}.")
+            output.say(f"[yellow]⚠[/yellow] Not published: {', '.join(left_out)}.")
 
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
         """See ``ProductAdapter.anonymize_coordinates``."""

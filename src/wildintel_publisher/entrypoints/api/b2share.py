@@ -9,7 +9,7 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
 from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
-from wildintel_publisher.modules.repositories.b2share.infrastructure.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.b2share import (
     B2ShareRecordsRequest,
     B2SharePublishRequest,
     B2ShareSyncPidRequest,
@@ -18,7 +18,7 @@ from wildintel_publisher.modules.repositories.b2share.infrastructure.api_schemas
 from wildintel_publisher.modules.repositories.b2share.domain.ports import B2ShareService
 from wildintel_publisher.modules.repositories.b2share.domain.record import DEFAULT_VERSION
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
-from wildintel_publisher.modules.repositories.b2share.infrastructure.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.b2share import (
     B2ShareConfigAnswer,
     B2ShareSyncPidAnswer,
 )

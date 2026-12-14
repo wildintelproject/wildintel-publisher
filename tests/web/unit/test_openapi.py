@@ -38,7 +38,7 @@ def test_a_typed_route_answers_every_key_of_its_schema(path, keys):
 
 
 def test_a_report_kept_with_less_and_more_than_the_schema_is_answered_as_it_is():
-    from wildintel_publisher.modules.reports.infrastructure.api_schemas import ReportAnswer
+    from wildintel_publisher.entrypoints.api.schemas.reports import ReportAnswer
 
     kept = {"id": "x", "title": "Old", "added_later": 1}
 

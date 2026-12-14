@@ -304,7 +304,7 @@ Zenodo's, else B2SHARE's; see `default_primary_doi_source`; the wizard asks only
 - **CLI**: `entrypoints/cli/<repo>.py`, registered in `entrypoints/cli/app.py`.
 - **Web app**: `entrypoints/api/<repo>.py`; add the repository to the steps of
   `modules/publishing/application/repositories.py` (its steps), to `publish.py` and to `domain/plan.py`, to `RepoPublishConfig` in
-  the module's `infrastructure/api_schemas.py`, and a form on the frontend (see `ZenodoPublishForm.tsx`).
+  `entrypoints/api/schemas/publishing.py`, and a form on the frontend (see `ZenodoPublishForm.tsx`).
 
 ### Write the docs and tests
 
@@ -318,8 +318,8 @@ Zenodo's, else B2SHARE's; see `default_primary_doi_source`; the wizard asks only
 
 ## The types of the API's answers
 
-A route declares what it answers (`response_model=XAnswer, response_model_exclude_unset=True`), with the schema in its
-module's `infrastructure/api_schemas.py`, or in `entrypoints/api/api_schemas.py` for those of no module. The schema is an
+A route declares what it answers (`response_model=XAnswer, response_model_exclude_unset=True`), with the schema in
+`entrypoints/api/schemas/`, one file for each module (`app.py` for the routes of no module). The schema is an
 `ExactAnswer` (a key it does not say is refused) or an `Answer` (passed on), from `shared/answers.py`. A test fails for a
 route that declares none and does not answer a file.
 

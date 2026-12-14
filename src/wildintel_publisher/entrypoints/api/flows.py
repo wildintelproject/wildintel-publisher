@@ -3,7 +3,7 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 
 from wildintel_publisher.modules.flows.domain.ports import FlowsService
-from wildintel_publisher.modules.flows.infrastructure.api_schemas import ConfirmFlowRequest, FlowAnswer, OpenFlowRequest
+from wildintel_publisher.entrypoints.api.schemas.flows import ConfirmFlowRequest, FlowAnswer, OpenFlowRequest
 from wildintel_publisher.shared.answers import OkAnswer, TaskAnswer
 from wildintel_publisher.shared.errors import AlreadyRunning, InvalidRequest, InvalidValue, MissingCredentials, NotPrepared
 

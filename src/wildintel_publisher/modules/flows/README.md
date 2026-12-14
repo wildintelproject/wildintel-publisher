@@ -35,6 +35,7 @@ it is interrupted.
 - `domain/` — `flow.py` (the steps and their rules) and `ports.py`.
 - `application/use_cases.py` — `FlowsUseCases`, over `publications`, `products`, `publishing` and `sessions`. The state
   of a flow is kept in its session.
-- `infrastructure/api_schemas.py`.
+
+What the web API takes and answers is declared in `entrypoints/api/schemas/flows.py`.
 
 The examples of its docstrings are run by `tests/unit/flows/test_flows_examples.py`.

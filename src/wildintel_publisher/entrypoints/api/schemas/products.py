@@ -153,17 +153,6 @@ class UpdateDataYamlRequest(YoloEditableMetadata):
         return YoloEditableMetadata.model_validate(self.model_dump(exclude={"input_dir", "session_task_id"}))
 
 
-class OpenDirectoryRequest(BaseModel):
-    """A folder to open."""
-    path: str
-
-
-class PickDirectoryRequest(BaseModel):
-    """Where to open the folder picker."""
-    initial_path: Optional[str] = None
-    title: Optional[str] = None
-
-
 class MetadataAnswer(Answer):
     """What a product's metadata.json says (``ProductMetadata``, which it is checked against when read). Its other keys are
     passed on."""

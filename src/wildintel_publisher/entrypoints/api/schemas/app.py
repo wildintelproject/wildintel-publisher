@@ -1,5 +1,7 @@
-"""The answers of the routes that belong to no module: the app's health and version, and the folders of this machine."""
+"""What the routes that belong to no module take and answer: the app's health and version, and the folders of this machine."""
 from typing import Literal
+
+from pydantic import BaseModel
 
 from wildintel_publisher.shared.answers import ExactAnswer
 
@@ -23,6 +25,17 @@ class VersionCheckAnswer(ExactAnswer):
     download_url: str | None
     # Why it could not be found out: not the same as being up to date.
     error: str | None
+
+
+class OpenDirectoryRequest(BaseModel):
+    """A folder to open."""
+    path: str
+
+
+class PickDirectoryRequest(BaseModel):
+    """Where to open the folder picker."""
+    initial_path: str | None = None
+    title: str | None = None
 
 
 class FolderEntry(ExactAnswer):

@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from wildintel_publisher.shared import output
 from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.api import problems, reports
 from wildintel_publisher.web.access import LocalAccess
@@ -45,12 +46,16 @@ configure_logging()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Nothing is done at start or stop.
+    """At start, what the products say as they are prepared goes to the log, not to a terminal.
 
     Args:
         _app: The app.
     """
-    yield
+    output.use_log()
+    try:
+        yield
+    finally:
+        output.use_terminal()
 
 
 app = FastAPI(title="WildINTEL Publisher API", lifespan=lifespan, responses=problems.RESPONSES)

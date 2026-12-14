@@ -15,15 +15,14 @@ from typing import Optional
 import yaml
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from rich.console import Console
 
+from wildintel_publisher.shared import output
 from wildintel_publisher.modules.products.domain.hub import hub_license
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.shared.errors import InvalidProduct
 
-console = Console()
 
 GALLERY_YAML_FILENAME = "gallery.yaml"
 IMAGES_DIRNAME = "images"
@@ -207,7 +206,7 @@ class ImageGalleryAdapter(ProductAdapter):
             shutil.copy2(source, destination)
         located = sum(has_gps(p) for p in gallery_images(input_dir))
         if located:
-            console.print(f"[yellow]⚠[/yellow] {located} image(s) say where they were taken (GPS in their EXIF).")
+            output.say(f"[yellow]⚠[/yellow] {located} image(s) say where they were taken (GPS in their EXIF).")
 
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
         """See ``ProductAdapter.anonymize_coordinates``."""
