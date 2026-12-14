@@ -1,0 +1,54 @@
+"""What the web app gets of the settings: each secret said as saved or not, and the welcome page's tick."""
+from pathlib import Path
+
+from wildintel_publisher.modules.settings.application.use_cases import SettingsUseCases
+from wildintel_publisher.modules.settings.infrastructure.schema import S3Remote, Settings
+from wildintel_publisher.modules.settings.infrastructure.toml_files import TomlSettingsFiles
+
+
+def _service(tmp_path: Path) -> SettingsUseCases:
+    files = TomlSettingsFiles(lambda: tmp_path / "settings.toml", lambda: tmp_path / "configs", lambda: tmp_path / "active-config")
+    return SettingsUseCases(
+        files, default_reports_dir=lambda: tmp_path / "reports", default_sessions_dir=lambda: tmp_path / "sessions",
+        log_file=lambda: tmp_path / "log" / "app.log", log_level_override=lambda: "DEBUG",
+    )
+
+
+def test_public_says_each_secret_as_saved_or_not_and_adds_what_is_read_only(tmp_path):
+    service = _service(tmp_path)
+    settings = service.load()
+    settings.HFH.token = "hf_secret"
+    settings.S3.remotes = [S3Remote(id="r1", secret_key="s3_secret"), S3Remote(id="r2")]
+    service.save(settings)
+
+    data = service.public()
+
+    assert data["HFH"]["has_token"] is True and "token" not in data["HFH"]
+    assert [(r["id"], r["has_secret_key"]) for r in data["S3"]["remotes"]] == [("r1", True), ("r2", False)]
+    assert all("secret_key" not in r for r in data["S3"]["remotes"])
+    assert "hf_secret" not in str(data) and "s3_secret" not in str(data)
+    assert data["GENERAL"]["log_file"] == str(tmp_path / "log" / "app.log")
+    assert data["GENERAL"]["log_level_override"] == "DEBUG"
+    assert data["GENERAL"]["config_file"] == str(tmp_path / "settings.toml")
+    assert data["GENERAL"]["default_reports_dir"] == str(tmp_path / "reports")
+    assert data["GENERAL"]["default_sessions_dir"] == str(tmp_path / "sessions")
+
+
+def test_public_of_settings_given_does_not_read_the_saved_ones(tmp_path):
+    service = _service(tmp_path)
+    sent = Settings()
+    sent.HFH.token = "from_the_form"
+    assert service.public(sent)["HFH"]["has_token"] is True
+    assert service.public()["HFH"]["has_token"] is False
+
+
+def test_set_show_welcome_changes_only_that(tmp_path):
+    service = _service(tmp_path)
+    settings = service.load()
+    settings.HFH.repo_id = "org/dataset"
+    service.save(settings)
+
+    service.set_show_welcome(False)
+
+    saved = service.load()
+    assert saved.GENERAL.show_welcome is False and saved.HFH.repo_id == "org/dataset"

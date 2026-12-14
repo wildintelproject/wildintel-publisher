@@ -44,6 +44,26 @@ class SettingsService(ABC):
         """
 
     @abstractmethod
+    def public(self, settings: Any = None) -> dict[str, Any]:
+        """The settings as the web app gets them: each secret replaced by whether it is saved.
+
+        Args:
+            settings: The settings; those of the active config by default.
+
+        Returns:
+            Section by section, with ``has_<name>`` for each secret, and a few read-only values in ``GENERAL``: the log file,
+            the level the environment forces, the file of the config and the default folders of reports and sessions.
+        """
+
+    @abstractmethod
+    def set_show_welcome(self, show: bool) -> None:
+        """Changes only whether the welcome page is shown when the app opens.
+
+        Args:
+            show: Whether it is.
+        """
+
+    @abstractmethod
     def secret_fields(self) -> dict[str, builtins.list[str]]:
         """The secret fields of the settings.
 
@@ -226,6 +246,17 @@ class SettingsFiles(ABC):
 
         Returns:
             A record of its own at each call.
+        """
+
+    @abstractmethod
+    def dump(self, settings: Any) -> dict[str, Any]:
+        """The settings as plain data, section by section.
+
+        Args:
+            settings: The settings.
+
+        Returns:
+            Their values, a new dict at each call.
         """
 
     @abstractmethod

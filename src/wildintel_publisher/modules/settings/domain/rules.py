@@ -134,3 +134,28 @@ def keep_blank_secrets(new: Any, saved: Any, fields: Iterable[str]) -> None:
     for field in fields:
         if not getattr(new, field):
             setattr(new, field, getattr(saved, field))
+
+
+def mask_secrets(data: dict[str, Any], secret_fields: dict[str, list[str]]) -> dict[str, Any]:
+    """Replaces each secret by whether it is saved: ``token`` becomes ``has_token``.
+
+    Args:
+        data: The settings as a dict, section by section; changed in place.
+        secret_fields: The secret fields of each section; ``S3.remotes`` names those of each saved remote.
+
+    Returns:
+        ``data``.
+
+    Examples:
+        >>> mask_secrets({"HFH": {"token": "hf_x", "repo_id": "a/b"}}, {"HFH": ["token"]})
+        {'HFH': {'repo_id': 'a/b', 'has_token': True}}
+        >>> mask_secrets({"S3": {"remotes": [{"id": "r", "secret_key": ""}]}}, {"S3.remotes": ["secret_key"]})
+        {'S3': {'remotes': [{'id': 'r', 'has_secret_key': False}]}}
+    """
+    for section, fields in secret_fields.items():
+        # S3 keeps its secrets per saved remote, not in the section itself.
+        records = data["S3"]["remotes"] if section == "S3.remotes" else [data[section]]
+        for record in records:
+            for field in fields:
+                record[f"has_{field}"] = bool(record.pop(field))
+    return data

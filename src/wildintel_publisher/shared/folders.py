@@ -1,9 +1,9 @@
 """The folders of the app in the user's system, and the root of the repository, where ``templates/`` is."""
+import os
 import sys
 from pathlib import Path
 
 import platformdirs
-import typer
 
 APP_NAME = "wildintel-publisher"
 
@@ -16,7 +16,30 @@ if getattr(sys, "frozen", False):
 else:
     # src/wildintel_publisher/shared/folders.py → the repository's root (templates/).
     REPO_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_SETTINGS_DIR = Path(typer.get_app_dir(APP_NAME))
+
+
+def app_settings_dir(app_name: str = APP_NAME) -> Path:
+    """The folder of the settings of the app in the user's system.
+
+    It is where the app has always kept them, and the same as ``typer.get_app_dir`` says: the
+    folders of ``platformdirs`` are not the same on macOS and Windows, and the settings of whoever uses the app would be left
+    behind. A test holds it equal to it.
+
+    Args:
+        app_name: The name of the app; the folder of Linux and macOS is its lowercase, with dashes for spaces.
+
+    Returns:
+        The folder, made or not.
+    """
+    if sys.platform.startswith("win"):
+        roaming = os.environ.get("APPDATA")
+        return Path(roaming if roaming is not None else Path.home(), app_name)
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / app_name
+    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"), "-".join(app_name.split()).lower())
+
+
+DEFAULT_SETTINGS_DIR = app_settings_dir()
 DEFAULT_CONFIG_FILE  = DEFAULT_SETTINGS_DIR / "settings.toml"
 # Más ficheros de configuración, además del de por defecto: uno por .toml en
 # CONFIGS_DIR; cuál se usa lo dice ACTIVE_CONFIG_POINTER (ver active_config_file).

@@ -13,16 +13,22 @@ from wildintel_publisher.modules.settings.domain.ports import SettingsFiles, Set
 
 class SettingsUseCases(SettingsService):
     """The settings over their files. See ``SettingsService``."""
-    def __init__(self, files: SettingsFiles, default_reports_dir: Callable[[], Path], default_sessions_dir: Callable[[], Path]) -> None:
+    def __init__(
+        self, files: SettingsFiles, default_reports_dir: Callable[[], Path], default_sessions_dir: Callable[[], Path],
+        log_file: Callable[[], Path], log_level_override: Callable[[], str | None],
+    ) -> None:
         """Puts the use cases together.
 
         Args:
             files: The settings files.
             default_reports_dir: Gives the app's own folder of reports.
             default_sessions_dir: Gives the app's own folder of sessions.
+            log_file: Gives the log file.
+            log_level_override: Gives the log level the environment forces, or None.
         """
         self._files = files
         self._default_reports_dir, self._default_sessions_dir = default_reports_dir, default_sessions_dir
+        self._log_file, self._log_level_override = log_file, log_level_override
 
     def load(self, config_file: Path | None = None) -> Any:
         """See ``SettingsService.load``."""
@@ -43,6 +49,22 @@ class SettingsUseCases(SettingsService):
                         rules.keep_blank_secrets(remote, saved_remotes[remote.id], fields)
             else:
                 rules.keep_blank_secrets(getattr(settings, section), getattr(saved, section), fields)
+        self.save(settings)
+
+    def public(self, settings: Any = None) -> dict[str, Any]:
+        """See ``SettingsService.public``."""
+        data = rules.mask_secrets(self._files.dump(settings or self.load()), self._files.secret_fields())
+        data["GENERAL"].update(
+            log_file=str(self._log_file()), log_level_override=self._log_level_override(),
+            config_file=str(self.active_config_file()), default_reports_dir=str(self._default_reports_dir()),
+            default_sessions_dir=str(self._default_sessions_dir()),
+        )
+        return data
+
+    def set_show_welcome(self, show: bool) -> None:
+        """See ``SettingsService.set_show_welcome``."""
+        settings = self.load()
+        settings.GENERAL.show_welcome = show
         self.save(settings)
 
     def secret_fields(self) -> dict[str, builtins.list[str]]:
