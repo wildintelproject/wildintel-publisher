@@ -50,8 +50,12 @@ def migrate_legacy_layout(data: Any) -> Any:
     camtrapdp = dict(data.get("CAMTRAPDP") or {})
     if "organizations" in camtrapdp:
         legacy_organizations = camtrapdp.pop("organizations")
-        if "PRODUCT" not in data:
-            data["PRODUCT"] = {"organizations": legacy_organizations}
+        product = data.get("PRODUCT")
+        product = dict(product) if isinstance(product, dict) else {}
+        # Its own, if it has any; a PRODUCT written for the authors alone does not hold them back.
+        if not product.get("organizations"):
+            product["organizations"] = legacy_organizations
+        data["PRODUCT"] = product
     trapper = data.get("TRAPPER")
     if isinstance(trapper, dict) and any(field in trapper for field in _MOVED_TO_CAMTRAPDP):
         trapper = dict(trapper)
