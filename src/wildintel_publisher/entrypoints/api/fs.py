@@ -4,15 +4,13 @@ import logging
 
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.modules.products.infrastructure.api_schemas import (
-    OpenDirectoryRequest,
-    PickDirectoryRequest,
-)
 from wildintel_publisher.shared import folder_browser, native_dialog
 from wildintel_publisher.entrypoints.api.api_schemas import (
     BrowseAnswer,
     OpenDirectoryAnswer,
+    OpenDirectoryRequest,
     PickDirectoryAnswer,
+    PickDirectoryRequest,
 )
 
 router = APIRouter(prefix="/api/fs", tags=["fs"])
