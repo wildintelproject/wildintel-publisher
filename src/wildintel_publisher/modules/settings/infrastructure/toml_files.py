@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 from dynaconf import Dynaconf, loaders
 from pydantic import BaseModel
@@ -84,6 +84,10 @@ class TomlSettingsFiles(SettingsFiles):
         """See ``SettingsFiles.write``."""
         path.parent.mkdir(parents=True, exist_ok=True)
         loaders.toml_loader.write(str(path), settings.model_dump(mode="json"), merge=False)
+
+    def dump(self, settings: Settings) -> dict[str, Any]:
+        """See ``SettingsFiles.dump``."""
+        return settings.model_dump(mode="json")
 
     def defaults(self) -> Settings:
         """See ``SettingsFiles.defaults``."""

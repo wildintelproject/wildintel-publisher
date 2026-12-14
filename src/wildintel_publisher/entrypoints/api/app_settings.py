@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, Response
 from wildintel_publisher.entrypoints.api.schemas.settings import NewConfigRequest, ShowWelcomeRequest
 from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
 from wildintel_publisher.shared import logging_setup
-from wildintel_publisher.entrypoints.config import Settings, default_reports_dir, default_sessions_dir
+from wildintel_publisher.entrypoints.config import Settings
 from wildintel_publisher.modules.settings.domain.ports import SettingsService
 from wildintel_publisher.entrypoints.api.schemas.settings import (
     ConfigFileAnswer,
@@ -26,33 +26,6 @@ router = APIRouter(prefix="/api/settings", tags=["settings"], route_class=Dishka
 Service = FromDishka[SettingsService]
 
 
-def _public(settings: Settings, service: SettingsService) -> dict:
-    """The settings as the web app gets them: each secret replaced by whether it is saved.
-
-    Args:
-        settings: The settings.
-        service: Says which fields are secret.
-
-    Returns:
-        Section by section, with ``has_<name>`` for each secret and a few read-only values in ``GENERAL``.
-    """
-    data = settings.model_dump(mode="json")
-    for section, fields in service.secret_fields().items():
-        # S3 keeps its secrets per saved remote, not in the section itself.
-        records = data["S3"]["remotes"] if section == "S3.remotes" else [data[section]]
-        for record in records:
-            for field in fields:
-                record[f"has_{field}"] = bool(record.pop(field))
-    # Read-only: where the log goes, and whether the environment overrides
-    # the level set here.
-    data["GENERAL"]["log_file"] = str(logging_setup.log_file())
-    data["GENERAL"]["log_level_override"] = logging_setup.env_override()
-    data["GENERAL"]["config_file"] = str(service.active_config_file())
-    data["GENERAL"]["default_reports_dir"] = str(default_reports_dir())
-    data["GENERAL"]["default_sessions_dir"] = str(default_sessions_dir())
-    return data
-
-
 @router.get("", response_model=SettingsAnswer, response_model_exclude_unset=True)
 def get_settings(service: Service) -> dict:
     """The settings, without their secrets.
@@ -63,9 +36,9 @@ def get_settings(service: Service) -> dict:
         service: The settings.
 
     Returns:
-        See ``_public``.
+        See ``SettingsService.public``.
     """
-    return _public(service.load(), service)
+    return service.public()
 
 
 @router.put("", response_model=SettingsAnswer, response_model_exclude_unset=True)
@@ -79,11 +52,11 @@ def update_settings(new: Settings, service: Service) -> dict:
         service: The settings.
 
     Returns:
-        See ``_public``.
+        See ``SettingsService.public``.
     """
     service.replace(new)
     logging_setup.apply_level(logging_setup.effective_level())
-    return _public(new, service)
+    return service.public(new)
 
 
 @router.put("/show-welcome", response_model=ShowWelcomeAnswer, response_model_exclude_unset=True)
@@ -99,9 +72,7 @@ def set_show_welcome(req: ShowWelcomeRequest, service: Service) -> dict:
     Returns:
         What was saved.
     """
-    settings = service.load()
-    settings.GENERAL.show_welcome = req.show
-    service.save(settings)
+    service.set_show_welcome(req.show)
     return {"show_welcome": req.show}
 
 

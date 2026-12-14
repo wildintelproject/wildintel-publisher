@@ -7,8 +7,8 @@ computer: the default one, any extra config, and which one is in use.
 
 | Contract | What it is | Operations |
 |---|---|---|
-| `SettingsService` | The settings and their configs | `load`, `save`, `replace`, `secret_fields`, `active_config_id`, `active_config_file`, `list_configs`, `create_config`, `set_active_config`, `config_file_for`, `saved_config_file`, `reports_dir`, `sessions_dir` |
-| `SettingsFiles` | The port of the files | `path`, `exists`, `extra_ids`, `chosen_id`, `choose`, `read`, `write`, `defaults`, `secret_fields` |
+| `SettingsService` | The settings and their configs | `load`, `save`, `replace`, `public`, `set_show_welcome`, `secret_fields`, `active_config_id`, `active_config_file`, `list_configs`, `create_config`, `set_active_config`, `config_file_for`, `saved_config_file`, `reports_dir`, `sessions_dir` |
+| `SettingsFiles` | The port of the files | `path`, `exists`, `extra_ids`, `chosen_id`, `choose`, `read`, `write`, `dump`, `defaults`, `secret_fields` |
 
 ## How it is used
 
