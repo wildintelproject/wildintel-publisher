@@ -2,7 +2,7 @@
 from fastapi import APIRouter
 
 from wildintel_publisher.shared import releases
-from wildintel_publisher.entrypoints.api.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.app import (
     HealthAnswer,
     VersionAnswer,
     VersionCheckAnswer,

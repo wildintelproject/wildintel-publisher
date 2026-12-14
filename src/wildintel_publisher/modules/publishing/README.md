@@ -49,7 +49,9 @@ before the session is removed. If that fails, the publication stands and the sta
 - `application/` — `publish.py` (the contract and the run), one file per phase (`uploading.py`, `crossing.py`,
   `closing.py`), `repositories.py` (what each repository does), `configuration.py`, `copies.py`, `job.py`, `doi.py`,
   `session_files.py` and `previous_version.py`.
-- `infrastructure/` — `publication_files.py`, `published.py` and `api_schemas.py` (what the API takes and answers).
+- `infrastructure/` — `publication_files.py`, and `published.py`.
+
+What the web API takes and answers is declared in `entrypoints/api/schemas/publishing.py`.
 
 It uses the contracts of `hfh`, `zenodo`, `b2share`, `gbif`, `sessions`, `reports`, `products` and `publications`.
 

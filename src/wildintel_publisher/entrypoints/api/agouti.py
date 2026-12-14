@@ -3,7 +3,7 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
 from wildintel_publisher.modules.sources.domain.ports import AgoutiConnection, AgoutiService
-from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.sources import (
     AgoutiConfigAnswer,
     AgoutiCredentials,
     AgoutiDownloadRequest,

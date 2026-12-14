@@ -5,10 +5,10 @@ CamtrapSourceService)."""
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.modules.products.infrastructure.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.products import (
     LocalSourceResolveRequest,
 )
-from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.sources import (
     CamtrapDPArchiveFetchRequest,
 )
 from wildintel_publisher.modules.sources.domain.ports import CamtrapSourceService

@@ -4251,7 +4251,7 @@
           },
           "versions": {
             "items": {
-              "$ref": "#/components/schemas/wildintel_publisher__modules__publications__infrastructure__api_schemas__VersionAnswer"
+              "$ref": "#/components/schemas/wildintel_publisher__entrypoints__api__schemas__publications__VersionAnswer"
             },
             "title": "Versions",
             "type": "array"
@@ -7211,7 +7211,7 @@
         "title": "ZenodoTestTokenRequest",
         "type": "object"
       },
-      "wildintel_publisher__entrypoints__api__api_schemas__VersionAnswer": {
+      "wildintel_publisher__entrypoints__api__schemas__app__VersionAnswer": {
         "additionalProperties": false,
         "description": "The version that runs.",
         "properties": {
@@ -7226,7 +7226,7 @@
         "title": "VersionAnswer",
         "type": "object"
       },
-      "wildintel_publisher__modules__publications__infrastructure__api_schemas__VersionAnswer": {
+      "wildintel_publisher__entrypoints__api__schemas__publications__VersionAnswer": {
         "additionalProperties": true,
         "description": "One publication.",
         "properties": {
@@ -11287,7 +11287,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/wildintel_publisher__entrypoints__api__api_schemas__VersionAnswer"
+                  "$ref": "#/components/schemas/wildintel_publisher__entrypoints__api__schemas__app__VersionAnswer"
                 }
               }
             },

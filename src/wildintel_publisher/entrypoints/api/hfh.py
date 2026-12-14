@@ -8,14 +8,14 @@ from pathlib import Path
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.modules.repositories.hfh.infrastructure.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.hfh import (
     HFHPublishRequest,
     HFHTestTokenRequest,
 )
 from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
 from wildintel_publisher.modules.repositories.hfh.domain.repository import DEFAULT_VERSION
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
-from wildintel_publisher.modules.repositories.hfh.infrastructure.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.hfh import (
     HFHConfigAnswer,
     HFHRepoExistsAnswer,
     HFHTokenAnswer,

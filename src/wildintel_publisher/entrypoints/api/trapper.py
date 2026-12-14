@@ -8,14 +8,14 @@ import logging
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.sources import (
     ClassificationProjectsRequest,
     DeploymentsRequest,
     DownloadRequest,
     TrapperCredentials,
 )
 from wildintel_publisher.modules.sources.domain.ports import TrapperService
-from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.sources import (
     ClassificationProjectsAnswer,
     DeploymentsAnswer,
     ResearchProjectsAnswer,

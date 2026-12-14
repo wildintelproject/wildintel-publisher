@@ -49,7 +49,9 @@ zenodo.release(record_dir, token=token)
 - `domain/` — plain Python: `deposit.py` (what a deposition is told and answers) and `ports.py` (`ZenodoService`, `ZenodoApi`,
   `ZenodoConfig`, `RecordLimits`).
 - `application/use_cases.py` — `ZenodoUseCases`.
-- `infrastructure/` — `zenodo_api.py` (`HttpZenodoApi`) and `api_schemas.py` (what the web API takes and answers).
+- `infrastructure/` — `zenodo_api.py` (`HttpZenodoApi`).
+
+What the web API takes and answers is declared in `entrypoints/api/schemas/zenodo.py`.
 
 The files and documents of the product are built through `ProductExport` of `products`.
 

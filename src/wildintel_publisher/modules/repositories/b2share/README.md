@@ -47,7 +47,9 @@ b2share.release(record_dir, token=token)
 - `domain/` — plain Python: `record.py` (what a record is told and answers) and `ports.py` (`B2ShareService`, `B2ShareApi`,
   `B2ShareConfig`, `RecordLimits`).
 - `application/use_cases.py` — `B2ShareUseCases`.
-- `infrastructure/` — `b2share_api.py` (`HttpB2ShareApi`) and `api_schemas.py` (what the web API takes and answers).
+- `infrastructure/` — `b2share_api.py` (`HttpB2ShareApi`).
+
+What the web API takes and answers is declared in `entrypoints/api/schemas/b2share.py`.
 
 The files and documents of the product are built through `ProductExport` of `products`.
 

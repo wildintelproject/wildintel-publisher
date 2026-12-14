@@ -4,7 +4,7 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter
 
 from wildintel_publisher.modules.settings.domain.ports import SettingsService
-from wildintel_publisher.modules.products.infrastructure.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.products import (
     AuthorAnswer,
     OrganizationAnswer,
 )

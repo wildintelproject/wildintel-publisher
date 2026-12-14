@@ -5,7 +5,7 @@ import logging
 from fastapi import APIRouter, HTTPException
 
 from wildintel_publisher.shared import folder_browser, native_dialog
-from wildintel_publisher.entrypoints.api.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.app import (
     BrowseAnswer,
     OpenDirectoryAnswer,
     OpenDirectoryRequest,

@@ -4,7 +4,7 @@ SoftwareSourceService)."""
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
+from wildintel_publisher.entrypoints.api.schemas.sources import (
     SoftwareCloneRequest,
 )
 from wildintel_publisher.modules.sources.domain.ports import SoftwareSourceService
