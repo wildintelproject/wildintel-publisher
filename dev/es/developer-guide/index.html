@@ -2571,7 +2571,7 @@ Zenodo's, else B2SHARE's; see <code>default_primary_doi_source</code>; the wizar
 <li><strong>CLI</strong>: <code>entrypoints/cli/&lt;repo&gt;.py</code>, registered in <code>entrypoints/cli/app.py</code>.</li>
 <li><strong>Web app</strong>: <code>entrypoints/api/&lt;repo&gt;.py</code>; add the repository to the steps of
   <code>modules/publishing/application/repositories.py</code> (its steps), to <code>publish.py</code> and to <code>domain/plan.py</code>, to <code>RepoPublishConfig</code> in
-  the module's <code>infrastructure/api_schemas.py</code>, and a form on the frontend (see <code>ZenodoPublishForm.tsx</code>).</li>
+  <code>entrypoints/api/schemas/publishing.py</code>, and a form on the frontend (see <code>ZenodoPublishForm.tsx</code>).</li>
 </ul>
 <h3 id="write-the-docs-and-tests">Write the docs and tests</h3>
 <ul>
@@ -2584,8 +2584,8 @@ Zenodo's, else B2SHARE's; see <code>default_primary_doi_source</code>; the wizar
   <code>tests/integration/test_hfh_cli.py</code>).</li>
 </ul>
 <h2 id="the-types-of-the-apis-answers">The types of the API's answers</h2>
-<p>A route declares what it answers (<code>response_model=XAnswer, response_model_exclude_unset=True</code>), with the schema in its
-module's <code>infrastructure/api_schemas.py</code>, or in <code>entrypoints/api/api_schemas.py</code> for those of no module. The schema is an
+<p>A route declares what it answers (<code>response_model=XAnswer, response_model_exclude_unset=True</code>), with the schema in
+<code>entrypoints/api/schemas/</code>, one file for each module (<code>app.py</code> for the routes of no module). The schema is an
 <code>ExactAnswer</code> (a key it does not say is refused) or an <code>Answer</code> (passed on), from <code>shared/answers.py</code>. A test fails for a
 route that declares none and does not answer a file.</p>
 <p>After changing one, make the OpenAPI and the frontend's types again; a test and the CI fail if they are out of date:</p>
