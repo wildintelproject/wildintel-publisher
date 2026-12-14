@@ -4,6 +4,8 @@ import logging
 from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.entrypoints.wiring.container import make_app_container
 from wildintel_publisher.entrypoints.wiring.say import log_say, terminal_say
+from wildintel_publisher.modules.flows.domain.ports import FlowsService
+from wildintel_publisher.modules.publishing.domain.ports import PublishingService
 from wildintel_publisher.modules.repositories.b2share.domain.ports import B2ShareService
 from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
 from wildintel_publisher.modules.repositories.zenodo.domain.ports import ZenodoService
@@ -34,3 +36,20 @@ def test_log_say_writes_to_the_progress_logger(caplog):
     with caplog.at_level(logging.INFO, logger="wildintel_publisher.progress"):
         log_say("Copying the product ...")
     assert [r.getMessage() for r in caplog.records] == ["Copying the product ..."]
+
+
+def test_the_flows_of_the_web_app_build_no_service_that_prints_on_the_terminal():
+    builders = (wiring.build_hfh, wiring.build_zenodo, wiring.build_b2share)
+    for build in builders:
+        build.cache_clear()
+    container = make_app_container()
+    try:
+        container.get(FlowsService)
+        container.get(PublishingService)
+        # one of each, and it says in the log: none was made for the terminal by the flows or by publishing
+        assert [build.cache_info().currsize for build in builders] == [1, 1, 1]
+        assert container.get(HFHService)._say is log_say
+    finally:
+        container.close()
+        for build in builders:
+            build.cache_clear()
