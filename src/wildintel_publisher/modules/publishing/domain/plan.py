@@ -35,7 +35,7 @@ FINALIZED_STAGES = {"finalized", "releasing", "done"}
 UPLOADED_STAGES = {"uploaded", "finalizing"} | FINALIZED_STAGES
 
 # Never written to the session: resuming asks for them again.
-SECRET_CFG_KEYS = {"token", "password"}
+SECRET_CFG_KEYS = {"token", "password", "username"}
 
 
 def require_order(repos: list[str]) -> None:

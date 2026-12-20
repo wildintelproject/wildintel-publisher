@@ -67,15 +67,15 @@ class Crossing:
         ):
             return
         try:
-            folder = await self._copies.folder(hfh_cfg, session_dir=job.session_dir, build_dir=job.build_dirs["hfh"])
-            checksums = await self._copies.checksums(hfh_cfg, session_dir=job.session_dir, build_dir=job.build_dirs["hfh"])
+            folder = await self._copies.folder(hfh_cfg, session_dir=job.session_dir, build_dir=job.build_dir("hfh"))
+            checksums = await self._copies.checksums(hfh_cfg, session_dir=job.session_dir, build_dir=job.build_dir("hfh"))
             await asyncio.to_thread(
                 self._gbif.publish_doi_to_hfh,
                 gbif_output_dir=Path(gbif_cfg["output_dir"]), hfh_output_dir=folder,
                 hfh_repo_id=hfh_cfg["repo_id"], hfh_token=hfh_cfg["token"], checksums_path=checksums,
             )
             # The output folder is filled from the build folder, which has to have the patch too.
-            self._session.copy_patches_back(folder, checksums, job.build_dirs["hfh"])
+            self._session.copy_patches_back(folder, checksums, job.build_dir("hfh"))
             gbif_status["doi_synced_to_hfh"] = True
         except Exception:
             gbif_status["doi_synced_to_hfh"] = False
@@ -114,6 +114,6 @@ class Crossing:
         for cfg in job.repos:
             repo = cfg["repo"]
             if changed.get(repo) and job.status_of(repo).get("stage") != "done":
-                self._session.copy_patches_back(folders[repo], checksums[repo], job.build_dirs[repo])
+                self._session.copy_patches_back(folders[repo], checksums[repo], job.build_dir(repo))
                 if not job.dry_run:  # in a dry run there is nowhere to upload again
-                    await self._steps[repo].reupload(cfg, build_dir=job.build_dirs[repo])
+                    await self._steps[repo].reupload(cfg, build_dir=job.build_dir(repo))
