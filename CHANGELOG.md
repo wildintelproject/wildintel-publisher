@@ -251,6 +251,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- The `classes` of an AI model's model.yaml written as a mapping are put in the order of their numbers ("10" no longer comes before "2"), and a mapping that cannot be numbered 0, 1, 2… (a key that is not a number, a gap) is refused with a message instead of a server error or a silent renumbering (#124, #125).
 - A zip address with a password given for an AI model or an image gallery is no longer kept in the session, nor answered back (#123).
 - A dry run no longer deletes the session of the wizard with its working copy, so the real publication can follow it (#122).
 - YOLO: two images that differ only in their extension are both listed with their boxes in `metadata.jsonl`; a file in

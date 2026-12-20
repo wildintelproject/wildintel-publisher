@@ -67,10 +67,25 @@ class ModelCard(BaseModel):
 
         Returns:
             The names, in the order of their numbers.
+
+        Raises:
+            ValueError: a key is not a whole number, two keys are the same number, or a number is missing.
         """
-        if isinstance(value, dict):
-            return [value[key] for key in sorted(value)]
-        return value
+        if not isinstance(value, dict):
+            return value
+        numbered: dict[int, Any] = {}
+        for key, name in value.items():
+            try:
+                number = int(str(key).strip())
+            except ValueError:
+                raise ValueError(f"the class number {key!r} is not a whole number") from None
+            if number in numbered:
+                raise ValueError(f"class {number} is written twice")
+            numbered[number] = name
+        missing = sorted(set(range(len(numbered))) - set(numbered))
+        if missing or any(number < 0 for number in numbered):
+            raise ValueError(f"the classes must be numbered 0, 1, 2… with none missing (missing: {missing or 'from 0'})")
+        return [numbered[number] for number in sorted(numbered)]
 
     @field_validator("training_dataset")
     @classmethod
