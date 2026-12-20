@@ -137,8 +137,8 @@ export default function S3ImageUploadPicker({ wanted, onWantedChange, config, on
                 />
                 <span>
                   <strong>Dry run</strong> — go through every image and show the name each one would get in the
-                  bucket, without uploading anything. media.csv is still rewritten to those URLs, and the wizard stays
-                  on this step so you can uncheck this and run it for real.
+                  bucket, without uploading anything. media.csv is left as it is, and the wizard stays on this step so you
+                  can uncheck this and run it for real.
                 </span>
               </label>
 

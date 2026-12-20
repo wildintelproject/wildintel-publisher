@@ -127,7 +127,7 @@ class S3Service(ABC):
 
         Args:
             input_dir: The folder of the package.
-            dry_run: Upload nothing. media.csv is still rewritten with the same URLs, which depend on the content alone.
+            dry_run: Upload nothing, and leave media.csv as it is.
             media_dir: Where the relative paths of media.csv are read from, when that is not ``input_dir`` (a local source, whose
                 images stayed in the folder of the user).
             endpoint_url: The address of the service; None for AWS S3.
