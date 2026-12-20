@@ -63,16 +63,30 @@ class ZenodoDepositionsRequest(BaseModel):
     query: Optional[str] = None
 
 
+class ZenodoCommunitiesByEnvironment(ExactAnswer):
+    """One value for each environment."""
+
+    sandbox: str | None
+    production: str | None
+
+
+class ZenodoTokenByEnvironment(ExactAnswer):
+    """One value for each environment."""
+
+    sandbox: bool
+    production: bool
+
+
 class ZenodoConfigAnswer(ExactAnswer):
     """The defaults of the settings, without the token."""
     environment: Environment
     communities: str | None
-    communities_by_environment: dict[str, str | None]
+    communities_by_environment: ZenodoCommunitiesByEnvironment
     output_dir: str
     version: str
     timeout: int
     has_token: bool
-    has_token_by_environment: dict[str, bool]
+    has_token_by_environment: ZenodoTokenByEnvironment
 
 
 class ZenodoSyncDoiAnswer(ExactAnswer):

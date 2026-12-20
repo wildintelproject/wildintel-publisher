@@ -309,6 +309,40 @@
         "title": "AuthorAnswer",
         "type": "object"
       },
+      "B2ShareCommunityByEnvironment": {
+        "additionalProperties": false,
+        "description": "One value for each environment.",
+        "properties": {
+          "production": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production"
+          },
+          "sandbox": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sandbox"
+          }
+        },
+        "required": [
+          "sandbox",
+          "production"
+        ],
+        "title": "B2ShareCommunityByEnvironment",
+        "type": "object"
+      },
       "B2ShareConfigAnswer": {
         "additionalProperties": false,
         "description": "The defaults of the settings, without the token.",
@@ -325,18 +359,7 @@
             "title": "Community Id"
           },
           "community_id_by_environment": {
-            "additionalProperties": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "title": "Community Id By Environment",
-            "type": "object"
+            "$ref": "#/components/schemas/B2ShareCommunityByEnvironment"
           },
           "environment": {
             "enum": [
@@ -351,11 +374,7 @@
             "type": "boolean"
           },
           "has_token_by_environment": {
-            "additionalProperties": {
-              "type": "boolean"
-            },
-            "title": "Has Token By Environment",
-            "type": "object"
+            "$ref": "#/components/schemas/B2ShareTokenByEnvironment"
           },
           "output_dir": {
             "title": "Output Dir",
@@ -755,6 +774,26 @@
           }
         },
         "title": "B2ShareTestTokenRequest",
+        "type": "object"
+      },
+      "B2ShareTokenByEnvironment": {
+        "additionalProperties": false,
+        "description": "One value for each environment.",
+        "properties": {
+          "production": {
+            "title": "Production",
+            "type": "boolean"
+          },
+          "sandbox": {
+            "title": "Sandbox",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sandbox",
+          "production"
+        ],
+        "title": "B2ShareTokenByEnvironment",
         "type": "object"
       },
       "BackupContentsAnswer": {
@@ -1307,6 +1346,17 @@
             "title": "Check",
             "type": "string"
           },
+          "failure_message": {
+            "title": "Failure Message",
+            "type": "string"
+          },
+          "failures": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
           "label": {
             "title": "Label",
             "type": "string"
@@ -1318,13 +1368,25 @@
           "ok": {
             "title": "Ok",
             "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
           }
         },
         "required": [
           "check",
           "label",
           "ok",
-          "message"
+          "message",
+          "total",
+          "failures",
+          "truncated",
+          "failure_message"
         ],
         "title": "DeepCheckAnswer",
         "type": "object"
@@ -1640,6 +1702,10 @@
           },
           "resolved": {
             "additionalProperties": {
+              "enum": [
+                "mine",
+                "source"
+              ],
               "type": "string"
             },
             "title": "Resolved",
@@ -1897,11 +1963,7 @@
             "type": "boolean"
           },
           "has_credentials_by_environment": {
-            "additionalProperties": {
-              "type": "boolean"
-            },
-            "title": "Has Credentials By Environment",
-            "type": "object"
+            "$ref": "#/components/schemas/GBIFCredentialsByEnvironment"
           },
           "installation_key": {
             "anyOf": [
@@ -1915,21 +1977,7 @@
             "title": "Installation Key"
           },
           "keys_by_environment": {
-            "additionalProperties": {
-              "additionalProperties": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "type": "object"
-            },
-            "title": "Keys By Environment",
-            "type": "object"
+            "$ref": "#/components/schemas/GBIFKeysByEnvironment"
           },
           "output_dir": {
             "title": "Output Dir",
@@ -1962,6 +2010,26 @@
           "has_credentials_by_environment"
         ],
         "title": "GBIFConfigAnswer",
+        "type": "object"
+      },
+      "GBIFCredentialsByEnvironment": {
+        "additionalProperties": false,
+        "description": "One value for each environment.",
+        "properties": {
+          "production": {
+            "title": "Production",
+            "type": "boolean"
+          },
+          "sandbox": {
+            "title": "Sandbox",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sandbox",
+          "production"
+        ],
+        "title": "GBIFCredentialsByEnvironment",
         "type": "object"
       },
       "GBIFInstallation": {
@@ -2015,6 +2083,58 @@
           }
         },
         "title": "GBIFInstallationAnswer",
+        "type": "object"
+      },
+      "GBIFKeysAnswer": {
+        "additionalProperties": false,
+        "description": "The keys saved for one environment.",
+        "properties": {
+          "installation_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installation Key"
+          },
+          "publishing_organization_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publishing Organization Key"
+          }
+        },
+        "required": [
+          "publishing_organization_key",
+          "installation_key"
+        ],
+        "title": "GBIFKeysAnswer",
+        "type": "object"
+      },
+      "GBIFKeysByEnvironment": {
+        "additionalProperties": false,
+        "description": "One value for each environment.",
+        "properties": {
+          "production": {
+            "$ref": "#/components/schemas/GBIFKeysAnswer"
+          },
+          "sandbox": {
+            "$ref": "#/components/schemas/GBIFKeysAnswer"
+          }
+        },
+        "required": [
+          "sandbox",
+          "production"
+        ],
+        "title": "GBIFKeysByEnvironment",
         "type": "object"
       },
       "GBIFOrganizationDatasetsRequest": {
@@ -5950,6 +6070,17 @@
         "additionalProperties": true,
         "description": "Where a background publication stands. What each repository adds as it goes is passed on.",
         "properties": {
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          },
           "error": {
             "anyOf": [
               {
@@ -5971,6 +6102,28 @@
               }
             ],
             "title": "Output Dir"
+          },
+          "pid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pid"
+          },
+          "record_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Url"
           },
           "repo_url": {
             "anyOf": [
@@ -6773,6 +6926,40 @@
         "title": "YoloStructureCheckRequest",
         "type": "object"
       },
+      "ZenodoCommunitiesByEnvironment": {
+        "additionalProperties": false,
+        "description": "One value for each environment.",
+        "properties": {
+          "production": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production"
+          },
+          "sandbox": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sandbox"
+          }
+        },
+        "required": [
+          "sandbox",
+          "production"
+        ],
+        "title": "ZenodoCommunitiesByEnvironment",
+        "type": "object"
+      },
       "ZenodoConfigAnswer": {
         "additionalProperties": false,
         "description": "The defaults of the settings, without the token.",
@@ -6789,18 +6976,7 @@
             "title": "Communities"
           },
           "communities_by_environment": {
-            "additionalProperties": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "title": "Communities By Environment",
-            "type": "object"
+            "$ref": "#/components/schemas/ZenodoCommunitiesByEnvironment"
           },
           "environment": {
             "enum": [
@@ -6815,11 +6991,7 @@
             "type": "boolean"
           },
           "has_token_by_environment": {
-            "additionalProperties": {
-              "type": "boolean"
-            },
-            "title": "Has Token By Environment",
-            "type": "object"
+            "$ref": "#/components/schemas/ZenodoTokenByEnvironment"
           },
           "output_dir": {
             "title": "Output Dir",
@@ -7219,6 +7391,26 @@
           }
         },
         "title": "ZenodoTestTokenRequest",
+        "type": "object"
+      },
+      "ZenodoTokenByEnvironment": {
+        "additionalProperties": false,
+        "description": "One value for each environment.",
+        "properties": {
+          "production": {
+            "title": "Production",
+            "type": "boolean"
+          },
+          "sandbox": {
+            "title": "Sandbox",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sandbox",
+          "production"
+        ],
+        "title": "ZenodoTokenByEnvironment",
         "type": "object"
       },
       "wildintel_publisher__entrypoints__api__api_schemas__VersionAnswer": {

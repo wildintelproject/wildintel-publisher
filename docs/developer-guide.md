@@ -329,3 +329,8 @@ After changing one, make the OpenAPI and the frontend's types again; a test and 
 uv run python -m wildintel_publisher.web.openapi
 cd frontend && npm run api:types
 ```
+
+`frontend/src/api.contract.ts` holds the types written by hand to those of the OpenAPI: one line for each function of `api.ts`, which
+stops compiling (`npm run build`) when what its route answers no longer fits what it says it returns. What it does not check, and why,
+is written at its top. A new function of `api.ts` gets its line there.
+

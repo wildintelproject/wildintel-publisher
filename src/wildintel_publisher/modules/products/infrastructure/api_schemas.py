@@ -210,6 +210,10 @@ class DeepCheckAnswer(Answer):
     label: str
     ok: bool
     message: str
+    total: int
+    failures: list[str]
+    truncated: bool
+    failure_message: str
 
 
 class DeepChecksAnswer(ExactAnswer):

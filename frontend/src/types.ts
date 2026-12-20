@@ -6,19 +6,19 @@ export type ProductType = 'camtrapdp' | 'yolo' | 'software' | 'ai_model' | 'ebv'
 
 export interface ResearchProject {
   pk: number
-  name: string
-  acronym: string
+  name?: string | null
+  acronym?: string | null
 }
 
 export interface ClassificationProject {
   pk: number
-  name: string
-  is_active: boolean
+  name?: string | null
+  is_active?: boolean | null
 }
 
 export interface Deployment {
   pk: number
-  deployment_id: string
+  deployment_id?: string | null
   location_id: string
 }
 
@@ -78,7 +78,7 @@ export interface DatapackageSummary {
   description?: string
   version?: string
   license?: ProductLicense | null
-  authors: ProductAuthor[]
+  authors?: ProductAuthor[]
   /** Set once a previous publish step in mirror mode has given this product
    * a genuine home (see product.write_homepage in the backend) — null/absent
    * otherwise, e.g. before any publish has happened or after a link-mode
@@ -354,7 +354,7 @@ export function missingRequiredFields(summary: DatapackageSummary): RequiredSumm
   if (!summary.description) missing.push('description')
   if (!summary.version) missing.push('version')
   if (!summary.license) missing.push('license')
-  if (summary.authors.length === 0) missing.push('authors')
+  if (!summary.authors?.length) missing.push('authors')
   return missing
 }
 
@@ -583,7 +583,7 @@ export interface PreviousVersion {
   zenodo?: FoundRecord | null
   b2share?: FoundRecord | null
   gbif?: FoundGbif | null
-  warnings: string[]
+  warnings?: string[]
 }
 
 export interface Publication {
@@ -747,7 +747,7 @@ export interface BackupContents {
 }
 
 export interface Restoration {
-  summary: Record<BackupKind, { added: number; replaced: number; kept: number }>
+  summary: Partial<Record<BackupKind, { added: number; replaced: number; kept: number }>>
   missing_folders: MissingFolder[]
 }
 
@@ -772,7 +772,7 @@ export interface Flow {
   resolved: Record<string, 'mine' | 'source'>
   running: boolean
   ready: boolean
-  steps: Record<'source' | 'checks' | 'previous' | 'metadata' | 'destinations', FlowStep>
+  steps: Partial<Record<'source' | 'checks' | 'previous' | 'metadata' | 'destinations', FlowStep>>
   targets: { repo: PublicationTarget['repo']; environment?: string | null }[]
   needs_token: string[]
   comparison?: PublicationComparison | null

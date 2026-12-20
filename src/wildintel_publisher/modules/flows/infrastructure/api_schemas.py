@@ -44,7 +44,7 @@ class FlowAnswer(BaseModel):
     path: str
     version: Optional[str] = None
     previous_version: Optional[str] = None
-    resolved: dict[str, str]
+    resolved: dict[str, Literal["mine", "source"]]
     running: bool
     ready: bool
     steps: dict[str, StepAnswer]

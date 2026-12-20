@@ -61,16 +61,30 @@ class B2ShareRecordsRequest(BaseModel):
     query: Optional[str] = None
 
 
+class B2ShareCommunityByEnvironment(ExactAnswer):
+    """One value for each environment."""
+
+    sandbox: str | None
+    production: str | None
+
+
+class B2ShareTokenByEnvironment(ExactAnswer):
+    """One value for each environment."""
+
+    sandbox: bool
+    production: bool
+
+
 class B2ShareConfigAnswer(ExactAnswer):
     """The defaults of the settings, without the token."""
     environment: Environment
     community_id: str | None
-    community_id_by_environment: dict[str, str | None]
+    community_id_by_environment: B2ShareCommunityByEnvironment
     output_dir: str
     version: str
     timeout: int
     has_token: bool
-    has_token_by_environment: dict[str, bool]
+    has_token_by_environment: B2ShareTokenByEnvironment
 
 
 class B2ShareSyncPidAnswer(ExactAnswer):

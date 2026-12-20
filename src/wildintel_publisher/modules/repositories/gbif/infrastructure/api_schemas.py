@@ -48,16 +48,37 @@ class GBIFOrganizationDatasetsRequest(BaseModel):
     environment: Environment
 
 
+class GBIFKeysAnswer(ExactAnswer):
+    """The keys saved for one environment."""
+
+    publishing_organization_key: str | None
+    installation_key: str | None
+
+
+class GBIFKeysByEnvironment(ExactAnswer):
+    """One value for each environment."""
+
+    sandbox: GBIFKeysAnswer
+    production: GBIFKeysAnswer
+
+
+class GBIFCredentialsByEnvironment(ExactAnswer):
+    """One value for each environment."""
+
+    sandbox: bool
+    production: bool
+
+
 class GBIFConfigAnswer(ExactAnswer):
     """The defaults of the settings, without the credentials."""
     environment: Environment
     publishing_organization_key: str | None
     installation_key: str | None
-    keys_by_environment: dict[str, dict[str, str | None]]
+    keys_by_environment: GBIFKeysByEnvironment
     registry_language: str
     output_dir: str
     has_credentials: bool
-    has_credentials_by_environment: dict[str, bool]
+    has_credentials_by_environment: GBIFCredentialsByEnvironment
 
 
 class GBIFInstallationAnswer(Answer):

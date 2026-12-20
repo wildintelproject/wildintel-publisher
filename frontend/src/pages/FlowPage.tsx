@@ -43,7 +43,7 @@ const UPLOADED = ['uploaded', 'finalizing', 'finalized', 'releasing', 'done']
 const CROSSED = ['finalizing', 'finalized', 'releasing', 'done']
 
 function publicationSteps(flow: Flow, publication: Publication) {
-  const repos = flow.targets.map((t) => ({ ...t, state: publication.repos[t.repo] }))
+  const repos = flow.targets.map((t) => ({ ...t, state: publication.repos?.[t.repo] }))
   const failed = publication.status === 'error' || publication.status === 'cancelled'
   const uploads = repos.map(({ repo, state }) => {
     const stage = state?.stage ?? ''
@@ -161,7 +161,7 @@ export default function FlowPage({ record, onClose, onAssistant }: Props) {
   }
 
   const steps: Flow['steps'] | null = flow?.steps ?? null
-  const conflicts = steps?.metadata.conflicts ?? []
+  const conflicts = steps?.metadata?.conflicts ?? []
   const stopped = flow && !flow.running && !flow.ready
   const failedPublication = publication && (publication.status === 'error' || publication.status === 'cancelled')
 
@@ -189,7 +189,7 @@ export default function FlowPage({ record, onClose, onAssistant }: Props) {
       {error && <Notice kind="error" role="alert" className="mb-4">{error}</Notice>}
 
       <ol aria-label="Flow" className="m-0 list-none space-y-2 p-0">
-        {steps && PREPARATION.map(([name, label]) => <Node key={name} name={label} status={steps[name].status}>{detail(name, steps[name])}</Node>)}
+        {steps && PREPARATION.map(([name, label]) => { const step = steps[name]; return step && <Node key={name} name={label} status={step.status}>{detail(name, step)}</Node> })}
         {flow && publication && publicationSteps(flow, publication).map((s) => <Node key={s.name} name={s.name} status={s.status}>{s.message}</Node>)}
       </ol>
 
@@ -208,7 +208,7 @@ export default function FlowPage({ record, onClose, onAssistant }: Props) {
         </div>
       )}
 
-      {flow && !flow.running && !taskId && (flow.ready || steps?.metadata.status === 'waiting') && (
+      {flow && !flow.running && !taskId && (flow.ready || steps?.metadata?.status === 'waiting') && (
         <div className="mt-6 flex flex-wrap items-end gap-3">
           <label className="text-sm font-semibold">
             Version
@@ -253,7 +253,7 @@ export default function FlowPage({ record, onClose, onAssistant }: Props) {
           publication.dry_run ? <button type="button" className={btnOutline} onClick={() => { setDryRun(false); void start() }}>Prepare it again, for real</button> : undefined
         }>
           {publication.dry_run ? 'The dry run finished: nothing was published.' : `Version ${flow?.version} published.`}
-          {!publication.dry_run && Object.entries(publication.repos).map(([repo, r]) => r.repo_url && (
+          {!publication.dry_run && Object.entries(publication.repos ?? {}).map(([repo, r]) => r.repo_url && (
             <a key={repo} className="ml-3 underline underline-offset-2" href={r.repo_url} target="_blank" rel="noopener noreferrer">{REPO_NAMES[repo as keyof typeof REPO_NAMES]}</a>
           ))}
         </Notice>
