@@ -47,7 +47,7 @@ from wildintel_publisher.modules.repositories.zenodo.domain.ports import (
     ZenodoConfig,
     ZenodoService,
 )
-from wildintel_publisher.shared.errors import AlreadyPublished, BadCredentials, LimitExceeded, MissingCredentials, NotPrepared, RepositoryError
+from wildintel_publisher.shared.errors import AlreadyPublished, BadCredentials, InvalidRequest, LimitExceeded, MissingCredentials, NotPrepared, RepositoryError
 from wildintel_publisher.shared.environment import Environment
 
 
@@ -290,6 +290,11 @@ class ZenodoUseCases(ZenodoService):
         already_uploaded: set[str] = set()
         record = self._files.read_record(output_dir, RECORD_FILENAME)
         if record is not None:
+            if record.get("environment", environment) != environment:
+                raise InvalidRequest(
+                    f"zenodo_record.json in this folder is of Zenodo {record['environment']}, not of {environment}. Use another "
+                    "output folder, or delete that file to start a new record."
+                )
             deposition_id = record["deposition_id"]
             self._say(f"Reusing the existing Zenodo deposition: {deposition_id}")
             deposition = api.get(environment, token, deposition_id)
