@@ -2407,6 +2407,29 @@ def test_resume_after_hugging_face_tagged_but_could_not_release_does_not_tag_aga
 
     assert body["status"] == "done", body
     assert calls == ["tag", "release", "release"]
+def test_a_dry_run_is_resumed_without_credentials(tmp_path):
+    """#71"""
+    attempts: list[str] = []
+
+    def fake_prepare(*, input_dir, output_dir, **kwargs):
+        attempts.append("prepare")
+        if len(attempts) == 1:
+            raise RuntimeError("disk full")
+        _write_product_files(output_dir)
+        _write_citation(output_dir, {"cff-version": "1.2.0"})
+
+    repos = [{"repo": "zenodo", "output_dir": str(_tmp(tmp_path, "zenodo")), "environment": "sandbox"}]
+    with patch("wildintel_publisher.modules.repositories.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare):
+        with _client() as client:
+            start = client.post("/api/publish/start", json={"input_dir": "/tmp/camtrapdp", "repos": repos, "dry_run": True})
+            assert start.status_code == 200, start.text
+            task_id = start.json()["task_id"]
+            assert _poll(client, task_id)["status"] == "error"
+
+            resume = client.post(f"/api/publish/sessions/{task_id}/resume", json={"repos": repos})
+
+            assert resume.status_code == 200, resume.text
+            assert _poll(client, task_id)["status"] == "done"
 
 
 def test_publish_all_reuses_a_prior_fetch_sessions_task_id(tmp_path):
