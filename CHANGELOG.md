@@ -33,6 +33,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Changed
+- **Settings** groups Trapper and Agouti under **Sources**, and organizations and authors under **Entities** (#119).
 - Web: no route is a coroutine, as in the other WildINTEL apps; publications and downloads run on threads of their own.
 - Inside, the app follows its ports and adapters architecture more strictly: two new modules (`files`, `updates`), the
   command line takes its services from the same container as the web app, and more rules are held by tests.
@@ -42,6 +43,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- **Normal and expert mode** (`GENERAL.mode`), as in the other WildINTEL apps: normal shows what most people need; expert also shows the log, the tuning of downloads and transfers, Reports, Config and Backups in Settings (#120).
 - A Camtrap DP can be fetched from an Agouti project, with an API key of Agouti.
 - The `LICENSE` file (GPL v3.0 or later), which the README already linked to, and the license in the package's
   data and the *About* page of the manual, as in wildintel-uploader.

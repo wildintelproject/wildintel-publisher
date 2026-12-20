@@ -11,7 +11,7 @@ vi.mock('../api', () => ({ api: { getSettings: vi.fn(), saveSettings: vi.fn(), c
 const mockedApi = vi.mocked(api)
 
 const APP_SETTINGS: AppSettings = {
-  GENERAL: { log_level: 'INFO', log_file: '/home/me/.config/wildintel-publisher/logs/wildintel-publisher.log', config_file: '/home/me/.config/wildintel-publisher/settings.toml', log_level_override: null, reports_dir: null, default_reports_dir: '/home/me/Documents/wildintel-publisher/reports', sessions_dir: null, default_sessions_dir: '/home/me/Documents/wildintel-publisher/sessions', show_welcome: true },
+  GENERAL: { log_level: 'INFO', log_file: '/home/me/.config/wildintel-publisher/logs/wildintel-publisher.log', config_file: '/home/me/.config/wildintel-publisher/settings.toml', log_level_override: null, reports_dir: null, default_reports_dir: '/home/me/Documents/wildintel-publisher/reports', sessions_dir: null, default_sessions_dir: '/home/me/Documents/wildintel-publisher/sessions', show_welcome: true, mode: 'expert' },
   CAMTRAPDP: {
     license_id: 'CC-BY-NC-4.0', license_name: 'Creative Commons Attribution-NonCommercial 4.0 International',
     license_url: 'https://creativecommons.org/licenses/by-nc/4.0/', dataset_slug: 'wildintel-camtrapdp',
@@ -80,9 +80,62 @@ beforeEach(() => {
   }))
 })
 
-const section = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+// Trapper and Agouti are tabs of Sources, Organizations and Authors tabs of Entities.
+const MENU_OF: Record<string, string> = { Trapper: 'Sources', Agouti: 'Sources', Organizations: 'Entities', Authors: 'Entities' }
+const section = async (name: string) => {
+  const menu = MENU_OF[name]
+  if (menu) {
+    await userEvent.click(screen.getByRole('button', { name: menu }))
+    await userEvent.click(screen.getByRole('tab', { name }))
+  } else await userEvent.click(screen.getByRole('button', { name }))
+}
 
 describe('SettingsPage', () => {
+  it('shows only what most people need in normal mode, and everything in expert mode', async () => {
+    mockedApi.getSettings.mockResolvedValue({ ...APP_SETTINGS, GENERAL: { ...APP_SETTINGS.GENERAL, mode: 'normal' } })
+    render(<SettingsPage onClose={vi.fn()} />)
+    expect(await screen.findByRole('radio', { name: /Normal/ })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByLabelText('Log level')).not.toBeInTheDocument()
+    for (const name of ['Reports', 'Config', 'Backups']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    await section('Trapper')
+    expect(screen.getByLabelText('URL')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Parallel downloads')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'S3 image hosting' }))
+    expect(screen.queryByText('Transfers')).not.toBeInTheDocument()
+  })
+
+  it('saves the mode, which shows the advanced options once saved', async () => {
+    mockedApi.getSettings.mockResolvedValue({ ...APP_SETTINGS, GENERAL: { ...APP_SETTINGS.GENERAL, mode: 'normal' } })
+    render(<SettingsPage onClose={vi.fn()} />)
+    await userEvent.click(await screen.findByRole('radio', { name: /Expert/ }))
+    expect(screen.queryByRole('button', { name: 'Backups' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Settings saved.')).toBeInTheDocument()
+    expect(mockedApi.saveSettings.mock.calls[0][0].GENERAL.mode).toBe('expert')
+    expect(screen.getByRole('button', { name: 'Backups' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Log level')).toBeInTheDocument()
+  })
+
+  it('groups Trapper and Agouti under Sources, and organizations and authors under Entities', async () => {
+    render(<SettingsPage onClose={vi.fn()} />)
+    await screen.findByLabelText('Log level')
+    for (const name of ['Trapper', 'Agouti', 'Organizations', 'Authors']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sources' }))
+    expect(screen.getByRole('tab', { name: 'Trapper' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByLabelText('URL')).toHaveValue('https://trapper.example.org')
+    await userEvent.click(screen.getByRole('tab', { name: 'Agouti' }))
+    expect(screen.getByLabelText('Agouti API URL')).toBeInTheDocument()
+    expect(screen.queryByLabelText('URL')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Entities' }))
+    expect(screen.getByRole('tab', { name: 'Organizations' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('University of Huelva')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Authors' }))
+    expect(screen.getByText(/Authors the wizard/)).toBeInTheDocument()
+    expect(screen.queryByText(/Selectable publisher/)).not.toBeInTheDocument()
+  })
+
   it('shows one section at a time, from the sidebar', async () => {
     render(<SettingsPage onClose={vi.fn()} />)
     expect(await screen.findByLabelText('Log level')).toHaveValue('INFO')
@@ -484,7 +537,7 @@ describe('SettingsPage', () => {
     await userEvent.selectOptions(screen.getByLabelText('Log level'), 'DEBUG')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(mockedApi.saveSettings.mock.calls[0][0].GENERAL).toEqual({ log_level: 'DEBUG', reports_dir: null, sessions_dir: null, show_welcome: true })
+    expect(mockedApi.saveSettings.mock.calls[0][0].GENERAL).toEqual({ log_level: 'DEBUG', reports_dir: null, sessions_dir: null, show_welcome: true, mode: 'expert' })
     expect(await screen.findByText('Settings saved.')).toBeInTheDocument()
   })
 
@@ -569,7 +622,8 @@ describe('SettingsPage', () => {
   it('keeps the Agouti section when saving something else, and a blank key keeping the saved one', async () => {
     const user = userEvent.setup()
     render(<SettingsPage onClose={vi.fn()} />)
-    await user.click(await screen.findByRole('button', { name: 'Agouti' }))
+    await user.click(await screen.findByRole('button', { name: 'Sources' }))
+    await user.click(screen.getByRole('tab', { name: 'Agouti' }))
     await user.clear(screen.getByRole('textbox', { name: 'Minutes to wait for an export' }))
     await user.type(screen.getByRole('textbox', { name: 'Minutes to wait for an export' }), '30')
     await user.click(screen.getByRole('button', { name: /^save$/i }))

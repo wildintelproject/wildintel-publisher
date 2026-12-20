@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from wildintel_publisher.modules.settings.domain import rules
 
 LogLevel = Literal["ERROR", "WARNING", "INFO", "DEBUG"]
+Mode = Literal["normal", "expert"]
 
 
 def slug_to_dataset_name(slug: str) -> str:
@@ -27,7 +28,7 @@ def slug_to_dataset_name(slug: str) -> str:
 
 
 class GeneralSettings(BaseModel):
-    """The section of the app itself: its log, its folders and its welcome page."""
+    """The section of the app itself: its log, its folders, its welcome page and its mode."""
     log_level: LogLevel = Field(
         default="INFO",
         description="How much the app logs, to the console and its log file. (GENERAL.log_level)",
@@ -48,6 +49,11 @@ class GeneralSettings(BaseModel):
     show_welcome: bool = Field(
         default=True,
         description="Whether the welcome page is shown when the app opens: off, the app opens straight on the publishing wizard. (GENERAL.show_welcome)",
+    )
+
+    mode: Mode = Field(
+        default="normal",
+        description="Normal shows what most people need; expert shows every option too. (GENERAL.mode)",
     )
 
     @field_validator("reports_dir", "sessions_dir")

@@ -186,6 +186,8 @@ interface Draft {
   reportsDir: string
   sessionsDir: string
   showWelcome: boolean
+  /** Expert mode: every option is shown. */
+  expert: boolean
   camtrapdpLicenseId: string
   camtrapdpLicenseName: string
   camtrapdpLicenseUrl: string
@@ -253,6 +255,7 @@ function toDraft(s: AppSettings): Draft {
     reportsDir: s.GENERAL.reports_dir ?? '',
     sessionsDir: s.GENERAL.sessions_dir ?? '',
     showWelcome: s.GENERAL.show_welcome ?? true,
+    expert: s.GENERAL.mode === 'expert',
     camtrapdpLicenseId: s.CAMTRAPDP.license_id ?? '',
     camtrapdpLicenseName: s.CAMTRAPDP.license_name ?? '',
     camtrapdpLicenseUrl: s.CAMTRAPDP.license_url ?? '',
@@ -385,7 +388,7 @@ function toUpdate(d: Draft): AppSettingsUpdate | null {
       retry_attempts: Number(d.trapperRetryAttempts),
       retry_wait_seconds: Number(d.trapperRetryWaitSeconds),
     },
-    GENERAL: { log_level: d.logLevel, reports_dir: d.reportsDir.trim() || null, sessions_dir: d.sessionsDir.trim() || null, show_welcome: d.showWelcome },
+    GENERAL: { log_level: d.logLevel, reports_dir: d.reportsDir.trim() || null, sessions_dir: d.sessionsDir.trim() || null, show_welcome: d.showWelcome, mode: d.expert ? 'expert' : 'normal' },
     CAMTRAPDP: {
       license_id: orNull(d.camtrapdpLicenseId),
       license_name: orNull(d.camtrapdpLicenseName),
@@ -463,22 +466,48 @@ const LOG_LEVELS: { value: LogLevel; label: string; hint: string }[] = [
   { value: 'DEBUG', label: 'Debug', hint: 'Everything: each image uploaded to the bucket, full tracebacks. Big logs — for tracking a problem down.' },
 ]
 
-type SectionId = 'config' | 'reports' | 'general' | 'trapper' | 'agouti' | 'products' | 'repositories' | 's3' | 'product' | 'authors' | 'backup'
+type SectionId = 'config' | 'reports' | 'general' | 'sources' | 'products' | 'repositories' | 's3' | 'entities' | 'backup'
+type SourceTab = 'trapper' | 'agouti'
+type EntityTab = 'organizations' | 'authors'
 type RepoId = 'hfh' | 'zenodo' | 'b2share' | 'gbif'
+
+const MODES: { value: 'normal' | 'expert'; label: string; hint: string }[] = [
+  { value: 'normal', label: 'Normal', hint: 'What most people need to publish.' },
+  { value: 'expert', label: 'Expert', hint: 'Also the log, the tuning of downloads and transfers, the reports, the configs and the backups.' },
+]
+
+/** What only expert mode shows. */
+const EXPERT_SECTIONS: SectionId[] = ['reports', 'config', 'backup']
 
 const SECTIONS: { id: SectionId; label: string; icon: () => ReactNode }[] = [
   { id: 'general', label: 'General', icon: SlidersIcon },
-  { id: 'trapper', label: 'Trapper', icon: CameraIcon },
-  { id: 'agouti', label: 'Agouti', icon: CameraIcon },
+  { id: 'sources', label: 'Sources', icon: CameraIcon },
   { id: 'products', label: 'Products', icon: PackageIcon },
   { id: 'repositories', label: 'Repositories', icon: LayersIcon },
   { id: 's3', label: 'S3 image hosting', icon: CloudIcon },
-  { id: 'product', label: 'Organizations', icon: BuildingIcon },
-  { id: 'authors', label: 'Authors', icon: UserIcon },
+  { id: 'entities', label: 'Entities', icon: BuildingIcon },
   { id: 'reports', label: 'Reports', icon: ReportIcon },
   { id: 'config', label: 'Config', icon: FileIcon },
   { id: 'backup', label: 'Backups', icon: DatabaseIcon },
 ]
+
+const SOURCE_TABS: { id: SourceTab; label: string }[] = [{ id: 'trapper', label: 'Trapper' }, { id: 'agouti', label: 'Agouti' }]
+const ENTITY_TABS: { id: EntityTab; label: string }[] = [{ id: 'organizations', label: 'Organizations' }, { id: 'authors', label: 'Authors' }]
+
+function Tabs<T extends string>({ label, tabs, value, onChange }: { label: string; tabs: { id: T; label: string }[]; value: T; onChange: (id: T) => void }) {
+  return (
+    <div role="tablist" aria-label={label} className="flex flex-wrap gap-2 mb-4">
+      {tabs.map((t) => (
+        <button
+          key={t.id} type="button" role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}
+          className={`px-4 py-2 rounded-xl text-sm transition-colors ${value === t.id ? 'bg-blue-600 text-white' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'}`}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 const REPOS: { id: RepoId; label: string; icon: () => ReactNode }[] = [
   { id: 'hfh', label: 'HuggingFace Hub', icon: BoxesIcon },
@@ -1501,6 +1530,8 @@ interface Props {
 export default function SettingsPage({ onClose }: Props) {
   usePageTrail({ title: 'Settings', icon: TRAIL_ICONS.settings, description: 'settings.toml' })
   const [section, setSection] = useState<SectionId>('general')
+  const [sourceTab, setSourceTab] = useState<SourceTab>('trapper')
+  const [entityTab, setEntityTab] = useState<EntityTab>('organizations')
   const [repoDialog, setRepoDialog] = useState<RepoId | null>(null)
   // The draft as it was when a repository's page was opened: what Cancel goes back to.
   const [repoSnapshot, setRepoSnapshot] = useState<Draft | null>(null)
@@ -1594,6 +1625,9 @@ export default function SettingsPage({ onClose }: Props) {
     if (await handleSave()) setRepoDialog(null)
   }
 
+  // What the saved mode shows (it applies once saved); everything while the settings load.
+  const expert = saved === null || saved.GENERAL.mode === 'expert'
+  const shown = SECTIONS.filter((s) => expert || !EXPERT_SECTIONS.includes(s.id))
   const current = SECTIONS.find((s) => s.id === section)!
 
   return (
@@ -1607,7 +1641,7 @@ export default function SettingsPage({ onClose }: Props) {
           <BackIcon />Back
         </button>
         <ul className="flex md:flex-col gap-2 overflow-x-auto">
-          {SECTIONS.map(({ id, label, icon: SectionIcon }) => {
+          {shown.map(({ id, label, icon: SectionIcon }) => {
             const active = id === section
             return (
               <li key={id} className="shrink-0">
@@ -1633,7 +1667,9 @@ export default function SettingsPage({ onClose }: Props) {
 
         {!draft && status.kind !== 'error' && <p className="text-sm text-zinc-500 dark:text-zinc-400 py-5">Loading…</p>}
 
-        {draft && saved && section === 'trapper' && (
+        {draft && saved && section === 'sources' && <Tabs label="Sources" tabs={SOURCE_TABS} value={sourceTab} onChange={setSourceTab} />}
+
+        {draft && saved && section === 'sources' && sourceTab === 'trapper' && (
           <div className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
             <Row label="Server" description="The address of the Trapper server.">
               <TextBox label="URL" value={draft.trapperUrl} onChange={(v) => set('trapperUrl', v)} placeholder="https://trapper.example.org" mono />
@@ -1655,6 +1691,7 @@ export default function SettingsPage({ onClose }: Props) {
                 error={projectIdValid(draft.trapperProjectId) ? null : 'A whole number, or blank.'}
               />
             </Row>
+            {expert && (<>
             <Row label="Downloads" description="How images are downloaded from Trapper, and how a failed call is retried.">
               <NumberBox label="Parallel downloads" value={draft.trapperDownloadWorkers} limits={DOWNLOAD_WORKERS} onChange={(v) => set('trapperDownloadWorkers', v)} unit="at once" />
               <RetryFields
@@ -1662,10 +1699,11 @@ export default function SettingsPage({ onClose }: Props) {
                 onAttemptsChange={(v) => set('trapperRetryAttempts', v)} onWaitChange={(v) => set('trapperRetryWaitSeconds', v)}
               />
             </Row>
+            </>)}
           </div>
         )}
 
-        {draft && saved && section === 'agouti' && (
+        {draft && saved && section === 'sources' && sourceTab === 'agouti' && (
           <div className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
             <Row label="API" description="The address of Agouti’s API.">
               <TextBox label="Agouti API URL" value={draft.agoutiUrl} onChange={(v) => set('agoutiUrl', v)} mono />
@@ -1734,12 +1772,26 @@ export default function SettingsPage({ onClose }: Props) {
                 <p className={`${hintClass} px-1`}>{hint}</p>
               </Row>
             ))}
+            <Row label="Mode" description="Normal shows what most people need. Expert also shows the advanced options. It applies once saved.">
+              <div role="radiogroup" aria-label="Mode" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {MODES.map((m) => (
+                  <button
+                    key={m.value} type="button" role="radio" aria-checked={draft.expert === (m.value === 'expert')} onClick={() => set('expert', m.value === 'expert')}
+                    className={`text-left rounded-xl px-4 py-3 border transition-colors ${draft.expert === (m.value === 'expert') ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40' : 'border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800'}`}
+                  >
+                    <span className="block text-sm font-medium">{m.label}</span>
+                    <span className={hintClass}>{m.hint}</span>
+                  </button>
+                ))}
+              </div>
+            </Row>
             <Row label="Welcome page" description="Shown when the app opens, to say what it does. Turn it off to open straight on the publishing wizard — the tick of the welcome page does the same.">
               <label className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300 cursor-pointer">
                 <input type="checkbox" checked={draft.showWelcome} onChange={(e) => set('showWelcome', e.target.checked)} />
                 Show the welcome page when the app opens
               </label>
             </Row>
+            {expert && (<>
             <Row
               label="Log level"
               description="How much the app writes to its log — raise it to Debug to track a problem down, then lower it again. Applied as soon as it's saved."
@@ -1784,6 +1836,7 @@ export default function SettingsPage({ onClose }: Props) {
               {clearLog.kind === 'cleared' && <p className="text-xs text-emerald-700 dark:text-emerald-400 px-1">Log cleared — a new one starts now.</p>}
               {clearLog.kind === 'error' && <p className="text-xs text-red-600 dark:text-red-400 px-1">{clearLog.message}</p>}
             </Row>
+            </>)}
           </div>
         )}
 
@@ -1822,16 +1875,20 @@ export default function SettingsPage({ onClose }: Props) {
             >
               <S3RemotesEditor items={draft.s3Remotes} onChange={(v) => set('s3Remotes', v)} />
             </Row>
+            {expert && (<>
             <Row label="Transfers" description="How each image is fetched from its source and uploaded to the bucket. Each retry waits twice as long as the one before.">
               <RetryFields
                 attempts={draft.s3RetryAttempts} wait={draft.s3RetryWaitSeconds} attemptsLabel="Attempts per transfer"
                 onAttemptsChange={(v) => set('s3RetryAttempts', v)} onWaitChange={(v) => set('s3RetryWaitSeconds', v)}
               />
             </Row>
+            </>)}
           </div>
         )}
 
-        {draft && saved && section === 'product' && (
+        {draft && saved && section === 'entities' && <Tabs label="Entities" tabs={ENTITY_TABS} value={entityTab} onChange={setEntityTab} />}
+
+        {draft && saved && section === 'entities' && entityTab === 'organizations' && (
           <div className="space-y-4">
             <p className={hintClass}>
               Selectable publisher/rights holder organizations for the wizard&rsquo;s metadata-editing step — the same list
@@ -1848,7 +1905,7 @@ export default function SettingsPage({ onClose }: Props) {
           <ConfigsEditor onSwitched={reloadSettings} onError={(message) => setStatus({ kind: 'error', message })} />
         )}
 
-        {draft && saved && section === 'authors' && (
+        {draft && saved && section === 'entities' && entityTab === 'authors' && (
           <div className="space-y-4">
             <p className={hintClass}>
               Authors the wizard&rsquo;s metadata step can add to a dataset with one click (they stay editable there).

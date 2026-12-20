@@ -53,3 +53,17 @@ def test_set_show_welcome_changes_only_that(tmp_path):
 
     saved = service.load()
     assert saved.GENERAL.show_welcome is False and saved.HFH.repo_id == "org/dataset"
+
+
+def test_the_mode_is_normal_until_expert_is_chosen_and_nothing_else_is_accepted(tmp_path):
+    import pytest
+    from pydantic import ValidationError
+
+    service = _service(tmp_path)
+    settings = service.load()
+    assert settings.GENERAL.mode == "normal"
+    settings.GENERAL.mode = "expert"
+    service.save(settings)
+    assert service.load().GENERAL.mode == "expert"
+    with pytest.raises(ValidationError):
+        Settings.model_validate({"GENERAL": {"mode": "wizard"}})
