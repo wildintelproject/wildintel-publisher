@@ -1891,9 +1891,16 @@ annotation/export tool you use) and is published directly from there.</p>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>│   └── test/
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>└── data.yaml           ← standard Ultralytics/YOLO config
 </code></pre></div>
-<p>Only this <code>images/&lt;split&gt;</code> layout is supported. The alternative Ultralytics layout
-(<code>train/images</code>, <code>train/labels</code>, …) needs to be reorganised first. Images can be
-nested in subfolders inside each split. A label file shares its image's relative
+<p>This <code>images/&lt;split&gt;</code> layout is the one read in place. Images can be nested in subfolders inside each split.</p>
+<p><strong>Roboflow layout.</strong> A dataset written as <code>&lt;split&gt;/images</code> and <code>&lt;split&gt;/labels</code> (<code>train/</code>, <code>valid/</code> or <code>val/</code>,
+<code>test/</code>) is taken too, in the web app: it makes its working copy in the <code>images/&lt;split&gt;</code> layout above, <code>valid</code> becoming
+<code>val</code>, with the files linked (no second copy of the images) and the split paths of its <code>data.yaml</code> rewritten. Your folder
+is not changed, and what is published is in the layout above. A split in two folders (<code>val/</code> and <code>valid/</code>) is refused.
+The command line reads a dataset in place, so it asks for the <code>images/&lt;split&gt;</code> layout.</p>
+<p><strong>NDJSON.</strong> The single-file format of Ultralytics, with the addresses of the images, is not read yet; convert it with
+<code>ultralytics.data.converter.convert_ndjson_to_yolo</code>.</p>
+<p>Examples of each are in <code>examples/ai_datasets</code>.</p>
+<p>A label file shares its image's relative
 path (<code>images/train/site-a/0001.jpg</code> ↔ <code>labels/train/site-a/0001.txt</code>).</p>
 <p>Hidden files and folders (<code>.env</code>, <code>.DS_Store</code>, <code>.git</code>…) and <code>__MACOSX</code> are never published, wherever they are.</p>
 <p><code>data.yaml</code> is the standard YOLO training config (split paths, number of classes, class
