@@ -17,7 +17,7 @@ class Answer(BaseModel):
     model_config = ConfigDict(extra="allow")
 
 
-class ExactAnswer(BaseModel):
+class ExactAnswer(Answer):
     """An answer whose schema says exactly what the route answers: a key it does not say is refused, so the tests of the
     route fail when the two part."""
 
