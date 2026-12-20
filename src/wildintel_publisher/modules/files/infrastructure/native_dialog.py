@@ -53,12 +53,13 @@ def _applescript_string(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def _zip_command(title: str, start: Path | None) -> list[str]:
-    """The command that opens the file dialog of this system for a zip.
+def _zip_command(title: str, start: Path | None, ndjson: bool = False) -> list[str]:
+    """The command that opens the file dialog of this system for a zip, or an NDJSON file too.
 
     Args:
         title: Title of the dialog.
         start: The folder it starts in, or None.
+        ndjson: Whether an NDJSON file may be chosen too.
 
     Returns:
         The command.
@@ -66,25 +67,28 @@ def _zip_command(title: str, start: Path | None) -> list[str]:
     Raises:
         NativeDialogUnavailable: neither zenity nor kdialog on Linux.
     """
+    kinds = ("zip", "ndjson") if ndjson else ("zip",)
     if sys.platform == "darwin":
         location = f" default location (POSIX file {_applescript_string(str(start))})" if start else ""
-        script = f'POSIX path of (choose file with prompt {_applescript_string(title)} of type {{"zip"}}{location})'
+        types = ", ".join(f'"{k}"' for k in kinds)
+        script = f'POSIX path of (choose file with prompt {_applescript_string(title)} of type {{{types}}}{location})'
         return ["osascript", "-e", script]
     if sys.platform == "win32":
         script = (
             "Add-Type -AssemblyName System.Windows.Forms; "
             "$d = New-Object System.Windows.Forms.OpenFileDialog; "
             f"$d.Title = '{title.replace(chr(39), chr(39) * 2)}'; "
-            "$d.Filter = 'Zip files (*.zip)|*.zip'; "
+            + ("$d.Filter = 'Zip or NDJSON files (*.zip;*.ndjson)|*.zip;*.ndjson'; " if ndjson else "$d.Filter = 'Zip files (*.zip)|*.zip'; ")
             + (f"$d.InitialDirectory = '{str(start).replace(chr(39), chr(39) * 2)}'; " if start else "")
             + "if ($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.FileName) }"
         )
         return ["powershell", "-NoProfile", "-STA", "-Command", script]
     if shutil.which("zenity"):
-        command = ["zenity", "--file-selection", f"--title={title}", "--file-filter=Zip files | *.zip *.ZIP"]
+        patterns = "*.zip *.ZIP *.ndjson *.NDJSON" if ndjson else "*.zip *.ZIP"
+        command = ["zenity", "--file-selection", f"--title={title}", f"--file-filter={'Zip or NDJSON files' if ndjson else 'Zip files'} | {patterns}"]
         return command + [f"--filename={start}/"] if start else command
     if shutil.which("kdialog"):
-        return ["kdialog", "--getopenfilename", str(start or "."), "*.zip *.ZIP|Zip files", "--title", title]
+        return ["kdialog", "--getopenfilename", str(start or "."), ("*.zip *.ZIP *.ndjson *.NDJSON|Zip or NDJSON files" if ndjson else "*.zip *.ZIP|Zip files"), "--title", title]
     raise NativeDialogUnavailable("Neither zenity nor kdialog is installed.")
 
 
@@ -139,12 +143,13 @@ def pick_directory(initial_path: str | None = None, title: str = "Select the dir
     return _ask(_command(title, _start_dir(initial_path)))
 
 
-def pick_zip(initial_path: str | None = None, title: str = "Select the zip file") -> str | None:
+def pick_zip(initial_path: str | None = None, title: str = "Select the zip file", *, ndjson: bool = False) -> str | None:
     """Shows the file dialog for a zip, and waits until one is chosen or it is cancelled.
 
     Args:
         initial_path: Where to start: a folder, or a file in it.
         title: Its title.
+        ndjson: Whether an NDJSON file may be chosen too.
 
     Returns:
         The file, or None if cancelled.
@@ -152,7 +157,7 @@ def pick_zip(initial_path: str | None = None, title: str = "Select the zip file"
     Raises:
         NativeDialogUnavailable: it can't be opened here.
     """
-    return _ask(_zip_command(title, _start_dir(initial_path)))
+    return _ask(_zip_command(title, _start_dir(initial_path), ndjson))
 
 
 def _ask(command: list[str]) -> str | None:

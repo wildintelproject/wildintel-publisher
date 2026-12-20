@@ -3849,6 +3849,11 @@
             ],
             "title": "Initial Path"
           },
+          "ndjson": {
+            "default": false,
+            "title": "Ndjson",
+            "type": "boolean"
+          },
           "title": {
             "anyOf": [
               {
@@ -9646,6 +9651,16 @@
             "schema": {
               "default": false,
               "title": "Zips",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ndjson",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Ndjson",
               "type": "boolean"
             }
           }

@@ -44,6 +44,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- An NDJSON file can also be given as its folder when the folder has no data.yaml and holds just that one file; with several, the app says to give one. The ZIP… button is now ZIP / NDJSON… and lists and accepts `.ndjson` files (#140).
 - Each release of the web app also has a Windows installer with a wizard, `wildintel-publisher-installer-X.Y.Z-windows-x64.exe`, made with Inno Setup. It installs for the user with no administrator rights, adds a Start menu entry (and a desktop shortcut if asked), and is uninstalled from "Installed apps". The portable `.exe` is still published (#46).
 - Each release of the web app also has a `.deb` and a `.rpm` package for Linux, built on Ubuntu 22.04 so that they run on many distributions. They install the app in `/opt/wildintel-publisher`, the command `wildintel-publisher` and an entry in the applications menu (#47).
 - An AI Dataset can be given as an Ultralytics NDJSON file or the address of one: its images are downloaded and the dataset is built as `images/<split>` and `labels/<split>` with a `data.yaml`. Only object detection is read; an expired address is told by the name of the image (#130).

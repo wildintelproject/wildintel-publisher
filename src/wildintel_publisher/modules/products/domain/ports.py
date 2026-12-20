@@ -877,6 +877,20 @@ class YoloDatasets(ABC):
     """YOLO datasets on disk. Its methods raise ``InvalidProduct`` on one that cannot be read."""
 
     @abstractmethod
+    def ndjson_in(self, folder: Path) -> Path | None:
+        """The NDJSON file a folder stands for: the folder has no data.yaml and holds one NDJSON file at its root.
+
+        Args:
+            folder: What was given.
+
+        Returns:
+            The file; None if the folder is a dataset as it is, or has none.
+
+        Raises:
+            InvalidProduct: it has several, so that there is no telling which.
+        """
+
+    @abstractmethod
     def extract_source(self, source: str, target: Path) -> Path:
         """Extracts a dataset that comes in a zip.
 

@@ -50,7 +50,7 @@ detection is read, and every image needs its `url`. The addresses of an export f
 expire: if one has, the error names the image and asks you to export the dataset again. The command line reads folders, so it
 needs the dataset already converted.
 
-Examples of each are in `examples/ai_datasets`.
+Examples of each are in `examples/ai_datasets`. A folder with no `data.yaml` and a single `.ndjson` file is read through that file; the "ZIP / NDJSON…" button lists such files.
 
 A label file shares its image's relative
 path (`images/train/site-a/0001.jpg` ↔ `labels/train/site-a/0001.txt`).

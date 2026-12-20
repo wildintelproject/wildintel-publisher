@@ -56,7 +56,12 @@ class YoloUseCases(YoloService):
 
         answer: dict[str, Any] = {"workingDir": None, "sourceDir": shown, "datasetDir": None, "taskId": task_id}
         try:
-            dataset = Path(path) if kind == "folder" else self._datasets.extract_source(path, session / "dataset")
+            # A folder with no data.yaml and one NDJSON file is read through that file.
+            file = self._datasets.ndjson_in(Path(path).expanduser()) if kind == "folder" else None
+            if file is not None:
+                dataset = self._datasets.extract_source(str(file), session / "dataset")
+            else:
+                dataset = Path(path) if kind == "folder" else self._datasets.extract_source(path, session / "dataset")
             answer["datasetDir"] = str(dataset)
             working_dir = self._datasets.create_working_copy(dataset, output_dir)
             self._datasets.check(working_dir)

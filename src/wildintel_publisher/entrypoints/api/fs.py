@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 @router.get("/browse", response_model=BrowseAnswer, response_model_exclude_unset=True)
-def browse(files: FromDishka[FilesService], path: str = "", zips: bool = False) -> dict:
+def browse(files: FromDishka[FilesService], path: str = "", zips: bool = False, ndjson: bool = False) -> dict:
     """The folders inside a path, for the folder picker.
 
     A path that is no longer there is corrected to the nearest one that is, or to the home folder.
@@ -30,6 +30,7 @@ def browse(files: FromDishka[FilesService], path: str = "", zips: bool = False) 
         files: The folders and dialogs.
         path: Where to look.
         zips: Whether the zip files are listed too.
+        ndjson: Whether the NDJSON files are listed with them.
 
     Returns:
         The folders.
@@ -38,7 +39,7 @@ def browse(files: FromDishka[FilesService], path: str = "", zips: bool = False) 
         HTTPException: 403, permission denied.
     """
     try:
-        return files.browse(path, zips=zips)
+        return files.browse(path, zips=zips, ndjson=ndjson)
     except PermissionError as exc:
         logger.warning("Permission denied browsing %s", path)
         raise HTTPException(403, "Permission denied.") from exc
@@ -84,7 +85,7 @@ def pick_zip(req: PickDirectoryRequest, files: FromDishka[FilesService]) -> dict
         HTTPException: 501, there is no dialog here; the page then browses on its own.
     """
     try:
-        path = files.pick_zip(req.initial_path, req.title or "Select the zip file")
+        path = files.pick_zip(req.initial_path, req.title or "Select the zip file", ndjson=req.ndjson)
     except NativeDialogUnavailable as exc:
         raise HTTPException(501, f"No native file dialog available: {exc}") from exc
     return {"path": path}

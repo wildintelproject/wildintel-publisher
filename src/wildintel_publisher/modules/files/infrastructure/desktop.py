@@ -10,9 +10,9 @@ from wildintel_publisher.modules.files.infrastructure import folder_browser, nat
 class LocalDesktop(Desktop):
     """``Desktop`` on this machine."""
 
-    def browse(self, path: str, *, zips: bool) -> dict[str, Any]:
+    def browse(self, path: str, *, zips: bool, ndjson: bool) -> dict[str, Any]:
         """See ``Desktop.browse``."""
-        return folder_browser.browse(path, zips=zips)
+        return folder_browser.browse(path, zips=zips, ndjson=ndjson)
 
     def existing_folder(self, path: str) -> str | None:
         """See ``Desktop.existing_folder``."""
@@ -23,9 +23,9 @@ class LocalDesktop(Desktop):
         """See ``Desktop.pick_directory``."""
         return native_dialog.pick_directory(initial_path, title)
 
-    def pick_zip(self, initial_path: str | None, title: str) -> str | None:
+    def pick_zip(self, initial_path: str | None, title: str, *, ndjson: bool) -> str | None:
         """See ``Desktop.pick_zip``."""
-        return native_dialog.pick_zip(initial_path, title)
+        return native_dialog.pick_zip(initial_path, title, ndjson=ndjson)
 
     def show(self, folder: str) -> None:
         """See ``Desktop.show``."""

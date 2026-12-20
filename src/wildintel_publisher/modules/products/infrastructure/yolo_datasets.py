@@ -11,6 +11,10 @@ from wildintel_publisher.modules.products.infrastructure import yolo_adapter, yo
 class DiskYoloDatasets(YoloDatasets):
     """``YoloDatasets`` on disk, through ``yolo_adapter``."""
 
+    def ndjson_in(self, folder: Path) -> Path | None:
+        """See ``YoloDatasets.ndjson_in``."""
+        return yolo_archives.ndjson_in(folder)
+
     def extract_source(self, source: str, target: Path) -> Path:
         """See ``YoloDatasets.extract_source``."""
         return yolo_archives.extract_source(source, target)

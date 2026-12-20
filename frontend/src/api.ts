@@ -347,11 +347,11 @@ export const api = {
   fsPickDirectory: (initialPath?: string, title?: string) =>
     post<{ path: string | null }>('/api/fs/pick-directory', { initial_path: initialPath || null, title: title || null }),
 
-  fsPickZip: (initialPath?: string, title?: string) =>
-    post<{ path: string | null }>('/api/fs/pick-zip', { initial_path: initialPath || null, title: title || null }),
+  fsPickZip: (initialPath?: string, title?: string, ndjson?: boolean) =>
+    post<{ path: string | null }>('/api/fs/pick-zip', { initial_path: initialPath || null, title: title || null, ndjson: ndjson || false }),
 
-  fsBrowse: (path?: string, zips?: boolean) => {
-    const query = new URLSearchParams({ ...(path ? { path } : {}), ...(zips ? { zips: 'true' } : {}) }).toString()
+  fsBrowse: (path?: string, zips?: boolean, ndjson?: boolean) => {
+    const query = new URLSearchParams({ ...(path ? { path } : {}), ...(zips ? { zips: 'true' } : {}), ...(zips && ndjson ? { ndjson: 'true' } : {}) }).toString()
     return req<BrowseResult>(`/api/fs/browse${query ? `?${query}` : ''}`)
   },
 
