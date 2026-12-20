@@ -38,11 +38,20 @@ def build_flows(say: Say = terminal_say) -> FlowsService:
 
 class FlowsProvider(Provider):
     """What Dishka gives of the flows."""
+    def __init__(self, say: Say = log_say) -> None:
+        """Gives services that say what they do somewhere.
+
+        Args:
+            say: Where; the log, as the web app has no terminal.
+        """
+        super().__init__()
+        self._say = say
+
     @provide(scope=Scope.APP)
     def service(self) -> FlowsService:
         """The service, one for the whole app.
 
         Returns:
-            ``build_flows(log_say)``.
+            ``build_flows(say)``.
         """
-        return build_flows(log_say)
+        return build_flows(self._say)

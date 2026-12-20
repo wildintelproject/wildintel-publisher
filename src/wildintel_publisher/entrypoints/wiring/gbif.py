@@ -83,11 +83,20 @@ def build_gbif(say: Say = terminal_say) -> GBIFService:
 
 class GBIFProvider(Provider):
     """What Dishka gives of the GBIF registration."""
+    def __init__(self, say: Say = log_say) -> None:
+        """Gives services that say what they do somewhere.
+
+        Args:
+            say: Where; the log, as the web app has no terminal.
+        """
+        super().__init__()
+        self._say = say
+
     @provide(scope=Scope.APP)
     def service(self) -> GBIFService:
         """The service, one for the whole app.
 
         Returns:
-            ``build_gbif(log_say)``.
+            ``build_gbif(say)``.
         """
-        return build_gbif(log_say)
+        return build_gbif(self._say)

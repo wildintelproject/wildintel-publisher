@@ -371,3 +371,10 @@ def test_a_router_touches_no_disk_or_network_and_reads_no_setting(path: Path):
                 or (owner == "config" and called.startswith("get_"))):
             wrong.append(f"{n.lineno}: {ast.unparse(n)}")
     assert not wrong, f"{_name(path)} does it itself: {wrong}"
+
+
+@pytest.mark.parametrize("path", _files("entrypoints/cli/*.py"), ids=_name)
+def test_a_command_is_given_what_it_uses_and_builds_nothing(path: Path):
+    """As a router does: from the container, not from the functions that put a service together."""
+    wrong = {i for i in _imports(path) if i.startswith(f"{PACKAGE}.entrypoints.wiring") and ".wiring.container" not in i}
+    assert not wrong, f"{_name(path)} imports {sorted(wrong)}"

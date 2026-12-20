@@ -11,7 +11,7 @@ from typing import Optional
 import typer
 from rich.console import Console
 
-from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.entrypoints.cli.services import service
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
 from wildintel_publisher.entrypoints.config import (
     ZenodoSettings,
@@ -22,6 +22,8 @@ from wildintel_publisher.entrypoints.config import (
 )
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
 from wildintel_publisher.modules.repositories.zenodo.domain.deposit import DEFAULT_MIN_IMAGE_EDGE, DEFAULT_VERSION
+from wildintel_publisher.modules.repositories.zenodo.domain.ports import ZenodoService
+from wildintel_publisher.shared.errors import MissingCredentials
 
 console = Console()
 app     = typer.Typer(help="Commands related to Zenodo (metadata only, no images).")
@@ -42,9 +44,10 @@ def _require_token(environment: Optional[str] = None) -> str:
     Raises:
         typer.Exit: there is none; it says how to get one.
     """
-    token = os.environ.get(ZENODO_TOKEN_ENV_VAR) or settings.ZENODO.value_for("token", environment)
-    if token:
-        return token
+    try:
+        return service(ZenodoService).resolve_token(None, environment)
+    except MissingCredentials:
+        pass  # said below, with how to get them
     base_url = "https://sandbox.zenodo.org" if (environment or settings.ZENODO.environment) == "sandbox" else "https://zenodo.org"
     console.print(
         "[red]✘  No Zenodo token configured.[/red]\n"
@@ -128,7 +131,7 @@ def prepare(
     resolved_input_dir = Path(input_dir) if input_dir else get_trapper_output_dir()
     resolved_output_dir = Path(output_dir) if output_dir else get_zenodo_output_dir()
     try:
-        wiring.build_zenodo().prepare(
+        service(ZenodoService).prepare(
             input_dir=resolved_input_dir,
             output_dir=resolved_output_dir,
             metadata=settings.ZENODO,
@@ -182,7 +185,7 @@ def upload(
     communities = communities or settings.ZENODO.value_for("communities", environment)
 
     try:
-        wiring.build_zenodo().upload(
+        service(ZenodoService).upload(
             resolved_output_dir, token=token, environment=environment,
             communities=communities, hfh_repo_id=hfh_repo_id, existing_deposition_id=existing_deposition_id,
         )
@@ -206,14 +209,14 @@ def release(
     # The token of the environment the record was UPLOADED to, not the settings' current one:
     # a production record released while ZENODO.environment is still 'sandbox' got a 403.
     try:
-        environment = wiring.build_zenodo().record_environment(resolved_output_dir)
+        environment = service(ZenodoService).record_environment(resolved_output_dir)
     except Exception as exc:
         logging.error("Could not publish the Zenodo deposition: %s", exc)
         raise typer.Exit(1) from exc
     token = _require_token(environment)
 
     try:
-        wiring.build_zenodo().release(resolved_output_dir, token=token)
+        service(ZenodoService).release(resolved_output_dir, token=token)
     except Exception as exc:
         logging.error("Could not publish the Zenodo deposition: %s", exc)
         raise typer.Exit(1) from exc
@@ -242,7 +245,7 @@ def sync_doi(
     resolved_hfh_output_dir = Path(hfh_output_dir) if hfh_output_dir else get_hfh_output_dir()
 
     try:
-        wiring.build_zenodo().sync_doi(
+        service(ZenodoService).sync_doi(
             zenodo_output_dir=resolved_zenodo_output_dir, hfh_output_dir=resolved_hfh_output_dir,
         )
     except Exception as exc:

@@ -10,7 +10,7 @@ from typing import Optional
 import typer
 from rich.console import Console
 
-from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.entrypoints.cli.services import service
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
 from wildintel_publisher.entrypoints.config import (
     CamtrapDPSettings,
@@ -19,6 +19,7 @@ from wildintel_publisher.entrypoints.config import (
     settings,
 )
 from wildintel_publisher.modules.sources.domain.naming import DEFAULT_TIMEOUT
+from wildintel_publisher.modules.sources.domain.ports import TrapperService
 
 console = Console()
 app     = typer.Typer(help="Commands related to Trapper.")
@@ -171,7 +172,7 @@ def download(
     )
     resolved_output_dir = Path(output_dir) if output_dir else get_trapper_output_dir()
     try:
-        wiring.build_trapper().fetch_package(
+        service(TrapperService).fetch_package(
             trapper_url=url,
             trapper_user=user,
             trapper_password=password,
@@ -217,7 +218,7 @@ def test_connection(
         trapper_url, trapper_user, trapper_password, project_id,
     )
     try:
-        project = wiring.build_trapper().check_project(
+        project = service(TrapperService).check_project(
             trapper_url=url,
             trapper_user=user,
             trapper_password=password,

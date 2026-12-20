@@ -14,7 +14,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.entrypoints.cli.services import service
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app, print_section
 from wildintel_publisher.entrypoints.config import (
     HFHSettings,
@@ -24,6 +24,9 @@ from wildintel_publisher.entrypoints.config import (
 )
 from wildintel_publisher.modules.repositories.hfh.domain.repository import DEFAULT_VERSION
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
+from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
+from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
+from wildintel_publisher.shared.errors import MissingCredentials
 
 console = Console()
 app     = typer.Typer(help="Commands related to HuggingFace Hub.")
@@ -63,9 +66,10 @@ def _require_token() -> str:
     Raises:
         typer.Exit: there is none; it says how to get one.
     """
-    token = os.environ.get(HF_TOKEN_ENV_VAR) or settings.HFH.token
-    if token:
-        return token
+    try:
+        return service(HFHService).resolve_token(None)
+    except MissingCredentials:
+        pass  # said below, with how to get them
     console.print(
         "[red]✘  No HuggingFace Hub token configured.[/red]\n"
         "   Get one at [bold]https://huggingface.co/settings/tokens[/bold] (write permission) and export it:\n"
@@ -118,7 +122,7 @@ def prepare(
     resolved_input_dir = Path(input_dir) if input_dir else get_trapper_output_dir()
     resolved_output_dir = Path(output_dir) if output_dir else get_hfh_output_dir()
     try:
-        wiring.build_hfh().prepare(
+        service(HFHService).prepare(
             input_dir=resolved_input_dir,
             output_dir=resolved_output_dir,
             metadata=settings.HFH,
@@ -163,7 +167,7 @@ def upload(
     token = _require_token()
 
     try:
-        wiring.build_hfh().upload(
+        service(HFHService).upload(
             resolved_output_dir, repo_id=repo_id, token=token, private=private, mirror_images=mirror_images,
         )
     except Exception as exc:
@@ -181,7 +185,7 @@ def _product_type(output_dir: Optional[str]) -> Optional[str]:
         The type, or None if the export cannot be read: then a dataset is assumed.
     """
     try:
-        return wiring.build_product_metadata().read(Path(output_dir) if output_dir else get_hfh_output_dir()).get("product_type")
+        return service(ProductMetadataService).read(Path(output_dir) if output_dir else get_hfh_output_dir()).get("product_type")
     except Exception:
         return None
 
@@ -219,9 +223,9 @@ def release(
     if not dry_run and not verify_only:
         resolved_output_dir = Path(output_dir) if output_dir else get_hfh_output_dir()
         try:
-            product_meta = wiring.build_product_metadata().read(resolved_output_dir)
+            product_meta = service(ProductMetadataService).read(resolved_output_dir)
             version = product_meta.get("version") or DEFAULT_VERSION
-            wiring.build_hfh().tag_release(
+            service(HFHService).tag_release(
                 repo_id=repo_id, token=token, version=version, product_type=product_meta.get("product_type"),
             )
         except Exception as exc:
@@ -229,7 +233,7 @@ def release(
             raise typer.Exit(1) from exc
 
     try:
-        wiring.build_hfh().release(
+        service(HFHService).release(
             repo_id=repo_id, token=token, dry_run=dry_run, verify_only=verify_only, product_type=_product_type(output_dir),
         )
     except Exception as exc:
@@ -414,7 +418,7 @@ def pipeline(
 
     console.print("[bold cyan]── Step 1/3: prepare ──[/bold cyan]")
     try:
-        wiring.build_hfh().prepare(
+        service(HFHService).prepare(
             input_dir=resolved_input_dir,
             output_dir=resolved_output_dir,
             metadata=settings.HFH,
@@ -429,7 +433,7 @@ def pipeline(
 
     console.print("\n[bold cyan]── Step 2/3: upload ──[/bold cyan]")
     try:
-        wiring.build_hfh().upload(
+        service(HFHService).upload(
             resolved_output_dir, repo_id=repo_id, token=token, private=private, mirror_images=mirror_images,
         )
     except Exception as exc:
@@ -438,11 +442,11 @@ def pipeline(
 
     console.print("\n[bold cyan]── Step 3/3: release ──[/bold cyan]")
     try:
-        product_meta = wiring.build_product_metadata().read(resolved_output_dir)
+        product_meta = service(ProductMetadataService).read(resolved_output_dir)
         release_version = product_meta.get("version") or DEFAULT_VERSION
         product_type = product_meta.get("product_type")
-        wiring.build_hfh().tag_release(repo_id=repo_id, token=token, version=release_version, product_type=product_type)
-        wiring.build_hfh().release(
+        service(HFHService).tag_release(repo_id=repo_id, token=token, version=release_version, product_type=product_type)
+        service(HFHService).release(
             repo_id=repo_id, token=token, dry_run=False, verify_only=False, product_type=product_type,
         )
     except Exception as exc:
