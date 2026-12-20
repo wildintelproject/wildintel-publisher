@@ -263,6 +263,25 @@ def copy_extra_files(root: Path, output_dir: Path, *, own_metadata_json: bool) -
             shutil.copy2(entry, target / entry.name)
 
 
+def _outside_splits(root: Path) -> list[str]:
+    """What is in images/ and labels/ besides the splits, which is not published.
+
+    Args:
+        root: The root of the dataset.
+
+    Returns:
+        Their paths, folders ending in ``/``. The caches Ultralytics writes are not told.
+    """
+    splits = {*REQUIRED_SPLITS, *OPTIONAL_SPLITS}
+    return [
+        f"{dirname}/{entry.name}{'/' if entry.is_dir() else ''}"
+        for dirname in (IMAGES_DIRNAME, LABELS_DIRNAME)
+        if (root / dirname).is_dir()
+        for entry in sorted((root / dirname).iterdir())
+        if not (entry.name in splits and entry.is_dir()) and not _is_private(entry.name) and entry.suffix != ".cache"
+    ]
+
+
 def source_conflicts(directory: Path) -> list[str]:
     """Warnings about what is not published where or as it was found.
 
@@ -286,6 +305,11 @@ def source_conflicts(directory: Path) -> list[str]:
                 f"The dataset's own {ADDITIONAL_INFO_DIRNAME}/ will be published as "
                 f"{ADDITIONAL_INFO_DIRNAME}/{ADDITIONAL_INFO_DIRNAME}/."
             )
+    if outside := _outside_splits(root):
+        warnings.append(
+            f"{', '.join(outside)} will not be published: only the train, val and test folders of "
+            f"{IMAGES_DIRNAME}/ and {LABELS_DIRNAME}/ are."
+        )
     for split in [*REQUIRED_SPLITS, *OPTIONAL_SPLITS]:
         if (root / IMAGES_DIRNAME / split / HF_METADATA_JSONL).is_file():
             warnings.append(

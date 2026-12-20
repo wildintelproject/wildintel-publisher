@@ -47,3 +47,22 @@ def test_hidden_files_and_the_leftovers_of_a_mac_are_not_published(tmp_path: Pat
     assert yolo_adapter.check_dataset(source) == [
         "notes/ will be published inside additional_info/ (not in the dataset's root).",
     ]
+
+
+def test_what_is_outside_the_splits_is_warned_about(tmp_path: Path):
+    source = tmp_path / "source"
+    for split in ("train", "val"):
+        (source / "images" / split).mkdir(parents=True)
+        Image.new("RGB", (8, 8)).save(source / "images" / split / "a.jpg")
+    (source / "data.yaml").write_text("train: images/train\nval: images/val\nnc: 1\nnames: [fox]\n")
+    (source / "images" / "extra").mkdir()
+    (source / "images" / "extra" / "u.jpg").write_bytes(b"x")
+    (source / "labels").mkdir()
+    (source / "labels" / "old.txt").write_text("x")
+    (source / "labels" / "train.cache").write_text("Ultralytics makes it")
+
+    warnings = [w for w in yolo_adapter.check_dataset(source) if "will not be published" in w]
+
+    assert warnings == [
+        "images/extra/, labels/old.txt will not be published: only the train, val and test folders of images/ and labels/ are.",
+    ]
