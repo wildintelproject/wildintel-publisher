@@ -17,5 +17,5 @@ metrics:
   Macro F1: '0.90'
   mAP50: '0.93'
 limitations: It is not a real model.
-training_dataset: https://github.com/wildintelproject/wildintel-publisher/tree/development/examples/yolo/basic
+training_dataset: https://github.com/wildintelproject/wildintel-publisher/tree/development/examples/ai_datasets/ultralytics/basic
 code_url: https://github.com/wildintelproject/wildintel-publisher

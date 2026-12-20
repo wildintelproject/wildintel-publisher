@@ -33,6 +33,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Changed
+- The examples of AI Datasets are in `examples/ai_datasets`, one folder per format: `ultralytics` (what was `examples/yolo`), `roboflow`, and `ndjson` (an illustration: reading it is #130).
 - **Settings** groups Trapper and Agouti under **Sources**, and organizations and authors under **Entities** (#119).
 - Web: no route is a coroutine, as in the other WildINTEL apps; publications and downloads run on threads of their own.
 - Inside, the app follows its ports and adapters architecture more strictly: two new modules (`files`, `updates`), the
@@ -43,6 +44,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- **Roboflow layout** for an AI Dataset: a dataset written as `<split>/images` and `<split>/labels` (`valid` for validation) is taken in the web app, which arranges it as `images/<split>` in its working copy (files linked, your folder untouched) (#128).
 - **Normal and expert mode** (`GENERAL.mode`), as in the other WildINTEL apps: normal shows what most people need; expert also shows the log, the tuning of downloads and transfers, Reports, Config and Backups in Settings (#120).
 - A Camtrap DP can be fetched from an Agouti project, with an API key of Agouti.
 - The `LICENSE` file (GPL v3.0 or later), which the README already linked to, and the license in the package's

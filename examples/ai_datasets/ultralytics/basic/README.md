@@ -25,10 +25,10 @@ the YOLO adapter's `prepare()`.
 
 ```bash
 wildintel-publisher product generate-metadata \
-  --input-dir examples/yolo/basic --product-type yolo
+  --input-dir examples/ai_datasets/ultralytics/basic --product-type yolo
 
 wildintel-publisher hfh prepare \
-  --input-dir examples/yolo/basic --output-dir /tmp/yolo-hfh-out
+  --input-dir examples/ai_datasets/ultralytics/basic --output-dir /tmp/yolo-hfh-out
 ```
 
 No `--link-images`/`--mirror-images` distinction matters here the way it does

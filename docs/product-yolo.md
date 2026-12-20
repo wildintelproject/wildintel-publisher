@@ -35,9 +35,20 @@ annotation/export tool you use) and is published directly from there.
 └── data.yaml           ← standard Ultralytics/YOLO config
 ```
 
-Only this `images/<split>` layout is supported. The alternative Ultralytics layout
-(`train/images`, `train/labels`, …) needs to be reorganised first. Images can be
-nested in subfolders inside each split. A label file shares its image's relative
+This `images/<split>` layout is the one read in place. Images can be nested in subfolders inside each split.
+
+**Roboflow layout.** A dataset written as `<split>/images` and `<split>/labels` (`train/`, `valid/` or `val/`,
+`test/`) is taken too, in the web app: it makes its working copy in the `images/<split>` layout above, `valid` becoming
+`val`, with the files linked (no second copy of the images) and the split paths of its `data.yaml` rewritten. Your folder
+is not changed, and what is published is in the layout above. A split in two folders (`val/` and `valid/`) is refused.
+The command line reads a dataset in place, so it asks for the `images/<split>` layout.
+
+**NDJSON.** The single-file format of Ultralytics, with the addresses of the images, is not read yet; convert it with
+`ultralytics.data.converter.convert_ndjson_to_yolo`.
+
+Examples of each are in `examples/ai_datasets`.
+
+A label file shares its image's relative
 path (`images/train/site-a/0001.jpg` ↔ `labels/train/site-a/0001.txt`).
 
 Hidden files and folders (`.env`, `.DS_Store`, `.git`…) and `__MACOSX` are never published, wherever they are.

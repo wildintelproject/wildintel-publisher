@@ -37,11 +37,11 @@ shapes on a drawn scene), not real photographs.
 
 ```bash
 wildintel-publisher product generate-metadata \
-  --input-dir examples/yolo/extras --product-type yolo
+  --input-dir examples/ai_datasets/ultralytics/extras --product-type yolo
 
 wildintel-publisher hfh prepare \
-  --input-dir examples/yolo/extras --output-dir /tmp/yolo-extras-out
+  --input-dir examples/ai_datasets/ultralytics/extras --output-dir /tmp/yolo-extras-out
 ```
 
-Or pick `examples/yolo/extras` as a local directory in the web wizard's *AI
+Or pick `examples/ai_datasets/ultralytics/extras` as a local directory in the web wizard's *AI
 Dataset* flow.
