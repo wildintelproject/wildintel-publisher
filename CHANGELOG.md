@@ -248,6 +248,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- YOLO: the label files of a split with no images are checked like the rest, and warned about.
 - YOLO: the checks now say which files of `images/` and `labels/`, outside `train`, `val` and `test`, will not be
   published.
 - YOLO: preparing an export again in the same folder no longer overwrites the `metadata.jsonl` the dataset came with.

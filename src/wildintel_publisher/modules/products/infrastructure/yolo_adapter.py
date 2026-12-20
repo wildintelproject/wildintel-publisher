@@ -807,7 +807,9 @@ def _validate_labels(
         return []
     problems: list[str] = []
     unlabeled_images, orphan_labels = 0, 0
-    for split, images in images_by_split.items():
+    # The splits with no images too: their label files are published like the rest.
+    for split in [*REQUIRED_SPLITS, *OPTIONAL_SPLITS]:
+        images = images_by_split.get(split, {})
         labels = _split_files(labels_root / split, suffixes={".txt"})
         unlabeled_images += len(images.keys() - labels.keys())
         orphan_labels += len(labels.keys() - images.keys())
