@@ -1903,7 +1903,7 @@ written beside them as <code>images/&lt;split&gt;</code> and <code>labels/&lt;sp
 detection is read, and every image needs its <code>url</code>. The addresses of an export from the Ultralytics Platform are signed and
 expire: if one has, the error names the image and asks you to export the dataset again. The command line reads folders, so it
 needs the dataset already converted.</p>
-<p>Examples of each are in <code>examples/ai_datasets</code>.</p>
+<p>Examples of each are in <code>examples/ai_datasets</code>. A folder with no <code>data.yaml</code> and a single <code>.ndjson</code> file is read through that file; the "ZIP / NDJSON…" button lists such files.</p>
 <p>A label file shares its image's relative
 path (<code>images/train/site-a/0001.jpg</code> ↔ <code>labels/train/site-a/0001.txt</code>).</p>
 <p>Hidden files and folders (<code>.env</code>, <code>.DS_Store</code>, <code>.git</code>…) and <code>__MACOSX</code> are never published, wherever they are.</p>
