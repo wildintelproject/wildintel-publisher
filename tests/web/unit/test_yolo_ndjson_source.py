@@ -109,3 +109,37 @@ def test_a_file_that_is_not_ndjson_is_told(tmp_path):
     (tmp_path / "bad.ndjson").write_text("not json\n", encoding="utf-8")
     found = _resolve(_client(), str(tmp_path / "bad.ndjson"))
     assert found["status"] == "invalid" and "is not JSON" in found["error"]
+
+
+def test_a_folder_with_one_ndjson_file_and_no_data_yaml_is_read_through_that_file(tmp_path):
+    folder = tmp_path / "export"
+    folder.mkdir()
+    with _serving(BASIC) as address:
+        (folder / "dataset.ndjson").write_text(_ndjson(address), encoding="utf-8")
+        found = _resolve(_client(), str(folder))
+    assert found["status"] == "valid", found
+    assert (Path(found["datasetDir"]) / "images" / "train").is_dir()
+
+
+def test_a_folder_with_several_ndjson_files_is_told_to_give_one(tmp_path):
+    for name in ("a.ndjson", "b.ndjson"):
+        (tmp_path / name).write_text("{}", encoding="utf-8")
+    found = _resolve(_client(), str(tmp_path))
+    assert found["status"] == "invalid" and "give the one to read" in found["error"] and "a.ndjson, b.ndjson" in found["error"]
+
+
+def test_a_dataset_with_data_yaml_is_read_as_it_is_even_if_it_holds_an_ndjson_file(tmp_path):
+    folder = tmp_path / "dataset"
+    shutil.copytree(BASIC, folder)
+    (folder / "dataset.ndjson").write_text("{}", encoding="utf-8")
+    found = _resolve(_client(), str(folder))
+    assert found["status"] == "valid" and Path(found["datasetDir"]) == folder, found
+
+
+def test_the_picker_lists_ndjson_files_only_when_asked(tmp_path):
+    from wildintel_publisher.modules.files.infrastructure.folder_browser import browse
+    for name in ("a.zip", "b.ndjson", "c.txt"):
+        (tmp_path / name).write_text("x", encoding="utf-8")
+    assert [f["name"] for f in browse(str(tmp_path), zips=True)["files"]] == ["a.zip"]
+    assert [f["name"] for f in browse(str(tmp_path), zips=True, ndjson=True)["files"]] == ["a.zip", "b.ndjson"]
+    assert "files" not in browse(str(tmp_path))

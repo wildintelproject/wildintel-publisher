@@ -10,12 +10,14 @@ interface Props {
   title?: string
   /** Choose a zip file instead of a folder. */
   zip?: boolean
+  /** With `zip`: an NDJSON file may be chosen too. */
+  ndjson?: boolean
 }
 
 const btnOutline = 'px-3 py-1 text-sm border border-zinc-400 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50'
 const btnPrimary = 'px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors disabled:opacity-50'
 
-export default function DirectoryPicker({ onSelect, onClose, initialPath, title, zip = false }: Props) {
+export default function DirectoryPicker({ onSelect, onClose, initialPath, title, zip = false, ndjson = false }: Props) {
   const [data, setData] = useState<BrowseResult | null>(null)
   const [manualPath, setManualPath] = useState('')
   const [loading, setLoading] = useState(false)
@@ -27,7 +29,7 @@ export default function DirectoryPicker({ onSelect, onClose, initialPath, title,
     setLoading(true)
     setError(null)
     try {
-      const result = zip ? await api.fsBrowse(path, true) : await api.fsBrowse(path)
+      const result = zip ? await api.fsBrowse(path, true, ndjson) : await api.fsBrowse(path)
       setData(result)
       setManualPath(result.current)
     } catch (e) {
@@ -99,7 +101,7 @@ export default function DirectoryPicker({ onSelect, onClose, initialPath, title,
                 </li>
               )}
               {data.dirs.length === 0 && !data.files?.length && (
-                <li className="text-sm text-zinc-500 dark:text-zinc-400 px-2 py-1">{zip ? 'No subdirectories or zip files' : 'No subdirectories'}</li>
+                <li className="text-sm text-zinc-500 dark:text-zinc-400 px-2 py-1">{zip ? (ndjson ? 'No subdirectories, zip or NDJSON files' : 'No subdirectories or zip files') : 'No subdirectories'}</li>
               )}
               {data.dirs.map((d) => (
                 <li key={d.path}>
@@ -136,7 +138,7 @@ export default function DirectoryPicker({ onSelect, onClose, initialPath, title,
             <button
               type="button"
               className={btnPrimary}
-              disabled={!manualPath || (zip && !manualPath.toLowerCase().endsWith('.zip'))}
+              disabled={!manualPath || (zip && !manualPath.toLowerCase().endsWith('.zip') && !(ndjson && manualPath.toLowerCase().endsWith('.ndjson')))}
               onClick={() => { onSelect(manualPath); onClose() }}
             >
               Select

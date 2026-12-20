@@ -15,12 +15,13 @@ class FilesService(ABC):
     """The folders and dialogs the web app offers."""
 
     @abstractmethod
-    def browse(self, path: str = "", *, zips: bool = False) -> Document:
+    def browse(self, path: str = "", *, zips: bool = False, ndjson: bool = False) -> Document:
         """What a folder holds.
 
         Args:
             path: The folder; one that is gone is corrected to the nearest one there is.
             zips: Whether zip files are listed too.
+            ndjson: Whether NDJSON files are listed with them (only when ``zips``).
 
         Returns:
             The folder, its parent and what is in it.
@@ -45,12 +46,13 @@ class FilesService(ABC):
         """
 
     @abstractmethod
-    def pick_zip(self, initial_path: str | None, title: str) -> str | None:
+    def pick_zip(self, initial_path: str | None, title: str, *, ndjson: bool = False) -> str | None:
         """Asks for a zip file with the dialog of the system.
 
         Args:
             initial_path: Where it starts.
             title: Its title.
+            ndjson: Whether an NDJSON file may be chosen too.
 
         Returns:
             The file; None if cancelled.
@@ -78,7 +80,7 @@ class Desktop(ABC):
     """The port of the user's computer."""
 
     @abstractmethod
-    def browse(self, path: str, *, zips: bool) -> Document:
+    def browse(self, path: str, *, zips: bool, ndjson: bool) -> Document:
         """See ``FilesService.browse``."""
 
     @abstractmethod
@@ -97,7 +99,7 @@ class Desktop(ABC):
         """See ``FilesService.pick_directory``."""
 
     @abstractmethod
-    def pick_zip(self, initial_path: str | None, title: str) -> str | None:
+    def pick_zip(self, initial_path: str | None, title: str, *, ndjson: bool) -> str | None:
         """See ``FilesService.pick_zip``."""
 
     @abstractmethod

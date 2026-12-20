@@ -64,6 +64,30 @@ def dataset_folder(extracted: Path) -> Path:
     raise InvalidProduct("The zip has no data.yaml at its root, nor inside a single folder.")
 
 
+def ndjson_in(folder: Path) -> Path | None:
+    """The NDJSON file a folder stands for: it has no data.yaml and holds one NDJSON file at its root.
+
+    Args:
+        folder: What was given.
+
+    Returns:
+        The file; None if the folder is a dataset as it is, or has none.
+
+    Raises:
+        InvalidProduct: it has several, so that there is no telling which.
+    """
+    if not folder.is_dir() or (folder / DATA_YAML).exists():
+        return None
+    try:
+        found = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() == ".ndjson" and not p.name.startswith("."))
+    except OSError:
+        return None
+    if len(found) > 1:
+        names = ", ".join(p.name for p in found)
+        raise InvalidProduct(f"{folder} has no data.yaml and holds several NDJSON files ({names}): give the one to read.")
+    return found[0] if found else None
+
+
 def extract_source(source: str, target: Path, *, find: Callable[[Path], Path] = dataset_folder) -> Path:
     """Extracts the zip of a dataset, replacing what an earlier attempt left. An NDJSON file is read instead: its images are downloaded.
 

@@ -160,7 +160,16 @@ describe('YoloFolderSteps', () => {
   it('chooses a zip with the file dialog', async () => {
     mockedApi.fsPickZip.mockResolvedValue({ path: '/data/birds.zip' })
     renderSteps()
-    await userEvent.click(screen.getByRole('button', { name: 'ZIP…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'ZIP / NDJSON…' }))
     await waitFor(() => expect(mockedApi.yoloResolveLocalSource).toHaveBeenCalledWith('/data/birds.zip', undefined))
+    expect(mockedApi.fsPickZip).toHaveBeenCalledWith(undefined, expect.any(String), true) // an NDJSON file may be chosen too
+  })
+
+  it('chooses an NDJSON file with the same dialog', async () => {
+    mockedApi.fsPickZip.mockResolvedValue({ path: '/data/export.ndjson' })
+    renderSteps()
+    await userEvent.click(screen.getByRole('button', { name: 'ZIP / NDJSON…' }))
+    await waitFor(() => expect(mockedApi.yoloResolveLocalSource).toHaveBeenCalledWith('/data/export.ndjson', undefined))
+    expect(screen.getByText(/An NDJSON file: it lists the address of each image/)).toBeInTheDocument()
   })
 })

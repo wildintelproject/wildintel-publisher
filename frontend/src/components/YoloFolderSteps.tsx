@@ -12,7 +12,7 @@ const btnPrimary = 'px-4 py-2 text-sm rounded bg-blue-600 text-white hover:bg-bl
 const btnOutline = 'px-4 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50'
 
 const PICKER_TITLE = 'Select the directory'
-const ZIP_PICKER_TITLE = 'Select the zip file'
+const ZIP_PICKER_TITLE = 'Select the zip or NDJSON file'
 
 /** What a text stands for, as the backend reads it (see products/domain/yolo_source.py). */
 function sourceKind(text: string): 'folder' | 'zip' | 'url' {
@@ -167,7 +167,7 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
     const start = path && sourceKind(path) !== 'url' ? path : undefined
     try {
       const { path: chosen } = kind === 'zip'
-        ? await api.fsPickZip(start, ZIP_PICKER_TITLE) : await api.fsPickDirectory(start, PICKER_TITLE)
+        ? await api.fsPickZip(start, ZIP_PICKER_TITLE, true) : await api.fsPickDirectory(start, PICKER_TITLE)
       if (chosen) { setPath(chosen); forget(); void read(chosen) }
     } catch {
       setPicker(kind)
@@ -226,7 +226,7 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
               {browsing && <SmallSpinner />}
               Folder…
             </button>
-            <button type="button" className={btnOutline} disabled={browsing || reading} onClick={() => void handleBrowse('zip')}>ZIP…</button>
+            <button type="button" className={btnOutline} disabled={browsing || reading} onClick={() => void handleBrowse('zip')}>ZIP / NDJSON…</button>
           </div>
           {path.trim() && <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">{isNdjson(path) ? NDJSON_HINT : KIND_HINT[sourceKind(path)]}</p>}
         </div>
@@ -436,7 +436,7 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
       </WizardStep>
 
       {picker && (
-        <DirectoryPicker initialPath={path && sourceKind(path) !== 'url' ? path : undefined} zip={picker === 'zip'}
+        <DirectoryPicker initialPath={path && sourceKind(path) !== 'url' ? path : undefined} zip={picker === 'zip'} ndjson
                          title={picker === 'zip' ? ZIP_PICKER_TITLE : PICKER_TITLE}
                          onSelect={(chosen) => { setPath(chosen); forget(); void read(chosen) }} onClose={() => setPicker(null)} />
       )}

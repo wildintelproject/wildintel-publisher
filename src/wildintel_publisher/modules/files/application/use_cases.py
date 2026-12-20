@@ -17,17 +17,17 @@ class FilesUseCases(FilesService):
         """
         self._desktop = desktop
 
-    def browse(self, path: str = "", *, zips: bool = False) -> dict[str, Any]:
+    def browse(self, path: str = "", *, zips: bool = False, ndjson: bool = False) -> dict[str, Any]:
         """See ``FilesService.browse``."""
-        return self._desktop.browse(path, zips=zips)
+        return self._desktop.browse(path, zips=zips, ndjson=ndjson)
 
     def pick_directory(self, initial_path: str | None, title: str) -> str | None:
         """See ``FilesService.pick_directory``."""
         return self._desktop.pick_directory(initial_path, title)
 
-    def pick_zip(self, initial_path: str | None, title: str) -> str | None:
+    def pick_zip(self, initial_path: str | None, title: str, *, ndjson: bool = False) -> str | None:
         """See ``FilesService.pick_zip``."""
-        return self._desktop.pick_zip(initial_path, title)
+        return self._desktop.pick_zip(initial_path, title, ndjson=ndjson)
 
     def open_directory(self, path: str) -> bool:
         """See ``FilesService.open_directory``."""

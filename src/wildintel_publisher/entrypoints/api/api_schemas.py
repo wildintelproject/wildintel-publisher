@@ -36,6 +36,7 @@ class PickDirectoryRequest(BaseModel):
     """Where to open the folder picker."""
     initial_path: str | None = None
     title: str | None = None
+    ndjson: bool = False  # a file dialog: an NDJSON file may be chosen too
 
 
 class FolderEntry(ExactAnswer):

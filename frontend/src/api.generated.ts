@@ -3759,6 +3759,11 @@ export interface components {
         PickDirectoryRequest: {
             /** Initial Path */
             initial_path?: string | null;
+            /**
+             * Ndjson
+             * @default false
+             */
+            ndjson: boolean;
             /** Title */
             title?: string | null;
         };
@@ -6802,6 +6807,7 @@ export interface operations {
             query?: {
                 path?: string;
                 zips?: boolean;
+                ndjson?: boolean;
             };
             header?: never;
             path?: never;
