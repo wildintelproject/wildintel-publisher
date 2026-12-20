@@ -6,6 +6,7 @@ import logging
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from wildintel_publisher.web import access
 
@@ -138,3 +139,38 @@ def test_the_web_app_refuses_another_host():
     from wildintel_publisher.web.main import app
 
     assert TestClient(app, base_url="http://evil.example").get("/api/health").status_code == 400
+
+
+@pytest.mark.parametrize("site", ["same-site", "cross-site"])
+def test_with_a_token_a_change_from_another_origin_is_refused_whatever_it_says_of_itself(site):
+    client = _client(TOKEN)
+    client.get("/", params={"token": TOKEN})
+
+    response = client.put("/api/settings", headers={"Sec-Fetch-Site": site})
+
+    assert (response.status_code, _kind(response)) == (403, "wrong-origin")
+    assert client.put("/api/settings", headers={"Sec-Fetch-Site": "same-origin"}).status_code == 200
+    assert client.get("/api/settings", headers={"Sec-Fetch-Site": site}).status_code == 200      # reading changes nothing
+
+
+@pytest.mark.parametrize("path", ["/openapi.json", "/docs", "/redoc"])
+def test_the_description_of_the_api_asks_for_the_cookie(path):
+    client = _client(TOKEN)
+
+    assert client.get(path).status_code == 401
+    client.get("/", params={"token": TOKEN})
+    assert client.get(path).status_code == 200
+
+
+def test_no_answer_is_handed_to_a_page_of_another_origin():
+    for response in (_client().get("/api/settings"), _client(TOKEN).get("/api/settings")):
+        assert response.headers["cross-origin-resource-policy"] == "same-origin"
+
+
+def test_a_websocket_asks_for_the_cookie():
+    client = _client(TOKEN)
+
+    with pytest.raises(WebSocketDisconnect) as refused, client.websocket_connect("/api/socket"):
+        pass
+
+    assert refused.value.code == 1008

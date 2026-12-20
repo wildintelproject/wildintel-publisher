@@ -8,7 +8,9 @@
   not enough for this: ``SameSite`` takes no notice of the port, so a page served on another port of this computer would send it.
 - **Other processes and users of the computer.** When the app is started (``web.app_entry``) it makes a token, and opens the browser at
   ``/?token=…``: that first load is answered with a cookie (``HttpOnly``, ``SameSite=Strict``) and sent on to the address without the token,
-  so it stays neither in the history nor in the address bar. From then on the API answers only who has the cookie, and the rest get a 401. A
+  so it stays neither in the history nor in the address bar. From then on the API, and its description (``/openapi.json``, ``/docs``,
+  ``/redoc``), answer only who has the cookie, and the rest get a 401; what changes something must besides be said by the browser to be of
+  this origin (``Sec-Fetch-Site``), and a WebSocket asks for the cookie too. A
   cookie, and not a header, because the downloads are reached through links the page does not fetch itself. ``/api/health`` stays open, so
   the page can tell that the server is down.
 
@@ -22,15 +24,19 @@ import re
 import secrets
 from collections.abc import Callable, Iterable
 
-from starlette.datastructures import Headers
-from starlette.requests import Request
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.requests import HTTPConnection, Request
 from starlette.responses import RedirectResponse
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from starlette.websockets import WebSocketClose
 
 from wildintel_publisher.entrypoints.api import problems
 
 # What is answered without the cookie: whether the server is up.
 OPEN_PATHS = frozenset({"/api/health"})
+# What asks for the cookie: the API and its description.
+GUARDED_PATHS = frozenset({"/api", "/openapi.json", "/redoc", "/docs"})
+GUARDED_PREFIXES = ("/api/", "/docs/", "/redoc/")
 # The methods that change nothing: their Origin is not looked at, as a page of another site cannot read their answer.
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 NOT_OPENED_BY_THE_APP = (
@@ -121,6 +127,22 @@ def _same(given: str, token: str) -> bool:
     return secrets.compare_digest(given.encode(), token.encode())
 
 
+def _same_origin_only(send: Send) -> Send:
+    """``send``, adding ``Cross-Origin-Resource-Policy: same-origin`` to the answer.
+
+    Args:
+        send: The ASGI send.
+
+    Returns:
+        The one to use in its place.
+    """
+    async def with_policy(message: Message) -> None:
+        if message["type"] == "http.response.start":
+            MutableHeaders(scope=message)["Cross-Origin-Resource-Policy"] = "same-origin"
+        await send(message)
+    return with_policy
+
+
 class LocalAccess:
     """The ASGI middleware that answers only this computer's names, the app's own pages and, with a token, who has its cookie."""
 
@@ -137,7 +159,7 @@ class LocalAccess:
             token: Gives the token, asked at each request; None for none.
         """
         self.app = app
-        self.allowed_hosts = frozenset(h.lower() for h in allowed_hosts)
+        self.allowed_hosts = frozenset(host_of(h) for h in allowed_hosts)      # the same form as the host of a request
         self.trusted_origins = frozenset(o.lower().rstrip("/") for o in trusted_origins)
         self.token = token
 
@@ -152,6 +174,9 @@ class LocalAccess:
         if scope["type"] not in ("http", "websocket"):
             await self.app(scope, receive, send)
             return
+        websocket = scope["type"] == "websocket"
+        if not websocket:
+            send = _same_origin_only(send)
         headers = Headers(scope=scope)
         host = headers.get("host", "")
         path = scope["path"]
@@ -167,12 +192,19 @@ class LocalAccess:
             await problems.answer(problems.problem(status, kind=kind, detail=detail, instance=path))(scope, receive, send)
 
         if host_of(host) not in self.allowed_hosts:
+            if websocket:
+                await WebSocketClose(1008)(scope, receive, send)
+                return
             await refuse(400, problems.WRONG_HOST, "Invalid host header.")
             return
-        if scope["type"] != "http":
+        token = self.token()
+        if websocket:       # no route of the app is one, but whatever is added asks for the cookie too
+            name = cookie_name((scope.get("server") or (None, None))[1])
+            if token is not None and not _same(HTTPConnection(scope).cookies.get(name, ""), token):
+                await WebSocketClose(1008)(scope, receive, send)
+                return
             await self.app(scope, receive, send)
             return
-        token = self.token()
         origin = headers.get("origin")
         if origin is not None and scope["method"] not in SAFE_METHODS:
             own = {f"{scope['scheme']}://{host}".lower()}
@@ -195,7 +227,15 @@ class LocalAccess:
             answer.set_cookie(name, token, httponly=True, samesite="strict", path="/")
             await answer(scope, receive, send)
             return
-        if path.startswith("/api/") and path not in OPEN_PATHS and not _same(request.cookies.get(name, ""), token):
+        # as the router sees it: without the prefix an ASGI server may put before it, and without a final slash
+        root = scope.get("root_path") or ""
+        inside = (path[len(root):] if root and path.startswith(root) else path).rstrip("/") or "/"
+        guarded = (inside in GUARDED_PATHS or inside.startswith(GUARDED_PREFIXES)) and inside not in OPEN_PATHS
+        if guarded and scope["method"] not in SAFE_METHODS and headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
+            # a page of another port of 127.0.0.1 is of the same site, so it carries the cookie
+            await refuse(403, problems.WRONG_ORIGIN, "This request comes from a page that is not the app's.")
+            return
+        if guarded and not _same(request.cookies.get(name, ""), token):
             await refuse(401, problems.NOT_OPENED_BY_THE_APP, NOT_OPENED_BY_THE_APP)
             return
         await self.app(scope, receive, send)

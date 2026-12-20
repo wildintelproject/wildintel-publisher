@@ -101,7 +101,8 @@ added with the `WILDINTEL_PUBLISHER_WEB_ALLOWED_HOSTS` variable.
 
 ## wrong-origin
 
-A request that may change something comes from a page that is not the app's.
+A request that may change something comes from a page that is not the app's: its `Origin` is another one, or the browser says, in
+`Sec-Fetch-Site`, that it is not of this origin.
 
 ## not-opened-by-the-app
 
