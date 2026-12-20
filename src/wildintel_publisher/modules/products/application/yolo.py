@@ -6,7 +6,7 @@ from typing import Any
 
 from wildintel_publisher.modules.products.domain.envelope import YOLO
 from wildintel_publisher.modules.products.domain.ports import YoloDatasets, YoloService
-from wildintel_publisher.modules.products.domain.yolo_source import SOURCE_TYPES, source_kind
+from wildintel_publisher.modules.products.domain.yolo_source import SOURCE_TYPES, source_kind, without_credentials
 from wildintel_publisher.modules.reports.domain.ports import ReportsService
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
 
@@ -37,8 +37,9 @@ class YoloUseCases(YoloService):
         path = path.strip()
         kind = source_kind(path)
         source_type = SOURCE_TYPES[kind]
+        shown = without_credentials(path)  # an address with a password is refused, and not kept either
         fetch = {
-            "source_type": source_type, "params": {"url" if kind == "url" else "path": path},
+            "source_type": source_type, "params": {"url" if kind == "url" else "path": shown},
             "output_dir": str(output_dir), "input_dir": None,
         }
 
@@ -53,7 +54,7 @@ class YoloUseCases(YoloService):
                 task_id, product_type=YOLO, source_type=source_type, fetch=fetch, status=status, error=error,
             )
 
-        answer: dict[str, Any] = {"workingDir": None, "sourceDir": path, "datasetDir": None, "taskId": task_id}
+        answer: dict[str, Any] = {"workingDir": None, "sourceDir": shown, "datasetDir": None, "taskId": task_id}
         try:
             dataset = Path(path) if kind == "folder" else self._datasets.extract_source(path, session / "dataset")
             answer["datasetDir"] = str(dataset)

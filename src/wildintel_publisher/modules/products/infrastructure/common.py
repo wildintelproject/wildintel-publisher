@@ -280,6 +280,19 @@ def write_csv(path: Path, fieldnames: list[str], rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
+def _is_bookkeeping(path: Path, folder: Path) -> bool:
+    """Whether a file of an export is one of the app's own records, which are in its root.
+
+    Args:
+        path: The file.
+        folder: The export.
+
+    Returns:
+        True when so; a file of a folder with such a name is the dataset's.
+    """
+    return path.parent == folder and path.name in product.BOOKKEEPING_FILENAMES
+
+
 def write_checksums(output_dir: Path) -> Path:
     """Writes checksums-sha256.txt with every file of an export.
 
@@ -294,7 +307,7 @@ def write_checksums(output_dir: Path) -> Path:
     path = output_dir / CHECKSUM_FILENAME
     with path.open("w", encoding="utf-8") as f:
         for file_path in sorted(output_dir.rglob("*")):
-            if not file_path.is_file() or file_path == path or file_path.name in product.BOOKKEEPING_FILENAMES:
+            if not file_path.is_file() or file_path == path or _is_bookkeeping(file_path, output_dir):
                 continue
             rel = file_path.relative_to(output_dir).as_posix()
             f.write(f"{sha256_file(file_path)}  {rel}\n")
@@ -323,7 +336,7 @@ def check_repository_limits(
     """
     files = [
         (p.name, p.stat().st_size) for p in output_dir.rglob("*")
-        if p.is_file() and p.name not in product.BOOKKEEPING_FILENAMES
+        if p.is_file() and not _is_bookkeeping(p, output_dir)
     ] + list(planned or [])
     limits.check_limits(
         files, repository=repository, max_record_bytes=max_record_bytes, max_files=max_files, max_file_bytes=max_file_bytes,

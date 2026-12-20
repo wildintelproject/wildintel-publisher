@@ -41,3 +41,22 @@ def has_credentials(url: str) -> bool:
     """
     parts = urlsplit(url)
     return bool(parts.username or parts.password)
+
+
+def without_credentials(source: str) -> str:
+    """A source as it is written down and answered: an address loses its user and password.
+
+    Args:
+        source: What was typed or chosen.
+
+    Returns:
+        It, without them.
+
+    Examples:
+        >>> without_credentials("https://me:secret@example.org/a.zip")
+        'https://example.org/a.zip'
+    """
+    if source_kind(source) != "url" or not has_credentials(source):
+        return source
+    parts = urlsplit(source)
+    return parts._replace(netloc=parts.netloc.rpartition("@")[2]).geturl()

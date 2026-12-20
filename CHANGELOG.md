@@ -19,6 +19,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 ## Upcoming release
 
 ### Security
+- YOLO: the user and password of an address that is refused are no longer kept in the session.
 - YOLO: hidden files and folders (`.env`, `.DS_Store`…) and the `__MACOSX` of a zip made on a Mac are no longer
   published.
 - `media.csv` can no longer copy a file of this computer into the package, or write outside its folder.
@@ -248,6 +249,8 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- YOLO: two images that differ only in their extension are both listed with their boxes in `metadata.jsonl`; a file in
+  a folder named like one of the app's records has its checksum.
 - YOLO: the label files of a split with no images are checked like the rest, and warned about.
 - YOLO: the checks now say which files of `images/` and `labels/`, outside `train`, `val` and `test`, will not be
   published.
