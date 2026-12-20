@@ -6,10 +6,12 @@ import shutil
 import zipfile
 from pathlib import Path
 from typing import Callable
+from urllib.parse import urlsplit
 
 import httpx
 
 from wildintel_publisher.modules.products.domain.yolo_source import has_credentials, source_kind
+from wildintel_publisher.modules.products.infrastructure.yolo_ndjson import convert_ndjson
 from wildintel_publisher.shared.archives import extract_all
 from wildintel_publisher.shared.errors import InvalidProduct, NotEnoughSpace, SourceError
 
@@ -63,10 +65,10 @@ def dataset_folder(extracted: Path) -> Path:
 
 
 def extract_source(source: str, target: Path, *, find: Callable[[Path], Path] = dataset_folder) -> Path:
-    """Extracts the zip of a dataset, replacing what an earlier attempt left.
+    """Extracts the zip of a dataset, replacing what an earlier attempt left. An NDJSON file is read instead: its images are downloaded.
 
     Args:
-        source: The zip file, or its address.
+        source: The zip or NDJSON file, or its address.
         target: The folder to extract into.
         find: Which folder inside the zip is the product's; a YOLO dataset's by default.
 
@@ -79,6 +81,7 @@ def extract_source(source: str, target: Path, *, find: Callable[[Path], Path] = 
         NotEnoughSpace: it does not fit.
     """
     remote = source_kind(source) == "url"
+    ndjson = urlsplit(source).path.lower().endswith(".ndjson") if remote else source.lower().endswith(".ndjson")
     if remote and has_credentials(source):
         raise InvalidProduct("Give an address with no user or password in it: only direct links are supported.")
     if not remote and not Path(source).expanduser().is_file():
@@ -90,6 +93,8 @@ def extract_source(source: str, target: Path, *, find: Callable[[Path], Path] = 
         if remote:
             _download(source, downloaded)
         archive = downloaded if remote else Path(source).expanduser()
+        if ndjson and find is dataset_folder:  # one file that describes the dataset: its images are downloaded
+            return convert_ndjson(archive, target)
         if not zipfile.is_zipfile(archive):
             hint = " A link to a web page about the file does not work: it must download the zip itself." if remote else ""
             raise InvalidProduct(f"{source} is not a zip archive.{hint}")

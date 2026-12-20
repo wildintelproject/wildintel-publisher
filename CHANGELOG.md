@@ -44,6 +44,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- An AI Dataset can be given as an Ultralytics NDJSON file or the address of one: its images are downloaded and the dataset is built as `images/<split>` and `labels/<split>` with a `data.yaml`. Only object detection is read; an expired address is told by the name of the image (#130).
 - The authors of a dataset, a model, a gallery and the settings take an ORCID iD (checked with its check digit), and an AI dataset or an AI model takes keywords (#134). The ORCID goes to CITATION.cff, Zenodo and B2SHARE; the keywords go to CITATION.cff, Zenodo, B2SHARE and the tags of the Hugging Face card.
 - **Sources and Products on or off** in Settings, as in wildintel-uploader: Trapper and Agouti each have a "Use" switch (and a dot on their tab), and so does each product, whose own settings can be edited while it is on. The wizard offers only what is on; everything is on at first, and one product must stay on (#132, #133).
 - **Roboflow layout** for an AI Dataset: a dataset written as `<split>/images` and `<split>/labels` (`valid` for validation) is taken in the web app, which arranges it as `images/<split>` in its working copy (files linked, your folder untouched) (#128).

@@ -1,4 +1,4 @@
-# Ultralytics NDJSON format (not supported yet)
+# Ultralytics NDJSON format
 
 [`basic/dataset.ndjson`](basic/dataset.ndjson) is the same small dataset as [`ultralytics/basic`](../ultralytics/basic/README.md) written in
 the [NDJSON format of Ultralytics](https://docs.ultralytics.com/datasets/detect/#ultralytics-ndjson-format): one JSON object per
@@ -6,8 +6,15 @@ line, the first one for the dataset (task, name, class names) and one for each i
 (`[class_id, x_center, y_center, width, height]`) and the address it can be downloaded from.
 
 The images are not in the file, and the addresses of an export from the Ultralytics Platform are signed and expire. The addresses
-here are made up (`example.org`): the example shows the shape of the format, nothing can be downloaded from it.
+of `dataset.ndjson` are made up (`example.org`): it shows the shape of the format, and nothing can be downloaded from it.
 
-Reading it is the issue [#130](https://github.com/wildintelproject/wildintel-publisher/issues/130): the wizard would download the images and
-arrange them as `images/<split>`, like the Roboflow layout. Until then, Ultralytics converts it to folders with
-`ultralytics.data.converter.convert_ndjson_to_yolo`, and the result is an [`ultralytics/`](../ultralytics/README.md) dataset.
+To try it for real, [`basic/dataset-local.ndjson`](basic/dataset-local.ndjson) has the same lines with the images at
+`http://127.0.0.1:8000/…`. Serve them from this repository, and give the file to the wizard where it asks for the folder, the zip
+or the address:
+
+```bash
+python -m http.server 8000 --directory examples/ai_datasets/ultralytics/basic
+```
+
+The wizard downloads the images, writes the labels and a `data.yaml`, and goes on as with a dataset of [`ultralytics/`](../ultralytics/README.md).
+It reads object detection only. If an address has expired, it names the image and asks for a new export.

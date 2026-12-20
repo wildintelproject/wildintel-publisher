@@ -43,8 +43,12 @@ This `images/<split>` layout is the one read in place. Images can be nested in s
 is not changed, and what is published is in the layout above. A split in two folders (`val/` and `valid/`) is refused.
 The command line reads a dataset in place, so it asks for the `images/<split>` layout.
 
-**NDJSON.** The single-file format of Ultralytics, with the addresses of the images, is not read yet; convert it with
-`ultralytics.data.converter.convert_ndjson_to_yolo`.
+**NDJSON.** The single-file format of Ultralytics, with the address of each image, is read too, in the web app: give the
+`.ndjson` file (or its address) where a folder or a zip goes. The images are downloaded, and the labels and a `data.yaml` are
+written beside them as `images/<split>` and `labels/<split>`, in a folder of the app (your file is not changed). Only object
+detection is read, and every image needs its `url`. The addresses of an export from the Ultralytics Platform are signed and
+expire: if one has, the error names the image and asks you to export the dataset again. The command line reads folders, so it
+needs the dataset already converted.
 
 Examples of each are in `examples/ai_datasets`.
 
