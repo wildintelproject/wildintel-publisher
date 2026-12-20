@@ -1897,8 +1897,12 @@ annotation/export tool you use) and is published directly from there.</p>
 <code>val</code>, with the files linked (no second copy of the images) and the split paths of its <code>data.yaml</code> rewritten. Your folder
 is not changed, and what is published is in the layout above. A split in two folders (<code>val/</code> and <code>valid/</code>) is refused.
 The command line reads a dataset in place, so it asks for the <code>images/&lt;split&gt;</code> layout.</p>
-<p><strong>NDJSON.</strong> The single-file format of Ultralytics, with the addresses of the images, is not read yet; convert it with
-<code>ultralytics.data.converter.convert_ndjson_to_yolo</code>.</p>
+<p><strong>NDJSON.</strong> The single-file format of Ultralytics, with the address of each image, is read too, in the web app: give the
+<code>.ndjson</code> file (or its address) where a folder or a zip goes. The images are downloaded, and the labels and a <code>data.yaml</code> are
+written beside them as <code>images/&lt;split&gt;</code> and <code>labels/&lt;split&gt;</code>, in a folder of the app (your file is not changed). Only object
+detection is read, and every image needs its <code>url</code>. The addresses of an export from the Ultralytics Platform are signed and
+expire: if one has, the error names the image and asks you to export the dataset again. The command line reads folders, so it
+needs the dataset already converted.</p>
 <p>Examples of each are in <code>examples/ai_datasets</code>.</p>
 <p>A label file shares its image's relative
 path (<code>images/train/site-a/0001.jpg</code> ↔ <code>labels/train/site-a/0001.txt</code>).</p>
