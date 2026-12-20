@@ -10,6 +10,7 @@ images/, and removes the loose files — B2SHARE's API caps each record at
 100 files, so uploading one file per image the old way isn't viable)."""
 import csv
 import io
+import hashlib
 import json
 import os
 import subprocess
@@ -451,7 +452,8 @@ def test_b2share_upload_resumes_by_skipping_files_the_draft_already_has(camtrapd
 
     existing_draft = {
         "id": "rec-3", "links": {}, "pids": {},
-        "files": {"enabled": True, "count": 1, "entries": {"README.md": {"key": "README.md", "size": 10}}},
+        "files": {"enabled": True, "count": 1, "entries": {"README.md": {
+            "key": "README.md", "checksum": "md5:" + hashlib.md5((output_dir / "README.md").read_bytes()).hexdigest()}}},
     }
     uploaded_filenames = []
 

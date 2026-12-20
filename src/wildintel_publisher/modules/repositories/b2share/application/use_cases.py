@@ -27,6 +27,7 @@ from wildintel_publisher.modules.repositories.b2share.domain.record import (
     build_pid_url,
     build_record_url,
     citation_url,
+    draft_checksums,
     draft_entries,
     extract_pid,
     record_summary,
@@ -287,7 +288,8 @@ class B2ShareUseCases(B2ShareService):
             version=meta.get("version"),
         )
         api = self._api
-        already_uploaded: set[str] = set()
+        held: set[str] = set()  # what the draft lists, whole or not
+        checksums: dict[str, str] = {}
         record = self._files.read_record(output_dir, RECORD_FILENAME)
         if record is not None:
             record_id = record["record_id"]
@@ -299,8 +301,8 @@ class B2ShareUseCases(B2ShareService):
                     "For a new version, delete b2share_record.json and run 'b2share upload' again "
                     "(this will create a new draft, unrelated to the already-published one)."
                 )
-            # What the draft lists is the truth of what was sent, not any local state.
-            already_uploaded = draft_entries(remote)
+            # What the draft holds is the truth of what was sent, not any local state.
+            held, checksums = draft_entries(remote), draft_checksums(remote)
         elif existing_record_id:
             self._say(f"Creating a new version of B2SHARE record {existing_record_id}...")
             record_id = api.new_version(environment, token, existing_record_id)["id"]
@@ -333,12 +335,16 @@ class B2ShareUseCases(B2ShareService):
             self._say(f"[green]✔  DOI reserved ahead of upload: {pid}[/green]")
 
         files = [p for p in self._files.files(output_dir) if p.name not in (RECORD_FILENAME, *BOOKKEEPING_FILENAMES)]
-        to_upload = [p for p in files if p.name not in already_uploaded]
+        # Skipped only when the draft holds the same content: a file patched since (a DOI of another repository) goes again.
+        unchanged = {p.name for p in files if p.name in checksums and checksums[p.name] == self._files.md5(p)}
+        to_upload = [p for p in files if p.name not in unchanged]
         for path in files:
-            if path.name in already_uploaded:
+            if path.name in unchanged:
                 self._say(f"  [green]✓[/green] {path.name} (already uploaded, skipped)")
         self._say(f"Uploading {len(to_upload)} metadata file(s) to draft {record_id} ...")
         for path in to_upload:
+            if path.name in held:
+                api.delete_file(environment, token, record_id, path.name)
             api.upload_file(environment, token, record_id, path)
             self._say(f"  [green]✓[/green] {path.name}")
 

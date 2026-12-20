@@ -2,6 +2,7 @@
 Zenodo REST API and image downloads are mocked out (no real network)."""
 import csv
 import io
+import hashlib
 import json
 import os
 import subprocess
@@ -616,7 +617,7 @@ def test_zenodo_upload_resumes_by_skipping_files_the_deposition_already_has(camt
     existing_deposition = {
         "id": 555, "links": {"bucket": "https://sandbox.zenodo.org/api/files/bucket-abc"},
         "metadata": {}, "state": "unsubmitted", "submitted": False,
-        "files": [{"id": "f1", "filename": "README.md", "filesize": 10}],
+        "files": [{"id": "f1", "filename": "README.md", "checksum": hashlib.md5((output_dir / "README.md").read_bytes()).hexdigest()}],
     }
     uploaded_filenames = []
 

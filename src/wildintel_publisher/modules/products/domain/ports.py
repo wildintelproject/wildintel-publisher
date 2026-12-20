@@ -562,6 +562,17 @@ class RecordFiles(ABC):
         """
 
     @abstractmethod
+    def md5(self, path: Path) -> str:
+        """The MD5 of a file, which is how a repository says what it holds.
+
+        Args:
+            path: The file.
+
+        Returns:
+            It, in hexadecimal.
+        """
+
+    @abstractmethod
     def replace_text(self, path: Path, old: str, new: str) -> None:
         """Replaces a text in a file; nothing happens if there is none.
 
