@@ -152,6 +152,7 @@ export interface GBIFInstallation {
  * json_schema_extra={"secret": True}) never comes back as a value, only as
  * a has_<field> boolean. */
 export type LogLevel = 'ERROR' | 'WARNING' | 'INFO' | 'DEBUG'
+export type Mode = 'normal' | 'expert'
 
 /** One saved S3-compatible remote — the secrets only show up as has_<field>. */
 export interface S3Remote {
@@ -190,6 +191,8 @@ export interface AppSettings {
     default_sessions_dir: string
     /** Whether the welcome page is shown when the app opens. */
     show_welcome: boolean
+    /** Normal shows what most people need; expert shows every option too. */
+    mode: Mode
   }
   AGOUTI: {
     base_url: string
@@ -269,7 +272,7 @@ export interface AppSettings {
  * blank keeps the one already saved, same rule as everywhere else in this
  * app (see TrapperConnectionForm). */
 export interface AppSettingsUpdate {
-  GENERAL: { log_level: LogLevel; reports_dir: string | null; sessions_dir: string | null; show_welcome: boolean }
+  GENERAL: { log_level: LogLevel; reports_dir: string | null; sessions_dir: string | null; show_welcome: boolean; mode: Mode }
   CAMTRAPDP: AppSettings['CAMTRAPDP']
   AGOUTI: Omit<AppSettings['AGOUTI'], 'has_api_key'> & { api_key: string | null }
   TRAPPER: Omit<AppSettings['TRAPPER'], 'has_user_password'> & {

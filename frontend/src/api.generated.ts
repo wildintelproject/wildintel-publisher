@@ -3264,7 +3264,7 @@ export interface components {
         };
         /**
          * GeneralSettings
-         * @description The section of the app itself: its log, its folders and its welcome page.
+         * @description The section of the app itself: its log, its folders, its welcome page and its mode.
          */
         GeneralSettings: {
             /**
@@ -3274,6 +3274,13 @@ export interface components {
              * @enum {string}
              */
             log_level: "ERROR" | "WARNING" | "INFO" | "DEBUG";
+            /**
+             * Mode
+             * @description Normal shows what most people need; expert shows every option too. (GENERAL.mode)
+             * @default normal
+             * @enum {string}
+             */
+            mode: "normal" | "expert";
             /**
              * Reports Dir
              * @description A folder of its own for the reports of the validations and publications, instead of the "reports" folder inside the app's documents folder. (GENERAL.reports_dir)

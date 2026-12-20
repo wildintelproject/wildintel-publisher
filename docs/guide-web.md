@@ -144,9 +144,19 @@ or identifier. Where it was read from is not known, so you choose the source for
 the `publications` folder beside your settings file. Publications made with the command line are
 not added to it.
 
+## Settings
+
+**Settings** groups what you configure: **General**, **Sources** (tabs Trapper and Agouti), **Products**, **Repositories**,
+**S3 image hosting** and **Entities** (tabs Organizations and Authors).
+
+The **Mode** card of **General** chooses what the app shows. **Normal** (the default) keeps to what most people need.
+**Expert** also shows the advanced options: the log level and the log file, the parallel downloads and retries of Trapper,
+the transfers to S3, and the sections **Reports**, **Config** and **Backups**. It applies once saved. The file
+`settings.toml` keeps it as `GENERAL.mode`, `"normal"` or `"expert"`.
+
 ## Backups
 
-**Settings › Backups** keeps what the app knows, or moves it to another computer.
+**Settings › Backups** *(expert)* keeps what the app knows, or moves it to another computer.
 
 A backup is a `.zip` with your configs and the list of published products, and the reports if you ask
 for them. It never holds passwords, tokens, images, packages or unfinished sessions, nor the reports

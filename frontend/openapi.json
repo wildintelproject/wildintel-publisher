@@ -2579,7 +2579,7 @@
         "type": "object"
       },
       "GeneralSettings": {
-        "description": "The section of the app itself: its log, its folders and its welcome page.",
+        "description": "The section of the app itself: its log, its folders, its welcome page and its mode.",
         "properties": {
           "log_level": {
             "default": "INFO",
@@ -2591,6 +2591,16 @@
               "DEBUG"
             ],
             "title": "Log Level",
+            "type": "string"
+          },
+          "mode": {
+            "default": "normal",
+            "description": "Normal shows what most people need; expert shows every option too. (GENERAL.mode)",
+            "enum": [
+              "normal",
+              "expert"
+            ],
+            "title": "Mode",
             "type": "string"
           },
           "reports_dir": {
