@@ -1,7 +1,7 @@
 """The shape of settings.toml, validated with Pydantic: each section, its fields, their descriptions and which are secrets."""
 import uuid
 from pathlib import Path
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, get_args
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -9,6 +9,8 @@ from wildintel_publisher.modules.settings.domain import rules
 
 LogLevel = Literal["ERROR", "WARNING", "INFO", "DEBUG"]
 Mode = Literal["normal", "expert"]
+ProductId = Literal["camtrapdp", "yolo", "software", "ai_model", "image_gallery"]
+PRODUCT_IDS: tuple[ProductId, ...] = get_args(ProductId)
 
 
 def slug_to_dataset_name(slug: str) -> str:
@@ -91,6 +93,11 @@ class TrapperSettings(BaseModel):
     The environment variables ``WILDINTEL_BASE_URL``, ``WILDINTEL_USER_NAME`` and ``WILDINTEL_USER_PASSWORD`` take priority over
     these values. The defaults of the package itself are in ``CamtrapDPSettings``.
     """
+    enabled: bool = Field(
+        default=True,
+        description="Whether the web app offers Trapper as a source of a Camtrap DP. (TRAPPER.enabled)",
+        json_schema_extra={"web_only": True},
+    )
     base_url: Optional[str] = Field(
         default=None,
         description=(
@@ -149,6 +156,11 @@ class TrapperSettings(BaseModel):
 
 class AgoutiSettings(BaseModel):
     """Where a Camtrap DP is fetched from in Agouti (https://docs.agouti.eu/api/endpoints.html)."""
+    enabled: bool = Field(
+        default=True,
+        description="Whether the web app offers Agouti as a source of a Camtrap DP. (AGOUTI.enabled)",
+        json_schema_extra={"web_only": True},
+    )
     base_url: str = Field(
         default="https://api.agouti.eu", description="Address of Agouti's API. (AGOUTI.base_url)",
     )
@@ -764,6 +776,10 @@ class ProductSettings(BaseModel):
         ],
         description="Selectable publisher/rights holder organizations for the web wizard's metadata-editing step. (PRODUCT.organizations)",
     )
+    enabled_products: list[ProductId] = Field(
+        default_factory=lambda: list(PRODUCT_IDS),
+        description="The products the web wizard offers; at least one. (PRODUCT.enabled_products)",
+    )
     authors: list[Author] = Field(
         default_factory=lambda: [
             Author(
@@ -807,6 +823,24 @@ class ProductSettings(BaseModel):
         ],
         description="Selectable authors the web wizard's metadata-editing step can add to a product. (PRODUCT.authors)",
     )
+
+    @field_validator("enabled_products")
+    @classmethod
+    def _at_least_one_product(cls, value: list[ProductId]) -> list[ProductId]:
+        """Checks that the wizard has something to offer, and each product once.
+
+        Args:
+            value: The products.
+
+        Returns:
+            Them, in the order of ``PRODUCT_IDS``.
+
+        Raises:
+            ValueError: there is none.
+        """
+        if not value:
+            raise ValueError("at least one product must stay on")
+        return [product for product in PRODUCT_IDS if product in value]
 
 
 class Settings(BaseModel):

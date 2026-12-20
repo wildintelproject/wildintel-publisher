@@ -45,6 +45,21 @@ def _is_secret_field(model: Type[BaseModel], field: str) -> bool:
     return bool(isinstance(extra, dict) and extra.get("secret"))
 
 
+def _asked_fields(model: type[BaseModel]) -> list[str]:
+    """The fields the configuration assistant asks for: not those that only the web app uses.
+
+    Args:
+        model: The model of the section.
+
+    Returns:
+        Their names.
+    """
+    return [
+        field for field, info in model.model_fields.items()
+        if not (isinstance(info.json_schema_extra, dict) and info.json_schema_extra.get("web_only"))
+    ]
+
+
 def _format_value(value: Any, secret: bool = False) -> str:
     """A value as it is shown.
 
@@ -248,7 +263,7 @@ def build_section_config_app(section: str, model: Type[BaseModel]) -> typer.Type
         print_section(f"{section} fields")
 
         new_settings = settings
-        for field in model.model_fields:
+        for field in _asked_fields(model):
             value = _prompt_field(getattr(new_settings, section), field)
             new_settings = _apply_update(new_settings, field, value)
             secret = _is_secret_field(model, field)
@@ -261,7 +276,7 @@ def build_section_config_app(section: str, model: Type[BaseModel]) -> typer.Type
         table.add_column("New value")
         changed = False
         new_section_model = getattr(new_settings, section)
-        for field in model.model_fields:
+        for field in _asked_fields(model):
             old_value = getattr(original_section_model, field)
             new_value = getattr(new_section_model, field)
             if old_value != new_value:

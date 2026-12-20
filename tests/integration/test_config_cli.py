@@ -173,3 +173,11 @@ def test_get_masks_a_secret():
 
     assert result.exit_code == 0, result.output
     assert "hf_not_to_be_seen" not in result.output
+
+
+def test_the_assistant_does_not_ask_for_what_only_the_web_app_uses():
+    from wildintel_publisher.entrypoints.cli.config_commands import _asked_fields
+    from wildintel_publisher.modules.settings.infrastructure.schema import AgoutiSettings, TrapperSettings
+
+    assert "enabled" not in _asked_fields(TrapperSettings) and "base_url" in _asked_fields(TrapperSettings)
+    assert "enabled" not in _asked_fields(AgoutiSettings)

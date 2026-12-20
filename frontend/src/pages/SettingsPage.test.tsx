@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { api } from '../api'
 import SettingsPage from './SettingsPage'
@@ -17,9 +17,9 @@ const APP_SETTINGS: AppSettings = {
     license_url: 'https://creativecommons.org/licenses/by-nc/4.0/', dataset_slug: 'wildintel-camtrapdp',
     dataset_name: 'Wildintel Camtrapdp', description: null,
   },
-  AGOUTI: { base_url: 'https://api.agouti.eu', has_api_key: false, export_timeout_minutes: 240 },
+  AGOUTI: { enabled: true, base_url: 'https://api.agouti.eu', has_api_key: false, export_timeout_minutes: 240 },
   TRAPPER: {
-    base_url: 'https://trapper.example.org', user_name: 'jane@example.org', has_user_password: true, project_id: 12,
+    enabled: true, base_url: 'https://trapper.example.org', user_name: 'jane@example.org', has_user_password: true, project_id: 12,
     download_workers: 4, retry_attempts: 3, retry_wait_seconds: 2,
   },
   HFH: {
@@ -53,6 +53,7 @@ const APP_SETTINGS: AppSettings = {
   PRODUCT: {
     organizations: [{ title: 'University of Huelva', path: 'https://www.uhu.es/', email: null, gbif_sandbox_organization_key: null, gbif_production_organization_key: null }],
     authors: [{ name: 'Jane Doe', affiliation: 'University of Huelva' }],
+    enabled_products: ['camtrapdp', 'yolo', 'software', 'ai_model', 'image_gallery'],
   },
 }
 
@@ -91,6 +92,55 @@ const section = async (name: string) => {
 }
 
 describe('SettingsPage', () => {
+  it('turns products on or off, and sets up only the ones that are on', async () => {
+    render(<SettingsPage onClose={vi.fn()} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Products' }))
+
+    for (const name of ['Camtrap DP', 'AI Dataset', 'Software Application', 'AI Model', 'Image Gallery']) {
+      expect(screen.getByRole('switch', { name: `Use ${name}` })).toHaveAttribute('aria-checked', 'true')
+    }
+    expect(screen.getByRole('button', { name: 'Edit Camtrap DP' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('switch', { name: 'Use Camtrap DP' }))
+    expect(screen.queryByRole('button', { name: 'Edit Camtrap DP' })).not.toBeInTheDocument()
+    expect(screen.getByText('Not offered in the wizard', { selector: 'p' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('switch', { name: 'Use Software Application' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(mockedApi.saveSettings).toHaveBeenCalled())
+    expect(mockedApi.saveSettings.mock.calls[0][0].PRODUCT.enabled_products).toEqual(['yolo', 'ai_model', 'image_gallery'])
+  })
+
+  it('does not save with every product off', async () => {
+    render(<SettingsPage onClose={vi.fn()} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Products' }))
+    for (const name of ['Camtrap DP', 'AI Dataset', 'Software Application', 'AI Model', 'Image Gallery']) {
+      await userEvent.click(screen.getByRole('switch', { name: `Use ${name}` }))
+    }
+
+    expect(screen.getByText('At least one product must stay on.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  it('turns Trapper and Agouti on or off from Sources, a dot on each tab saying which is used', async () => {
+    mockedApi.getSettings.mockResolvedValue({ ...APP_SETTINGS, AGOUTI: { ...APP_SETTINGS.AGOUTI, enabled: false } })
+    render(<SettingsPage onClose={vi.fn()} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Sources' }))
+
+    expect(within(screen.getByRole('tab', { name: 'Trapper' })).getByTitle('Used')).toBeInTheDocument()
+    expect(within(screen.getByRole('tab', { name: 'Agouti' })).getByTitle('Not used')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Use Trapper' })).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(screen.getByRole('switch', { name: 'Use Trapper' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Agouti' }))
+    expect(screen.getByRole('switch', { name: 'Use Agouti' })).toHaveAttribute('aria-checked', 'false')
+    await userEvent.click(screen.getByRole('switch', { name: 'Use Agouti' }))
+    expect(screen.getByLabelText('Agouti API URL')).toHaveValue('https://api.agouti.eu') // what is set up stays
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(mockedApi.saveSettings).toHaveBeenCalled())
+    const update = mockedApi.saveSettings.mock.calls[0][0]
+    expect([update.TRAPPER.enabled, update.AGOUTI.enabled]).toEqual([false, true])
+  })
+
   it('shows only what most people need in normal mode, and everything in expert mode', async () => {
     mockedApi.getSettings.mockResolvedValue({ ...APP_SETTINGS, GENERAL: { ...APP_SETTINGS.GENERAL, mode: 'normal' } })
     render(<SettingsPage onClose={vi.fn()} />)
@@ -630,7 +680,7 @@ describe('SettingsPage', () => {
 
     await waitFor(() => expect(mockedApi.saveSettings).toHaveBeenCalled())
     expect(mockedApi.saveSettings.mock.calls[0][0].AGOUTI).toEqual({
-      base_url: 'https://api.agouti.eu', api_key: null, export_timeout_minutes: 30,
+      enabled: true, base_url: 'https://api.agouti.eu', api_key: null, export_timeout_minutes: 30,
     })
   })
 })

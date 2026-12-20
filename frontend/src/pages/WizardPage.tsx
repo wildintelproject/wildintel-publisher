@@ -46,7 +46,7 @@ import { ComparisonNotice, ConflictNotices } from '../components/RecordNotices'
 import { identifierToLookUp, lastVersion } from '../publications'
 import { withOrganizationDefaults, yoloMetadataForSave, yoloMetadataValid } from '../yoloMetadata'
 import { missingRequiredFields } from '../types'
-import { CAMTRAPDP_CONTRIBUTOR_ROLES } from '../types'
+import { CAMTRAPDP_CONTRIBUTOR_ROLES, PUBLISHABLE_PRODUCTS } from '../types'
 import type {
   Organization, ProductAuthor, DatapackageContributor, DatapackageSummary, ProductType, PublishSessionSummary,
   Publication, SessionFetch, SessionPreprocessing, SessionSummary, AgoutiDownloadSelection, TrapperDownloadSelection, YoloDataYamlFields,
@@ -367,6 +367,10 @@ function initialStepForPhase(phase: SessionSummary['phase'] | undefined): number
 }
 
 interface Props {
+  /** Which sources of a Camtrap DP are offered: Settings can turn Trapper and Agouti off. Both when not given. */
+  sources?: { trapper: boolean; agouti: boolean }
+  /** Which products are offered: Settings can turn them off. All when not given. */
+  products?: ProductType[]
   /** "Done" on the final screen — back to the start page. */
   onFinish?: () => void
   /** A session an earlier interruption left on disk — when given, the
@@ -397,7 +401,7 @@ interface Props {
   active?: boolean
 }
 
-export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack, active = true }: Props) {
+export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack, sources = { trapper: true, agouti: true }, products = PUBLISHABLE_PRODUCTS, active = true }: Props) {
   // A YOLO dataset has no "Package" step: its metadata is all there is to review, so the step after
   // the metadata is where to publish (see skipsPackageStep).
   const [step, setStep] = useState(() => {
@@ -806,7 +810,8 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   const canProceed = (sourceType === 'trapper' && trapperSelection !== null) || (sourceType === 'agouti' && agoutiSelection !== null) || (sourceType === 'local' && localSelection !== null) || (sourceType === 'git' && gitUrl !== null) || (sourceType === 'archive' && archiveSourceUrl !== null)
   const isDownloading = download.status === 'running'
   const supportedRepos = productType ? REPOS_BY_PRODUCT_TYPE[productType] : []
-  const sourceOptions = productType ? SOURCE_OPTIONS_BY_PRODUCT_TYPE[productType] : []
+  const sourceOptions = (productType ? SOURCE_OPTIONS_BY_PRODUCT_TYPE[productType] : [])
+    .filter((option) => (option.value !== 'trapper' || sources.trapper) && (option.value !== 'agouti' || sources.agouti))
   const metadataComplete = summary !== null && missingRequiredFields(summary).length === 0
   // For a new version: whatever version the product ended up with (the
   // editor's, or — for Software — its own CITATION.cff's) must be newer
@@ -1643,7 +1648,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
           <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">Choose the type of product you want to fetch and publish.</p>
 
           <ProductCards
-            options={PRODUCT_OPTIONS}
+            options={PRODUCT_OPTIONS.filter((o) => !o.available || products.includes(o.value))}
             value={productType}
             onChoose={(value) => {
               setProductType(value)

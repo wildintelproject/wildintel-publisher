@@ -67,3 +67,28 @@ def test_the_mode_is_normal_until_expert_is_chosen_and_nothing_else_is_accepted(
     assert service.load().GENERAL.mode == "expert"
     with pytest.raises(ValidationError):
         Settings.model_validate({"GENERAL": {"mode": "wizard"}})
+
+
+def test_every_product_is_on_until_one_is_turned_off_and_one_must_stay(tmp_path):
+    import pytest
+    from pydantic import ValidationError
+
+    service = _service(tmp_path)
+    settings = service.load()
+    assert settings.PRODUCT.enabled_products == ["camtrapdp", "yolo", "software", "ai_model", "image_gallery"]
+    settings.PRODUCT.enabled_products = ["ai_model", "yolo"]
+    service.save(settings)
+    assert service.load().PRODUCT.enabled_products == ["yolo", "ai_model"]  # in the order of the products
+    with pytest.raises(ValidationError):
+        Settings.model_validate({"PRODUCT": {"enabled_products": []}})
+    with pytest.raises(ValidationError):
+        Settings.model_validate({"PRODUCT": {"enabled_products": ["camtrapdp", "wizard"]}})
+
+
+def test_sources_are_on_by_default_and_remembered_when_turned_off(tmp_path):
+    service = _service(tmp_path)
+    settings = service.load()
+    assert settings.TRAPPER.enabled is True and settings.AGOUTI.enabled is True
+    settings.TRAPPER.enabled = False
+    service.save(settings)
+    assert service.load().TRAPPER.enabled is False and service.load().AGOUTI.enabled is True

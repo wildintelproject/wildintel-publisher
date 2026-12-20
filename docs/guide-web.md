@@ -149,6 +149,12 @@ not added to it.
 **Settings** groups what you configure: **General**, **Sources** (tabs Trapper and Agouti), **Products**, **Repositories**,
 **S3 image hosting** and **Entities** (tabs Organizations and Authors).
 
+In **Sources**, Trapper and Agouti each have a **Use** switch, and a dot on their tab says which is used. A source that is turned
+off is not offered in the wizard; what was set up for it is kept. In **Products**, each product (Camtrap DP, AI Dataset, Software
+Application, AI Model, Image Gallery) has a switch too: the wizard offers only the products that are on, the ones that are on can be set
+up (for now only Camtrap DP has settings), and at least one must stay on. Everything is on at first. They are saved as `TRAPPER.enabled`,
+`AGOUTI.enabled` and `PRODUCT.enabled_products` in `settings.toml`.
+
 The **Mode** card of **General** chooses what the app shows. **Normal** (the default) keeps to what most people need.
 **Expert** also shows the advanced options: the log level and the log file, the parallel downloads and retries of Trapper,
 the transfers to S3, and the sections **Reports**, **Config** and **Backups**. It applies once saved. The file

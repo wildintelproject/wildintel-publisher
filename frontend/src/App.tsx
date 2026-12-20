@@ -11,7 +11,8 @@ import WizardPage from './pages/WizardPage'
 import { api } from './api'
 import { ACCESS_REFUSED } from './access'
 import { OPEN_SETTINGS_EVENT } from './components/InstancePicker'
-import type { PublicationRecord, SessionSummary } from './types'
+import type { ProductType, PublicationRecord, SessionSummary } from './types'
+import { PUBLISHABLE_PRODUCTS } from './types'
 
 export default function App() {
   const [currentVersion, setCurrentVersion] = useState<string | null>(null)
@@ -39,6 +40,10 @@ export default function App() {
   const [fromRecord, setFromRecord] = useState<PublicationRecord | null>(null)
   // Whether the welcome page is turned off (GENERAL.show_welcome); null until the settings have been read.
   const [welcomeOff, setWelcomeOff] = useState<boolean | null>(null)
+  // Which sources of a Camtrap DP the wizard offers (TRAPPER.enabled, AGOUTI.enabled); both until the settings have been read.
+  const [sources, setSources] = useState({ trapper: true, agouti: true })
+  // The products the wizard offers (PRODUCT.enabled_products); all until the settings have been read.
+  const [products, setProducts] = useState<ProductType[]>(PUBLISHABLE_PRODUCTS)
   // Counts the runs that were left, so the next one starts from a clean wizard when it shows up in the same place.
   const [run, setRun] = useState(0)
   useEffect(() => {
@@ -50,7 +55,11 @@ export default function App() {
   useEffect(() => {
     if (settingsOpen) return
     api.getSettings()
-      .then((s) => setWelcomeOff(s.GENERAL.show_welcome === false))
+      .then((s) => {
+        setWelcomeOff(s.GENERAL.show_welcome === false)
+        setSources({ trapper: s.TRAPPER.enabled !== false, agouti: s.AGOUTI.enabled !== false })
+        setProducts(s.PRODUCT.enabled_products ?? PUBLISHABLE_PRODUCTS)
+      })
       .catch(() => setWelcomeOff(false))
   }, [settingsOpen])
   // Forms deep in the wizard link to the settings (e.g. where the Zenodo token lives).
@@ -143,7 +152,7 @@ export default function App() {
         )}
         <div className={settingsOpen || publishedOpen || repeating ? 'hidden' : ''}>
           {wizardShown
-            ? <WizardPage key={run} active={!settingsOpen && !publishedOpen && !repeating} fromRecord={fromRecord ?? undefined} onBack={welcomeOff === false ? backToWelcome : undefined} resumeSession={resumeSession ?? undefined} onFinish={() => { setFromRecord(null); setResumeSession(null); setStarted(false); setRun((r) => r + 1) }} />
+            ? <WizardPage key={run} sources={sources} products={products} active={!settingsOpen && !publishedOpen && !repeating} fromRecord={fromRecord ?? undefined} onBack={welcomeOff === false ? backToWelcome : undefined} resumeSession={resumeSession ?? undefined} onFinish={() => { setFromRecord(null); setResumeSession(null); setStarted(false); setRun((r) => r + 1) }} />
             : showResumeScreen
               ? (
                 <ResumeSessionsPage
