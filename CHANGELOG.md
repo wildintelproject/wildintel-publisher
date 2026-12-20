@@ -19,6 +19,10 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 ## Upcoming release
 
 ### Security
+- `media.csv` can no longer copy a file of this computer into the package, or write outside its folder.
+- S3: only the images of the public rows are uploaded, not everything found in `images/`.
+- `config get` masks tokens and passwords, as `config show` does, and the GBIF user is not kept in a session.
+- Downloads from Zenodo and B2SHARE: names that are paths are refused and the token goes only to the repository.
 - Web: the local API answers only to this computer's names (`Host`), so that another site cannot reach it by DNS
   rebinding, and takes what changes something only from the app's own pages (`Origin`).
 - Web: the app makes a token each time it starts and opens the browser with it; the API then answers only that browser,
@@ -26,6 +30,9 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Changed
+- Web: no route is a coroutine, as in the other WildINTEL apps; publications and downloads run on threads of their own.
+- Inside, the app follows its ports and adapters architecture more strictly: two new modules (`files`, `updates`), the
+  command line takes its services from the same container as the web app, and more rules are held by tests.
 - Web: the errors of the API are problem details ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)), as in
   wildintel-uploader: every error is answered as `application/problem+json` with its kind (`type`, an entry of the new
   page *API errors*), a `title`, the `status`, the same `detail` as before and the address asked. A request that does
@@ -239,6 +246,18 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- Publishing to several repositories: the `CITATION.cff` and `README.md` patched with the DOIs of the others now
+  reach Zenodo and B2SHARE, which kept the first ones. Records already published may lack those identifiers.
+- Web: a publication that failed after Hugging Face Hub tagged its version can be resumed, and *Retry* resumes the
+  session instead of starting a new publication.
+- Web: resuming a dry run no longer asks for credentials, nor does resuming with its prepared files gone fail with an
+  unforeseen error.
+- GBIF: the new endpoint is added before the old one is deleted, so a failure never leaves the dataset without one.
+- An image half written by an interrupted run is no longer published as it is.
+- Zenodo and B2SHARE: a record of the sandbox in a folder is no longer reused for production, or the reverse.
+- S3: a dry run no longer rewrites `filePath` of `media.csv` with addresses where nothing was uploaded.
+- Web: when the earlier changes of a publication cannot be applied, the wizard says that they are not in what it shows.
+- `config set` takes the GBIF installations, written as JSON.
 - Software: when the tag of the version cannot be checked out (for example, a file changed in the clone is in the
   way), the app says so, with what git answered, instead of failing with an unforeseen error.
 - Software: when a repository has its own `metadata.json`, the copy kept as `SOURCE_metadata.json` is now that of
