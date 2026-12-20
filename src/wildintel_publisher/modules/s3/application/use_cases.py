@@ -7,6 +7,7 @@ again is harmless."""
 from __future__ import annotations
 
 import asyncio
+import threading
 import logging
 import uuid
 from pathlib import Path
@@ -16,6 +17,7 @@ from wildintel_publisher.modules.products.domain.ports import PackageMedia
 from wildintel_publisher.modules.s3.domain.objects import Connection, Remote, content_key, public_url, resolve_credentials
 from wildintel_publisher.modules.s3.domain.ports import ObjectStore, Progress, S3Config, S3Service
 from wildintel_publisher.shared.errors import InvalidRequest, InvalidValue
+from wildintel_publisher.shared import background
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +55,7 @@ class S3UseCases(S3Service):
         self._config, self._store, self._media = config, store, media
         # In memory: one process, gone on restart. Kept by whoever builds this, so that every instance sees the same ones.
         self._tasks = tasks
-        self._running: set[asyncio.Task] = set()
+        self._running: set[threading.Thread] = set()
 
     def list_remotes(self) -> list[dict]:
         """See ``S3Service.list_remotes``."""
@@ -215,14 +217,12 @@ class S3UseCases(S3Service):
         self._tasks[task_id] = _initial_status()
         coroutine = self._run(task_id, input_dir=input_dir, media_dir=media_dir, config=config)
         try:
-            task = asyncio.create_task(coroutine)
+            background.start(coroutine, self._running)
         except BaseException:
             # Not started: not left as a task that runs for ever.
             coroutine.close()
             del self._tasks[task_id]
             raise
-        self._running.add(task)
-        task.add_done_callback(self._running.discard)
         return task_id
 
     def upload_status(self, task_id: str) -> dict[str, Any] | None:

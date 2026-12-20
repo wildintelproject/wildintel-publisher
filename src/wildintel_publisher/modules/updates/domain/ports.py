@@ -21,7 +21,7 @@ class UpdatesService(ABC):
         """
 
     @abstractmethod
-    async def check_for_update(self) -> dict[str, Any]:
+    def check_for_update(self) -> dict[str, Any]:
         """Whether a newer release of the web app exists.
 
         Returns:
@@ -50,7 +50,7 @@ class Releases(ABC):
         """
 
     @abstractmethod
-    async def published(self) -> list[dict]:
+    def published(self) -> list[dict]:
         """The latest releases of the project.
 
         Returns:

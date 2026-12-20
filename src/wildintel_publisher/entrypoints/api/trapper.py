@@ -196,7 +196,7 @@ def deployments(req: DeploymentsRequest, trapper: FromDishka[TrapperService]) ->
 
 
 @router.post("/download", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def download(req: DownloadRequest, trapper: FromDishka[TrapperService]) -> dict:
+def download(req: DownloadRequest, trapper: FromDishka[TrapperService]) -> dict:
     """Starts fetching the Camtrap DP of a project; poll ``GET /api/trapper/download/{task_id}``.
 
     \f
@@ -247,7 +247,7 @@ def download_status(task_id: str, trapper: FromDishka[TrapperService]) -> dict:
 
 
 @router.post("/download/{task_id}/resume", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def resume_download(task_id: str, req: TrapperCredentials, trapper: FromDishka[TrapperService]) -> dict:
+def resume_download(task_id: str, req: TrapperCredentials, trapper: FromDishka[TrapperService]) -> dict:
     """Repeats an interrupted download, with the user and password given again.
 
     \f

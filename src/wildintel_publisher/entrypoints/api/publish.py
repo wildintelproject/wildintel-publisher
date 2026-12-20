@@ -59,7 +59,7 @@ def _prepare(
 
 
 @router.post("/start", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def start(req: PublishAllRequest, publishing: FromDishka[PublishingService], sessions_service: FromDishka[SessionsService]) -> dict:
+def start(req: PublishAllRequest, publishing: FromDishka[PublishingService], sessions_service: FromDishka[SessionsService]) -> dict:
     """Starts publishing to several repositories in the background; poll ``GET /api/publish/{task_id}``.
 
     \f
@@ -114,7 +114,7 @@ def sessions(publishing: FromDishka[PublishingService]) -> list[dict]:
 
 
 @router.post("/sessions/{task_id}/resume", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def resume(task_id: str, req: ResumePublishRequest, publishing: FromDishka[PublishingService], sessions_service: FromDishka[SessionsService]) -> dict:
+def resume(task_id: str, req: ResumePublishRequest, publishing: FromDishka[PublishingService], sessions_service: FromDishka[SessionsService]) -> dict:
     """Resumes an interrupted publication: the same repositories in the same order, with the credentials given again. What is already done is not done again.
 
     \f

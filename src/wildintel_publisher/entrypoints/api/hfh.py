@@ -130,7 +130,7 @@ def test_token(req: HFHTestTokenRequest, hfh: FromDishka[HFHService]) -> dict:
 
 
 @router.post("/publish", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def publish(req: HFHPublishRequest, hfh: FromDishka[HFHService]) -> dict:
+def publish(req: HFHPublishRequest, hfh: FromDishka[HFHService]) -> dict:
     """Start prepare -> upload -> release as a background task.
     Returns a task_id; poll GET /api/hfh/publish/{task_id} for status.\f
 

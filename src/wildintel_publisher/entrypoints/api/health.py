@@ -38,7 +38,7 @@ def version(updates: FromDishka[UpdatesService]) -> dict:
 
 
 @router.get("/api/version/check", response_model=VersionCheckAnswer, response_model_exclude_unset=True)
-async def version_check(updates: FromDishka[UpdatesService]) -> dict:
+def version_check(updates: FromDishka[UpdatesService]) -> dict:
     """Whether a newer release of the web app exists.
 
     \f
@@ -46,4 +46,4 @@ async def version_check(updates: FromDishka[UpdatesService]) -> dict:
     Returns:
         See ``UpdatesService.check_for_update``.
     """
-    return await updates.check_for_update()
+    return updates.check_for_update()

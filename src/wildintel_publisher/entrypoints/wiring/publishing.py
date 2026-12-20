@@ -1,7 +1,7 @@
 """Publishing to several repositories, put together."""
 from __future__ import annotations
 
-import asyncio
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +25,7 @@ from wildintel_publisher.modules.publishing.infrastructure.published import Http
 from wildintel_publisher.shared.environment import Environment
 
 _publish_tasks: dict[str, dict[str, Any]] = {}
-_running: set[asyncio.Task] = set()
+_running: set[threading.Thread] = set()
 
 
 class SettingsPublishingConfig(PublishingConfig):

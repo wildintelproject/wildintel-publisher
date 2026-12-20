@@ -64,7 +64,7 @@ def get_flow(flow_id: str, flows: FromDishka[FlowsService]) -> dict:
 
 
 @router.post("/{flow_id}/confirm", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def confirm(flow_id: str, req: ConfirmFlowRequest, flows: FromDishka[FlowsService]) -> dict:
+def confirm(flow_id: str, req: ConfirmFlowRequest, flows: FromDishka[FlowsService]) -> dict:
     """Publishes what a flow prepared; follow it with ``GET /api/publish/{task_id}``.
 
     \f

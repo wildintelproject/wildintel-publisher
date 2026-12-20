@@ -64,7 +64,7 @@ def test_connection(req: S3TestConnectionRequest, s3: FromDishka[S3Service]) -> 
 
 
 @router.post("/upload", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def start_upload(req: S3UploadRequest, s3: FromDishka[S3Service]) -> dict:
+def start_upload(req: S3UploadRequest, s3: FromDishka[S3Service]) -> dict:
     """Starts downloading every public image of the package in input_dir and uploading it to the saved remote remote_id,
     rewriting media.csv's filePath to the public URLs. Returns a task_id; poll GET /api/s3/upload/{task_id}. A missing
     bucket/credentials shows up there as an error status, not here.\f
