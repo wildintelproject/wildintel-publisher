@@ -164,3 +164,12 @@ def test_config_wizard_retries_after_invalid_value_and_cancel_does_not_persist()
 
     get_result = runner.invoke(app, ["trapper", "config", "get", "project_id"])
     assert get_result.output.strip() == "None"
+
+
+def test_get_masks_a_secret():
+    assert runner.invoke(app, ["hfh", "config", "set", "token=hf_not_to_be_seen"]).exit_code == 0
+
+    result = runner.invoke(app, ["hfh", "config", "get", "token"])
+
+    assert result.exit_code == 0, result.output
+    assert "hf_not_to_be_seen" not in result.output

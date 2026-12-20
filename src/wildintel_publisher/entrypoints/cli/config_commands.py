@@ -185,7 +185,9 @@ def build_section_config_app(section: str, model: Type[BaseModel]) -> typer.Type
         """Shows the value of a single field."""
         section_model = getattr(load_settings(), section)
         _resolve_field(field)
-        console.print(getattr(section_model, field))
+        value = getattr(section_model, field)
+        # A secret is masked as in "show": what is printed stays on screen and in logs.
+        console.print(_format_value(value, secret=True) if _is_secret_field(type(section_model), field) else value)
 
     @app.command("set")
     def config_set(
