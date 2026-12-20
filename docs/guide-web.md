@@ -45,6 +45,18 @@ The app is available for Windows, macOS, and Linux. Follow these steps:
    .\wildintel-publisher-web-X.Y.Z-windows-x64.exe
    ```
 
+!!! tip "Debian, Ubuntu, Fedora, RHEL"
+    The release also has a package for the package manager, `wildintel-publisher_X.Y.Z_amd64.deb` and
+    `wildintel-publisher-X.Y.Z-1.x86_64.rpm`. Installing it puts the app in `/opt/wildintel-publisher`, the command
+    `wildintel-publisher` in the path (with no arguments it is the web app; with any, the command line, such as
+    `wildintel-publisher trapper --help`) and an entry in the applications menu. The package manager also updates and
+    removes it:
+
+    ```console
+    $ sudo apt install ./wildintel-publisher_X.Y.Z_amd64.deb
+    $ sudo dnf install ./wildintel-publisher-X.Y.Z-1.x86_64.rpm
+    ```
+
 It starts a local server and opens your default browser automatically (falling back to
 the next free port if its default one is busy) — no separate step needed.
 
