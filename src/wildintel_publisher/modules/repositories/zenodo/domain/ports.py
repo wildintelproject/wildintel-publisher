@@ -427,7 +427,7 @@ class ZenodoApi(ABC):
         """
 
     @abstractmethod
-    def get(self, environment: str, token: str, deposition_id) -> dict:
+    def get(self, environment: str, token: str, deposition_id: int | str) -> dict:
         """A deposition.
 
         Args:
@@ -447,7 +447,7 @@ class ZenodoApi(ABC):
         """
 
     @abstractmethod
-    def update_metadata(self, environment: str, token: str, deposition_id, metadata: dict) -> dict:
+    def update_metadata(self, environment: str, token: str, deposition_id: int | str, metadata: dict) -> dict:
         """Replaces the metadata of a draft.
 
         Args:
@@ -486,7 +486,7 @@ class ZenodoApi(ABC):
 
     @abstractmethod
     def set_default_preview(
-        self, environment: str, token: str, deposition_id, filename: str | None, copyright_text: str | None = None,
+        self, environment: str, token: str, deposition_id: int | str, filename: str | None, copyright_text: str | None = None,
     ) -> None:
         """Sets which file the page of a draft previews first, and its copyright. It must be called after the last change of metadata, which resets them.
 
@@ -506,7 +506,7 @@ class ZenodoApi(ABC):
         """
 
     @abstractmethod
-    def publish(self, environment: str, token: str, deposition_id) -> None:
+    def publish(self, environment: str, token: str, deposition_id: int | str) -> None:
         """Publishes a draft.
 
         Args:
@@ -523,7 +523,7 @@ class ZenodoApi(ABC):
         """
 
     @abstractmethod
-    def new_version(self, environment: str, token: str, deposition_id) -> dict:
+    def new_version(self, environment: str, token: str, deposition_id: int | str) -> dict:
         """The draft of a new version, linked to a published deposition.
 
         Args:
@@ -543,7 +543,7 @@ class ZenodoApi(ABC):
         """
 
     @abstractmethod
-    def delete_file(self, environment: str, token: str, deposition_id, file_id: str) -> None:
+    def delete_file(self, environment: str, token: str, deposition_id: int | str, file_id: str) -> None:
         """Removes a file of a draft.
 
         Args:

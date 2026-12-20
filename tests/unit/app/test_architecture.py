@@ -248,7 +248,10 @@ def test_a_port_a_class_of_the_app_implements_is_an_abc_and_a_protocol_is_only_a
 @pytest.mark.parametrize("path", _files("modules/**/*.py"), ids=_name)
 def test_an_adapter_is_given_what_it_reads_of_the_settings_not_all_of_them(path: Path):
     """A module is given the section or the value of the settings it reads: it never loads the settings itself."""
-    assert "load_settings" not in path.read_text(encoding="utf-8")
+    wrong = [n.lineno for n in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+             if (isinstance(n, ast.Name) and n.id == "load_settings") or (isinstance(n, ast.Attribute) and n.attr == "load_settings")
+             or (isinstance(n, ast.alias) and n.name == "load_settings")]
+    assert not wrong, f"{_name(path)} loads the settings at lines {wrong}"
 
 
 # What of the shared kernel the domain and the use cases may lean on: plain Python, with no file, process or library.
@@ -347,7 +350,8 @@ def test_the_modules_do_not_reach_each_other_in_a_ring():
 @pytest.mark.parametrize("path", _files("entrypoints/api/*.py"), ids=_name)
 def test_a_route_is_given_what_it_uses_and_builds_nothing(path: Path):
     """A router asks for a contract as FromDishka[...]; only the container (entrypoints/wiring) puts one together."""
-    assert "wiring.build_" not in path.read_text(encoding="utf-8")
+    wrong = {i for i in _imports(path) if i.startswith(f"{PACKAGE}.entrypoints.wiring")}
+    assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
 
 
 @pytest.mark.parametrize("path", [p for p in _files("entrypoints/api/*.py") if p.name != "api_schemas.py"], ids=_name)
@@ -386,3 +390,38 @@ def test_a_router_takes_of_shared_only_its_plain_kernel(path: Path):
     shared = {n for n in _imports(path) if n == f"{PACKAGE}.shared" or n.startswith(f"{PACKAGE}.shared.")}
     extra = shared - SHARED_KERNEL - {f"{PACKAGE}.shared.answers"}
     assert not extra, f"{_name(path)} takes {sorted(extra)}"
+
+_ROUTERS = {p.stem for p in _files("entrypoints/api/*.py")} - {"__init__", "api_schemas", "problems"}
+_CORE = _files("modules/*/domain/**/*.py") + _files("modules/*/application/**/*.py")
+
+
+@pytest.mark.parametrize("path", _files("entrypoints/api/*.py"), ids=_name)
+def test_a_router_does_not_import_another(path: Path):
+    others = {f"{PACKAGE}.entrypoints.api.{name}" for name in _ROUTERS - {path.stem}}
+    assert not _imports(path) & others, f"{_name(path)} imports {sorted(_imports(path) & others)}"
+
+
+@pytest.mark.parametrize("path", _files("entrypoints/cli/*.py"), ids=_name)
+def test_the_command_line_does_not_lean_on_the_api(path: Path):
+    wrong = {i for i in _imports(path) if i.startswith(f"{PACKAGE}.entrypoints.api")}
+    assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
+
+
+@pytest.mark.parametrize("path", _files("entrypoints/**/*.py"), ids=_name)
+def test_the_entry_points_know_no_service_library(path: Path):
+    libraries = {i.split(".")[0] for i in _imports(path)} & {"boto3", "httpx", "huggingface_hub", "requests"}
+    assert not libraries, f"{_name(path)} imports {sorted(libraries)}"
+
+
+@pytest.mark.parametrize("path", _CORE, ids=_name)
+def test_public_functions_are_annotated(path: Path):
+    body = ast.parse(path.read_text(encoding="utf-8")).body  # not the helpers inside a function
+    methods = [m for c in body if isinstance(c, ast.ClassDef) for m in c.body]
+    missing = []
+    for node in body + methods:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.name.startswith("_"):
+            args = node.args.posonlyargs + node.args.args + node.args.kwonlyargs
+            if node.returns is None or any(a.annotation is None and a.arg not in ("self", "cls") for a in args):
+                missing.append(f"{node.lineno}: {node.name}")
+    assert not missing, f"{_name(path)} leaves types out at {missing}"
+
