@@ -9,18 +9,54 @@ import type {
 } from './types'
 import { ACCESS_REFUSED, isNotOpenedByTheApp } from './access'
 
+/** An error of the API, as a problem detail (RFC 9457): what the backend answers every error with. */
+export interface Problem {
+  /** The kind of error: the address of its entry in the documentation (…/errors/#already-running), or about:blank. */
+  type: string
+  title: string
+  status?: number
+  /** What happened, for the person: what the app shows. */
+  detail?: string
+  instance?: string
+  /** Members of its own, such as errors. */
+  [member: string]: unknown
+}
+
+/** An error of the API: its message is the detail of its problem (what the page shows), and it keeps the problem, so that a page can
+ * tell one kind of error from another. */
+export class ApiError extends Error {
+  readonly status?: number
+  readonly problem?: Problem
+  constructor(message: string, problem?: Problem, status?: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.problem = problem
+    this.status = status ?? problem?.status
+  }
+
+  /** The kind of the error ('already-running'), or undefined for one of no kind of its own (about:blank). */
+  get kind(): string | undefined {
+    const type = this.problem?.type
+    return type && type !== 'about:blank' ? type.slice(type.lastIndexOf('#') + 1) : undefined
+  }
+}
+
+/** The error of a failed answer: its problem, and the detail of it as the message. */
+async function failure(r: Response): Promise<ApiError> {
+  const text = await r.text().catch(() => r.statusText)
+  let problem: Problem | undefined
+  try {
+    const parsed: unknown = JSON.parse(text)
+    if (parsed && typeof parsed === 'object') problem = parsed as Problem
+  } catch { /* not JSON: a proxy, the dev server… */ }
+  if (problem && isNotOpenedByTheApp(problem)) window.dispatchEvent(new Event(ACCESS_REFUSED))
+  const said = problem?.detail ?? problem?.title ?? text
+  return new ApiError(typeof said === 'string' ? said : JSON.stringify(said), problem, r.status)
+}
+
 async function req<T>(url: string, options?: RequestInit): Promise<T> {
   const r = await fetch(url, options)
-  if (!r.ok) {
-    const text = await r.text().catch(() => r.statusText)
-    let message = text
-    try {
-      const problem = JSON.parse(text)
-      message = problem.detail ?? text
-      if (isNotOpenedByTheApp(problem)) window.dispatchEvent(new Event(ACCESS_REFUSED))
-    } catch { /* not JSON */ }
-    throw new Error(message)
-  }
+  if (!r.ok) throw await failure(r)
   return r.json() as Promise<T>
 }
 

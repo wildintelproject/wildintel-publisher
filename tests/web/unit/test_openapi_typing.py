@@ -13,9 +13,9 @@ def test_every_error_is_said_to_be_a_problem_detail():
     SCHEMA = _app().openapi()
     for path, operations in SCHEMA["paths"].items():
         for method, operation in operations.items():
-            content = operation["responses"]["default"]["content"]
-            assert content == {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}, (method, path)
-            assert "422" not in operation["responses"], (method, path)
+            for status in ("4XX", "422", "5XX"):
+                content = operation["responses"][status]["content"]
+                assert content == {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}, (method, path)
     assert "HTTPValidationError" not in SCHEMA["components"]["schemas"]
 
 

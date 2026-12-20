@@ -148,7 +148,7 @@ def test_with_a_token_a_change_from_another_origin_is_refused_whatever_it_says_o
 
     response = client.put("/api/settings", headers={"Sec-Fetch-Site": site})
 
-    assert (response.status_code, _kind(response)) == (403, "wrong-origin")
+    assert (response.status_code, _kind(response)) == (403, "not-same-origin")
     assert client.put("/api/settings", headers={"Sec-Fetch-Site": "same-origin"}).status_code == 200
     assert client.get("/api/settings", headers={"Sec-Fetch-Site": site}).status_code == 200      # reading changes nothing
 

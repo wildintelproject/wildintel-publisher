@@ -118,3 +118,24 @@ def test_a_report_asked_in_an_unknown_format_says_its_kind():
         _http(refused)
 
     assert answered.value.status_code == 400 and problems.kind_of(answered.value.__cause__).slug == "invalid-value"
+
+
+@pytest.mark.parametrize("path, body", [
+    ("/api/zenodo/publish", {"token": "SECRET-123"}), ("/api/trapper/download", {"password": "SECRET-123"})])
+def test_a_request_that_is_not_valid_does_not_answer_what_was_sent(path, body):
+    from wildintel_publisher.web.main import app
+
+    answer = TestClient(app, base_url="http://127.0.0.1").post(path, json=body)
+
+    assert answer.status_code == 422 and "SECRET-123" not in answer.text
+    assert {key for error in answer.json()["errors"] for key in error} == {"type", "loc", "msg"}
+
+
+def test_a_value_that_json_cannot_say_is_refused_not_failed():
+    from wildintel_publisher.web.main import app
+
+    client = TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False)
+
+    answer = client.post("/api/trapper/test-connection", content=b'{"url": NaN}', headers={"content-type": "application/json"})
+
+    assert answer.status_code == 422
