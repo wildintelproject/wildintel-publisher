@@ -223,6 +223,28 @@ def test_download_public_images_fetches_a_repeated_filename_only_once(tmp_path):
     assert mock_get.call_count == 1
 
 
+@pytest.mark.parametrize("file_path, file_name", [
+    ("../secret.txt", "a.jpg"), ("{outside}", "a.jpg"), ("link.jpg", "a.jpg"),
+    ("a.jpg", "../escaped.jpg"), ("a.jpg", "{outside}"), ("a.jpg", ".."),
+])
+def test_a_row_that_leads_outside_its_folders_is_refused(tmp_path, file_path, file_name):
+    """#67: media.csv may come from a URL or a repository of a third party."""
+    dataset, output = tmp_path / "dataset", tmp_path / "out" / "package"
+    dataset.mkdir()
+    output.mkdir(parents=True)
+    (dataset / "a.jpg").write_bytes(b"image")
+    secret = tmp_path / "secret.txt"
+    secret.write_text("secret", encoding="utf-8")
+    (dataset / "link.jpg").symlink_to(secret)
+    file_path, file_name = file_path.format(outside=secret), file_name.format(outside=tmp_path / "escaped.jpg")
+    (output / "media.csv").write_text(f"mediaID,filePath,fileName\n1,{file_path},{file_name}\n", encoding="utf-8")
+
+    result = download_public_images(output, input_dir=dataset)
+
+    assert len(result["failures"]) == 1
+    assert [p for p in (output / "images").rglob("*") if p.is_file()] == []
+    assert not (tmp_path / "escaped.jpg").exists() and not (tmp_path / "out" / "escaped.jpg").exists()
+    assert secret.read_text(encoding="utf-8") == "secret"
 def test_a_download_cut_short_leaves_no_file_to_be_taken_as_complete(tmp_path):
     (tmp_path / "a.jpg").write_bytes(b"whole image")
     output = tmp_path / "package"

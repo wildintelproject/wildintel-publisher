@@ -248,14 +248,15 @@ def test_download_draft_files_from_b2share_reads_the_dict_shaped_entries_and_bui
     fake_draft_record = {
         "id": "rec-1", "files": {"entries": {"README.md": {"key": "README.md"}}},
     }
-    fake_file_response = MagicMock(status_code=200, content=b"# hello draft")
-    fake_file_response.raise_for_status.return_value = None
+    fake_file_response = MagicMock(status_code=200)
+    fake_file_response.iter_bytes.return_value = [b"# hello ", b"draft"]
     target_dir = tmp_path / "downloaded"
 
     with (
         patch("wildintel_publisher.modules.repositories.b2share.infrastructure.b2share_api.HttpB2ShareApi.get", return_value=fake_draft_record) as mock_get_record,
-        patch("wildintel_publisher.modules.repositories.b2share.infrastructure.b2share_api.httpx.get", return_value=fake_file_response) as mock_get,
+        patch("wildintel_publisher.shared.downloads.httpx.stream") as mock_get,
     ):
+        mock_get.return_value.__enter__.return_value = fake_file_response
         result = wiring.build_b2share().download_draft_files(
             environment="sandbox", record_id="rec-1", token="b2_x", target_dir=target_dir,
         )
@@ -264,7 +265,7 @@ def test_download_draft_files_from_b2share_reads_the_dict_shaped_entries_and_bui
     assert (target_dir / "README.md").read_bytes() == b"# hello draft"
     mock_get_record.assert_called_once_with("sandbox", "b2_x", "rec-1", draft=True)
     mock_get.assert_called_once_with(
-        "https://trng-b2share.eudat.eu/api/records/rec-1/draft/files/README.md/content",
+        "GET", "https://trng-b2share.eudat.eu/api/records/rec-1/draft/files/README.md/content",
         headers={"Authorization": "Bearer b2_x"}, timeout=300,
     )
 

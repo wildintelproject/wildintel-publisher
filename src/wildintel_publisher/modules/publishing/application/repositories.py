@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -84,7 +85,9 @@ class RepositorySteps(ABC):
             build_dir: Its build folder.
         """
 
-    async def release(self, cfg: dict, *, session_dir: Path, build_dir: Path, status: dict, dry_run: bool) -> None:
+    async def release(
+        self, cfg: dict, *, session_dir: Path, build_dir: Path, status: dict, dry_run: bool, save: Callable[[], None],
+    ) -> None:
         """Publishes what was uploaded, which cannot be undone. By default, nothing.
 
         Args:
@@ -93,6 +96,7 @@ class RepositorySteps(ABC):
             build_dir: Its build folder.
             status: Its state, updated with what is released.
             dry_run: Whether nothing is published.
+            save: Writes the session, with what ``status`` holds now.
         """
 
     async def copy_output(self, *, build_dir: Path, output_dir: Path) -> None:
@@ -173,14 +177,21 @@ class HfhSteps(RepositorySteps):
         """See ``RepositorySteps.reupload``."""
         await self._push(cfg, build_dir)
 
-    async def release(self, cfg: dict, *, session_dir: Path, build_dir: Path, status: dict, dry_run: bool) -> None:
+    async def release(
+        self, cfg: dict, *, session_dir: Path, build_dir: Path, status: dict, dry_run: bool, save: Callable[[], None],
+    ) -> None:
         """See ``RepositorySteps.release``: tags the version and releases the dataset."""
         if dry_run:
             return
         version = await asyncio.to_thread(self._session.read_hfh_version, build_dir, session_dir)
-        await asyncio.to_thread(
-            self._hfh.tag_release, repo_id=cfg["repo_id"], token=cfg["token"], version=version, **self._kind(cfg),
-        )
+        # Tagged once: a tag that is there is refused, so resuming after what follows failed must not make it again. Written
+        # down at once, for a process that dies here.
+        if status.get("tagged") != version:
+            await asyncio.to_thread(
+                self._hfh.tag_release, repo_id=cfg["repo_id"], token=cfg["token"], version=version, **self._kind(cfg),
+            )
+            status["tagged"] = version
+            save()
         await asyncio.to_thread(
             self._hfh.release, repo_id=cfg["repo_id"], token=cfg["token"], dry_run=False, verify_only=False,
             **self._kind(cfg),
@@ -298,7 +309,9 @@ class RecordSteps(RepositorySteps):
         """See ``RepositorySteps.reupload``."""
         await self._push(cfg, build_dir, hfh_repo_id=cfg.get("hfh_repo_id"), first=False)
 
-    async def release(self, cfg: dict, *, session_dir: Path, build_dir: Path, status: dict, dry_run: bool) -> None:
+    async def release(
+        self, cfg: dict, *, session_dir: Path, build_dir: Path, status: dict, dry_run: bool, save: Callable[[], None],
+    ) -> None:
         """See ``RepositorySteps.release``. The released record replaces the one of the output folder."""
         lock_dir = await asyncio.to_thread(self._session.lock_dir, cfg, session_dir=session_dir, build_dir=build_dir)
         record_path = lock_dir / self.rules.RECORD_FILENAME

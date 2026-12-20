@@ -1,0 +1,82 @@
+"""#65: uploading again to a draft sends the files that changed since, such as a CITATION.cff patched with the identifiers of the
+other repositories, and only those."""
+import hashlib
+
+import pytest
+
+from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.modules.repositories.b2share.application.use_cases import B2ShareUseCases
+from wildintel_publisher.modules.repositories.zenodo.application.use_cases import ZenodoUseCases
+
+
+class _Export:
+    """The metadata of the product, with no file of it read."""
+
+    def metadata(self, folder):
+        return {"title": "t", "description": "d", "authors": [{"name": "A"}], "license": {"id": "cc-by-4.0"}, "version": "1.0"}
+
+    def __getattr__(self, name):
+        return lambda *args, **kwargs: None
+
+
+class _Draft:
+    """A draft that keeps what is put in it, and says the checksum of each file as the repository does."""
+
+    def __init__(self):
+        self.held: dict[str, bytes] = {}
+        self.sent: list[str] = []
+        self.deleted: list[str] = []
+
+    def upload_file(self, *args):
+        path = args[-1]
+        self.held[path.name] = path.read_bytes()
+        self.sent.append(path.name)
+
+    def __getattr__(self, name):
+        return lambda *args, **kwargs: None
+
+
+class _Zenodo(_Draft):
+    def _deposition(self, *args):
+        return {
+            "id": 1, "state": "unsubmitted", "submitted": False, "links": {"bucket": "b", "html": "h"}, "metadata": {},
+            "files": [{"id": n, "filename": n, "checksum": hashlib.md5(c).hexdigest()} for n, c in self.held.items()],
+        }
+
+    create = get = update_metadata = _deposition
+
+
+class _B2Share(_Draft):
+    def _record(self, *args, **kwargs):
+        return {"id": "r", "files": {"entries": {n: {"checksum": "md5:" + hashlib.md5(c).hexdigest()} for n, c in self.held.items()}}}
+
+    get = create_draft = _record
+
+    def delete_file(self, environment, token, record_id, name):
+        del self.held[name]
+        self.deleted.append(name)
+
+
+@pytest.mark.parametrize("repo", ["zenodo", "b2share"])
+def test_a_file_patched_after_the_first_upload_is_sent_again(repo, tmp_path):
+    build = tmp_path / "build"
+    build.mkdir()
+    (build / "CITATION.cff").write_text("title: t\n", encoding="utf-8")
+    (build / "README.md").write_text("readme", encoding="utf-8")
+    if repo == "zenodo":
+        real, api = wiring.build_zenodo(), _Zenodo()
+        service = ZenodoUseCases(real._config, api, real._files, _Export(), None, {}, lambda message: None)
+        kwargs = dict(token="x", environment="sandbox", communities=None, hfh_repo_id=None)
+    else:
+        real, api = wiring.build_b2share(), _B2Share()
+        service = B2ShareUseCases(real._config, api, real._files, _Export(), None, {}, lambda message: None)
+        kwargs = dict(token="x", environment="sandbox", community_id="c", hfh_repo_id=None)
+    service.upload(build, **kwargs)
+    api.sent.clear()
+    (build / "CITATION.cff").write_text("title: t\nidentifiers: [10.9999/other]\n", encoding="utf-8")
+
+    service.upload(build, **kwargs)
+
+    assert api.sent == ["CITATION.cff"]
+    assert api.held["CITATION.cff"] == (build / "CITATION.cff").read_bytes()
+    assert api.deleted == (["CITATION.cff"] if repo == "b2share" else [])

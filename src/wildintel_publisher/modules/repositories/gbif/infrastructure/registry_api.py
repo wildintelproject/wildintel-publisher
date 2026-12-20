@@ -81,12 +81,13 @@ class HttpGBIFRegistry(GBIFRegistry):
         endpoints = self._url(environment, f"dataset/{key}/endpoint")
         response = httpx.get(endpoints, auth=auth, timeout=60)
         _check(response, (200,), "Fetch GBIF dataset endpoints")
-        for endpoint in response.json():
-            if endpoint.get("type") == endpoint_type:
-                deleted = httpx.delete(f"{endpoints}/{endpoint['key']}", auth=auth, timeout=60)
-                _check(deleted, (200, 204), "Delete stale GBIF dataset endpoint")
+        stale = [endpoint["key"] for endpoint in response.json() if endpoint.get("type") == endpoint_type]
+        # Added before the old ones go: if either step fails, the dataset is never left without one.
         added = httpx.post(endpoints, json={"type": endpoint_type, "url": url}, auth=auth, timeout=60)
         _check(added, (200, 201), "Add GBIF dataset endpoint")
+        for endpoint_key in stale:
+            deleted = httpx.delete(f"{endpoints}/{endpoint_key}", auth=auth, timeout=60)
+            _check(deleted, (200, 204), "Delete stale GBIF dataset endpoint")
 
     def dataset(self, environment: str, auth: tuple[str, str], key: str) -> dict:
         """See ``GBIFRegistry.dataset``."""
