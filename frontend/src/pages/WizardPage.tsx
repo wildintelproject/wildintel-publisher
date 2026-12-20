@@ -1017,7 +1017,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   // (see retryFailedRepos) doesn't clobber what earlier repos already
   // reported — e.g. Hugging Face Hub's "✓ Done" and its repo_url stay
   // exactly as they were while GBIF alone retries.
-  async function publish(repos: RepoId[], inputDir: string, mediaDir?: string) {
+  async function publish(repos: RepoId[], inputDir: string, mediaDir?: string, resumeId: string | null = resumeTaskId) {
     setExecuting(true)
     setExecutionError(null)
     setStopping(false)
@@ -1030,11 +1030,11 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
     // api.publishAllStart call, it doesn't accept a partial subset (so a
     // retry after a SECOND failure, mid-resume, still goes through here
     // too — see retryFailedRepos).
-    const reposThisCall = resumeTaskId ? publishOrder : repos
+    const reposThisCall = resumeId ? publishOrder : repos
     setProgress((p) => ({ ...p, ...Object.fromEntries(reposThisCall.map((repo) => [repo, IDLE_PROGRESS])) }))
     try {
-      const { task_id } = resumeTaskId
-        ? await api.resumePublishStart(resumeTaskId, reposThisCall.map(buildRepoPayload), resumeVersion, IMAGE_TIMEOUT)
+      const { task_id } = resumeId
+        ? await api.resumePublishStart(resumeId, reposThisCall.map(buildRepoPayload), resumeVersion ?? summary?.version, IMAGE_TIMEOUT)
         : await api.publishAllStart({
             inputDir,
             mediaDir,
@@ -1115,27 +1115,11 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
     return publish(publishOrder, download.path ?? '', download.sourcePath ?? undefined)
   }
 
-  // Retries only the repositories that haven't succeeded yet — everything
-  // in publishOrder from the first non-"done" one onward (a failed one,
-  // plus any still-pending ones after it in the order). Re-running
-  // everything, including an already fully-published Hugging Face Hub,
-  // isn't just wasteful: HFH's own upload rejects re-publishing a version
-  // that's already been tagged/released, so it would actively fail the
-  // retry for no reason. Reuses the last already-done repo's own
-  // (finalized) output_dir as input, same chaining the first run used.
+  // Retrying a publication that ran is resuming its session: what is done is skipped, and what was already made at a
+  // repository (a tag, a draft) is not made again. Only when no run got to start is there nothing to resume.
   function retryFailedRepos() {
-    const firstNotDoneIndex = publishOrder.findIndex((repo) => progress[repo]?.status !== 'done')
-    if (firstNotDoneIndex === -1) return
-    const reposToRetry = publishOrder.slice(firstNotDoneIndex)
-    const inputDir = firstNotDoneIndex === 0
-      ? (download.path ?? '')
-      : (outputDirs[publishOrder[firstNotDoneIndex - 1]] ?? download.path ?? '')
-    // mediaDir only makes sense when this retry's first repo is genuinely
-    // the chain's first repo (input_dir === download.path) — otherwise
-    // inputDir is already a later repo's own build_dir, which has no
-    // separate original media location of its own.
-    const mediaDir = firstNotDoneIndex === 0 ? (download.sourcePath ?? undefined) : undefined
-    return publish(reposToRetry, inputDir, mediaDir)
+    if (publishTaskId) return publish(publishOrder, download.path ?? '', download.sourcePath ?? undefined, publishTaskId)
+    return runPublishSequence()
   }
 
   // Suggests a domain for randomize-media-ids as soon as the chosen source
