@@ -209,6 +209,15 @@ jobs:
           cp dist/wildintel-publisher-web.exe \
              release-assets/wildintel-publisher-web-${{ steps.ver.outputs.version }}-windows-x64.exe
 
+      # The wizard: Inno Setup 6 is already on the runner. It writes
+      # release-assets/wildintel-publisher-installer-<version>-windows-x64.exe, from the executable PyInstaller made.
+      - name: Build installer
+        shell: cmd
+        run: >
+          "%PROGRAMFILES(X86)%\Inno Setup 6\iscc.exe"
+          /DMyAppVersion=${{ steps.ver.outputs.version }}
+          installer\windows.iss
+
       - uses: actions/upload-artifact@v4
         with:
           name: windows-binary
