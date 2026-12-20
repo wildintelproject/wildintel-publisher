@@ -18,7 +18,12 @@ const ZIP_PICKER_TITLE = 'Select the zip file'
 function sourceKind(text: string): 'folder' | 'zip' | 'url' {
   const value = text.trim().toLowerCase()
   if (value.startsWith('http://') || value.startsWith('https://')) return 'url'
-  return value.endsWith('.zip') ? 'zip' : 'folder'
+  return value.endsWith('.zip') || value.endsWith('.ndjson') ? 'zip' : 'folder'
+}
+
+/** Whether the text names an Ultralytics NDJSON file (or the address of one), whose images are downloaded. */
+function isNdjson(text: string): boolean {
+  return text.trim().toLowerCase().split(/[?#]/)[0].endsWith('.ndjson')
 }
 
 const KIND_HINT = {
@@ -26,6 +31,7 @@ const KIND_HINT = {
   zip: 'A zip file: it is extracted into a folder of the app, which takes disk space until the publication ends.',
   url: 'The address of a zip: it is downloaded and extracted, which takes time and disk space. Direct links only, with no password.',
 }
+const NDJSON_HINT = 'An NDJSON file: it lists the address of each image, and the images are downloaded from there, which takes time and disk space. Addresses that expire (such as those of the Ultralytics Platform) must still be valid.'
 /** How many of the failures of a check are listed before "Show all". */
 const SHOWN = 20
 
@@ -206,7 +212,7 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
       <div className="border-t border-zinc-200 dark:border-zinc-700" />
 
       <WizardStep n={1} title="Select the dataset" status={status(1)} canEdit={!reading && !running} onEdit={() => setOpen(1)}
-                  description="A folder or a zip file on this computer, or the address of a zip."
+                  description="A folder, a zip file or an Ultralytics NDJSON file on this computer, or the address of a zip or an NDJSON."
                   summary={<>{title ?? folderName}<br />{structure?.find((c) => c.check === 'images')?.message}</>}>
         <Notice kind="info" className="mb-4">
           Your original folder is never modified: the app works on a copy of data.yaml, and the images and labels stay where they are.
@@ -214,7 +220,7 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
         <div className="mb-4">
           <label className={labelClass} htmlFor="yolo-source-dir">Folder, zip file or URL</label>
           <div className="flex gap-2">
-            <input id="yolo-source-dir" className={`${inputClass} flex-1`} placeholder="/path/to/dataset  ·  /path/to/dataset.zip  ·  https://…/dataset.zip" value={path}
+            <input id="yolo-source-dir" className={`${inputClass} flex-1`} placeholder="/path/to/dataset  ·  /path/to/dataset.zip  ·  /path/to/dataset.ndjson  ·  https://…/dataset.zip" value={path}
                    onChange={(e) => { setPath(e.target.value); forget() }} />
             <button type="button" className={`${btnOutline} flex items-center gap-2`} disabled={browsing || reading} onClick={() => void handleBrowse('folder')}>
               {browsing && <SmallSpinner />}
@@ -222,7 +228,7 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
             </button>
             <button type="button" className={btnOutline} disabled={browsing || reading} onClick={() => void handleBrowse('zip')}>ZIP…</button>
           </div>
-          {path.trim() && <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">{KIND_HINT[sourceKind(path)]}</p>}
+          {path.trim() && <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">{isNdjson(path) ? NDJSON_HINT : KIND_HINT[sourceKind(path)]}</p>}
         </div>
         {reading ? (
           <div className="flex items-center gap-3 rounded border border-zinc-300 dark:border-zinc-700 px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">

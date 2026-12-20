@@ -1,4 +1,4 @@
-"""What the text a YOLO dataset is given by stands for: a folder, a zip file or the address of a zip."""
+"""What the text a YOLO dataset is given by stands for: a folder, a file (a zip, or an NDJSON) or the address of one."""
 from __future__ import annotations
 
 from urllib.parse import urlsplit
@@ -14,16 +14,18 @@ def source_kind(text: str) -> str:
         text: What was typed or chosen.
 
     Returns:
-        ``url``, ``zip`` or ``folder``.
+        ``url``, ``zip`` (a file, a zip or an NDJSON) or ``folder``.
 
     Examples:
         >>> source_kind("https://example.org/birds.zip"), source_kind("/data/Birds.ZIP"), source_kind("/data/birds")
         ('url', 'zip', 'folder')
+        >>> source_kind("/data/birds.ndjson")
+        'zip'
     """
     text = text.strip()
     if text.lower().startswith(("http://", "https://")):
         return "url"
-    return "zip" if text.lower().endswith(".zip") else "folder"
+    return "zip" if text.lower().endswith((".zip", ".ndjson")) else "folder"
 
 
 def has_credentials(url: str) -> bool:
