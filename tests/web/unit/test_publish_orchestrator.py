@@ -16,6 +16,7 @@ from unittest.mock import patch
 import pytest
 import yaml
 from fastapi.testclient import TestClient
+from wildintel_publisher.shared.errors import AlreadyPublished
 
 
 def _client() -> TestClient:
@@ -2366,6 +2367,46 @@ def test_resume_after_a_failed_lock_neither_reuploads_nor_refinalizes(tmp_path):
     assert resumed_body["status"] == "done", resumed_body
     assert resumed_body["repos"]["zenodo"]["doi"] == "10.5281/zenodo.1"
     assert calls == ["prepare", "upload-zenodo", "finalize-zenodo", "release-zenodo", "release-zenodo"]
+
+
+def test_resume_after_hugging_face_tagged_but_could_not_release_does_not_tag_again(tmp_path):
+    """#66: a tag that is there is refused, so a run that failed after making it could never be resumed."""
+    calls: list[str] = []
+
+    def fake_prepare(*, input_dir, output_dir, **kwargs):
+        _write_product_files(output_dir)
+        _write_citation(output_dir, {"cff-version": "1.2.0"})
+
+    def fake_tag(*, repo_id, token, version):
+        if "tag" in calls:
+            raise AlreadyPublished(f"Version '{version}' was already published to {repo_id}")
+        calls.append("tag")
+
+    def fake_release(*, repo_id, token, dry_run, verify_only):
+        calls.append("release")
+        if calls.count("release") == 1:
+            raise RuntimeError("network blip")
+        return True
+
+    repos = [{"repo": "hfh", "output_dir": str(_tmp(tmp_path, "hfh")), "repo_id": "alice/dataset", "token": "hf_x",
+              "mirror_images": True}]
+    use_cases = "wildintel_publisher.modules.repositories.hfh.application.use_cases.HFHUseCases"
+    with (
+        patch(f"{use_cases}.prepare", side_effect=fake_prepare),
+        patch(f"{use_cases}.upload", side_effect=lambda output_dir, **k: "https://huggingface.co/datasets/alice/dataset"),
+        patch(f"{use_cases}.tag_release", side_effect=fake_tag),
+        patch(f"{use_cases}.release", side_effect=fake_release),
+    ):
+        with _client() as client:
+            task_id = client.post("/api/publish/start", json={"input_dir": "/tmp/camtrapdp", "repos": repos}).json()["task_id"]
+            assert _poll(client, task_id)["status"] == "error"
+
+            resume = client.post(f"/api/publish/sessions/{task_id}/resume", json={"repos": repos})
+            assert resume.status_code == 200, resume.text
+            body = _poll(client, task_id)
+
+    assert body["status"] == "done", body
+    assert calls == ["tag", "release", "release"]
 
 
 def test_publish_all_reuses_a_prior_fetch_sessions_task_id(tmp_path):

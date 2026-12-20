@@ -119,7 +119,7 @@ class Closing:
             status["stage"] = "releasing"
             await self._steps[repo].release(
                 cfg, session_dir=job.session_dir, build_dir=job.build_dirs.get(repo) or job.session_dir / f"{repo}-build",
-                status=status, dry_run=job.dry_run,
+                status=status, dry_run=job.dry_run, save=job.persist,
             )
             status["status"] = "done"
             status["stage"] = "done"
