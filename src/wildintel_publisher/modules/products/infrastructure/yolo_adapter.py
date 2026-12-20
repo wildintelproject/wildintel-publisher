@@ -771,6 +771,22 @@ def _hidden_in(path: Path, directory: Path) -> bool:
     return any(_is_private(part) for part in path.relative_to(directory).parts)
 
 
+def _image_files(split_dir: Path) -> list[tuple[PurePosixPath, Path]]:
+    """Every image of a split, with the path its label would have: two that differ only in the suffix share it.
+
+    Args:
+        split_dir: The folder.
+
+    Returns:
+        (path without suffix, image), sorted by the image.
+    """
+    return [
+        (PurePosixPath(path.relative_to(split_dir).with_suffix("").as_posix()), path)
+        for path in sorted(split_dir.rglob("*"))
+        if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES and not _hidden_in(path, split_dir)
+    ]
+
+
 def _summarize(problems: list[str]) -> str:
     """A list of problems, the first ones told and the rest counted.
 
@@ -1351,7 +1367,7 @@ def split_image_counts(directory: Path) -> dict[str, int]:
     """
     images_dir = dataset_root(directory) / IMAGES_DIRNAME
     return {
-        split: len(_split_files(images_dir / split, suffixes=IMAGE_SUFFIXES))
+        split: len(_image_files(images_dir / split))
         for split in [*REQUIRED_SPLITS, *OPTIONAL_SPLITS]
         if (images_dir / split).is_dir()
     }
@@ -1397,13 +1413,12 @@ def write_hf_metadata_jsonl(output_dir: Path) -> None:
     written: list[str] = json.loads(marker.read_text(encoding="utf-8")) if marker.is_file() else []
     for split in [*REQUIRED_SPLITS, *OPTIONAL_SPLITS]:
         images_split_dir = root / IMAGES_DIRNAME / split
-        images = _split_files(images_split_dir, suffixes=IMAGE_SUFFIXES)
+        images = _image_files(images_split_dir)
         if not images:
             continue
         labels = _split_files(root / LABELS_DIRNAME / split, suffixes={".txt"})
         lines = []
-        for key in sorted(images, key=str):
-            image_path = images[key]
+        for key, image_path in images:
             entry: dict[str, Any] = {"file_name": image_path.relative_to(images_split_dir).as_posix()}
             label_path = labels.get(key)
             if label_path is not None:
