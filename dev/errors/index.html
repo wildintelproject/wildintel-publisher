@@ -1402,6 +1402,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#not-same-origin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        not-same-origin
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#not-opened-by-the-app" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2205,6 +2216,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#not-same-origin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        not-same-origin
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#not-opened-by-the-app" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2292,8 +2314,10 @@ Nothing is left changed, unless the message says some changes could not be undon
 <p>The request names another computer in its <code>Host</code> header. The app answers only to <code>127.0.0.1</code>, <code>localhost</code> and <code>[::1]</code>; another name can be
 added with the <code>WILDINTEL_PUBLISHER_WEB_ALLOWED_HOSTS</code> variable.</p>
 <h2 id="wrong-origin">wrong-origin</h2>
-<p>A request that may change something comes from a page that is not the app's: its <code>Origin</code> is another one, or the browser says, in
-<code>Sec-Fetch-Site</code>, that it is not of this origin.</p>
+<p>A request that may change something comes from a page that is not the app's: its <code>Origin</code> is another one.</p>
+<h2 id="not-same-origin">not-same-origin</h2>
+<p>A request that may change something is said by the browser (<code>Sec-Fetch-Site</code>) to come from another
+origin, such as a page served on another port of this computer.</p>
 <h2 id="not-opened-by-the-app">not-opened-by-the-app</h2>
 <p>The page was not opened by the app, or the app has been started again since. Close it and open the app again, or open the address the app
 printed when it started.</p>
