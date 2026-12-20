@@ -117,8 +117,10 @@ def _as_problem_media(schema: dict[str, Any]) -> dict[str, Any]:
             for response in operation.get("responses", {}).values():
                 content = (response.get("content") if isinstance(response, dict) else None) or {}
                 said = content.get("application/json", {}).get("schema", {})
-                if str(said.get("$ref", "")).rsplit("/", 1)[-1] == "Problem":
-                    content[MEDIA_TYPE] = content.pop("application/json")
+                if str(said.get("$ref", "")).rsplit("/", 1)[-1] in ("Problem", "Problem-Output"):
+                    moved = content.pop("application/json")
+                    if not content.get(MEDIA_TYPE):  # what a route says of its own problems is kept
+                        content[MEDIA_TYPE] = moved
     return schema
 
 

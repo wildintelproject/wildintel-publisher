@@ -24,8 +24,19 @@ class ExactAnswer(Answer):
     model_config = ConfigDict(extra="forbid")
 
 
+class FieldProblem(BaseModel):
+    """A field of a request that does not match its schema: where it is and what is wrong. The value that was sent is never said:
+    it may be a password."""
+
+    type: str
+    loc: list[str | int]
+    msg: str
+
+
 class Problem(BaseModel):
-    """An error, as every route answers it (RFC 9457)."""
+    """An error, as every route answers it (RFC 9457). It may hold members of its own."""
+
+    model_config = ConfigDict(extra="allow")
 
     type: str
     title: str
@@ -33,7 +44,7 @@ class Problem(BaseModel):
     detail: str | None = None
     instance: str | None = None
     # Only of a request that does not match its schema (422): each wrong field.
-    errors: list[dict[str, Any]] | None = None
+    errors: list[FieldProblem] | None = None
 
 
 class OkAnswer(ExactAnswer):

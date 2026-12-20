@@ -1651,6 +1651,40 @@
         "title": "FetchStatusAnswer",
         "type": "object"
       },
+      "FieldProblem": {
+        "description": "A field of a request that does not match its schema: where it is and what is wrong. The value that was sent is never said:\nit may be a password.",
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Loc",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Msg",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "loc",
+          "msg"
+        ],
+        "title": "FieldProblem",
+        "type": "object"
+      },
       "FlowAnswer": {
         "description": "Where a flow stands. The configurations it will publish with are not told: this schema and the ones it holds are not of\n``Answer``, which would pass on the keys they do not say.",
         "properties": {
@@ -3886,7 +3920,8 @@
         "type": "object"
       },
       "Problem": {
-        "description": "An error, as every route answers it (RFC 9457).",
+        "additionalProperties": true,
+        "description": "An error, as every route answers it (RFC 9457). It may hold members of its own.",
         "properties": {
           "detail": {
             "anyOf": [
@@ -3903,8 +3938,7 @@
             "anyOf": [
               {
                 "items": {
-                  "additionalProperties": true,
-                  "type": "object"
+                  "$ref": "#/components/schemas/FieldProblem"
                 },
                 "type": "array"
               },

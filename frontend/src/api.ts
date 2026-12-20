@@ -18,7 +18,9 @@ export interface Problem {
   /** What happened, for the person: what the app shows. */
   detail?: string
   instance?: string
-  /** Members of its own, such as errors. */
+  /** The fields that are wrong, of a request that does not match its schema. */
+  errors?: { type: string; loc: (string | number)[]; msg: string }[]
+  /** Members of its own. */
   [member: string]: unknown
 }
 

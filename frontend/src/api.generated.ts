@@ -2866,6 +2866,19 @@ export interface components {
             status: "running" | "done" | "error";
         };
         /**
+         * FieldProblem
+         * @description A field of a request that does not match its schema: where it is and what is wrong. The value that was sent is never said:
+         *     it may be a password.
+         */
+        FieldProblem: {
+            /** Loc */
+            loc: (string | number)[];
+            /** Msg */
+            msg: string;
+            /** Type */
+            type: string;
+        };
+        /**
          * FlowAnswer
          * @description Where a flow stands. The configurations it will publish with are not told: this schema and the ones it holds are not of
          *     ``Answer``, which would pass on the keys they do not say.
@@ -3767,15 +3780,13 @@ export interface components {
         };
         /**
          * Problem
-         * @description An error, as every route answers it (RFC 9457).
+         * @description An error, as every route answers it (RFC 9457). It may hold members of its own.
          */
         Problem: {
             /** Detail */
             detail?: string | null;
             /** Errors */
-            errors?: {
-                [key: string]: unknown;
-            }[] | null;
+            errors?: components["schemas"]["FieldProblem"][] | null;
             /** Instance */
             instance?: string | null;
             /** Status */
@@ -3784,6 +3795,8 @@ export interface components {
             title: string;
             /** Type */
             type: string;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * ProductAuthor

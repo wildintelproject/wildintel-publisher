@@ -4,7 +4,7 @@ import asyncio
 import logging
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
@@ -174,3 +174,68 @@ def test_a_websocket_asks_for_the_cookie():
         pass
 
     assert refused.value.code == 1008
+
+
+def _status_of(path: str, headers: list[tuple[bytes, bytes]], root_path: str = "") -> int:
+    """What the app answers to a request as it is written, with a token."""
+    scope = {
+        "type": "http", "method": "GET", "path": path, "raw_path": path.encode(), "root_path": root_path, "scheme": "http",
+        "query_string": b"", "headers": [(b"host", b"127.0.0.1:8767"), *headers], "server": ("127.0.0.1", 8767),
+        "client": ("127.0.0.1", 50000),
+    }
+    sent: list[dict] = []
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    asyncio.run(_client(TOKEN).app(scope, receive, send))
+    return sent[0]["status"]
+
+
+def test_a_cookie_with_other_characters_is_refused_not_an_error():
+    assert _status_of("/api/settings", [(b"cookie", access.cookie_name(8767).encode() + b"=\xf1")]) == 401
+
+
+def test_the_prefix_of_the_server_does_not_hide_the_api():
+    assert _status_of("/x/api/settings", [], root_path="/x") == 401
+
+
+def test_the_cookie_of_another_port_is_refused():
+    client = _client(TOKEN)
+    client.cookies.set(access.cookie_name(9999), TOKEN)
+
+    assert client.get("/api/settings").status_code == 401
+
+
+def test_only_reading_the_page_trades_the_token_for_a_cookie():
+    response = _client(TOKEN).put("/api/settings", params={"token": TOKEN})
+
+    assert response.status_code == 401 and "set-cookie" not in response.headers
+
+
+def test_a_websocket_with_the_cookie_is_taken():
+    app = FastAPI()
+
+    @app.websocket("/ws")
+    async def ws(websocket: WebSocket) -> None:
+        await websocket.accept()
+        await websocket.send_json({"ws": "data"})
+        await websocket.close()
+
+    app.add_middleware(access.LocalAccess, allowed_hosts=["127.0.0.1"], token=lambda: TOKEN)
+    client = TestClient(app, base_url=APP)
+
+    # The test client says a WebSocket reaches port 80: the cookie is the one of that port.
+    with client.websocket_connect("/ws", headers={"host": "127.0.0.1:8767", "cookie": f"{access.cookie_name(80)}={TOKEN}"}) as socket:
+        assert socket.receive_json() == {"ws": "data"}
+
+
+def test_the_log_hides_the_token_in_arguments_given_by_name():
+    record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, "%(address)s", ({"address": f"/?token={TOKEN}"},), None)
+
+    access.HideToken().filter(record)
+
+    assert TOKEN not in record.getMessage()
