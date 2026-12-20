@@ -2368,6 +2368,31 @@ def test_resume_after_a_failed_lock_neither_reuploads_nor_refinalizes(tmp_path):
     assert calls == ["prepare", "upload-zenodo", "finalize-zenodo", "release-zenodo", "release-zenodo"]
 
 
+def test_a_dry_run_is_resumed_without_credentials(tmp_path):
+    """#71"""
+    attempts: list[str] = []
+
+    def fake_prepare(*, input_dir, output_dir, **kwargs):
+        attempts.append("prepare")
+        if len(attempts) == 1:
+            raise RuntimeError("disk full")
+        _write_product_files(output_dir)
+        _write_citation(output_dir, {"cff-version": "1.2.0"})
+
+    repos = [{"repo": "zenodo", "output_dir": str(_tmp(tmp_path, "zenodo")), "environment": "sandbox"}]
+    with patch("wildintel_publisher.modules.repositories.zenodo.application.use_cases.ZenodoUseCases.prepare", side_effect=fake_prepare):
+        with _client() as client:
+            start = client.post("/api/publish/start", json={"input_dir": "/tmp/camtrapdp", "repos": repos, "dry_run": True})
+            assert start.status_code == 200, start.text
+            task_id = start.json()["task_id"]
+            assert _poll(client, task_id)["status"] == "error"
+
+            resume = client.post(f"/api/publish/sessions/{task_id}/resume", json={"repos": repos})
+
+            assert resume.status_code == 200, resume.text
+            assert _poll(client, task_id)["status"] == "done"
+
+
 def test_publish_all_reuses_a_prior_fetch_sessions_task_id(tmp_path):
     """A session_task_id from an earlier fetch/preprocess phase (see
     modules.sessions) makes start_publish_all_task reuse that exact

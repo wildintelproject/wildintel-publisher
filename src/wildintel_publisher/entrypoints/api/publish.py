@@ -131,9 +131,11 @@ async def resume(task_id: str, req: ResumePublishRequest, publishing: FromDishka
     Raises:
         HTTPException: 400 if it cannot be resumed so, 409 if it is running.
     """
-    manifest_input_dir = (sessions_service.read_manifest(task_id) or {}).get("input_dir")
+    manifest = sessions_service.read_manifest(task_id) or {}
+    manifest_input_dir = manifest.get("input_dir")
     resolved_repos = _prepare(
-        publishing, req.repos, version=req.version, timeout=req.timeout, dry_run=False,
+        publishing, req.repos, version=req.version, timeout=req.timeout,
+        dry_run=bool(manifest.get("dry_run")),  # what the run was, so that a dry one asks for no credentials
         input_dir=Path(manifest_input_dir) if manifest_input_dir else None,
     )
     try:
