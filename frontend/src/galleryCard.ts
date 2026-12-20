@@ -1,5 +1,6 @@
 // The editor of an image gallery's gallery.yaml: what the form holds and how it goes to the file (see ImageGalleryAdapter).
 import type { GalleryCard, ProductAuthor } from './types'
+import { withoutBlankOrcid } from './yoloMetadata'
 
 export const GALLERY_LICENSES = ['CC-BY-4.0', 'CC0-1.0', 'CC-BY-SA-4.0', 'CC-BY-NC-4.0']
 
@@ -17,7 +18,7 @@ export interface GalleryForm {
 export function formOfGallery(card: GalleryCard): GalleryForm {
   return {
     title: card.title ?? '', description: card.description ?? '', version: card.version ?? '', license: card.license ?? '',
-    authors: card.authors?.length ? card.authors.map((a) => ({ name: a.name ?? '', affiliation: a.affiliation ?? '' })) : [{ name: '', affiliation: '' }],
+    authors: card.authors?.length ? card.authors.map((a) => ({ name: a.name ?? '', affiliation: a.affiliation ?? '', orcid: a.orcid ?? '' })) : [{ name: '', affiliation: '', orcid: '' }],
     publisher: card.publisher ?? null, copyright_holders: card.copyright_holders ?? [],
   }
 }
@@ -26,7 +27,7 @@ export function galleryOfForm(form: GalleryForm): GalleryCard {
   const text = (value: string) => value.trim() || null
   return {
     title: text(form.title), description: text(form.description), version: text(form.version), license: text(form.license),
-    authors: form.authors.filter((a) => a.name?.trim()),
+    authors: form.authors.filter((a) => a.name?.trim()).map(withoutBlankOrcid),
     publisher: form.publisher, copyright_holders: form.copyright_holders,
   }
 }

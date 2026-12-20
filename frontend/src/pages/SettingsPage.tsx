@@ -951,6 +951,10 @@ function AuthorDialog({ item, onChange, onRemove, onClose }: {
         label="Affiliation" hint="Free text — separate several affiliations with “; ”."
         value={item.affiliation ?? ''} onChange={(v) => onChange({ affiliation: v || null })}
       />
+      <TextField
+        label="ORCID" hint="Optional: the iD, such as 0000-0002-1825-0097, or its address on orcid.org." mono
+        value={item.orcid ?? ''} onChange={(v) => onChange({ orcid: v || null })}
+      />
       <div className="flex items-center justify-between pt-3 border-t border-zinc-200 dark:border-zinc-800">
         <button type="button" className={btnDanger} onClick={onRemove}>Remove author</button>
         <button type="button" className={btnPrimary} disabled={!name} onClick={onClose}>Done</button>

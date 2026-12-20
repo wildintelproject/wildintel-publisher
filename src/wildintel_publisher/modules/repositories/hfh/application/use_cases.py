@@ -154,7 +154,7 @@ class HFHUseCases(HFHService):
         export.write_citation(
             output_dir, title=meta["title"], message=metadata.message, authors=authors, contact=meta.get("contact") or [],
             version=version, date_released=released, license_id=license_["id"], repository_code=metadata.repository_code,
-            publisher=publisher, copyright_holders=holders,
+            publisher=publisher, copyright_holders=holders, keywords=meta.get("keywords"),
         )
         # Only for the others: the loose files of these are the whole product already, and a zip would double the repository.
         if mirror_images and product_type not in (YOLO, AI_MODEL, IMAGE_GALLERY):

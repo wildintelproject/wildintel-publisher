@@ -41,7 +41,10 @@ metrics:
 limitations: Where it should not be trusted.
 training_dataset: 10.5281/zenodo.123456     # a DOI or a web address
 code_url: https://github.com/user/repo
+keywords: [camera-trap, detector]            # a list, or words separated by commas
 ```
+
+Each author may also have an `orcid` (the iD, or its address on orcid.org), which is checked. The keywords go to the records, the citation and the tags of the Hugging Face card.
 
 `classes` is a list of names, or a mapping `{0: name}` as in a YOLO `data.yaml`: its numbers must be whole and run 0, 1, 2… with none missing, or the model is refused.
 

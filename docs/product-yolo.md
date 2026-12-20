@@ -72,7 +72,9 @@ license: CC-BY-4.0                 # a bare string id, or {id, name, url}
 authors:
   - name: Jane Doe
     affiliation: My Institution
+    orcid: 0000-0002-1825-0097       # optional: the iD, or its address on orcid.org
 homepage: https://example.org
+keywords: [camera-trap, wildlife]   # a list, or words separated by commas
 funding: Additional support by the Example Foundation.   # appended to "Funding"
 acknowledgements: Thanks to the park rangers.            # appended to "Acknowledgements"
 publisher:                         # credited in CITATION.cff's preferred-citation
@@ -133,7 +135,8 @@ same envelope every product type carries, regardless of its own underlying forma
 |---|---|
 | Title, description, version, homepage | same-named top-level keys |
 | License (id, name, URL) | the license key — a bare string id, or an id/name/URL mapping |
-| Authors (name, affiliation) | the authors list |
+| Authors (name, affiliation, ORCID) | the authors list. An ORCID is checked, with its check digit; a wrong one is left out and the editor says so |
+| Keywords | the keywords list, or words separated by commas; repeated ones are taken once |
 | Publisher, rights holders | the publisher mapping and copyright_holders list (optional) |
 | Collection period | the collection_period mapping, start and end as YYYY-MM-DD (optional) |
 

@@ -6,6 +6,7 @@ from typing import Any, Literal, Optional, get_args
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from wildintel_publisher.modules.settings.domain import rules
+from wildintel_publisher.shared.orcid import normalize_orcid
 
 LogLevel = Literal["ERROR", "WARNING", "INFO", "DEBUG"]
 Mode = Literal["normal", "expert"]
@@ -732,6 +733,26 @@ class Author(BaseModel):
         default=None,
         description="Author's affiliation(s), free text — several are joined with '; '.",
     )
+    orcid: Optional[str] = Field(
+        default=None,
+        description="Author's ORCID iD, such as 0000-0002-1825-0097; the address of orcid.org is taken off.",
+    )
+
+    @field_validator("orcid")
+    @classmethod
+    def _an_orcid_id(cls, value: Optional[str]) -> Optional[str]:
+        """Checks the ORCID iD.
+
+        Args:
+            value: What was written.
+
+        Returns:
+            The iD, or None if blank.
+
+        Raises:
+            ValueError: it is not an ORCID iD.
+        """
+        return normalize_orcid(value) if value and value.strip() else None
 
 
 _IOP_PAS = (

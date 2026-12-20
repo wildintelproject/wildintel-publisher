@@ -6,7 +6,7 @@ import type { Organization, ProductAuthor, ProductLicense, ProductPublisher, Yol
  * one with an affiliation but no name can't be saved (the backend's
  * YoloAuthor requires a name). */
 export function authorIsBlank(author: ProductAuthor): boolean {
-  return !(author.name ?? '').trim() && !(author.affiliation ?? '').trim()
+  return !(author.name ?? '').trim() && !(author.affiliation ?? '').trim() && !(author.orcid ?? '').trim()
 }
 
 export function authorIsInvalid(author: ProductAuthor): boolean {
@@ -24,9 +24,15 @@ export function yoloMetadataValid(metadata: YoloDataYamlMetadata): boolean {
   return !licenseIsInvalid(metadata.license) && !metadata.authors.some(authorIsInvalid)
 }
 
+/** An author as it is sent: an ORCID left blank is not there. */
+export function withoutBlankOrcid(author: ProductAuthor): ProductAuthor {
+  const { orcid, ...rest } = author
+  return (orcid ?? '').trim() ? { ...rest, orcid: orcid!.trim() } : rest
+}
+
 /** What gets sent to api.updateYoloDataYaml — blank author rows dropped. */
 export function yoloMetadataForSave(metadata: YoloDataYamlMetadata): YoloDataYamlMetadata {
-  return { ...metadata, authors: metadata.authors.filter((a) => !authorIsBlank(a)) }
+  return { ...metadata, authors: metadata.authors.filter((a) => !authorIsBlank(a)).map(withoutBlankOrcid) }
 }
 
 export function organizationPublisher(org: Organization): ProductPublisher {

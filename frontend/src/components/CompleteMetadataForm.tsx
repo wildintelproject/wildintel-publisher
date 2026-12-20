@@ -68,7 +68,7 @@ export default function CompleteMetadataForm({ inputDir, summary, onComplete, se
       if (needsVersion) updates.version = version.trim()
       if (needsLicense) updates.license = { id: licenseId.trim(), name: licenseName.trim(), url: licenseUrl.trim() }
       if (needsAuthors) {
-        updates.authors = filledAuthors.map((a) => ({ name: (a.name ?? '').trim(), affiliation: (a.affiliation ?? '').trim() }))
+        updates.authors = filledAuthors.map((a) => ({ name: (a.name ?? '').trim(), affiliation: (a.affiliation ?? '').trim(), ...((a.orcid ?? '').trim() ? { orcid: (a.orcid ?? '').trim() } : {}) }))
       }
       if (homepage.trim() !== '') updates.homepage = homepage.trim()
 
@@ -133,9 +133,10 @@ export default function CompleteMetadataForm({ inputDir, summary, onComplete, se
           {needsAuthors ? (
             <div className="flex flex-col gap-2">
               {authors.map((author, i) => (
-                <div key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+                <div key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-2">
                   <input aria-label={`Author ${i + 1} name`} className={inputClass} placeholder="Name" value={author.name ?? ''} onChange={(e) => updateAuthor(i, 'name', e.target.value)} />
                   <input aria-label={`Author ${i + 1} affiliation`} className={inputClass} placeholder="Affiliation (optional)" value={author.affiliation ?? ''} onChange={(e) => updateAuthor(i, 'affiliation', e.target.value)} />
+                  <input aria-label={`Author ${i + 1} ORCID`} className={`${inputClass} font-mono`} placeholder="ORCID (optional)" value={author.orcid ?? ''} onChange={(e) => updateAuthor(i, 'orcid', e.target.value)} />
                   <button
                     type="button"
                     className={btnOutline}

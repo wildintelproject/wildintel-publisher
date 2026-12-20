@@ -32,7 +32,7 @@ from datetime import date
 from pathlib import Path
 from typing import AbstractSet, Any, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from wildintel_publisher.modules.products.domain.envelope import (  # noqa: F401
     AI_MODEL,
@@ -47,6 +47,8 @@ from wildintel_publisher.modules.products.domain.envelope import (  # noqa: F401
     YOLO,
     missing_required_fields,
 )
+from wildintel_publisher.shared.keywords import normalize_keywords
+from wildintel_publisher.shared.orcid import normalize_orcid
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.shared.errors import InvalidProduct, InvalidRequest, NotPrepared
 
@@ -68,6 +70,24 @@ class ProductAuthor(BaseModel):
 
     name: str | None = None
     affiliation: str | None = None
+    # The ORCID iD, such as 0000-0002-1825-0097; CITATION.cff and Zenodo get it.
+    orcid: str | None = None
+
+    @field_validator("orcid")
+    @classmethod
+    def _an_orcid_id(cls, value: str | None) -> str | None:
+        """Checks the ORCID iD and keeps it without the address of orcid.org.
+
+        Args:
+            value: What was written.
+
+        Returns:
+            The iD, or None if blank.
+
+        Raises:
+            ValueError: it is not an ORCID iD.
+        """
+        return normalize_orcid(value) if value and value.strip() else None
 
 
 class ProductPublisher(BaseModel):
@@ -159,6 +179,9 @@ class ProductMetadata(BaseModel):
     # shows it under "Dates" as "Collected".
     collection_period: ProductPeriod | None = None
     homepage: str | None = None
+    # Words that describe it (AI Dataset: data.yaml's `keywords`; AI model: model.yaml's): the keywords of the Zenodo record, of
+    # CITATION.cff and the tags of the Hugging Face card.
+    keywords: list[str] = Field(default_factory=list)
     # AI model only, from model.yaml: a DOI or address of what it was trained with, and the address of its code.
     training_dataset: str | None = None
     code_url: str | None = None

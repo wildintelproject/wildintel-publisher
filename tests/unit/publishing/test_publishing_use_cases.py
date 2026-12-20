@@ -260,6 +260,14 @@ def test_gbif_only_takes_a_camtrap_dp():
 def test_a_run_that_is_going_is_not_started_again(second):
     world = World()
     chosen = repos(ZENODO)
+    gate = threading.Event()  # holds the first run until the second one has been refused, however slow this machine is
+    make_folder = world.files.make_folder
+
+    def held(path):
+        assert gate.wait(10)
+        return make_folder(path)
+
+    world.files.make_folder = held
 
     async def run():
         task_id = world.publishing.start(input_dir=INPUT, repos=chosen, primary_doi_source=None, task_id="one")
@@ -269,6 +277,7 @@ def test_a_run_that_is_going_is_not_started_again(second):
             else:
                 world.publishing.resume(task_id, chosen)
         assert len(world.running) == 1
+        gate.set()
         background.wait(world.running)
 
     asyncio.run(run())

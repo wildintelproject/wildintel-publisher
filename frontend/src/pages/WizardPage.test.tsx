@@ -668,7 +668,7 @@ describe('WizardPage YOLO metadata editor', () => {
 
     await waitFor(() => expect(mockedApi.generateProductMetadata).toHaveBeenCalled())
     expect(mockedApi.updateYoloDataYaml).toHaveBeenCalledWith('/data/yolo-working', {
-      title: 'Edited title', description: 'A local dataset.', version: '1.0', homepage: '',
+      title: 'Edited title', description: 'A local dataset.', version: '1.0', homepage: '', keywords: [],
       funding: 'Also funded by Foo.', acknowledgements: '',
       // data.yaml's bare "MIT" completed with its canonical name/URL
       license: { id: 'MIT', name: 'MIT License', url: 'https://opensource.org/licenses/MIT' },

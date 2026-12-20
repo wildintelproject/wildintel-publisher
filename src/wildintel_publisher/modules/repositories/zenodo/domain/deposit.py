@@ -183,7 +183,7 @@ def build_zenodo_metadata(
     *, title: str, description: str, authors: list, license_id: str, communities: Optional[str],
     related_identifier_url: Optional[str], version: Optional[str] = None,
     collection_period: Optional[dict] = None, product_type: Optional[str] = None,
-    training_dataset: Optional[str] = None, code_url: Optional[str] = None,
+    training_dataset: Optional[str] = None, code_url: Optional[str] = None, keywords: Optional[list] = None,
 ) -> dict:
     """The metadata of a deposition, for Zenodo's legacy deposit API.
 
@@ -192,7 +192,7 @@ def build_zenodo_metadata(
     Args:
         title: The title.
         description: The description.
-        authors: ``given_names`` and ``family_names``, or ``name``, and ``affiliation``.
+        authors: ``given_names`` and ``family_names``, or ``name``, and ``affiliation`` and ``orcid``.
         license_id: The license.
         communities: Their slugs, separated by commas.
         related_identifier_url: What the record supplements.
@@ -201,6 +201,7 @@ def build_zenodo_metadata(
         product_type: The type of the product; an AI model is not filed as a dataset.
         training_dataset: DOI or address of what a model was trained with.
         code_url: Address of the code of a model.
+        keywords: The keywords of the record.
 
     Returns:
         The metadata, reserving a DOI.
@@ -220,6 +221,8 @@ def build_zenodo_metadata(
         creator = {"name": name}
         if author.get("affiliation"):
             creator["affiliation"] = author["affiliation"]
+        if author.get("orcid"):
+            creator["orcid"] = author["orcid"]
         creators.append(creator)
 
     metadata = {
@@ -231,6 +234,8 @@ def build_zenodo_metadata(
         "license": license_id.lower(),
         "prereserve_doi": True,
     }
+    if keywords:
+        metadata["keywords"] = list(keywords)
     if version:
         # The dataset's own version — shown on the record page, instead of
         # Zenodo's own "v1/v2..." numbering of its record versions.

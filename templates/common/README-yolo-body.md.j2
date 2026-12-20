@@ -19,7 +19,7 @@ size_categories:
   - {{ size_category }}
 tags:
 {% for tag in tags %}
-  - {{ tag }}
+  - {{ tag | tojson }}
 {% endfor %}
 ---
 

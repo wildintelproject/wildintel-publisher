@@ -2284,6 +2284,11 @@ export interface components {
              * @description Author's full name, written as-is as the author's own name.
              */
             name: string;
+            /**
+             * Orcid
+             * @description Author's ORCID iD, such as 0000-0002-1825-0097; the address of orcid.org is taken off.
+             */
+            orcid?: string | null;
         };
         /**
          * AuthorAnswer
@@ -2294,6 +2299,8 @@ export interface components {
             affiliation?: string | null;
             /** Name */
             name: string;
+            /** Orcid */
+            orcid?: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -3582,6 +3589,8 @@ export interface components {
             framework?: string | null;
             /** Input Size */
             input_size?: string | null;
+            /** Keywords */
+            keywords?: string[];
             /** License */
             license?: string | null;
             /** Limitations */
@@ -3820,6 +3829,8 @@ export interface components {
             affiliation?: string | null;
             /** Name */
             name?: string | null;
+            /** Orcid */
+            orcid?: string | null;
         };
         /**
          * ProductLicense
@@ -4805,6 +4816,8 @@ export interface components {
             homepage?: string | null;
             /** Input Dir */
             input_dir: string;
+            /** Keywords */
+            keywords?: string[];
             license?: components["schemas"]["YoloLicense"] | null;
             publisher?: components["schemas"]["YoloPublisher"] | null;
             /** Session Task Id */
@@ -4904,6 +4917,8 @@ export interface components {
             affiliation?: string | null;
             /** Name */
             name: string;
+            /** Orcid */
+            orcid?: string | null;
         };
         /**
          * YoloDeepChecksRequest

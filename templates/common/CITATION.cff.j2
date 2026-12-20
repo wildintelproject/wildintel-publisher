@@ -39,6 +39,9 @@
 {% if item.affiliation %}
 {{ indent }}  affiliation: {{ item.affiliation | tojson }}
 {% endif %}
+{% if item.orcid %}
+{{ indent }}  orcid: {{ ("https://orcid.org/" ~ item.orcid) | tojson }}
+{% endif %}
 {% endif %}
 {% endmacro %}
 cff-version: {{ cff_version | tojson }}
@@ -58,6 +61,12 @@ contact:
 version: {{ version | tojson }}
 date-released: {{ date_released | tojson }}
 license: {{ license_id | tojson }}
+{% if keywords %}
+keywords:
+{% for keyword in keywords %}
+  - {{ keyword | tojson }}
+{% endfor %}
+{% endif %}
 {% if repository_code %}
 repository-code: {{ repository_code | tojson }}
 {% endif %}

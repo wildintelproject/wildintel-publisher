@@ -1,5 +1,6 @@
 // The editor of an AI model's model.yaml: what the form holds and how it goes to the file (see AIModelAdapter).
 import type { ModelCard, ProductAuthor } from './types'
+import { withoutBlankOrcid } from './yoloMetadata'
 
 /** Suggested licenses of a model. There is no default: choosing one is the authors' decision. */
 export const MODEL_LICENSES = ['AGPL-3.0', 'GPL-3.0', 'Apache-2.0', 'MIT', 'CC-BY-4.0', 'CC-BY-NC-4.0']
@@ -21,6 +22,8 @@ export interface ModelForm {
   limitations: string
   training_dataset: string
   code_url: string
+  /** Words separated by commas. */
+  keywords: string
   /** Not edited here: kept as model.yaml has them. */
   publisher: ModelCard['publisher']
   copyright_holders: string[]
@@ -31,11 +34,12 @@ const lines = (text: string) => text.split('\n').map((line) => line.trim()).filt
 export function formOfCard(card: ModelCard): ModelForm {
   return {
     title: card.title ?? '', description: card.description ?? '', version: card.version ?? '', license: card.license ?? '',
-    authors: card.authors?.length ? card.authors.map((a) => ({ name: a.name ?? '', affiliation: a.affiliation ?? '' })) : [{ name: '', affiliation: '' }],
+    authors: card.authors?.length ? card.authors.map((a) => ({ name: a.name ?? '', affiliation: a.affiliation ?? '', orcid: a.orcid ?? '' })) : [{ name: '', affiliation: '', orcid: '' }],
     task: card.task ?? '', architecture: card.architecture ?? '', framework: card.framework ?? '', input_size: card.input_size ?? '',
     classes: (card.classes ?? []).join('\n'),
     metrics: Object.entries(card.metrics ?? {}).map(([name, value]) => `${name}: ${value}`).join('\n'),
     limitations: card.limitations ?? '', training_dataset: card.training_dataset ?? '', code_url: card.code_url ?? '',
+    keywords: (card.keywords ?? []).join(', '),
     publisher: card.publisher ?? null, copyright_holders: card.copyright_holders ?? [],
   }
 }
@@ -44,7 +48,7 @@ export function cardOfForm(form: ModelForm): ModelCard {
   const text = (value: string) => value.trim() || null
   return {
     title: text(form.title), description: text(form.description), version: text(form.version), license: text(form.license),
-    authors: form.authors.filter((a) => a.name?.trim()),
+    authors: form.authors.filter((a) => a.name?.trim()).map(withoutBlankOrcid),
     publisher: form.publisher, copyright_holders: form.copyright_holders,
     task: text(form.task), architecture: text(form.architecture), framework: text(form.framework), input_size: text(form.input_size),
     classes: lines(form.classes),
@@ -53,6 +57,7 @@ export function cardOfForm(form: ModelForm): ModelCard {
       return [line.slice(0, at).trim(), line.slice(at + 1).trim()]
     })),
     limitations: text(form.limitations), training_dataset: text(form.training_dataset), code_url: text(form.code_url),
+    keywords: form.keywords.split(',').map((word) => word.trim()).filter(Boolean),
   }
 }
 
