@@ -6,14 +6,14 @@ from pathlib import Path
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.entrypoints.api.schemas.s3 import (
+from wildintel_publisher.modules.s3.infrastructure.api_schemas import (
     S3TestConnectionRequest,
     S3UploadRequest,
 )
 from wildintel_publisher.modules.s3.domain.ports import S3Service
 from wildintel_publisher.shared.answers import TaskAnswer
 from wildintel_publisher.shared.errors import InvalidRequest
-from wildintel_publisher.entrypoints.api.schemas.s3 import (
+from wildintel_publisher.modules.s3.infrastructure.api_schemas import (
     S3ConfigAnswer,
     S3ConnectionAnswer,
     S3UploadStatusAnswer,

@@ -7,7 +7,7 @@ from pathlib import Path
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
-from wildintel_publisher.entrypoints.api.schemas.publishing import (
+from wildintel_publisher.modules.publishing.infrastructure.api_schemas import (
     PreviousVersionRequest,
     PublishAllRequest,
     RepoPublishConfig,
@@ -18,7 +18,7 @@ from wildintel_publisher.modules.publishing.domain.previous import PreviousVersi
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
 from wildintel_publisher.modules.sources.domain.ports import AgoutiService, CamtrapSourceService, SoftwareSourceService, TrapperService
 from wildintel_publisher.shared.errors import AlreadyRunning, InvalidRequest
-from wildintel_publisher.entrypoints.api.schemas.publishing import (
+from wildintel_publisher.modules.publishing.infrastructure.api_schemas import (
     PublicationStateAnswer,
     PublishSessionAnswer,
     PublishStatusAnswer,

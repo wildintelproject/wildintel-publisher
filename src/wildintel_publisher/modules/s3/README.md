@@ -61,7 +61,7 @@ An image that cannot be downloaded does not stop the upload: it is logged as `fa
 - `application/use_cases.py` — `S3UseCases`.
 - `infrastructure/` — `boto_store.py` (`BotoStore`).
 
-What the web API takes and answers is declared in `entrypoints/api/schemas/s3.py`.
+What the web API takes and answers is declared in `modules/s3/infrastructure/api_schemas.py`.
 
 The images are handled through `PackageMedia`, a port of `products`. The wiring (`entrypoints/wiring/s3.py`) reads the remotes from the
 settings.

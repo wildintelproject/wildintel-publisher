@@ -8,7 +8,7 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
-from wildintel_publisher.entrypoints.api.schemas.products import (
+from wildintel_publisher.modules.products.infrastructure.api_schemas import (
     GenerateMetadataRequest,
     OpenFolderRequest,
     UpdateDatapackageRequest,
@@ -17,7 +17,7 @@ from wildintel_publisher.entrypoints.api.schemas.products import (
 from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
 from wildintel_publisher.modules.publications.domain.ports import PublicationsService
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
-from wildintel_publisher.entrypoints.api.schemas.products import (
+from wildintel_publisher.modules.products.infrastructure.api_schemas import (
     DatapackageFieldsAnswer,
     MetadataAnswer,
     MetadataSummaryAnswer,

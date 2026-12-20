@@ -51,7 +51,7 @@ before the session is removed. If that fails, the publication stands and the sta
   `session_files.py` and `previous_version.py`.
 - `infrastructure/` — `publication_files.py`, and `published.py`.
 
-What the web API takes and answers is declared in `entrypoints/api/schemas/publishing.py`.
+What the web API takes and answers is declared in `modules/publishing/infrastructure/api_schemas.py`.
 
 It uses the contracts of `hfh`, `zenodo`, `b2share`, `gbif`, `sessions`, `reports`, `products` and `publications`.
 

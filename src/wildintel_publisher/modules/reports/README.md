@@ -46,6 +46,6 @@ Its id, and the name of its file, is `<YYYYMMDD-HHMMSS>_<kind>_<name>`.
 - `application/use_cases.py` — `ReportsUseCases`.
 - `infrastructure/` — `report_files.py` (`ReportFiles`).
 
-What the web API answers is declared in `entrypoints/api/schemas/reports.py`.
+What the web API answers is declared in `modules/reports/infrastructure/api_schemas.py`.
 
 The examples of the docstrings are run by `tests/unit/reports/test_reports_examples.py`.

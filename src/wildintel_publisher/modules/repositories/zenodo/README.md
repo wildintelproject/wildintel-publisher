@@ -51,7 +51,7 @@ zenodo.release(record_dir, token=token)
 - `application/use_cases.py` — `ZenodoUseCases`.
 - `infrastructure/` — `zenodo_api.py` (`HttpZenodoApi`).
 
-What the web API takes and answers is declared in `entrypoints/api/schemas/zenodo.py`.
+What the web API takes and answers is declared in `modules/repositories/zenodo/infrastructure/api_schemas.py`.
 
 The files and documents of the product are built through `ProductExport` of `products`.
 

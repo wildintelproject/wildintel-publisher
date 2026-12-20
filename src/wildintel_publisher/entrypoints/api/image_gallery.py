@@ -5,7 +5,7 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
 from wildintel_publisher.modules.products.domain.ports import GalleryService
-from wildintel_publisher.entrypoints.api.schemas.products import (
+from wildintel_publisher.modules.products.infrastructure.api_schemas import (
     GalleryCardAnswer,
     LocalSourceResolveRequest,
     UpdateGalleryCardRequest,
