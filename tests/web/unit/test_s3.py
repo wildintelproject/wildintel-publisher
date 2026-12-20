@@ -141,12 +141,12 @@ def test_run_upload_reports_error_when_no_bucket_configured(tmp_path):
         )
 
 
-def test_run_upload_dry_run_skips_the_real_upload_but_still_rewrites_media_csv(tmp_path):
+def test_run_upload_dry_run_uploads_nothing_and_leaves_media_csv_as_it_was(tmp_path):
     from wildintel_publisher.entrypoints import wiring
-    from wildintel_publisher.modules.products.infrastructure.common import read_csv, sha1_file
 
     input_dir = tmp_path / "product"
     _write_fake_camtrapdp(input_dir, content=b"fake-image-bytes")
+    before = (input_dir / "media.csv").read_bytes()
 
     fake_client = MagicMock()
     with patch("wildintel_publisher.modules.s3.infrastructure.boto_store.boto3.client", return_value=fake_client):
@@ -155,13 +155,10 @@ def test_run_upload_dry_run_skips_the_real_upload_but_still_rewrites_media_csv(t
             region="eu-west-1", prefix="wildintel",
         )
 
-    assert result == {"downloaded_images": 1, "uploaded": 0, "rewritten": 1}
+    assert result == {"downloaded_images": 1, "uploaded": 0, "rewritten": 0}
     fake_client.upload_file.assert_not_called()
 
-    content_hash = sha1_file(input_dir / "IMG_0001.JPG")
-    expected_key = f"wildintel/{content_hash[:2]}/{content_hash[2:4]}/{content_hash}"
-    fieldnames, rows = read_csv(input_dir / "media.csv")
-    assert rows[0]["filePath"] == f"https://my-bucket.s3.eu-west-1.amazonaws.com/{expected_key}"
+    assert (input_dir / "media.csv").read_bytes() == before
 
 
 def test_run_upload_uploads_duplicate_content_only_once(tmp_path):

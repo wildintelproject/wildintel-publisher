@@ -173,11 +173,14 @@ class S3UseCases(S3Service):
             log.append({"file": path.name, "key": key, "action": "would-upload" if dry_run else "uploaded"})
             _report(uploaded=uploaded, log=list(log))
 
-        _report(stage="rewriting")
-        rewritten = self._media.point_to(input_dir, content_hashes, lambda content_hash: public_url(
-            content_hash, bucket=bucket, prefix=prefix, endpoint_url=endpoint_url, region=region,
-            public_base_url=public_base_url,
-        ))
+        rewritten = 0
+        # A dry run uploads nothing, so the package is not pointed at addresses where there is nothing.
+        if not dry_run:
+            _report(stage="rewriting")
+            rewritten = self._media.point_to(input_dir, content_hashes, lambda content_hash: public_url(
+                content_hash, bucket=bucket, prefix=prefix, endpoint_url=endpoint_url, region=region,
+                public_base_url=public_base_url,
+            ))
         return {"downloaded_images": len(files), "uploaded": uploaded, "rewritten": rewritten}
 
     async def _run(self, task_id: str, *, input_dir: Path, media_dir: Path | None, config: dict[str, Any]) -> None:
