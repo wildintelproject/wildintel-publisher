@@ -1,0 +1,103 @@
+# Builds the .deb and .rpm packages of the web app, on Ubuntu 22.04 (an old glibc, so the binary runs on many distributions).
+#
+#   docker build -f Dockerfile.build --build-arg APP_VERSION=0.2.0 --output type=local,dest=dist/ .
+#
+# The build context is the root of the repository. PKG_FORMAT is rpm, deb or all. Set the version of pyproject.toml beforehand
+# (uv version X.Y.Z): it is the one the application reports.
+FROM ubuntu:22.04
+
+ARG APP_VERSION=0.0.0~dev
+ARG PKG_FORMAT=all
+ENV DEBIAN_FRONTEND=noninteractive
+
+# ── System tools ──────────────────────────────────────────────────────────────
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        curl ca-certificates git \
+        ruby ruby-dev \
+        rpm build-essential \
+    && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── fpm ───────────────────────────────────────────────────────────────────────
+RUN gem install fpm --no-document
+
+# ── uv ────────────────────────────────────────────────────────────────────────
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+ENV PATH="/root/.local/bin:$PATH"
+
+# ── Frontend build ────────────────────────────────────────────────────────────
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+# ── Backend sources ───────────────────────────────────────────────────────────
+WORKDIR /build
+COPY pyproject.toml uv.lock README.md LICENSE ./
+COPY src/ ./src/
+COPY templates/ ./templates/
+COPY docs/img/wildintel-publisher-icon.png ./icon.png
+
+# ── PyInstaller (one folder: it starts faster than one file, which unpacks itself each time) ──
+RUN uv sync --frozen --group dev --no-install-project \
+    && uv run pyinstaller src/wildintel_publisher/web/app_entry.py \
+        --paths src \
+        --onedir \
+        --name wildintel-publisher \
+        --add-data "/frontend/dist:static" \
+        --add-data "templates:templates" \
+        --copy-metadata wildintel-publisher \
+        --collect-all frictionless \
+        --collect-all huggingface_hub \
+        --collect-all dynaconf \
+        --collect-data botocore \
+        --collect-submodules trapper_client \
+        --collect-submodules wildintel_publisher \
+        --hidden-import uvicorn.logging \
+        --hidden-import uvicorn.loops.auto \
+        --hidden-import uvicorn.protocols.http.auto \
+        --hidden-import uvicorn.protocols.websockets.auto \
+        --hidden-import uvicorn.lifespan.on \
+        --hidden-import anyio._backends._asyncio \
+        --hidden-import typer \
+        --hidden-import jinja2 \
+        --hidden-import yaml \
+        --collect-submodules fastapi \
+        --collect-submodules starlette
+
+# ── Launcher, menu entry and icon ─────────────────────────────────────────────
+# With no arguments the program is the web app; with any, the command line (wildintel-publisher trapper --help).
+RUN mkdir -p packaging/usr/bin packaging/usr/share/applications packaging/usr/share/pixmaps \
+    && printf '#!/bin/sh\nexec /opt/wildintel-publisher/wildintel-publisher "$@"\n' > packaging/usr/bin/wildintel-publisher \
+    && chmod +x packaging/usr/bin/wildintel-publisher \
+    && printf '[Desktop Entry]\nType=Application\nName=WildINTEL Publisher\nComment=Publish camera-trap data, models and datasets\nExec=wildintel-publisher\nIcon=wildintel-publisher\nTerminal=true\nCategories=Science;\n' \
+        > packaging/usr/share/applications/wildintel-publisher.desktop \
+    && cp icon.png packaging/usr/share/pixmaps/wildintel-publisher.png
+
+# ── RPM + DEB ─────────────────────────────────────────────────────────────────
+# "~" instead of "-" in the version, so that a pre-release sorts before the release. --directories makes the package own the
+# folders of the app, so that removing it takes them away too (an rpm leaves the empty ones otherwise).
+RUN mkdir -p /out \
+    && V="$(echo "${APP_VERSION}" | tr '-' '~')" \
+    && for FORMAT in rpm deb; do \
+         if [ "${PKG_FORMAT}" = "${FORMAT}" ] || [ "${PKG_FORMAT}" = "all" ]; then \
+           if [ "${FORMAT}" = "rpm" ]; then ARCH=x86_64; else ARCH=amd64; fi; \
+           fpm -s dir -t "${FORMAT}" \
+               -n wildintel-publisher -v "${V}" \
+               --description "WildINTEL Publisher: publishes camera-trap data, models and datasets" \
+               --url "https://wildintel.eu/" --vendor WildINTEL \
+               --license GPL-3.0-or-later --architecture "${ARCH}" \
+               --directories /opt/wildintel-publisher \
+               --package /out/ \
+               "dist/wildintel-publisher/=/opt/wildintel-publisher/" \
+               "packaging/usr/bin/wildintel-publisher=/usr/bin/wildintel-publisher" \
+               "packaging/usr/share/applications/wildintel-publisher.desktop=/usr/share/applications/wildintel-publisher.desktop" \
+               "packaging/usr/share/pixmaps/wildintel-publisher.png=/usr/share/pixmaps/wildintel-publisher.png"; \
+         fi; \
+       done
+
+# ── Final image: only the packages ────────────────────────────────────────────
+FROM scratch
+COPY --from=0 /out/ /
