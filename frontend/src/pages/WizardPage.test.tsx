@@ -2052,7 +2052,7 @@ describe('WizardPage publish order', () => {
     expect(screen.queryByText('All done!')).not.toBeInTheDocument()
   })
 
-  it('shows the repo URL and retries only the failed repository, keeping the already-done one untouched', async () => {
+  it('retries by resuming the session, keeping what the done repository reported', async () => {
     render(<WizardPage />)
     await reachPublishStep()
 
@@ -2090,7 +2090,7 @@ describe('WizardPage publish order', () => {
     expect(await screen.findByText('https://huggingface.co/datasets/alice/dataset')).toBeInTheDocument()
     expect(screen.getByText('Missing GBIF publishing organization/installation.')).toBeInTheDocument()
 
-    mockedApi.publishAllStart.mockResolvedValueOnce({ task_id: 'publish-task-2' })
+    mockedApi.resumePublishStart.mockResolvedValueOnce({ task_id: 'publish-task-1' })
     mockedApi.publishAllStatus.mockResolvedValueOnce({
       status: 'done', error: null, dry_run: false,
       repos: {
@@ -2106,12 +2106,13 @@ describe('WizardPage publish order', () => {
     await vi.advanceTimersByTimeAsync(2000)
     vi.useRealTimers()
 
-    // Only the failed repo is retried — Hugging Face Hub is never
-    // re-published, and the retry chains from HFH's own finalized output.
-    expect(mockedApi.publishAllStart).toHaveBeenLastCalledWith(expect.objectContaining({
-      inputDir: '/hfh/output',
-      repos: [expect.objectContaining({ repo: 'gbif' })],
-    }))
+    // The same session goes on, with every repository: the backend skips the one that is done.
+    expect(mockedApi.publishAllStart).toHaveBeenCalledTimes(1)
+    expect(mockedApi.resumePublishStart).toHaveBeenLastCalledWith(
+      'publish-task-1',
+      [expect.objectContaining({ repo: 'hfh' }), expect.objectContaining({ repo: 'gbif' })],
+      expect.anything(), expect.anything(),
+    )
 
     await waitFor(() => expect(screen.getByText('All done!')).toBeInTheDocument())
     expect(screen.getByText('https://huggingface.co/datasets/alice/dataset')).toBeInTheDocument()
