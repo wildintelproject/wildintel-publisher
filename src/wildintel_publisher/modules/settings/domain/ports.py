@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from wildintel_publisher.modules.settings.domain.models import ConfigInfo
+from wildintel_publisher.shared.documents import Document
 
 
 class SettingsService(ABC):
@@ -44,7 +45,7 @@ class SettingsService(ABC):
         """
 
     @abstractmethod
-    def public(self, settings: Any = None) -> dict[str, Any]:
+    def public(self, settings: Any = None) -> Document:
         """The settings as the web app gets them: each secret replaced by whether it is saved.
 
         Args:
@@ -285,7 +286,7 @@ class SettingsFiles(ABC):
         """
 
     @abstractmethod
-    def dump(self, settings: Any) -> dict[str, Any]:
+    def dump(self, settings: Any) -> Document:
         """The settings as plain data, section by section.
 
         Args:

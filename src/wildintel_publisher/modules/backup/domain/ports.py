@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable
+from wildintel_publisher.shared.documents import Document
 
 
 class BackupService(ABC):
@@ -20,7 +21,7 @@ class BackupService(ABC):
         """
 
     @abstractmethod
-    def read(self, data: bytes) -> dict:
+    def read(self, data: bytes) -> Document:
         """What a backup holds, and what of it is already here. Nothing is written.
 
         Args:
@@ -35,7 +36,7 @@ class BackupService(ABC):
         """
 
     @abstractmethod
-    def restore(self, data: bytes, *, replace: bool) -> dict:
+    def restore(self, data: bytes, *, replace: bool) -> Document:
         """Adds what a backup holds and is not here.
 
         All of it is checked before anything is written, and what was written is undone if it stops half way.
@@ -56,7 +57,7 @@ class Archives(ABC):
     """The zip file."""
 
     @abstractmethod
-    def pack(self, files: dict[str, dict]) -> bytes:
+    def pack(self, files: dict[str, Document]) -> bytes:
         """Writes a zip of JSON files.
 
         Args:
@@ -67,7 +68,7 @@ class Archives(ABC):
         """
 
     @abstractmethod
-    def unpack(self, data: bytes) -> dict[str, dict]:
+    def unpack(self, data: bytes) -> dict[str, Document]:
         """Reads a zip of JSON files.
 
         Args:
@@ -85,7 +86,7 @@ class Kept(ABC):
     """One kind of what a backup holds, as it is kept here."""
 
     @abstractmethod
-    def all(self) -> dict[str, dict]:
+    def all(self) -> dict[str, Document]:
         """Everything of the kind that is here.
 
         Returns:
@@ -93,7 +94,7 @@ class Kept(ABC):
         """
 
     @abstractmethod
-    def name(self, item_id: str, content: dict) -> str:
+    def name(self, item_id: str, content: Document) -> str:
         """What the person calls an item.
 
         Args:
@@ -105,7 +106,7 @@ class Kept(ABC):
         """
 
     @abstractmethod
-    def check(self, item_id: str, content: dict) -> None:
+    def check(self, item_id: str, content: Document) -> None:
         """Says whether an item can be put here.
 
         Args:
@@ -117,7 +118,7 @@ class Kept(ABC):
         """
 
     @abstractmethod
-    def put(self, item_id: str, content: dict) -> Callable[[], None]:
+    def put(self, item_id: str, content: Document) -> Callable[[], None]:
         """Writes an item, over the one with its id if there is one.
 
         Args:

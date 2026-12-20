@@ -8,6 +8,7 @@ from typing import Any, Callable, Optional, TypeVar
 
 from wildintel_publisher.modules.products.domain.hub import DATASET
 from wildintel_publisher.modules.products.domain.ports import CitationTexts
+from wildintel_publisher.shared.documents import Document
 
 _T = TypeVar("_T")
 
@@ -15,7 +16,7 @@ _T = TypeVar("_T")
 class HFHService(ABC):
     """The contract of the module: preparing, uploading, tagging and releasing a dataset, or a model, on Hugging Face Hub."""
     @abstractmethod
-    def connection_defaults(self) -> dict:
+    def connection_defaults(self) -> Document:
         """The defaults of the settings; of the token, only whether it is there.
 
         Returns:
@@ -60,7 +61,7 @@ class HFHService(ABC):
     @abstractmethod
     def test_token(
         self, token: str, repo_id: str | None = None, version: str | None = None, product_type: str | None = None,
-    ) -> dict:
+    ) -> Document:
         """Checks a token, and warns if a version is already published. The warning is only a heads-up: the upload checks it for real.
 
         Args:
@@ -99,7 +100,7 @@ class HFHService(ABC):
         """
 
     @abstractmethod
-    def list_my_datasets(self, token: str, product_type: str | None = None) -> list[dict]:
+    def list_my_datasets(self, token: str, product_type: str | None = None) -> list[Document]:
         """The datasets of the user of a token and of their organizations.
 
         Args:
@@ -168,7 +169,7 @@ class HFHService(ABC):
     @abstractmethod
     def write_readme(
         self, export_dir: Path, metadata: CitationTexts, version: str, product_type: str, *, title: str, description: str,
-        license_id: str, authors: list, date_released: str, mirror_images: bool = True, publisher: dict | None = None,
+        license_id: str, authors: list[Document], date_released: str, mirror_images: bool = True, publisher: Document | None = None,
         copyright_holders: list[str] | None = None,
     ) -> Path:
         """Writes the dataset card of an export.
@@ -358,7 +359,7 @@ class HFHService(ABC):
         """
 
     @abstractmethod
-    def publish_status(self, task_id: str) -> dict[str, Any] | None:
+    def publish_status(self, task_id: str) -> Document | None:
         """The state of a publication.
 
         Args:
@@ -377,7 +378,7 @@ class Hub(ABC):
     """Hugging Face Hub: repositories of datasets and of models, told apart by ``kind`` (``products.domain.hub``)."""
 
     @abstractmethod
-    def whoami(self, token: str) -> dict:
+    def whoami(self, token: str) -> Document:
         """Whose a token is.
 
         Args:
@@ -441,7 +442,7 @@ class Hub(ABC):
         """
 
     @abstractmethod
-    def datasets_of(self, token: str, owners: list[str], kind: str = DATASET) -> list[dict]:
+    def datasets_of(self, token: str, owners: list[str], kind: str = DATASET) -> list[Document]:
         """The datasets of some owners.
 
         Args:
@@ -651,7 +652,7 @@ class ExportFiles(ABC):
         """
 
     @abstractmethod
-    def write_record(self, output_dir: Path, name: str, record: dict) -> None:
+    def write_record(self, output_dir: Path, name: str, record: Document) -> None:
         """Writes a JSON record beside an export.
 
         Args:

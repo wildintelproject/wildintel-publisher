@@ -5,6 +5,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+from wildintel_publisher.shared.documents import Document
 
 
 class InvalidSessionId(ValueError):
@@ -45,7 +46,7 @@ class SessionsService(ABC):
         """
 
     @abstractmethod
-    def read_manifest(self, task_id: str) -> dict[str, Any] | None:
+    def read_manifest(self, task_id: str) -> Document | None:
         """The manifest of a session.
 
         Args:
@@ -60,7 +61,7 @@ class SessionsService(ABC):
         """
 
     @abstractmethod
-    def write_manifest(self, task_id: str, manifest: dict[str, Any]) -> None:
+    def write_manifest(self, task_id: str, manifest: Document) -> None:
         """Writes the manifest whole.
 
         Args:
@@ -77,7 +78,7 @@ class SessionsService(ABC):
 
     @abstractmethod
     def write_fetch_phase(
-        self, task_id: str, *, product_type: str, source_type: str, fetch: dict, status: str, error: str | None,
+        self, task_id: str, *, product_type: str, source_type: str, fetch: Document, status: str, error: str | None,
     ) -> None:
         """Creates or updates a session with how the fetch of its source goes.
 
@@ -98,7 +99,7 @@ class SessionsService(ABC):
         """
 
     @abstractmethod
-    def write_preprocessing_phase(self, task_id: str, *, status: str, error: str | None, choices: dict) -> None:
+    def write_preprocessing_phase(self, task_id: str, *, status: str, error: str | None, choices: Document) -> None:
         """Updates a session with how its preprocessing went. Nothing is done if there is no such session.
 
         Args:
@@ -113,7 +114,7 @@ class SessionsService(ABC):
         """
 
     @abstractmethod
-    def list_sessions(self) -> list[dict[str, Any]]:
+    def list_sessions(self) -> list[Document]:
         """The unfinished sessions. A finished one still there is removed.
 
         Returns:
@@ -193,7 +194,7 @@ class KeptSessions(ABC):
         """
 
     @abstractmethod
-    def read(self, task_id: str) -> dict[str, Any] | None:
+    def read(self, task_id: str) -> Document | None:
         """The manifest of a session.
 
         Args:
@@ -208,7 +209,7 @@ class KeptSessions(ABC):
         """
 
     @abstractmethod
-    def write(self, task_id: str, manifest: dict[str, Any]) -> None:
+    def write(self, task_id: str, manifest: Document) -> None:
         """Writes the manifest, whole or not at all.
 
         Args:

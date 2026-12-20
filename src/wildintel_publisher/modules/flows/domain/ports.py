@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from typing import Optional
+from wildintel_publisher.shared.documents import Document
 
 
 class FlowsService(ABC):
@@ -12,7 +13,7 @@ class FlowsService(ABC):
     def open(
         self, record_id: str, *, path: Optional[str] = None, version: Optional[str] = None,
         resolved: Optional[dict[str, str]] = None, flow_id: Optional[str] = None,
-    ) -> dict:
+    ) -> Document:
         """Sets up a flow that repeats a record, without running it.
 
         Args:
@@ -40,7 +41,7 @@ class FlowsService(ABC):
         """
 
     @abstractmethod
-    def get(self, flow_id: str) -> dict:
+    def get(self, flow_id: str) -> Document:
         """Where a flow stands.
 
         Args:

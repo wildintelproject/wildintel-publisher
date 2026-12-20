@@ -5,6 +5,7 @@ from abc import ABC, abstractmethod
 from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Any, Callable, Optional, Protocol
+from wildintel_publisher.shared.documents import Document
 
 
 class PackageMedia(ABC):
@@ -203,7 +204,7 @@ class ProductExport(ABC):
     """
 
     @abstractmethod
-    def metadata(self, directory: Path) -> dict:
+    def metadata(self, directory: Path) -> Document:
         """The content of metadata.json.
 
         Args:
@@ -270,7 +271,7 @@ class ProductExport(ABC):
         """
 
     @abstractmethod
-    def write_readme(self, export_dir: Path, product_type: str, context: dict) -> Path:
+    def write_readme(self, export_dir: Path, product_type: str, context: Document) -> Path:
         """Writes README.md from the template of the type.
 
         Args:
@@ -283,7 +284,7 @@ class ProductExport(ABC):
         """
 
     @abstractmethod
-    def write_license(self, export_dir: Path, product_type: str, license: dict) -> None:
+    def write_license(self, export_dir: Path, product_type: str, license: Document) -> None:
         """Writes LICENSE.
 
         Args:
@@ -294,8 +295,8 @@ class ProductExport(ABC):
 
     @abstractmethod
     def write_citation(
-        self, export_dir: Path, *, title: str, message: str | None, authors: list, contact: list, version: str, date_released: str,
-        license_id: str, repository_code: str | None, publisher: dict | None, copyright_holders: list[str],
+        self, export_dir: Path, *, title: str, message: str | None, authors: list[Document], contact: list[Document], version: str, date_released: str,
+        license_id: str, repository_code: str | None, publisher: Document | None, copyright_holders: list[str],
     ) -> None:
         """Writes CITATION.cff.
 
@@ -428,7 +429,7 @@ class ProductExport(ABC):
         """
 
     @abstractmethod
-    def drop_zipped_sources(self, export_dir: Path, product_type: str, metadata: dict, zip_name: str) -> None:
+    def drop_zipped_sources(self, export_dir: Path, product_type: str, metadata: Document, zip_name: str) -> None:
         """Removes the loose files a self-contained zip already holds.
 
         Args:
@@ -518,7 +519,7 @@ class RecordFiles(ABC):
         """
 
     @abstractmethod
-    def read_record(self, output_dir: Path, name: str) -> dict | None:
+    def read_record(self, output_dir: Path, name: str) -> Document | None:
         """Reads the file of a record.
 
         Args:
@@ -530,7 +531,7 @@ class RecordFiles(ABC):
         """
 
     @abstractmethod
-    def write_record(self, output_dir: Path, name: str, record: dict) -> None:
+    def write_record(self, output_dir: Path, name: str, record: Document) -> None:
         """Writes the file of a record.
 
         Args:
@@ -628,7 +629,7 @@ class ProductMetadataService(ABC):
     def generate(
         self, product_type: str, input_dir: Path, *, anonymize_coordinates: bool = False, coordinate_decimals: int = 2,
         randomize_media_ids: bool = False, media_id_domain: str = "localhost",
-    ) -> dict:
+    ) -> Document:
         """Validates the raw product and writes metadata.json with what can be read from it, once, before publishing.
 
         The options change the product itself, so every later export has them.
@@ -649,7 +650,7 @@ class ProductMetadataService(ABC):
         """
 
     @abstractmethod
-    def read(self, input_dir: Path) -> dict:
+    def read(self, input_dir: Path) -> Document:
         """The metadata of a product.
 
         Args:
@@ -664,7 +665,7 @@ class ProductMetadataService(ABC):
         """
 
     @abstractmethod
-    def update(self, input_dir: Path, updates: dict) -> dict:
+    def update(self, input_dir: Path, updates: Document) -> Document:
         """Merges what the user supplies into metadata.json.
 
         Args:
@@ -679,7 +680,7 @@ class ProductMetadataService(ABC):
         """
 
     @abstractmethod
-    def summary(self, input_dir: Path) -> dict:
+    def summary(self, input_dir: Path) -> Document:
         """The main fields of a product.
 
         Args:
@@ -693,7 +694,7 @@ class ProductMetadataService(ABC):
         """
 
     @abstractmethod
-    def read_datapackage_fields(self, input_dir: Path) -> dict:
+    def read_datapackage_fields(self, input_dir: Path) -> Document:
         """The editable fields of datapackage.json, before there is a metadata.json.
 
         Args:
@@ -704,7 +705,7 @@ class ProductMetadataService(ABC):
         """
 
     @abstractmethod
-    def update_datapackage(self, input_dir: Path, updates: dict) -> None:
+    def update_datapackage(self, input_dir: Path, updates: Document) -> None:
         """Patches datapackage.json; before ``generate``, which reads it from there.
 
         Args:
@@ -742,7 +743,7 @@ class YoloService(ABC):
     """A local YOLO dataset, which is never modified: only a session's working copy of its data.yaml is."""
 
     @abstractmethod
-    def resolve_local_source(self, path: str, *, task_id: str | None = None) -> dict[str, Any]:
+    def resolve_local_source(self, path: str, *, task_id: str | None = None) -> Document:
         """Makes or refreshes the working copy of a dataset.
 
         Args:
@@ -755,7 +756,7 @@ class YoloService(ABC):
         """
 
     @abstractmethod
-    def read_data_yaml_fields(self, input_dir: Path) -> dict[str, Any]:
+    def read_data_yaml_fields(self, input_dir: Path) -> Document:
         """The editable keys of data.yaml, the classes, the images per split and warnings.
 
         Args:
@@ -778,7 +779,7 @@ class YoloService(ABC):
         """
 
     @abstractmethod
-    def structure_checks(self, input_dir: Path) -> dict[str, Any]:
+    def structure_checks(self, input_dir: Path) -> Document:
         """Each structural requirement of a YOLO dataset.
 
         Args:
@@ -789,7 +790,7 @@ class YoloService(ABC):
         """
 
     @abstractmethod
-    def run_deep_checks(self, input_dir: Path, checks: list[str]) -> dict[str, Any]:
+    def run_deep_checks(self, input_dir: Path, checks: list[str]) -> Document:
         """Checks every image, and keeps a report.
 
         Args:
@@ -812,7 +813,7 @@ class ProductStore(ABC):
         """See ``ProductMetadataService.product_types``."""
 
     @abstractmethod
-    def generate_metadata(self, product_type: str, input_dir: Path, **options: Any) -> dict:
+    def generate_metadata(self, product_type: str, input_dir: Path, **options: Any) -> Document:
         """See ``ProductMetadataService.generate``.
 
         Args:
@@ -825,7 +826,7 @@ class ProductStore(ABC):
         """
 
     @abstractmethod
-    def read_metadata(self, input_dir: Path) -> dict:
+    def read_metadata(self, input_dir: Path) -> Document:
         """See ``ProductMetadataService.read``."""
 
     @abstractmethod
@@ -840,11 +841,11 @@ class ProductStore(ABC):
         """
 
     @abstractmethod
-    def update_metadata(self, input_dir: Path, updates: dict) -> dict:
+    def update_metadata(self, input_dir: Path, updates: Document) -> Document:
         """See ``ProductMetadataService.update``."""
 
     @abstractmethod
-    def read_datapackage(self, input_dir: Path) -> dict:
+    def read_datapackage(self, input_dir: Path) -> Document:
         """Reads datapackage.json.
 
         Args:
@@ -855,7 +856,7 @@ class ProductStore(ABC):
         """
 
     @abstractmethod
-    def update_datapackage(self, input_dir: Path, updates: dict) -> None:
+    def update_datapackage(self, input_dir: Path, updates: Document) -> None:
         """See ``ProductMetadataService.update_datapackage``."""
 
     @abstractmethod
@@ -925,7 +926,7 @@ class YoloDatasets(ABC):
         """
 
     @abstractmethod
-    def split_image_counts(self, dataset: Path) -> dict:
+    def split_image_counts(self, dataset: Path) -> Document:
         """How many images each split has.
 
         Args:
@@ -936,7 +937,7 @@ class YoloDatasets(ABC):
         """
 
     @abstractmethod
-    def read_fields(self, dataset: Path) -> dict:
+    def read_fields(self, dataset: Path) -> Document:
         """The editable keys of data.yaml.
 
         Args:
@@ -956,7 +957,7 @@ class YoloDatasets(ABC):
         """
 
     @abstractmethod
-    def structure_checks(self, dataset: Path) -> list[dict]:
+    def structure_checks(self, dataset: Path) -> list[Document]:
         """Each structural requirement and whether it holds.
 
         Args:
@@ -967,7 +968,7 @@ class YoloDatasets(ABC):
         """
 
     @abstractmethod
-    def deep_checks(self, dataset: Path, checks: list[str]) -> list[dict]:
+    def deep_checks(self, dataset: Path, checks: list[str]) -> list[Document]:
         """The checks asked for, over every image.
 
         Args:
@@ -1020,7 +1021,7 @@ class ProductAdapter(ABC):
         """
 
     @abstractmethod
-    def extract_metadata(self, input_dir: Path) -> dict:
+    def extract_metadata(self, input_dir: Path) -> Document:
         """Reads the metadata of the product, once, right after it is obtained.
 
         Args:
@@ -1125,7 +1126,7 @@ class ProductAdapter(ABC):
         """
 
     @abstractmethod
-    def readme_context(self, output_dir: Path) -> dict:
+    def readme_context(self, output_dir: Path) -> Document:
         """What the README of this type needs beyond the common values.
 
         Args:
@@ -1140,7 +1141,7 @@ class ModelService(ABC):
     """A local AI model, which is never modified: a session's working copy holds its model.yaml and links to its files."""
 
     @abstractmethod
-    def resolve_source(self, path: str, *, task_id: str | None = None) -> dict[str, Any]:
+    def resolve_source(self, path: str, *, task_id: str | None = None) -> Document:
         """Makes or refreshes the working copy of a model.
 
         Args:
@@ -1153,7 +1154,7 @@ class ModelService(ABC):
         """
 
     @abstractmethod
-    def read_card(self, input_dir: Path) -> dict[str, Any]:
+    def read_card(self, input_dir: Path) -> Document:
         """What the editor shows.
 
         Args:
@@ -1212,7 +1213,7 @@ class ModelFolders(ABC):
         """
 
     @abstractmethod
-    def read_card(self, directory: Path) -> dict[str, Any]:
+    def read_card(self, directory: Path) -> Document:
         """What model.yaml says.
 
         Args:
@@ -1232,7 +1233,7 @@ class ModelFolders(ABC):
         """
 
     @abstractmethod
-    def weights(self, directory: Path) -> list[dict[str, Any]]:
+    def weights(self, directory: Path) -> list[Document]:
         """The files of weights.
 
         Args:
@@ -1247,7 +1248,7 @@ class GalleryService(ABC):
     """A local image gallery, which is never modified: a session's working copy holds its gallery.yaml and links to its images."""
 
     @abstractmethod
-    def resolve_source(self, path: str, *, task_id: str | None = None) -> dict[str, Any]:
+    def resolve_source(self, path: str, *, task_id: str | None = None) -> Document:
         """Makes or refreshes the working copy of a gallery.
 
         Args:
@@ -1260,7 +1261,7 @@ class GalleryService(ABC):
         """
 
     @abstractmethod
-    def read_card(self, input_dir: Path) -> dict[str, Any]:
+    def read_card(self, input_dir: Path) -> Document:
         """What the editor shows.
 
         Args:
@@ -1319,7 +1320,7 @@ class GalleryFolders(ABC):
         """
 
     @abstractmethod
-    def read_card(self, directory: Path) -> dict[str, Any]:
+    def read_card(self, directory: Path) -> Document:
         """What gallery.yaml says.
 
         Args:

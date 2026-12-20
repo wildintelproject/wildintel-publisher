@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from typing import Any
+from wildintel_publisher.shared.documents import Document
 
 
 class ReleasesUnavailable(RuntimeError):
@@ -21,7 +22,7 @@ class UpdatesService(ABC):
         """
 
     @abstractmethod
-    def check_for_update(self) -> dict[str, Any]:
+    def check_for_update(self) -> Document:
         """Whether a newer release of the web app exists.
 
         Returns:
@@ -50,7 +51,7 @@ class Releases(ABC):
         """
 
     @abstractmethod
-    def published(self) -> list[dict]:
+    def published(self) -> list[Document]:
         """The latest releases of the project.
 
         Returns:

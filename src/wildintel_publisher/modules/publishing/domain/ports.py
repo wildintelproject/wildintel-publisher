@@ -12,14 +12,15 @@ from wildintel_publisher.modules.publishing.domain.previous import Citation, Pre
 from wildintel_publisher.modules.repositories.b2share.domain.ports import RecordLimits as B2ShareLimits
 from wildintel_publisher.modules.repositories.zenodo.domain.ports import RecordLimits as ZenodoLimits
 from wildintel_publisher.shared.environment import Environment
+from wildintel_publisher.shared.documents import Document
 
 
 class PublishingService(ABC):
     """All that publishing a product to several repositories offers."""
     @abstractmethod
     def prepare_repos(
-        self, repos: list[dict], *, version: str | None, timeout: int | None, dry_run: bool, input_dir: Path | None,
-    ) -> list[dict]:
+        self, repos: list[Document], *, version: str | None, timeout: int | None, dry_run: bool, input_dir: Path | None,
+    ) -> list[Document]:
         """The configurations to start or resume a run with, from what the user chose.
 
         Args:
@@ -40,7 +41,7 @@ class PublishingService(ABC):
 
     @abstractmethod
     def start(
-        self, *, input_dir: Path, repos: list[dict], primary_doi_source: str | None, dry_run: bool = False,
+        self, *, input_dir: Path, repos: list[Document], primary_doi_source: str | None, dry_run: bool = False,
         media_dir: Path | None = None, task_id: str | None = None,
     ) -> str:
         """Publishes to several repositories, in order, in the background. It needs a running event loop.
@@ -61,7 +62,7 @@ class PublishingService(ABC):
         """
 
     @abstractmethod
-    def resume(self, task_id: str, repos: list[dict]) -> str:
+    def resume(self, task_id: str, repos: list[Document]) -> str:
         """Goes on with an interrupted run: the same repositories in the same order, with their credentials again.
 
         Args:
@@ -89,7 +90,7 @@ class PublishingService(ABC):
         """
 
     @abstractmethod
-    def status(self, task_id: str) -> dict[str, Any] | None:
+    def status(self, task_id: str) -> Document | None:
         """Where a run stands.
 
         Args:
@@ -100,7 +101,7 @@ class PublishingService(ABC):
         """
 
     @abstractmethod
-    def unfinished_sessions(self) -> list[dict[str, Any]]:
+    def unfinished_sessions(self) -> list[Document]:
         """The sessions that have not finished, of any phase.
 
         Returns:
@@ -119,7 +120,7 @@ class PublishingService(ABC):
         """
 
     @abstractmethod
-    def keep_report(self, task: dict, *, input_dir: Path, dry_run: bool) -> None:
+    def keep_report(self, task: Document, *, input_dir: Path, dry_run: bool) -> None:
         """Leaves the report of a run with the others; it never raises.
 
         Args:
@@ -235,7 +236,7 @@ class PublicationFiles(ABC):
         """
 
     @abstractmethod
-    def read_json(self, path: Path) -> dict:
+    def read_json(self, path: Path) -> Document:
         """Reads a JSON file.
 
         Args:
@@ -246,7 +247,7 @@ class PublicationFiles(ABC):
         """
 
     @abstractmethod
-    def write_json(self, path: Path, data: dict) -> None:
+    def write_json(self, path: Path, data: Document) -> None:
         """Writes a JSON file whole.
 
         Args:
@@ -296,7 +297,7 @@ class PublishedRepositories(ABC):
         """
 
     @abstractmethod
-    def json(self, url: str) -> dict:
+    def json(self, url: str) -> Document:
         """A JSON object at an address.
 
         Args:
@@ -310,7 +311,7 @@ class PublishedRepositories(ABC):
         """
 
     @abstractmethod
-    def json_list(self, url: str) -> list:
+    def json_list(self, url: str) -> list[Document]:
         """A JSON list at an address.
 
         Args:

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 from wildintel_publisher.modules.s3.domain.objects import Connection, Remote
+from wildintel_publisher.shared.documents import Document
 
 Progress = Callable[[dict[str, Any]], None]
 
@@ -32,7 +33,7 @@ class Retries:
 class S3Service(ABC):
     """The contract of the module: the saved remotes, and the upload of the public images of a package to one."""
     @abstractmethod
-    def list_remotes(self) -> list[dict]:
+    def list_remotes(self) -> list[Document]:
         """The saved remotes, never with their keys.
 
         Returns:
@@ -67,7 +68,7 @@ class S3Service(ABC):
         self, *, remote_id: str | None = None, access_key: str | None = None, secret_key: str | None = None,
         bucket: str | None = None, endpoint_url: str | None = None, region: str | None = None,
         verify_ssl: bool | None = None,
-    ) -> dict:
+    ) -> Document:
         """Checks a bucket and its keys, saving nothing.
 
         What is not given is taken from the saved remote. An id of no saved remote is ignored: it is one being created.
@@ -96,7 +97,7 @@ class S3Service(ABC):
         """
 
     @abstractmethod
-    def remote_upload_config(self, remote_id: str) -> dict[str, Any]:
+    def remote_upload_config(self, remote_id: str) -> Document:
         """What ``run_upload`` needs to reach a saved remote, keys included: for the server side only.
 
         Args:
@@ -122,7 +123,7 @@ class S3Service(ABC):
         prefix: str | None = None, public_base_url: str | None = None,
         access_key: str | None = None, secret_key: str | None = None, verify_ssl: bool | None = None,
         progress: Optional[Progress] = None,
-    ) -> dict[str, Any]:
+    ) -> Document:
         """Brings the public images of a package, uploads them and sets their public URL in media.csv.
 
         Args:
@@ -153,7 +154,7 @@ class S3Service(ABC):
         """
 
     @abstractmethod
-    def start_upload(self, *, input_dir: Path, media_dir: Path | None = None, config: dict[str, Any]) -> str:
+    def start_upload(self, *, input_dir: Path, media_dir: Path | None = None, config: Document) -> str:
         """``run_upload`` in the background; needs a running event loop.
 
         What fails after it starts, a missing bucket or key included, shows as status ``"error"``. It is safe to start again for
@@ -176,7 +177,7 @@ class S3Service(ABC):
         """
 
     @abstractmethod
-    def upload_status(self, task_id: str) -> dict[str, Any] | None:
+    def upload_status(self, task_id: str) -> Document | None:
         """The state of an upload task.
 
         Args:

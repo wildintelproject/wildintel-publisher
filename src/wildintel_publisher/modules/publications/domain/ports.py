@@ -4,13 +4,14 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any, Optional
+from wildintel_publisher.shared.documents import Document
 
 
 class PublicationsService(ABC):
     """What has been published, kept so that a new version does not start from scratch."""
 
     @abstractmethod
-    def list_records(self) -> list[dict]:
+    def list_records(self) -> list[Document]:
         """Every record.
 
         Returns:
@@ -18,7 +19,7 @@ class PublicationsService(ABC):
         """
 
     @abstractmethod
-    def get_record(self, record_id: str) -> dict:
+    def get_record(self, record_id: str) -> Document:
         """One record.
 
         Args:
@@ -32,7 +33,7 @@ class PublicationsService(ABC):
         """
 
     @abstractmethod
-    def check_record(self, record: dict) -> None:
+    def check_record(self, record: Document) -> None:
         """Says whether something is a record that can be kept, without keeping it.
 
         Args:
@@ -43,7 +44,7 @@ class PublicationsService(ABC):
         """
 
     @abstractmethod
-    def put_record(self, record: dict) -> None:
+    def put_record(self, record: Document) -> None:
         """Keeps a record as it is, over the one with its id if there is one: for what comes from a backup.
 
         Args:
@@ -62,7 +63,7 @@ class PublicationsService(ABC):
         """
 
     @abstractmethod
-    def note_source_values(self, session_id: str, section: str, fields: dict) -> None:
+    def note_source_values(self, session_id: str, section: str, fields: Document) -> None:
         """Keeps in a session what the source says, before the user's edits are written over it.
 
         Only the first time for each section: later calls would read what was edited.
@@ -93,7 +94,7 @@ class PublicationsService(ABC):
 
     @abstractmethod
     def record_publication(
-        self, session_id: str, input_dir: Path, configs: list[dict], statuses: dict[str, dict], *, version: str | None = None,
+        self, session_id: str, input_dir: Path, configs: list[Document], statuses: dict[str, Document], *, version: str | None = None,
         primary_doi_source: str | None = None,
     ) -> Optional[str]:
         """Writes what a run published, in the record it follows or in a new one.
@@ -111,7 +112,7 @@ class PublicationsService(ABC):
         """
 
     @abstractmethod
-    def add_published(self, product_type: str, found: dict) -> dict:
+    def add_published(self, product_type: str, found: Document) -> Document:
         """Makes the record of something published before there were records.
 
         Neither its source nor the changes made then are known.
@@ -128,7 +129,7 @@ class PublicationsService(ABC):
         """
 
     @abstractmethod
-    def apply_changes(self, record_id: str, section: str, fields: dict) -> dict:
+    def apply_changes(self, record_id: str, section: str, fields: Document) -> Document:
         """The user's changes of a record over what the source gives now.
 
         Args:
@@ -144,7 +145,7 @@ class PublicationsService(ABC):
         """
 
     @abstractmethod
-    def compare(self, record_id: str, input_dir: Path) -> dict:
+    def compare(self, record_id: str, input_dir: Path) -> Document:
         """What a product holds beside what the last version of its record held.
 
         Counts only: equal counts do not mean that nothing changed.
@@ -165,7 +166,7 @@ class RecordStore(ABC):
     """Where the records are kept."""
 
     @abstractmethod
-    def all(self) -> list[dict]:
+    def all(self) -> list[Document]:
         """Every record that can be read.
 
         Returns:
@@ -173,7 +174,7 @@ class RecordStore(ABC):
         """
 
     @abstractmethod
-    def get(self, record_id: str) -> Optional[dict]:
+    def get(self, record_id: str) -> Optional[Document]:
         """One record.
 
         Args:
@@ -184,7 +185,7 @@ class RecordStore(ABC):
         """
 
     @abstractmethod
-    def check(self, record: dict) -> None:
+    def check(self, record: Document) -> None:
         """Says whether a record can be written.
 
         Args:
@@ -195,7 +196,7 @@ class RecordStore(ABC):
         """
 
     @abstractmethod
-    def save(self, record: dict) -> None:
+    def save(self, record: Document) -> None:
         """Writes a record whole or not at all.
 
         Args:
@@ -223,7 +224,7 @@ class ProductFacts(ABC):
     """What the record reads of a product."""
 
     @abstractmethod
-    def metadata(self, input_dir: Path) -> dict[str, Any]:
+    def metadata(self, input_dir: Path) -> Document:
         """Its metadata.
 
         Args:
@@ -234,7 +235,7 @@ class ProductFacts(ABC):
         """
 
     @abstractmethod
-    def fields(self, input_dir: Path, section: str) -> dict[str, Any]:
+    def fields(self, input_dir: Path, section: str) -> Document:
         """The fields of a section as the product has them.
 
         Args:

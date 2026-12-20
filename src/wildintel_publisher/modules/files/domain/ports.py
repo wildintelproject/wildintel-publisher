@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from typing import Any
+from wildintel_publisher.shared.documents import Document
 
 
 class NativeDialogUnavailable(RuntimeError):
@@ -14,7 +15,7 @@ class FilesService(ABC):
     """The folders and dialogs the web app offers."""
 
     @abstractmethod
-    def browse(self, path: str = "", *, zips: bool = False) -> dict[str, Any]:
+    def browse(self, path: str = "", *, zips: bool = False) -> Document:
         """What a folder holds.
 
         Args:
@@ -77,7 +78,7 @@ class Desktop(ABC):
     """The port of the user's computer."""
 
     @abstractmethod
-    def browse(self, path: str, *, zips: bool) -> dict[str, Any]:
+    def browse(self, path: str, *, zips: bool) -> Document:
         """See ``FilesService.browse``."""
 
     @abstractmethod
