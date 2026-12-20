@@ -399,3 +399,18 @@ def test_run_upload_fails_clearly_when_no_image_can_be_fetched(tmp_path):
             wiring.build_s3().run_upload(
                 input_dir=input_dir, dry_run=True, bucket="my-bucket", access_key="AKIA...", secret_key="s3cr3t",
             )
+
+
+def test_only_the_images_of_public_rows_are_uploaded(tmp_path):
+    """#68: the images folder may already hold others, which must never reach a public bucket."""
+    from wildintel_publisher.modules.products.infrastructure.common import _image_bucket
+    from wildintel_publisher.modules.products.infrastructure.package_media import FilePackageMedia
+
+    for name in ("public.jpg", "private.jpg", "stray.jpg"):
+        bucket = tmp_path / "images" / _image_bucket(name)
+        bucket.mkdir(parents=True, exist_ok=True)
+        (bucket / name).write_bytes(name.encode())
+    (tmp_path / "media.csv").write_text(
+        "mediaID,fileName,filePath,filePublic\n1,public.jpg,x,true\n2,private.jpg,x,false\n", encoding="utf-8")
+
+    assert [p.name for p in FilePackageMedia().downloaded(tmp_path)] == ["public.jpg"]
