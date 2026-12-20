@@ -1852,7 +1852,9 @@ write there is not saved back to your folder.</p>
 <a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="nt">limitations</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Where it should not be trusted.</span>
 <a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="nt">training_dataset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.5281/zenodo.123456</span><span class="w">     </span><span class="c1"># a DOI or a web address</span>
 <a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="nt">code_url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/user/repo</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="nt">keywords</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">camera-trap</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">detector</span><span class="p p-Indicator">]</span><span class="w">            </span><span class="c1"># a list, or words separated by commas</span>
 </code></pre></div>
+<p>Each author may also have an <code>orcid</code> (the iD, or its address on orcid.org), which is checked. The keywords go to the records, the citation and the tags of the Hugging Face card.</p>
 <p><code>classes</code> is a list of names, or a mapping <code>{0: name}</code> as in a YOLO <code>data.yaml</code>: its numbers must be whole and run 0, 1, 2… with none missing, or the model is refused.</p>
 <p><code>publisher</code> and <code>copyright_holders</code> are taken too, as in a YOLO <code>data.yaml</code>. A key not listed here is refused, so that a
 misspelt one is not silently lost.</p>
