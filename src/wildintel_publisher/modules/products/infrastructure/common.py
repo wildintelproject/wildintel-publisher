@@ -903,6 +903,21 @@ def _link_or_copy(source: Path, destination: Path) -> None:
         shutil.copy2(source, destination)
 
 
+def _put_whole(destination: Path, write: Callable[[Path], object]) -> None:
+    """Makes a file under another name and then gives it its own: one that is there is complete.
+
+    Args:
+        destination: The file.
+        write: Makes it at the path it is given.
+    """
+    partial = destination.with_name(f"{destination.name}.part")
+    try:
+        write(partial)
+        partial.replace(destination)
+    finally:
+        partial.unlink(missing_ok=True)
+
+
 def download_public_images(
     output_dir: Path, *, input_dir: Path, images_dirname: str = IMAGES_DIRNAME, timeout: int = DEFAULT_IMAGE_TIMEOUT,
     cache_dir: Path | None = None, retry_attempts: int = 3, retry_wait_seconds: float = 2.0,
@@ -998,7 +1013,7 @@ def download_public_images(
             except httpx.HTTPError as exc:
                 output.say(f"  [red]✘  Could not download {file_name}: {exc}[/red]")
                 return "failed", (file_name, f"could not download {file_path}: {exc}")
-            fetch_destination.write_bytes(response.content)
+            _put_whole(fetch_destination, lambda partial: partial.write_bytes(response.content))
             outcome = "downloaded"
         else:
             source = input_dir / file_path
@@ -1008,7 +1023,7 @@ def download_public_images(
             if not source.is_file():
                 output.say(f"  [red]✘  {file_name}: local file not found at {source}[/red]")
                 return "failed", (file_name, f"local file not found at {source}")
-            shutil.copy2(source, fetch_destination)
+            _put_whole(fetch_destination, lambda partial: shutil.copy2(source, partial))
             outcome = "copied"
 
         if cache_destination is not None:

@@ -245,3 +245,17 @@ def test_a_row_that_leads_outside_its_folders_is_refused(tmp_path, file_path, fi
     assert [p for p in (output / "images").rglob("*") if p.is_file()] == []
     assert not (tmp_path / "escaped.jpg").exists() and not (tmp_path / "out" / "escaped.jpg").exists()
     assert secret.read_text(encoding="utf-8") == "secret"
+def test_a_download_cut_short_leaves_no_file_to_be_taken_as_complete(tmp_path):
+    (tmp_path / "a.jpg").write_bytes(b"whole image")
+    output = tmp_path / "package"
+    output.mkdir()
+    (output / "media.csv").write_text("mediaID,filePath,fileName\n1,a.jpg,a.jpg\n", encoding="utf-8")
+
+    def cut_short(source, destination):
+        Path(destination).write_bytes(b"who")
+        raise KeyboardInterrupt
+
+    with patch("shutil.copy2", side_effect=cut_short), pytest.raises(KeyboardInterrupt):
+        download_public_images(output, input_dir=tmp_path)
+
+    assert [p for p in (output / "images").rglob("*") if p.is_file()] == []
