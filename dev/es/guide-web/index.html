@@ -2037,6 +2037,17 @@ here?" page for exactly what ends up stored.</p>
 <p>Windows — run it from a terminal (or double-click):
    <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">.\</span><span class="n">wildintel-publisher-web-X</span><span class="p">.</span><span class="n">Y</span><span class="p">.</span><span class="n">Z-windows-x64</span><span class="p">.</span><span class="n">exe</span>
 </code></pre></div></p>
+<div class="admonition tip">
+<p class="admonition-title">Debian, Ubuntu, Fedora, RHEL</p>
+<p>The release also has a package for the package manager, <code>wildintel-publisher_X.Y.Z_amd64.deb</code> and
+<code>wildintel-publisher-X.Y.Z-1.x86_64.rpm</code>. Installing it puts the app in <code>/opt/wildintel-publisher</code>, the command
+<code>wildintel-publisher</code> in the path (with no arguments it is the web app; with any, the command line, such as
+<code>wildintel-publisher trapper --help</code>) and an entry in the applications menu. The package manager also updates and
+removes it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="gp">$ </span>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>./wildintel-publisher_X.Y.Z_amd64.deb
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="gp">$ </span>sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>./wildintel-publisher-X.Y.Z-1.x86_64.rpm
+</code></pre></div>
+</div>
 <p>It starts a local server and opens your default browser automatically (falling back to
 the next free port if its default one is busy) — no separate step needed.</p>
 <div class="admonition note">
