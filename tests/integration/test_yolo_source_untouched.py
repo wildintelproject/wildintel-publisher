@@ -1,6 +1,7 @@
 """Preparing a YOLO export again never writes into the dataset it was linked from."""
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 from wildintel_publisher.modules.products.infrastructure import yolo_adapter
@@ -66,3 +67,20 @@ def test_what_is_outside_the_splits_is_warned_about(tmp_path: Path):
     assert warnings == [
         "images/extra/, labels/old.txt will not be published: only the train, val and test folders of images/ and labels/ are.",
     ]
+
+
+def test_the_labels_of_a_split_with_no_images_are_checked_too(tmp_path: Path):
+    source = tmp_path / "source"
+    for split in ("train", "val"):
+        (source / "images" / split).mkdir(parents=True)
+        Image.new("RGB", (8, 8)).save(source / "images" / split / "a.jpg")
+    (source / "data.yaml").write_text("train: images/train\nval: images/val\nnc: 1\nnames: [fox]\n")
+    (source / "labels" / "test").mkdir(parents=True)
+    (source / "labels" / "test" / "x.txt").write_text("7 0.5 0.5 0.1 0.1\n")
+
+    with pytest.raises(yolo_adapter.InvalidProduct, match="labels/test/x.txt"):
+        yolo_adapter.check_dataset(source)
+
+    (source / "labels" / "test" / "x.txt").write_text("0 0.5 0.5 0.1 0.1\n")
+
+    assert any("have no matching image" in w or "no image" in w for w in yolo_adapter.check_dataset(source))
