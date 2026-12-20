@@ -12,7 +12,7 @@ description = "WildINTEL Publisher — web and command-line app to publish Camtr
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
   "boto3>=1.34",
   "dynaconf>=3.2.12",

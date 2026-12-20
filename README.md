@@ -77,7 +77,7 @@ commands to publish there.
 
 **To run it**
 
-- Python 3.11+ with [uv](https://docs.astral.sh/uv/)
+- Python 3.12+ with [uv](https://docs.astral.sh/uv/)
 - Node.js / npm (to build the web app's frontend)
 - Access to a [TRAPPER](https://gitlab.com/trapper-project/trapper) server to fetch Camtrap DP
   packages from, and an account on the repositories you publish to
