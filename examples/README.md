@@ -3,7 +3,7 @@
 One folder per product, with several cases each. Everything is made up.
 
 - [Camtrap DP](camtrapdp/README.md)
-- [AI Dataset (YOLO)](yolo/README.md)
+- [AI Dataset (YOLO)](ai_datasets/README.md)
 - [Software Application](software/README.md)
 - [AI Model](ai_model/README.md)
 - [Image Gallery](image_gallery/README.md)

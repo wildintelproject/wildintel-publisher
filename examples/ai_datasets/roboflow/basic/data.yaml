@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 3
+names: ['deer', 'fox', 'bird']
+
+roboflow:
+  workspace: wildintel-example
+  project: example-wildlife-detection
+  version: 1
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/wildintel-example/example-wildlife-detection/dataset/1

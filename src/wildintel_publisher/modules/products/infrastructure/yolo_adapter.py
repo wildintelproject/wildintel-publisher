@@ -448,8 +448,8 @@ class YoloDataYaml(BaseModel):
         expected = f"{IMAGES_DIRNAME}/{info.field_name}"
         if _normalize_split_path(value) != expected:
             raise ValueError(
-                f"must be {expected!r} — only the images/<split> layout is supported "
-                f"(got {value!r})"
+                f"must be {expected!r} — only the images/<split> layout is supported; the web app also takes the "
+                f"<split>/images layout of Roboflow and arranges it (got {value!r})"
             )
         return value
 
@@ -897,10 +897,104 @@ def dataset_root(directory: Path) -> Path:
         raise InvalidProduct(f"{pointer_path} is invalid: {_format_validation_error(exc)}") from exc
 
 
+# The folders of each split when a dataset is written as ``<split>/images`` and ``<split>/labels``, the layout
+# Roboflow exports, which names the validation split ``valid``.
+_SPLIT_FOLDER_NAMES = {"train": ["train"], "val": ["val", "valid"], "test": ["test"]}
+
+
+def split_first_layout(source_dir: Path) -> dict[str, str]:
+    """The folder of each split when a dataset is written as ``<split>/images``, as Roboflow exports it.
+
+    Args:
+        source_dir: The dataset.
+
+    Returns:
+        The folder name of each split there is; nothing when the dataset has an ``images/`` folder of its own, or no split
+        written so.
+
+    Raises:
+        InvalidProduct: a split is in two folders, such as ``val/`` and ``valid/``.
+    """
+    if (source_dir / IMAGES_DIRNAME).is_dir():
+        return {}
+    found: dict[str, str] = {}
+    for split, names in _SPLIT_FOLDER_NAMES.items():
+        present = [name for name in names if (source_dir / name / IMAGES_DIRNAME).is_dir()]
+        if len(present) > 1:
+            raise InvalidProduct(f"{' and '.join(f'{name}/' for name in present)} both hold images of the {split} split: keep one.")
+        if present:
+            found[split] = present[0]
+    return found
+
+
+def _link_or_symlink(source: str, target: str) -> str:
+    """Hard links a file, or makes a symbolic link where it can't, as to another disk: a working copy never holds a second
+    copy of the images.
+
+    Args:
+        source: The file.
+        target: The new name.
+
+    Returns:
+        The target.
+    """
+    try:
+        os.link(source, target)
+    except OSError:
+        os.symlink(os.path.abspath(source), target)
+    return target
+
+
+def _working_copy_by_split(source_dir: Path, working_dir: Path, layout: dict[str, str]) -> Path:
+    """Arranges a ``<split>/images`` dataset as ``images/<split>`` in a working folder, linking its files.
+
+    Args:
+        source_dir: The dataset.
+        working_dir: The working folder, of this session only: what an earlier attempt left there goes.
+        layout: The folder of each split (see ``split_first_layout``).
+
+    Returns:
+        The working folder.
+
+    Raises:
+        InvalidProduct: the folders are one inside the other.
+    """
+    source, target = source_dir.resolve(), working_dir.resolve()
+    if source == target or source in target.parents or target in source.parents:
+        raise InvalidProduct(f"The working folder {working_dir} cannot be the dataset or inside it.")
+    shutil.rmtree(working_dir, ignore_errors=True)
+    for split, folder in layout.items():
+        for kind in (IMAGES_DIRNAME, LABELS_DIRNAME):
+            if (source_dir / folder / kind).is_dir():
+                shutil.copytree(
+                    source_dir / folder / kind, working_dir / kind / split, copy_function=_link_or_symlink, ignore=_private_among,
+                )
+    taken = {*layout.values(), DATA_YAML_FILENAME, SOURCE_POINTER_FILENAME}
+    for entry in sorted(source_dir.iterdir()):
+        if entry.name in taken or _is_private(entry.name):
+            continue
+        if entry.is_dir():
+            shutil.copytree(entry, working_dir / entry.name, copy_function=_link_or_symlink, ignore=_private_among)
+        else:
+            _link_or_symlink(str(entry), str(working_dir / entry.name))
+    config = _load_data_yaml(source_dir)
+    for split in _SPLIT_FOLDER_NAMES:
+        if split in layout:
+            config[split] = f"{IMAGES_DIRNAME}/{split}"
+        else:
+            config.pop(split, None)
+    config.pop("path", None)
+    _data_yaml_path(working_dir).write_text(yaml.safe_dump(config, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return working_dir
+
+
 def create_working_copy(source_dir: Path, working_dir: Path) -> Path:
     """Copies only data.yaml into a working folder, with a pointer to the dataset for its images and labels.
 
     So the web app never edits the user's files. data.yaml is copied anew each time, to take up changes of the original.
+
+    A dataset written as ``<split>/images`` (Roboflow) is arranged as ``images/<split>`` there instead, its files linked, and
+    its data.yaml says so.
 
     Args:
         source_dir: The dataset.
@@ -910,13 +1004,15 @@ def create_working_copy(source_dir: Path, working_dir: Path) -> Path:
         The working folder.
 
     Raises:
-        InvalidProduct: there is no folder or no data.yaml.
+        InvalidProduct: there is no folder or no data.yaml, or a split is in two folders.
     """
     if not source_dir.is_dir():
         raise InvalidProduct(f"{source_dir} does not exist or is not a directory.")
     source_yaml = _data_yaml_path(source_dir)
     if not source_yaml.is_file():
         raise InvalidProduct(f"{source_yaml} not found — a YOLO dataset needs a data.yaml at its root.")
+    if layout := split_first_layout(source_dir):
+        return _working_copy_by_split(source_dir, working_dir, layout)
     working_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source_yaml, _data_yaml_path(working_dir))
     pointer = YoloSourcePointer(root=source_dir.resolve())

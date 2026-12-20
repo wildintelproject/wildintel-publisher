@@ -1,4 +1,6 @@
-# AI Dataset (YOLO) examples
+# Ultralytics layout (`images/<split>`)
+
+The layout most used with Ultralytics: `images/train`, `images/val`, `images/test` and the same under `labels/`.
 
 | Example | What it is |
 |---|---|
