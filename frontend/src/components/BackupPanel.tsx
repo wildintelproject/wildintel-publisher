@@ -126,7 +126,7 @@ export default function BackupPanel({ onRestored }: { onRestored: () => void }) 
               <p>Restored.</p>
               {KINDS.filter((kind) => Object.values(done.summary[kind] ?? {}).some(Boolean)).map((kind) => (
                 <p key={kind}>
-                  {KIND_NAMES[kind]}: {done.summary[kind].added} added, {done.summary[kind].replaced} replaced, {done.summary[kind].kept} left as they were.
+                  {KIND_NAMES[kind]}: {done.summary[kind]?.added ?? 0} added, {done.summary[kind]?.replaced ?? 0} replaced, {done.summary[kind]?.kept ?? 0} left as they were.
                 </p>
               ))}
             </Notice>

@@ -154,7 +154,7 @@ export default function CompleteMetadataForm({ inputDir, summary, onComplete, se
               </div>
             </div>
           ) : (
-            <p className={readOnlyClass}>{summary.authors.map((a) => a.name).filter(Boolean).join(', ')}</p>
+            <p className={readOnlyClass}>{(summary.authors ?? []).map((a) => a.name).filter(Boolean).join(', ')}</p>
           )}
         </div>
 

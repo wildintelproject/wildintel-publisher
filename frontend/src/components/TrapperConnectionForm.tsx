@@ -149,7 +149,7 @@ export default function TrapperConnectionForm({ onSelectionChange }: Props) {
       username: form.username,
       password: form.password,
       projectId: Number(classificationProjectPk),
-      deploymentId: selectedDeployment.deployment_id,
+      deploymentId: selectedDeployment.deployment_id ?? '',
       includeEvents,
     })
   }, [selectedDeployment, classificationProjectPk, hasClassificationProject, form.url, form.username, form.password, includeEvents, onSelectionChange])

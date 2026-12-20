@@ -74,6 +74,10 @@ class TaskStatusAnswer(Answer):
     error: str | None = None
     repo_url: str | None = None
     output_dir: str | None = None
+    # Zenodo and B2SHARE: the record they made.
+    record_url: str | None = None
+    doi: str | None = None
+    pid: str | None = None
 
 
 class PublishedItemAnswer(Answer):

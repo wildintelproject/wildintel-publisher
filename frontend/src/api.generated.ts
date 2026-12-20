@@ -2292,16 +2292,23 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * B2ShareCommunityByEnvironment
+         * @description One value for each environment.
+         */
+        B2ShareCommunityByEnvironment: {
+            /** Production */
+            production: string | null;
+            /** Sandbox */
+            sandbox: string | null;
+        };
+        /**
          * B2ShareConfigAnswer
          * @description The defaults of the settings, without the token.
          */
         B2ShareConfigAnswer: {
             /** Community Id */
             community_id: string | null;
-            /** Community Id By Environment */
-            community_id_by_environment: {
-                [key: string]: string | null;
-            };
+            community_id_by_environment: components["schemas"]["B2ShareCommunityByEnvironment"];
             /**
              * Environment
              * @enum {string}
@@ -2309,10 +2316,7 @@ export interface components {
             environment: "sandbox" | "production";
             /** Has Token */
             has_token: boolean;
-            /** Has Token By Environment */
-            has_token_by_environment: {
-                [key: string]: boolean;
-            };
+            has_token_by_environment: components["schemas"]["B2ShareTokenByEnvironment"];
             /** Output Dir */
             output_dir: string;
             /** Timeout */
@@ -2458,6 +2462,16 @@ export interface components {
             environment?: ("sandbox" | "production") | null;
             /** Token */
             token?: string | null;
+        };
+        /**
+         * B2ShareTokenByEnvironment
+         * @description One value for each environment.
+         */
+        B2ShareTokenByEnvironment: {
+            /** Production */
+            production: boolean;
+            /** Sandbox */
+            sandbox: boolean;
         };
         /**
          * BackupContentsAnswer
@@ -2731,12 +2745,20 @@ export interface components {
         DeepCheckAnswer: {
             /** Check */
             check: string;
+            /** Failure Message */
+            failure_message: string;
+            /** Failures */
+            failures: string[];
             /** Label */
             label: string;
             /** Message */
             message: string;
             /** Ok */
             ok: boolean;
+            /** Total */
+            total: number;
+            /** Truncated */
+            truncated: boolean;
         } & {
             [key: string]: unknown;
         };
@@ -2867,7 +2889,7 @@ export interface components {
             record_id: string;
             /** Resolved */
             resolved: {
-                [key: string]: string;
+                [key: string]: "mine" | "source";
             };
             /** Running */
             running: boolean;
@@ -2986,24 +3008,26 @@ export interface components {
             environment: "sandbox" | "production";
             /** Has Credentials */
             has_credentials: boolean;
-            /** Has Credentials By Environment */
-            has_credentials_by_environment: {
-                [key: string]: boolean;
-            };
+            has_credentials_by_environment: components["schemas"]["GBIFCredentialsByEnvironment"];
             /** Installation Key */
             installation_key: string | null;
-            /** Keys By Environment */
-            keys_by_environment: {
-                [key: string]: {
-                    [key: string]: string | null;
-                };
-            };
+            keys_by_environment: components["schemas"]["GBIFKeysByEnvironment"];
             /** Output Dir */
             output_dir: string;
             /** Publishing Organization Key */
             publishing_organization_key: string | null;
             /** Registry Language */
             registry_language: string;
+        };
+        /**
+         * GBIFCredentialsByEnvironment
+         * @description One value for each environment.
+         */
+        GBIFCredentialsByEnvironment: {
+            /** Production */
+            production: boolean;
+            /** Sandbox */
+            sandbox: boolean;
         };
         /**
          * GBIFInstallation
@@ -3040,6 +3064,24 @@ export interface components {
             title?: unknown;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * GBIFKeysAnswer
+         * @description The keys saved for one environment.
+         */
+        GBIFKeysAnswer: {
+            /** Installation Key */
+            installation_key: string | null;
+            /** Publishing Organization Key */
+            publishing_organization_key: string | null;
+        };
+        /**
+         * GBIFKeysByEnvironment
+         * @description One value for each environment.
+         */
+        GBIFKeysByEnvironment: {
+            production: components["schemas"]["GBIFKeysAnswer"];
+            sandbox: components["schemas"]["GBIFKeysAnswer"];
         };
         /**
          * GBIFOrganizationDatasetsRequest
@@ -4604,10 +4646,16 @@ export interface components {
          * @description Where a background publication stands. What each repository adds as it goes is passed on.
          */
         TaskStatusAnswer: {
+            /** Doi */
+            doi?: string | null;
             /** Error */
             error?: string | null;
             /** Output Dir */
             output_dir?: string | null;
+            /** Pid */
+            pid?: string | null;
+            /** Record Url */
+            record_url?: string | null;
             /** Repo Url */
             repo_url?: string | null;
             /** Stage */
@@ -4874,16 +4922,23 @@ export interface components {
             input_dir: string;
         };
         /**
+         * ZenodoCommunitiesByEnvironment
+         * @description One value for each environment.
+         */
+        ZenodoCommunitiesByEnvironment: {
+            /** Production */
+            production: string | null;
+            /** Sandbox */
+            sandbox: string | null;
+        };
+        /**
          * ZenodoConfigAnswer
          * @description The defaults of the settings, without the token.
          */
         ZenodoConfigAnswer: {
             /** Communities */
             communities: string | null;
-            /** Communities By Environment */
-            communities_by_environment: {
-                [key: string]: string | null;
-            };
+            communities_by_environment: components["schemas"]["ZenodoCommunitiesByEnvironment"];
             /**
              * Environment
              * @enum {string}
@@ -4891,10 +4946,7 @@ export interface components {
             environment: "sandbox" | "production";
             /** Has Token */
             has_token: boolean;
-            /** Has Token By Environment */
-            has_token_by_environment: {
-                [key: string]: boolean;
-            };
+            has_token_by_environment: components["schemas"]["ZenodoTokenByEnvironment"];
             /** Output Dir */
             output_dir: string;
             /** Timeout */
@@ -5039,6 +5091,16 @@ export interface components {
             environment?: ("sandbox" | "production") | null;
             /** Token */
             token?: string | null;
+        };
+        /**
+         * ZenodoTokenByEnvironment
+         * @description One value for each environment.
+         */
+        ZenodoTokenByEnvironment: {
+            /** Production */
+            production: boolean;
+            /** Sandbox */
+            sandbox: boolean;
         };
         /**
          * VersionAnswer

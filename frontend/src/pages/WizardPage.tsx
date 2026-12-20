@@ -1060,11 +1060,11 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
         // subset this particular call covered.
         const progressAfterThisPoll = { ...progress }
         for (const repo of reposThisCall) {
-          const r = status.repos[repo]
+          const r = status.repos?.[repo]
           if (!r) continue
           progressAfterThisPoll[repo] = {
-            status: r.status, stage: r.stage, error: r.error,
-            repoUrl: r.repo_url, doi: r.doi, pid: r.pid,
+            status: r.status, stage: r.stage ?? '', error: r.error ?? null,
+            repoUrl: r.repo_url ?? null, doi: r.doi ?? null, pid: r.pid ?? null,
             doiSyncedToHfh: r.doi_synced_to_hfh ?? null,
           }
         }
@@ -1072,7 +1072,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
         setOutputDirs((o) => {
           const next = { ...o }
           for (const repo of reposThisCall) {
-            const outputDir = status.repos[repo]?.output_dir
+            const outputDir = status.repos?.[repo]?.output_dir
             if (outputDir) next[repo] = outputDir
           }
           return next
@@ -2231,7 +2231,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                 ☁️ {s3Progress.status === 'done'
                   ? `${s3Progress.dry_run ? 'Dry run finished — nothing was uploaded' : 'Upload finished'} (${s3Progress.log.filter((e) => e.action !== 'failed').length} files)`
                   : (STAGE_LABELS[s3Progress.stage] ?? 'Uploading images to the bucket…')}
-                {s3Progress.stage === 'uploading' && s3Progress.total > 0 && ` (${s3Progress.uploaded}/${s3Progress.total})`}
+                {s3Progress.stage === 'uploading' && (s3Progress.total ?? 0) > 0 && ` (${s3Progress.uploaded}/${(s3Progress.total ?? 0)})`}
               </p>
               {s3Progress.log.length > 0 && (
                 <ul className="mt-2 max-h-64 overflow-auto rounded border border-zinc-200 dark:border-zinc-700 p-2 text-xs font-mono text-zinc-700 dark:text-zinc-300">
@@ -2332,11 +2332,11 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                     </dd>
                   </>
                 )}
-                {summary.authors.length > 0 && (
+                {(summary.authors?.length ?? 0) > 0 && (
                   <>
                     <dt className="text-zinc-500 dark:text-zinc-400">Authors</dt>
                     <dd className="text-zinc-800 dark:text-zinc-200">
-                      {summary.authors.map((a) => a.name).filter(Boolean).join(', ')}
+                      {(summary.authors ?? []).map((a) => a.name).filter(Boolean).join(', ')}
                     </dd>
                   </>
                 )}

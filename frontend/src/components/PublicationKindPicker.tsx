@@ -308,7 +308,7 @@ export function PreviousPublicationFinder({ value, onChange, repos, currentTitle
               </li>
             ))}
           </ul>
-          {previous.warnings.map((w, i) => (
+          {(previous.warnings ?? []).map((w, i) => (
             <p key={i} className="text-sm text-amber-600 dark:text-amber-400 mt-2">⚠ {w}</p>
           ))}
         </section>

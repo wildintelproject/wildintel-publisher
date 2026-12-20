@@ -267,7 +267,7 @@ export const api = {
 
   // Image gallery: the same, with gallery.yaml.
   galleryResolveSource: (path: string, sessionTaskId?: string) =>
-    post<{ status: 'valid' | 'invalid'; workingDir: string | null; sourceDir: string; datasetDir: string | null; taskId: string; error: string | null }>(
+    post<{ status: 'valid' | 'invalid'; workingDir: string | null; sourceDir: string; datasetDir?: string | null; taskId: string; error: string | null }>(
       '/api/image-gallery/resolve-source', { path, session_task_id: sessionTaskId },
     ),
   galleryCard: (path: string) =>
@@ -344,7 +344,7 @@ export const api = {
     post<PreviousVersion>('/api/publish/previous-version', { repo, identifier }),
 
   hfhTestToken: (repoId: string, token: string, version?: string) =>
-    post<{ ok: boolean; username: string; version_conflict: boolean }>(
+    post<{ ok: boolean; username: string | null; version_conflict: boolean }>(
       '/api/hfh/test-token', { repo_id: repoId, token, version },
     ),
 
@@ -375,10 +375,10 @@ export const api = {
   hfhPublishStatus: (taskId: string) =>
     req<{
       status: 'running' | 'done' | 'error'
-      stage: string
-      repo_url: string | null
-      output_dir: string | null
-      error: string | null
+      stage?: string | null
+      repo_url?: string | null
+      output_dir?: string | null
+      error?: string | null
     }>(`/api/hfh/publish/${taskId}`),
 
   zenodoGetConfig: () =>
@@ -425,11 +425,11 @@ export const api = {
   zenodoPublishStatus: (taskId: string) =>
     req<{
       status: 'running' | 'done' | 'error'
-      stage: string
-      doi: string | null
-      record_url: string | null
-      output_dir: string | null
-      error: string | null
+      stage?: string | null
+      doi?: string | null
+      record_url?: string | null
+      output_dir?: string | null
+      error?: string | null
     }>(`/api/zenodo/publish/${taskId}`),
 
   // Published depositions belonging to the caller's own token, on
@@ -441,7 +441,7 @@ export const api = {
     post<{ id: string; title: string; version?: string | null; published?: string | null }[]>('/api/zenodo/depositions', { environment, token: token || null, query: query || null }),
 
   zenodoSyncDoi: (params: { environment: string; depositionId: string; hfhRepoId: string; hfhToken: string }) =>
-    post<{ doi: string; repo_url: string }>('/api/zenodo/sync-doi', {
+    post<{ doi: string | null; repo_url: string }>('/api/zenodo/sync-doi', {
       environment: params.environment,
       deposition_id: Number(params.depositionId),
       hfh_repo_id: params.hfhRepoId,
@@ -492,11 +492,11 @@ export const api = {
   b2sharePublishStatus: (taskId: string) =>
     req<{
       status: 'running' | 'done' | 'error'
-      stage: string
-      pid: string | null
-      record_url: string | null
-      output_dir: string | null
-      error: string | null
+      stage?: string | null
+      pid?: string | null
+      record_url?: string | null
+      output_dir?: string | null
+      error?: string | null
     }>(`/api/b2share/publish/${taskId}`),
 
   // Published records belonging to the caller's own token, on
@@ -554,7 +554,7 @@ export const api = {
     }),
 
   gbifSyncDoi: (params: { gbifOutputDir: string; hfhOutputDir: string; hfhRepoId: string; hfhToken: string }) =>
-    post<{ doi: string; repo_url: string }>('/api/gbif/sync-doi', {
+    post<{ doi: string | null; repo_url: string }>('/api/gbif/sync-doi', {
       gbif_output_dir: params.gbifOutputDir,
       hfh_output_dir: params.hfhOutputDir,
       hfh_repo_id: params.hfhRepoId,
@@ -649,19 +649,19 @@ export const api = {
   publishAllStatus: (taskId: string) =>
     req<{
       status: 'running' | 'done' | 'error' | 'cancelled'
-      error: string | null
-      dry_run: boolean
+      error?: string | null
+      dry_run?: boolean | null
       /** Why what was published is not in the list of published products. */
       record_error?: string | null
       record_id?: string | null
-      repos: Record<string, {
+      repos?: Record<string, {
         status: 'pending' | 'running' | 'done' | 'error'
-        stage: string
-        error: string | null
-        repo_url: string | null
-        doi: string | null
-        pid: string | null
-        output_dir: string | null
+        stage?: string
+        error?: string | null
+        repo_url?: string | null
+        doi?: string | null
+        pid?: string | null
+        output_dir?: string | null
         doi_synced_to_hfh?: boolean | null
       }>
     }>(`/api/publish/${taskId}`),
@@ -694,12 +694,12 @@ export const api = {
 export interface S3UploadStatus {
   status: 'running' | 'done' | 'error'
   stage: string
-  error: string | null
-  downloaded_images: number
-  uploaded: number
-  total: number
-  rewritten: number | null
-  dry_run: boolean
+  error?: string | null
+  downloaded_images?: number | null
+  uploaded?: number | null
+  total?: number | null
+  rewritten?: number | null
+  dry_run?: boolean | null
   /** One entry per file processed so far: the object key it got (or would get, in a dry run) — for a 'failed' one, `key` holds the reason. */
   log: { file: string; key: string; action: 'uploaded' | 'would-upload' | 'duplicate' | 'failed' }[]
 }
