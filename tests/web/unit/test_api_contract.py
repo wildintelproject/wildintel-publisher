@@ -6,7 +6,6 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel
 
 from wildintel_publisher.shared.answers import Answer, ExactAnswer
-from wildintel_publisher.web.main import app
 
 # Not of Answer on purpose. A flow keeps the configurations it will publish with, and these schemas drop them. The rest are
 # also what a request is made of, where a key they do not say must not be taken.
@@ -36,19 +35,24 @@ def _models(annotation, seen: set) -> set:
     return seen
 
 
-JSON_ROUTES = [route for route in _routes(app.routes) if route.response_model is not None]
+def _json_routes() -> list[APIRoute]:
+    # Imported here, as in the other web tests: making the app sets the logging up, which must not happen while the tests are
+    # collected (the tests of the command line run before these).
+    from wildintel_publisher.web.main import app
+
+    return [route for route in _routes(app.routes) if route.response_model is not None]
 
 
 def test_there_are_routes_to_look_at():
-    assert len(JSON_ROUTES) > 80
+    assert len(_json_routes()) > 80
 
 
 def test_a_key_a_route_leaves_out_stays_out():
-    assert [route.path for route in JSON_ROUTES if not route.response_model_exclude_unset] == []
+    assert [route.path for route in _json_routes() if not route.response_model_exclude_unset] == []
 
 
 def test_every_answer_is_of_the_answer_schemas():
-    plain = {model.__name__ for route in JSON_ROUTES for model in _models(route.response_model, set())
+    plain = {model.__name__ for route in _json_routes() for model in _models(route.response_model, set())
              if not issubclass(model, (Answer, ExactAnswer))}
 
     assert plain == NOT_ANSWERS
