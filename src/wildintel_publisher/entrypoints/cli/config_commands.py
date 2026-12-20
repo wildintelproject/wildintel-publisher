@@ -82,6 +82,8 @@ def _parse_value(annotation: Any, raw: str) -> Any:
         ([1, 2], False)
     """
     origin = get_origin(annotation)
+    if origin is list and raw.lstrip().startswith("["):
+        return TypeAdapter(annotation).validate_json(raw)  # a list of records, which commas cannot give
     if origin is list:
         items = [v.strip() for v in raw.split(",") if v.strip()]
         return TypeAdapter(annotation).validate_python(items)

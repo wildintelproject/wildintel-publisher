@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from enum import Enum
 from pathlib import Path
 from typing import Optional
@@ -370,8 +371,13 @@ def dev(
         threading.Thread(target=_stream, args=(proc, label, color), daemon=True).start()
 
     try:
-        backend_proc.wait()
-        frontend_proc.wait()
+        # Until either ends: the other alone is of no use.
+        while backend_proc.poll() is None and frontend_proc.poll() is None:
+            time.sleep(0.5)
+        for proc in (backend_proc, frontend_proc):
+            proc.terminate()
+        for proc in (backend_proc, frontend_proc):
+            proc.wait()
     except KeyboardInterrupt:
         console.print("\n[yellow]Deteniendo...[/yellow]")
         for proc in (backend_proc, frontend_proc):

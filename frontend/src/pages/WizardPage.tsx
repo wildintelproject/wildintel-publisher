@@ -732,7 +732,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
       setConflicts(applied.conflicts)
       return applied.values
     } catch (e) {
-      setChangesError(e instanceof Error ? e.message : 'Your earlier changes could not be applied.')
+      setChangesError(`${e instanceof Error ? e.message : 'Your earlier changes could not be applied.'} What you see below does not include them.`)
       return {}
     }
   }

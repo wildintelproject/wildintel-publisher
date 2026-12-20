@@ -90,7 +90,7 @@ class Closing:
                 continue
             status["stage"] = "finalizing"
             output_dir = await self.finalize(
-                cfg, session_dir=job.session_dir, build_dir=job.build_dirs[repo],
+                cfg, session_dir=job.session_dir, build_dir=job.build_dir(repo),
                 previous_output_dir=previous_output_dir, dry_run=job.dry_run,
             )
             status["output_dir"] = output_dir

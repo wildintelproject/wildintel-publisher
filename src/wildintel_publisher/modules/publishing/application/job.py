@@ -5,6 +5,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from wildintel_publisher.shared.errors import NotPrepared
+
 
 class Cancelled(Exception):
     """The user pressed Stop; raised only where stopping leaves nothing half done."""
@@ -57,6 +59,24 @@ class Job:
             It, or None if it is not part of the run.
         """
         return next((cfg for cfg in self.repos if cfg["repo"] == repo), None)
+
+    def build_dir(self, repo: str) -> Path:
+        """The build folder of a repository, which a resumed run may no longer find.
+
+        Args:
+            repo: The repository.
+
+        Returns:
+            The folder.
+
+        Raises:
+            NotPrepared: it is gone.
+        """
+        if repo not in self.build_dirs:
+            raise NotPrepared(
+                f"The prepared files of {repo} are no longer in the session: discard the session and publish again."
+            )
+        return self.build_dirs[repo]
 
     def check_not_cancelled(self) -> None:
         """Stops here if the user asked to.
