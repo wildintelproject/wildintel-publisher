@@ -9,6 +9,7 @@ import httpx
 
 from wildintel_publisher.modules.repositories.b2share.domain.ports import B2ShareApi
 from wildintel_publisher.modules.repositories.b2share.domain.record import SEARCH_MAX_PAGES, SEARCH_PAGE_SIZE, api_base_url
+from wildintel_publisher.shared.downloads import save_download
 from wildintel_publisher.shared.errors import RepositoryError
 
 
@@ -153,9 +154,8 @@ class HttpB2ShareApi(B2ShareApi):
         """See ``B2ShareApi.download_draft_files``."""
         target_dir.mkdir(parents=True, exist_ok=True)
         for name in names:
-            response = httpx.get(
-                f"{api_base_url(environment)}/records/{record_id}/draft/files/{name}/content",
-                headers={"Authorization": f"Bearer {token}"}, timeout=300,
+            save_download(
+                f"{api_base_url(environment)}/records/{record_id}/draft/files/{quote(name)}/content", target_dir, name,
+                token=token, api_url=api_base_url(environment),
+                check=lambda response: _check_response(response, (200,), f"Downloading {name} from B2SHARE"),
             )
-            _check_response(response, (200,), f"Downloading {name} from B2SHARE")
-            (target_dir / name).write_bytes(response.content)

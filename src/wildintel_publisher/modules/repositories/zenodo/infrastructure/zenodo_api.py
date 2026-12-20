@@ -3,12 +3,17 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlsplit
 
 import httpx
 
 from wildintel_publisher.modules.repositories.zenodo.domain.deposit import SEARCH_MAX_PAGES, SEARCH_PAGE_SIZE, api_base_url
 from wildintel_publisher.modules.repositories.zenodo.domain.ports import ZenodoApi
+from wildintel_publisher.shared.downloads import save_download
 from wildintel_publisher.shared.errors import RepositoryError
+
+# The only hosts the token goes to.
+_HOSTS = tuple(urlsplit(api_base_url(e)).netloc for e in ("sandbox", "production"))
 
 
 def _headers(token: str) -> dict:
@@ -206,6 +211,8 @@ class HttpZenodoApi(ZenodoApi):
             url = links.get("download") or links.get("self")
             if not name or not url:
                 continue
-            response = httpx.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=300)
-            _check_response(response, (200,), f"Downloading {name} from Zenodo")
-            (target_dir / name).write_bytes(response.content)
+            # Zenodo gives its links on the host of its API, sandbox or production as the deposition is.
+            save_download(
+                url, target_dir, name, token=token, api_url=f"https://{urlsplit(url).netloc}" if urlsplit(url).netloc in _HOSTS else "",
+                check=lambda response: _check_response(response, (200,), f"Downloading {name} from Zenodo"),
+            )
