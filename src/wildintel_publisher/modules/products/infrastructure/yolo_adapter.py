@@ -134,6 +134,35 @@ def _link_or_copy(source: str, target: str) -> str:
     return target
 
 
+def _is_private(name: str) -> bool:
+    """Whether a file or folder is never published: a hidden one, or what macOS adds to a zip.
+
+    Args:
+        name: Its name.
+
+    Returns:
+        True when so.
+
+    Examples:
+        >>> _is_private(".env"), _is_private("__MACOSX"), _is_private("notes.txt")
+        (True, True, False)
+    """
+    return name.startswith(".") or name == "__MACOSX"
+
+
+def _private_among(directory: str, names: list[str]) -> list[str]:
+    """What ``shutil.copytree`` leaves out.
+
+    Args:
+        directory: The folder being copied.
+        names: What is in it.
+
+    Returns:
+        The private ones.
+    """
+    return [name for name in names if _is_private(name)]
+
+
 def _copy_splits(source_dir: Path, target_dir: Path, dirname: str) -> None:
     """Links or copies the splits there are of a folder, ``images`` or ``labels``.
 
@@ -147,7 +176,7 @@ def _copy_splits(source_dir: Path, target_dir: Path, dirname: str) -> None:
     for split in [*REQUIRED_SPLITS, *OPTIONAL_SPLITS]:
         split_dir = source_root / split
         if split_dir.is_dir():
-            shutil.copytree(split_dir, target_root / split, dirs_exist_ok=True, copy_function=_link_or_copy)
+            shutil.copytree(split_dir, target_root / split, dirs_exist_ok=True, copy_function=_link_or_copy, ignore=_private_among)
 
 
 def _is_extra_entry(entry: Path) -> bool:
@@ -157,13 +186,13 @@ def _is_extra_entry(entry: Path) -> bool:
         entry: The entry.
 
     Returns:
-        False for data.yaml, images, labels, the pointer, ``.git`` and the locks of an editor.
+        False for data.yaml, images, labels, the pointer and what is private (see ``_is_private``).
 
     Examples:
         >>> _is_extra_entry(Path("statistics")), _is_extra_entry(Path("data.yaml")), _is_extra_entry(Path(".~lock.a.csv#"))
         (True, False, False)
     """
-    return entry.name not in _NOT_EXTRA_NAMES and not entry.name.startswith(".~lock.")
+    return entry.name not in _NOT_EXTRA_NAMES and not _is_private(entry.name)
 
 
 def _extra_entries(root: Path, *, own_metadata_json: bool) -> list[Path]:
@@ -204,7 +233,7 @@ def _has_content(directory: Path) -> bool:
     Returns:
         True when so.
     """
-    return directory.is_dir() and any(directory.iterdir())
+    return directory.is_dir() and any(not _is_private(p.name) for p in directory.iterdir())
 
 
 def copy_extra_files(root: Path, output_dir: Path, *, own_metadata_json: bool) -> None:
@@ -222,14 +251,14 @@ def copy_extra_files(root: Path, output_dir: Path, *, own_metadata_json: bool) -
     target = output_dir / ADDITIONAL_INFO_DIRNAME
     if not loose:
         if existing.is_dir():
-            shutil.copytree(existing, target, dirs_exist_ok=True)
+            shutil.copytree(existing, target, dirs_exist_ok=True, ignore=_private_among)
         return
     target.mkdir(exist_ok=True)
     if _has_content(existing):
-        shutil.copytree(existing, target / ADDITIONAL_INFO_DIRNAME, dirs_exist_ok=True)
+        shutil.copytree(existing, target / ADDITIONAL_INFO_DIRNAME, dirs_exist_ok=True, ignore=_private_among)
     for entry in loose:
         if entry.is_dir():
-            shutil.copytree(entry, target / entry.name, dirs_exist_ok=True)
+            shutil.copytree(entry, target / entry.name, dirs_exist_ok=True, ignore=_private_among)
         else:
             shutil.copy2(entry, target / entry.name)
 
@@ -701,8 +730,21 @@ def _split_files(split_dir: Path, *, suffixes: set[str]) -> dict[PurePosixPath, 
     return {
         PurePosixPath(path.relative_to(split_dir).with_suffix("").as_posix()): path
         for path in split_dir.rglob("*")
-        if path.is_file() and path.suffix.lower() in suffixes
+        if path.is_file() and path.suffix.lower() in suffixes and not _hidden_in(path, split_dir)
     }
+
+
+def _hidden_in(path: Path, directory: Path) -> bool:
+    """Whether a file of a folder is private, or is inside a private folder of it.
+
+    Args:
+        path: The file.
+        directory: The folder.
+
+    Returns:
+        True when so.
+    """
+    return any(_is_private(part) for part in path.relative_to(directory).parts)
 
 
 def _summarize(problems: list[str]) -> str:
@@ -877,7 +919,7 @@ def check_dataset(directory: Path) -> list[str]:
             images_by_split[split] = images
         other_files = sum(
             1 for path in split_dir.rglob("*")
-            if path.is_file() and path.suffix.lower() not in IMAGE_SUFFIXES
+            if path.is_file() and path.suffix.lower() not in IMAGE_SUFFIXES and not _hidden_in(path, split_dir)
         ) if split_dir.is_dir() else 0
         if other_files:
             warnings.append(f"{other_files} non-image file(s) under {split_dir} will be published as-is.")
@@ -1428,7 +1470,7 @@ def _media_files(root: Path) -> list[Path]:
         for split in [*REQUIRED_SPLITS, *OPTIONAL_SPLITS]
         if (root / dirname / split).is_dir()
         for path in sorted((root / dirname / split).rglob("*"))
-        if path.is_file()
+        if path.is_file() and not _hidden_in(path, root)
     ]
 
 
@@ -1446,7 +1488,7 @@ def plan_zip_parts(root: Path) -> list[ZipPart]:
     """
     files = [
         (path, path.relative_to(root).as_posix()) for path in sorted(root.rglob("*"))
-        if path.is_file()
+        if path.is_file() and not _hidden_in(path, root)
         and not (
             path.parent == root
             and (path.name in product.GENERATED_FILENAMES or path.name in product.BOOKKEEPING_FILENAMES or path.suffix == ".zip")

@@ -40,6 +40,8 @@ Only this `images/<split>` layout is supported. The alternative Ultralytics layo
 nested in subfolders inside each split. A label file shares its image's relative
 path (`images/train/site-a/0001.jpg` ↔ `labels/train/site-a/0001.txt`).
 
+Hidden files and folders (`.env`, `.DS_Store`, `.git`…) and `__MACOSX` are never published, wherever they are.
+
 `data.yaml` is the standard YOLO training config (split paths, number of classes, class
 id → name mapping). It can additionally carry a handful of optional descriptive keys —
 harmless to any YOLO trainer, which simply ignores keys it doesn't recognise:
