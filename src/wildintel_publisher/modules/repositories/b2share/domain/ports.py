@@ -524,6 +524,24 @@ class B2ShareApi(ABC):
         """
 
     @abstractmethod
+    def delete_file(self, environment: str, token: str, record_id: str, name: str) -> None:
+        """Removes a file of a draft, so that another of its name can be sent.
+
+        Args:
+            environment: ``sandbox`` or ``production``.
+            token: The B2SHARE token.
+            record_id: The record.
+            name: The file.
+
+        Raises:
+            RepositoryError: B2SHARE answers with an error.
+
+        Example::
+
+            api.delete_file("sandbox", token, rid, "CITATION.cff")
+        """
+
+    @abstractmethod
     def upload_file(self, environment: str, token: str, record_id: str, path: Path) -> None:
         """Uploads a file to a draft, under its own name.
 

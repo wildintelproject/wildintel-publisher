@@ -1,6 +1,7 @@
 """RecordFiles on disk."""
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import tempfile
@@ -39,6 +40,10 @@ class DiskRecordFiles(RecordFiles):
     def size(self, path: Path) -> int:
         """See ``RecordFiles.size``."""
         return path.stat().st_size
+
+    def md5(self, path: Path) -> str:
+        with path.open("rb") as handle:
+            return hashlib.file_digest(handle, "md5").hexdigest()
 
     def replace_text(self, path: Path, old: str, new: str) -> None:
         """See ``RecordFiles.replace_text``."""

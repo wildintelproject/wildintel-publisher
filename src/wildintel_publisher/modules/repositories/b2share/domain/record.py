@@ -138,6 +138,23 @@ def draft_entries(record: dict) -> set[str]:
     return set((record.get("files") or {}).get("entries") or {})
 
 
+def draft_checksums(record: dict) -> dict[str, str]:
+    """The files a draft holds whole, with what they hold: one whose upload did not finish has no checksum.
+
+    Args:
+        record: The draft.
+
+    Returns:
+        By name, the MD5 in hexadecimal.
+
+    Examples:
+        >>> draft_checksums({"files": {"entries": {"a.csv": {"checksum": "md5:ab12"}, "b.csv": {}}}})
+        {'a.csv': 'ab12'}
+    """
+    entries = (record.get("files") or {}).get("entries") or {}
+    return {name: entry["checksum"].removeprefix("md5:") for name, entry in entries.items() if entry.get("checksum")}
+
+
 def build_b2share_metadata(
     *, title: str, description: str, authors: list, license_id: str,
     related_identifier_url: Optional[str], version: Optional[str] = None,

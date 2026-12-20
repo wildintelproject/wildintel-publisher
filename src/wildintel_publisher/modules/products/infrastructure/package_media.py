@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Callable
 
 from wildintel_publisher.modules.products.domain.ports import PackageMedia
+from wildintel_publisher.modules.products.domain.tables import image_bucket
 from wildintel_publisher.modules.products.infrastructure import common
 
 
@@ -30,7 +31,14 @@ class FilePackageMedia(PackageMedia):
 
     def downloaded(self, package_dir: Path) -> list[Path]:
         """See ``PackageMedia.downloaded``."""
-        return sorted(p for p in (package_dir / common.IMAGES_DIRNAME).rglob("*") if p.is_file())
+        # Only the files of the public rows: the folder may hold others, and private ones must never reach a public bucket.
+        fieldnames, rows = common.read_csv(package_dir / common.MEDIA_CSV_FILENAME)
+        if common.FILE_PUBLIC_COLUMN in fieldnames:
+            rows = [r for r in rows if r.get(common.FILE_PUBLIC_COLUMN, "").strip().lower() in common.TRUTHY_VALUES]
+        names = {r.get(common.FILE_NAME_COLUMN) or r.get(common.MEDIA_ID_COLUMN) for r in rows}
+        images = package_dir / common.IMAGES_DIRNAME
+        found = (images / image_bucket(name) / name for name in names if name and name == Path(name).name)
+        return sorted(p for p in found if p.is_file())
 
     def content_hash(self, path: Path) -> str:
         """See ``PackageMedia.content_hash``."""
