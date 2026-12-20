@@ -110,7 +110,6 @@ def create_app(container: Container) -> FastAPI:
         The app.
     """
     app = FastAPI(title="WildINTEL Publisher API", lifespan=lifespan, responses=problems.RESPONSES)
-    problems.describe(app)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

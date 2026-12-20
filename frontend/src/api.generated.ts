@@ -2866,6 +2866,19 @@ export interface components {
             status: "running" | "done" | "error";
         };
         /**
+         * FieldProblem
+         * @description A field of a request that does not match its schema: where it is and what is wrong. The value that was sent is never said:
+         *     it may be a password.
+         */
+        FieldProblem: {
+            /** Loc */
+            loc: (string | number)[];
+            /** Msg */
+            msg: string;
+            /** Type */
+            type: string;
+        };
+        /**
          * FlowAnswer
          * @description Where a flow stands. The configurations it will publish with are not told: this schema and the ones it holds are not of
          *     ``Answer``, which would pass on the keys they do not say.
@@ -3767,15 +3780,13 @@ export interface components {
         };
         /**
          * Problem
-         * @description An error, as every route answers it (RFC 9457).
+         * @description An error, as every route answers it (RFC 9457). It may hold members of its own.
          */
         Problem: {
             /** Detail */
             detail?: string | null;
             /** Errors */
-            errors?: {
-                [key: string]: unknown;
-            }[] | null;
+            errors?: components["schemas"]["FieldProblem"][] | null;
             /** Instance */
             instance?: string | null;
             /** Status */
@@ -3784,6 +3795,8 @@ export interface components {
             title: string;
             /** Type */
             type: string;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * ProductAuthor
@@ -5155,8 +5168,26 @@ export interface operations {
                     "application/json": components["schemas"]["AgoutiConfigAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5188,8 +5219,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5219,8 +5268,26 @@ export interface operations {
                     "application/json": components["schemas"]["FetchStatusAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5254,8 +5321,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5287,8 +5372,26 @@ export interface operations {
                     "application/json": components["schemas"]["AgoutiProjectsAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5318,8 +5421,26 @@ export interface operations {
                     "application/json": components["schemas"]["ModelCardAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5351,8 +5472,26 @@ export interface operations {
                     "application/json": components["schemas"]["LocalSourceAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5384,8 +5523,26 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5413,8 +5570,26 @@ export interface operations {
                     "application/json": components["schemas"]["B2ShareConfigAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5446,8 +5621,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5477,8 +5670,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskStatusAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5510,8 +5721,26 @@ export interface operations {
                     "application/json": components["schemas"]["PublishedItemAnswer"][];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5543,8 +5772,26 @@ export interface operations {
                     "application/json": components["schemas"]["B2ShareSyncPidAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5576,8 +5823,26 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5607,8 +5872,26 @@ export interface operations {
                     "application/zip": unknown;
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5640,8 +5923,26 @@ export interface operations {
                     "application/json": components["schemas"]["BackupContentsAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5675,8 +5976,26 @@ export interface operations {
                     "application/json": components["schemas"]["RestorationAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5708,8 +6027,26 @@ export interface operations {
                     "application/json": components["schemas"]["MetadataAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5739,8 +6076,26 @@ export interface operations {
                     "application/json": components["schemas"]["DatapackageFieldsAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5770,8 +6125,26 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5803,8 +6176,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5834,8 +6225,26 @@ export interface operations {
                     "application/json": components["schemas"]["FetchStatusAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5865,8 +6274,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5898,8 +6325,26 @@ export interface operations {
                     "application/json": components["schemas"]["MetadataAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5931,8 +6376,26 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5964,8 +6427,26 @@ export interface operations {
                     "application/json": components["schemas"]["LocalSourceAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5995,8 +6476,26 @@ export interface operations {
                     "application/json": components["schemas"]["MetadataSummaryAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6028,8 +6527,26 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6061,8 +6578,26 @@ export interface operations {
                     "application/json": components["schemas"]["FlowAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6092,8 +6627,26 @@ export interface operations {
                     "application/json": components["schemas"]["FlowAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6123,8 +6676,26 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6158,8 +6729,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6190,8 +6779,26 @@ export interface operations {
                     "application/json": components["schemas"]["BrowseAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6223,8 +6830,26 @@ export interface operations {
                     "application/json": components["schemas"]["OpenDirectoryAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6256,8 +6881,26 @@ export interface operations {
                     "application/json": components["schemas"]["PickDirectoryAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6289,8 +6932,26 @@ export interface operations {
                     "application/json": components["schemas"]["PickDirectoryAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6318,8 +6979,26 @@ export interface operations {
                     "application/json": components["schemas"]["GBIFConfigAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6347,8 +7026,26 @@ export interface operations {
                     "application/json": components["schemas"]["GBIFInstallationAnswer"][];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6380,8 +7077,26 @@ export interface operations {
                     "application/json": components["schemas"]["PublishedItemAnswer"][];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6413,8 +7128,26 @@ export interface operations {
                     "application/json": components["schemas"]["GBIFSyncDoiAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6446,8 +7179,26 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6479,8 +7230,26 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6508,8 +7277,26 @@ export interface operations {
                     "application/json": components["schemas"]["HealthAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6537,8 +7324,26 @@ export interface operations {
                     "application/json": components["schemas"]["HFHConfigAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6568,8 +7373,26 @@ export interface operations {
                     "application/json": components["schemas"]["PublishedItemAnswer"][];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6601,8 +7424,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6632,8 +7473,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskStatusAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6664,8 +7523,26 @@ export interface operations {
                     "application/json": components["schemas"]["HFHRepoExistsAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6697,8 +7574,26 @@ export interface operations {
                     "application/json": components["schemas"]["HFHTokenAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6728,8 +7623,26 @@ export interface operations {
                     "application/json": components["schemas"]["GalleryCardAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6761,8 +7674,26 @@ export interface operations {
                     "application/json": components["schemas"]["LocalSourceAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6794,8 +7725,26 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6823,8 +7772,26 @@ export interface operations {
                     "application/json": components["schemas"]["AuthorAnswer"][];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6852,8 +7819,26 @@ export interface operations {
                     "application/json": components["schemas"]["OrganizationAnswer"][];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6881,8 +7866,26 @@ export interface operations {
                     "application/json": components["schemas"]["RecordAnswer"][];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6914,8 +7917,26 @@ export interface operations {
                     "application/json": components["schemas"]["RecordAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6945,8 +7966,26 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6980,8 +8019,26 @@ export interface operations {
                     "application/json": components["schemas"]["AppliedChangesAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7015,8 +8072,26 @@ export interface operations {
                     "application/json": components["schemas"]["ComparisonAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7048,8 +8123,26 @@ export interface operations {
                     "application/json": components["schemas"]["PreviousVersion"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7077,8 +8170,26 @@ export interface operations {
                     "application/json": components["schemas"]["PublishSessionAnswer"][];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7108,8 +8219,26 @@ export interface operations {
                     "application/json": components["schemas"]["PublicationStateAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7143,8 +8272,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7176,8 +8323,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7207,8 +8372,26 @@ export interface operations {
                     "application/json": components["schemas"]["PublishStatusAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7238,8 +8421,26 @@ export interface operations {
                     "application/json": components["schemas"]["PublicationStateAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7267,8 +8468,26 @@ export interface operations {
                     "application/json": components["schemas"]["ReportSummaryAnswer"][];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7298,8 +8517,26 @@ export interface operations {
                     "application/json": components["schemas"]["ReportAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7329,8 +8566,26 @@ export interface operations {
                     "application/json": components["schemas"]["DeletedReportAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7363,8 +8618,26 @@ export interface operations {
                     "text/csv": unknown;
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7392,8 +8665,26 @@ export interface operations {
                     "application/json": components["schemas"]["S3ConfigAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7425,8 +8716,26 @@ export interface operations {
                     "application/json": components["schemas"]["S3ConnectionAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7458,8 +8767,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7489,8 +8816,26 @@ export interface operations {
                     "application/json": components["schemas"]["S3UploadStatusAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7518,8 +8863,26 @@ export interface operations {
                     "application/json": components["schemas"]["SettingsAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7551,8 +8914,26 @@ export interface operations {
                     "application/json": components["schemas"]["SettingsAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7580,8 +8961,26 @@ export interface operations {
                     "application/json": components["schemas"]["ConfigFileAnswer"][];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7613,8 +9012,26 @@ export interface operations {
                     "application/json": components["schemas"]["ConfigFileAnswer"][];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7644,8 +9061,26 @@ export interface operations {
                     "application/json": components["schemas"]["ConfigFileAnswer"][];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7675,8 +9110,26 @@ export interface operations {
                     "application/toml": unknown;
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7706,8 +9159,26 @@ export interface operations {
                     "application/json": components["schemas"]["OpenedConfigFolderAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7735,8 +9206,26 @@ export interface operations {
                     "text/plain": unknown;
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7764,8 +9253,26 @@ export interface operations {
                     "application/json": components["schemas"]["DeletedLogAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7797,8 +9304,26 @@ export interface operations {
                     "application/json": components["schemas"]["ShowWelcomeAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7830,8 +9355,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7861,8 +9404,26 @@ export interface operations {
                     "application/json": components["schemas"]["FetchStatusAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7892,8 +9453,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7925,8 +9504,26 @@ export interface operations {
                     "application/json": components["schemas"]["ClassificationProjectsAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7954,8 +9551,26 @@ export interface operations {
                     "application/json": components["schemas"]["TrapperConfigAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7987,8 +9602,26 @@ export interface operations {
                     "application/json": components["schemas"]["DeploymentsAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8020,8 +9653,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8051,8 +9702,26 @@ export interface operations {
                     "application/json": components["schemas"]["FetchStatusAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8086,8 +9755,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8119,8 +9806,26 @@ export interface operations {
                     "application/json": components["schemas"]["ResearchProjectsAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8152,8 +9857,26 @@ export interface operations {
                     "application/json": components["schemas"]["TrapperConnectionAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8181,8 +9904,26 @@ export interface operations {
                     "application/json": components["schemas"]["wildintel_publisher__entrypoints__api__api_schemas__VersionAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8210,8 +9951,26 @@ export interface operations {
                     "application/json": components["schemas"]["VersionCheckAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8241,8 +10000,26 @@ export interface operations {
                     "application/json": components["schemas"]["DataYamlFieldsAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8274,8 +10051,26 @@ export interface operations {
                     "application/json": components["schemas"]["DeepChecksAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8307,8 +10102,26 @@ export interface operations {
                     "application/json": components["schemas"]["LocalSourceAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8340,8 +10153,26 @@ export interface operations {
                     "application/json": components["schemas"]["StructureChecksAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8373,8 +10204,26 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8402,8 +10251,26 @@ export interface operations {
                     "application/json": components["schemas"]["ZenodoConfigAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8435,8 +10302,26 @@ export interface operations {
                     "application/json": components["schemas"]["PublishedItemAnswer"][];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8468,8 +10353,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8499,8 +10402,26 @@ export interface operations {
                     "application/json": components["schemas"]["TaskStatusAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8532,8 +10453,26 @@ export interface operations {
                     "application/json": components["schemas"]["ZenodoSyncDoiAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8565,8 +10504,26 @@ export interface operations {
                     "application/json": components["schemas"]["OkAnswer"];
                 };
             };
-            /** @description An error */
-            default: {
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
                 headers: {
                     [name: string]: unknown;
                 };

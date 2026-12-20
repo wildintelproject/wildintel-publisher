@@ -23,6 +23,7 @@ import logging
 import re
 import secrets
 from collections.abc import Callable, Iterable
+from urllib.parse import quote
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.requests import HTTPConnection, Request
@@ -223,7 +224,8 @@ class LocalAccess:
             # The first load: the cookie, and the same address without the token.
             query = request.url.remove_query_params("token").query
             # One slash at the start, not two: "//host" is an address of another site to the browser.
-            answer = RedirectResponse("/" + path.lstrip("/") + (f"?{query}" if query else ""), status_code=303)
+            target = scope["raw_path"].decode("ascii", "replace") if scope.get("raw_path") else quote(path)
+            answer = RedirectResponse("/" + target.lstrip("/") + (f"?{query}" if query else ""), status_code=303)
             answer.set_cookie(name, token, httponly=True, samesite="strict", path="/")
             await answer(scope, receive, send)
             return
@@ -233,7 +235,7 @@ class LocalAccess:
         guarded = (inside in GUARDED_PATHS or inside.startswith(GUARDED_PREFIXES)) and inside not in OPEN_PATHS
         if guarded and scope["method"] not in SAFE_METHODS and headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
             # a page of another port of 127.0.0.1 is of the same site, so it carries the cookie
-            await refuse(403, problems.WRONG_ORIGIN, "This request comes from a page that is not the app's.")
+            await refuse(403, problems.NOT_SAME_ORIGIN, "A request of another origin is not answered.")
             return
         if guarded and not _same(request.cookies.get(name, ""), token):
             await refuse(401, problems.NOT_OPENED_BY_THE_APP, NOT_OPENED_BY_THE_APP)
@@ -255,7 +257,20 @@ class HideToken(logging.Filter):
         Returns:
             True: the record is written, the token hidden.
         """
+        def hide(value: object) -> object:
+            """``value`` without the token it may hold.
+
+            Args:
+                value: An argument of the record.
+
+            Returns:
+                It, the token hidden.
+            """
+            return self._TOKEN.sub(r"\1…", value) if isinstance(value, str) else value
+
         if isinstance(record.args, tuple):
-            record.args = tuple(self._TOKEN.sub(r"\1…", a) if isinstance(a, str) else a for a in record.args)
+            record.args = tuple(hide(a) for a in record.args)
+        elif isinstance(record.args, dict):
+            record.args = {key: hide(value) for key, value in record.args.items()}
         record.msg = self._TOKEN.sub(r"\1…", str(record.msg))
         return True

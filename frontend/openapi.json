@@ -1651,6 +1651,40 @@
         "title": "FetchStatusAnswer",
         "type": "object"
       },
+      "FieldProblem": {
+        "description": "A field of a request that does not match its schema: where it is and what is wrong. The value that was sent is never said:\nit may be a password.",
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Loc",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Msg",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "loc",
+          "msg"
+        ],
+        "title": "FieldProblem",
+        "type": "object"
+      },
       "FlowAnswer": {
         "description": "Where a flow stands. The configurations it will publish with are not told: this schema and the ones it holds are not of\n``Answer``, which would pass on the keys they do not say.",
         "properties": {
@@ -3886,7 +3920,8 @@
         "type": "object"
       },
       "Problem": {
-        "description": "An error, as every route answers it (RFC 9457).",
+        "additionalProperties": true,
+        "description": "An error, as every route answers it (RFC 9457). It may hold members of its own.",
         "properties": {
           "detail": {
             "anyOf": [
@@ -3903,8 +3938,7 @@
             "anyOf": [
               {
                 "items": {
-                  "additionalProperties": true,
-                  "type": "object"
+                  "$ref": "#/components/schemas/FieldProblem"
                 },
                 "type": "array"
               },
@@ -7499,7 +7533,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7507,7 +7541,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Get Config",
@@ -7541,7 +7595,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7549,7 +7603,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Download",
@@ -7584,7 +7658,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7592,7 +7666,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Download Status",
@@ -7637,7 +7731,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7645,7 +7739,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Resume Download",
@@ -7679,7 +7793,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7687,7 +7801,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Projects",
@@ -7722,7 +7856,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7730,7 +7864,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Card",
@@ -7764,7 +7918,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7772,7 +7926,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Resolve Source",
@@ -7806,7 +7980,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7814,7 +7988,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Update Card",
@@ -7838,7 +8032,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7846,7 +8040,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Get Config",
@@ -7880,7 +8094,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7888,7 +8102,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Publish",
@@ -7923,7 +8157,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7931,7 +8165,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Publish Status",
@@ -7969,7 +8223,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7977,7 +8231,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Records",
@@ -8011,7 +8285,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8019,7 +8293,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Sync Pid",
@@ -8053,7 +8347,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8061,7 +8355,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Test Token",
@@ -8093,7 +8407,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8101,7 +8415,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Download",
@@ -8137,7 +8471,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8145,7 +8479,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Read",
@@ -8193,7 +8547,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8201,7 +8555,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Restore",
@@ -8235,7 +8609,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8243,7 +8617,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Complete Metadata",
@@ -8278,7 +8672,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8286,7 +8680,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Datapackage Fields",
@@ -8317,7 +8731,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8325,7 +8739,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Download",
@@ -8359,7 +8793,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8367,7 +8801,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Fetch Archive",
@@ -8402,7 +8856,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8410,7 +8864,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Fetch Archive Status",
@@ -8445,7 +8919,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8453,7 +8927,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Resume Fetch Archive",
@@ -8487,7 +8981,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8495,7 +8989,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Generate Metadata",
@@ -8529,7 +9043,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8537,7 +9051,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Open Folder",
@@ -8571,7 +9105,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8579,7 +9113,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Resolve Local Source",
@@ -8614,7 +9168,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8622,7 +9176,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Summary",
@@ -8656,7 +9230,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8664,7 +9238,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Update Datapackage",
@@ -8698,7 +9292,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8706,7 +9300,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Open Flow",
@@ -8741,7 +9355,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8749,7 +9363,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Cancel",
@@ -8782,7 +9416,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8790,7 +9424,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Get Flow",
@@ -8835,7 +9489,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8843,7 +9497,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Confirm",
@@ -8889,7 +9563,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8897,7 +9571,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Browse",
@@ -8931,7 +9625,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8939,7 +9633,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Open Directory",
@@ -8973,7 +9687,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8981,7 +9695,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Pick Directory",
@@ -9015,7 +9749,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9023,7 +9757,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Pick Zip",
@@ -9047,7 +9801,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9055,7 +9809,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Get Config",
@@ -9083,7 +9857,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9091,7 +9865,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Installations",
@@ -9129,7 +9923,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9137,7 +9931,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Organization Datasets",
@@ -9171,7 +9985,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9179,7 +9993,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Sync Doi",
@@ -9213,7 +10047,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9221,7 +10055,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Test Credentials",
@@ -9255,7 +10109,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9263,7 +10117,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Validate Archive",
@@ -9287,7 +10161,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9295,7 +10169,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Health",
@@ -9319,7 +10213,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9327,7 +10221,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Get Config",
@@ -9373,7 +10287,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9381,7 +10295,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "My Datasets",
@@ -9415,7 +10349,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9423,7 +10357,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Publish",
@@ -9458,7 +10412,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9466,7 +10420,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Publish Status",
@@ -9517,7 +10491,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9525,7 +10499,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Repo Exists",
@@ -9559,7 +10553,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9567,7 +10561,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Test Token",
@@ -9602,7 +10616,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9610,7 +10624,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Card",
@@ -9644,7 +10678,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9652,7 +10686,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Resolve Source",
@@ -9686,7 +10740,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9694,7 +10748,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Update Card",
@@ -9722,7 +10796,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9730,7 +10804,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Authors",
@@ -9758,7 +10852,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9766,7 +10860,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Organizations",
@@ -9794,7 +10908,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9802,7 +10916,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "List Records",
@@ -9836,7 +10970,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9844,7 +10978,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Add Published",
@@ -9879,7 +11033,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9887,7 +11041,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Forget",
@@ -9932,7 +11106,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9940,7 +11114,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Apply Changes",
@@ -9985,7 +11179,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9993,7 +11187,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Compare",
@@ -10027,7 +11241,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10035,7 +11249,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Previous Version",
@@ -10063,7 +11297,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10071,7 +11305,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Sessions",
@@ -10106,7 +11360,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10114,7 +11368,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Discard",
@@ -10159,7 +11433,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10167,7 +11441,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Resume",
@@ -10201,7 +11495,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10209,7 +11503,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Start",
@@ -10244,7 +11558,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10252,7 +11566,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Status",
@@ -10287,7 +11621,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10295,7 +11629,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Cancel",
@@ -10323,7 +11677,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10331,7 +11685,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "List Reports",
@@ -10366,7 +11740,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10374,7 +11748,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Delete Report",
@@ -10407,7 +11801,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10415,7 +11809,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Get Report",
@@ -10457,7 +11871,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10465,7 +11879,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Download Report",
@@ -10489,7 +11923,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10497,7 +11931,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Get Config",
@@ -10531,7 +11985,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10539,7 +11993,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Test Connection",
@@ -10573,7 +12047,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10581,7 +12055,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Start Upload",
@@ -10616,7 +12110,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10624,7 +12118,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Upload Status",
@@ -10648,7 +12162,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10656,7 +12170,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Get Settings",
@@ -10688,7 +12222,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10696,7 +12230,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Update Settings",
@@ -10724,7 +12278,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10732,7 +12286,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Get Configs",
@@ -10768,7 +12342,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10776,7 +12350,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Add Config",
@@ -10815,7 +12409,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10823,7 +12417,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Activate Config",
@@ -10854,7 +12468,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10862,7 +12476,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Download Config",
@@ -10897,7 +12531,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10905,7 +12539,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Open Config Folder",
@@ -10929,7 +12583,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10937,7 +12591,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Delete Log",
@@ -10955,7 +12629,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10963,7 +12637,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Download Log",
@@ -10997,7 +12691,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11005,7 +12699,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Set Show Welcome",
@@ -11039,7 +12753,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11047,7 +12761,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Clone",
@@ -11082,7 +12816,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11090,7 +12824,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Clone Status",
@@ -11125,7 +12879,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11133,7 +12887,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Resume Clone",
@@ -11167,7 +12941,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11175,7 +12949,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Classification Projects",
@@ -11199,7 +12993,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11207,7 +13001,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Get Config",
@@ -11241,7 +13055,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11249,7 +13063,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Deployments",
@@ -11283,7 +13117,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11291,7 +13125,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Download",
@@ -11326,7 +13180,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11334,7 +13188,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Download Status",
@@ -11379,7 +13253,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11387,7 +13261,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Resume Download",
@@ -11421,7 +13315,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11429,7 +13323,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Research Projects",
@@ -11463,7 +13377,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11471,7 +13385,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Test Connection",
@@ -11495,7 +13429,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11503,7 +13437,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Version",
@@ -11527,7 +13481,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11535,7 +13489,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Version Check",
@@ -11570,7 +13544,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11578,7 +13552,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Data Yaml Fields",
@@ -11612,7 +13606,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11620,7 +13614,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Deep Checks",
@@ -11654,7 +13668,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11662,7 +13676,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Resolve Local Source",
@@ -11696,7 +13730,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11704,7 +13738,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Structure Check",
@@ -11738,7 +13792,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11746,7 +13800,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Update Data Yaml",
@@ -11770,7 +13844,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11778,7 +13852,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Get Config",
@@ -11816,7 +13910,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11824,7 +13918,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Depositions",
@@ -11858,7 +13972,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11866,7 +13980,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Publish",
@@ -11901,7 +14035,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11909,7 +14043,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Publish Status",
@@ -11943,7 +14097,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11951,7 +14105,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Sync Doi",
@@ -11985,7 +14159,7 @@
             },
             "description": "Successful Response"
           },
-          "default": {
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11993,7 +14167,27 @@
                 }
               }
             },
-            "description": "An error"
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
           }
         },
         "summary": "Test Token",

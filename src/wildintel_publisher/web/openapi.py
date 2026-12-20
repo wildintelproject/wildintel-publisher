@@ -24,6 +24,15 @@ def schema_text() -> str:
     return json.dumps(app.openapi(), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 
+def write() -> Path:
+    """Writes the OpenAPI where the frontend reads it.
+
+    Returns:
+        The file.
+    """
+    FILE.write_text(schema_text(), encoding="utf-8", newline="\n")  # the same bytes on every system: no CRLF on Windows
+    return FILE
+
+
 if __name__ == "__main__":
-    FILE.write_text(schema_text(), encoding="utf-8")
-    print(FILE)
+    print(write())

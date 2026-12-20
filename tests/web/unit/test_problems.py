@@ -1,5 +1,6 @@
 """The errors of the web API as problem details (RFC 9457)."""
 import ast
+import doctest
 import importlib
 from pathlib import Path
 
@@ -118,3 +119,79 @@ def test_a_report_asked_in_an_unknown_format_says_its_kind():
         _http(refused)
 
     assert answered.value.status_code == 400 and problems.kind_of(answered.value.__cause__).slug == "invalid-value"
+
+
+@pytest.mark.parametrize("path, body", [
+    ("/api/zenodo/publish", {"token": "SECRET-123"}), ("/api/trapper/download", {"password": "SECRET-123"})])
+def test_a_request_that_is_not_valid_does_not_answer_what_was_sent(path, body):
+    from wildintel_publisher.web.main import app
+
+    answer = TestClient(app, base_url="http://127.0.0.1").post(path, json=body)
+
+    assert answer.status_code == 422 and "SECRET-123" not in answer.text
+    assert {key for error in answer.json()["errors"] for key in error} == {"type", "loc", "msg"}
+
+
+def test_a_value_that_json_cannot_say_is_refused_not_failed():
+    from wildintel_publisher.web.main import app
+
+    client = TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False)
+
+    answer = client.post("/api/trapper/test-connection", content=b'{"url": NaN}', headers={"content-type": "application/json"})
+
+    assert answer.status_code == 422
+
+
+def _app_raising(exc: Exception) -> TestClient:
+    app = FastAPI()
+    problems.install(app)
+
+    @app.get("/x")
+    def x() -> dict:
+        raise exc
+
+    return TestClient(app)
+
+
+def test_an_answer_that_has_no_body_has_none():
+    answer = _app_raising(HTTPException(304)).get("/x")
+
+    assert answer.status_code == 304 and answer.content == b""
+
+
+def test_the_headers_of_an_http_exception_are_kept():
+    assert _app_raising(HTTPException(429, "Wait.", headers={"Retry-After": "5"})).get("/x").headers["retry-after"] == "5"
+
+
+def test_a_server_error_with_no_kind_of_its_own_is_of_the_kind_server_error():
+    assert _app_raising(HTTPException(503, "Down.")).get("/x").json()["type"] == problems.SERVER_ERROR.type
+
+
+def test_a_structured_detail_gives_its_message_and_its_members_but_never_what_was_sent():
+    detail = {"message": "Too short.", "field": "title", "errors": [{"type": "t", "loc": ["a"], "msg": "m", "input": "SECRET"}]}
+
+    body = _app_raising(HTTPException(422, detail)).get("/x").json()
+
+    assert (body["detail"], body["field"], body["errors"]) == ("Too short.", "title", [{"type": "t", "loc": ["a"], "msg": "m"}])
+
+
+def test_the_media_type_is_moved_only_where_the_problem_is_said_and_a_route_keeps_its_own():
+    ref = {"schema": {"$ref": "#/components/schemas/Problem"}}
+    other = {"schema": {"$ref": "#/components/schemas/Other"}}
+    own = {"schema": {"type": "object"}}
+    schema = {"paths": {"/x": {"summary": "x", "get": {"responses": {
+        "200": {"content": {"application/json": other}}, "404": {"description": "no content"},
+        "422": {"content": {"application/json": ref}},
+        "409": {"content": {"application/json": ref, "application/problem+json": own}}}}}}}
+
+    done = problems._as_problem_media(schema)["paths"]["/x"]["get"]["responses"]
+
+    assert list(done["200"]["content"]) == ["application/json"]
+    assert done["422"]["content"] == {"application/problem+json": ref}
+    assert done["409"]["content"] == {"application/problem+json": own}
+
+
+def test_the_examples_of_the_module_hold():
+    result = doctest.testmod(problems)
+
+    assert result.attempted > 0 and result.failed == 0
