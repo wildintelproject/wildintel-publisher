@@ -962,6 +962,10 @@ def download_public_images(
         file_name = row.get(FILE_NAME_COLUMN) or row.get(MEDIA_ID_COLUMN)
         if not file_path or not file_name:
             return "failed", (file_name or row.get(MEDIA_ID_COLUMN) or "?", "media.csv row has no filePath/fileName")
+        # media.csv may come from anywhere: its names must not lead out of the folders they are joined to.
+        if file_name != Path(file_name).name or file_name == "..":
+            output.say(f"  [red]✘  {file_name}: not a file name[/red]")
+            return "failed", (file_name, "fileName is a path, not a file name")
 
         bucket = _image_bucket(file_name)
         bucket_dir = images_dir / bucket
@@ -998,6 +1002,9 @@ def download_public_images(
             outcome = "downloaded"
         else:
             source = input_dir / file_path
+            if not source.resolve().is_relative_to(input_dir.resolve()):
+                output.say(f"  [red]✘  {file_name}: {file_path} is outside the dataset[/red]")
+                return "failed", (file_name, f"filePath leads outside the dataset's folder: {file_path}")
             if not source.is_file():
                 output.say(f"  [red]✘  {file_name}: local file not found at {source}[/red]")
                 return "failed", (file_name, f"local file not found at {source}")
