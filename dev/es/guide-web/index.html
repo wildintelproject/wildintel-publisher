@@ -1429,6 +1429,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#backups" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1925,6 +1936,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#backups" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2093,8 +2115,15 @@ or identifier. Where it was read from is not known, so you choose the source for
 <p><strong>Remove from the list</strong> forgets the entry only; what was published stays published. The list is
 the <code>publications</code> folder beside your settings file. Publications made with the command line are
 not added to it.</p>
+<h2 id="settings">Settings</h2>
+<p><strong>Settings</strong> groups what you configure: <strong>General</strong>, <strong>Sources</strong> (tabs Trapper and Agouti), <strong>Products</strong>, <strong>Repositories</strong>,
+<strong>S3 image hosting</strong> and <strong>Entities</strong> (tabs Organizations and Authors).</p>
+<p>The <strong>Mode</strong> card of <strong>General</strong> chooses what the app shows. <strong>Normal</strong> (the default) keeps to what most people need.
+<strong>Expert</strong> also shows the advanced options: the log level and the log file, the parallel downloads and retries of Trapper,
+the transfers to S3, and the sections <strong>Reports</strong>, <strong>Config</strong> and <strong>Backups</strong>. It applies once saved. The file
+<code>settings.toml</code> keeps it as <code>GENERAL.mode</code>, <code>"normal"</code> or <code>"expert"</code>.</p>
 <h2 id="backups">Backups</h2>
-<p><strong>Settings › Backups</strong> keeps what the app knows, or moves it to another computer.</p>
+<p><strong>Settings › Backups</strong> <em>(expert)</em> keeps what the app knows, or moves it to another computer.</p>
 <p>A backup is a <code>.zip</code> with your configs and the list of published products, and the reports if you ask
 for them. It never holds passwords, tokens, images, packages or unfinished sessions, nor the reports
 and sessions folders of the settings. The list keeps the path of a source that is a folder, and the
