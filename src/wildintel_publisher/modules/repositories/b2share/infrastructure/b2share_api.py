@@ -107,6 +107,12 @@ class HttpB2ShareApi(B2ShareApi):
         _check_response(response, (200,), "Fetch B2SHARE record")
         return response.json()
 
+    def delete_file(self, environment: str, token: str, record_id: str, name: str) -> None:
+        response = httpx.delete(
+            f"{api_base_url(environment)}/records/{record_id}/draft/files/{quote(name)}", headers=_headers(token), timeout=60,
+        )
+        _check_response(response, (200, 204), f"Delete the old B2SHARE file: {name}")
+
     def upload_file(self, environment: str, token: str, record_id: str, path: Path) -> None:
         """See ``B2ShareApi.upload_file``. InvenioRDM takes three steps: name the file, send its content, commit it."""
         files = f"{api_base_url(environment)}/records/{record_id}/draft/files"

@@ -287,7 +287,7 @@ class ZenodoUseCases(ZenodoService):
             product_type=meta.get("product_type"), training_dataset=meta.get("training_dataset"), code_url=meta.get("code_url"),
         )
         api = self._api
-        already_uploaded: set[str] = set()
+        checksums: dict[str, str] = {}  # of what the deposition holds
         record = self._files.read_record(output_dir, RECORD_FILENAME)
         if record is not None:
             deposition_id = record["deposition_id"]
@@ -299,8 +299,8 @@ class ZenodoUseCases(ZenodoService):
                     "For a new version, delete zenodo_record.json and run 'zenodo upload' again "
                     "(this will create a new deposition, unrelated to the already-published one)."
                 )
-            # What the deposition lists is the truth of what was sent, not any local state.
-            already_uploaded = {f["filename"] for f in deposition.get("files", [])}
+            # What the deposition holds is the truth of what was sent, not any local state.
+            checksums = {f["filename"]: f["checksum"].removeprefix("md5:") for f in deposition.get("files", []) if f.get("checksum")}
         elif existing_deposition_id:
             self._say(f"Creating a new version of Zenodo deposition {existing_deposition_id}...")
             deposition = api.new_version(environment, token, existing_deposition_id)
@@ -326,9 +326,12 @@ class ZenodoUseCases(ZenodoService):
             self._say(f"[green]✔  DOI reserved ahead of upload: {doi}[/green]")
 
         files = [p for p in self._files.files(output_dir) if p.name not in (RECORD_FILENAME, *BOOKKEEPING_FILENAMES)]
-        to_upload = [p for p in files if p.name not in already_uploaded]
+        # Skipped only when the deposition holds the same content: a file patched since (a DOI of another repository) goes
+        # again, and replaces the one of its name.
+        unchanged = {p.name for p in files if p.name in checksums and checksums[p.name] == self._files.md5(p)}
+        to_upload = [p for p in files if p.name not in unchanged]
         for path in files:
-            if path.name in already_uploaded:
+            if path.name in unchanged:
                 self._say(f"  [green]✓[/green] {path.name} (already uploaded, skipped)")
         self._say(f"Uploading {len(to_upload)} file(s) to deposition {deposition_id} ...")
         for path in to_upload:
