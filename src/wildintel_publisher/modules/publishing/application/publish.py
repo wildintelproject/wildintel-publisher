@@ -35,7 +35,12 @@ from wildintel_publisher.modules.publishing.application.session_files import Ses
 from wildintel_publisher.modules.publishing.application.uploading import Uploading
 from wildintel_publisher.modules.publishing.domain.doi import RepoIdentifier
 from wildintel_publisher.modules.publishing.domain.plan import SECRET_CFG_KEYS, default_primary_doi_source, initial_repo_status, require_order
-from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles, PublishingConfig, PublishingService
+from wildintel_publisher.modules.publishing.domain.ports import (
+    PublicationFiles,
+    PublishingConfig,
+    PublishingService,
+    RunSettings,
+)
 from wildintel_publisher.modules.publishing.domain.previous import PreviousVersion, Repo
 from wildintel_publisher.modules.reports.domain.ports import ReportsService
 from wildintel_publisher.modules.sessions.domain.manifest import scrub_secrets
@@ -247,7 +252,7 @@ class PublishingUseCases(PublishingService):
         coroutine = None
         try:
             self._tasks[task_id] = state
-            coroutine = self._run_claimed(task_id, release, settings=self._config.settings(), **run)
+            coroutine = self._run_claimed(task_id, release, settings=self._config.run_settings(), **run)
             task = asyncio.create_task(coroutine)
         except BaseException:
             if coroutine is not None:
@@ -401,7 +406,7 @@ class PublishingUseCases(PublishingService):
     async def _run(
         self,
         task_id: str, *, input_dir: Path, repos: list[dict], primary_doi_source: str | None,
-        dry_run: bool, media_dir: Path | None, settings, resume: bool,
+        dry_run: bool, media_dir: Path | None, settings: RunSettings, resume: bool,
     ) -> None:
         """The three phases of a run, and what is done however it ends.
 

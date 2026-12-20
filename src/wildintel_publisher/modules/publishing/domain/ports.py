@@ -2,11 +2,16 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
+from wildintel_publisher.modules.products.domain.ports import CitationTexts
 from wildintel_publisher.modules.publishing.domain.doi import RepoIdentifier
 from wildintel_publisher.modules.publishing.domain.previous import Citation, PreviousVersion, Repo
+from wildintel_publisher.modules.repositories.b2share.domain.ports import RecordLimits as B2ShareLimits
+from wildintel_publisher.modules.repositories.zenodo.domain.ports import RecordLimits as ZenodoLimits
+from wildintel_publisher.shared.environment import Environment
 
 
 class PublishingService(ABC):
@@ -316,6 +321,35 @@ class PublishedRepositories(ABC):
         """
 
 
+@dataclass(frozen=True)
+class RunSettings:
+    """What each repository takes of the settings, so that none is handed the rest.
+
+    Attributes:
+        hfh: The texts of the citation.
+        zenodo: The limits of a Zenodo record.
+        b2share: The limits of a B2SHARE record.
+    """
+
+    hfh: CitationTexts
+    zenodo: ZenodoLimits
+    b2share: B2ShareLimits
+
+    def of(self, repo: str) -> CitationTexts | ZenodoLimits | B2ShareLimits | None:
+        """What one repository takes.
+
+        Args:
+            repo: The repository.
+
+        Returns:
+            Its own; None for one that takes nothing.
+        """
+        sections: dict[str, CitationTexts | ZenodoLimits | B2ShareLimits] = {
+            "hfh": self.hfh, "zenodo": self.zenodo, "b2share": self.b2share,
+        }
+        return sections.get(repo)
+
+
 class PublishingConfig(ABC):
     """What the settings say about publishing."""
     @abstractmethod
@@ -330,9 +364,28 @@ class PublishingConfig(ABC):
         """
 
     @abstractmethod
-    def settings(self) -> Any:
-        """The settings, read once for a run.
+    def run_settings(self) -> RunSettings:
+        """What the repositories take of the settings, read once for a run.
 
         Returns:
-            Them: each repository is given its section.
+            It.
+        """
+
+    @abstractmethod
+    def hub_token(self) -> str | None:
+        """The saved token of Hugging Face Hub.
+
+        Returns:
+            It, or None.
+        """
+
+    @abstractmethod
+    def default_environment(self, repo: Repo) -> Environment | None:
+        """The environment chosen for a repository.
+
+        Args:
+            repo: ``zenodo``, ``b2share`` or ``gbif``.
+
+        Returns:
+            ``sandbox`` or ``production``; None if none is chosen.
         """

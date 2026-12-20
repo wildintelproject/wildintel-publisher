@@ -19,9 +19,10 @@ from wildintel_publisher.entrypoints.wiring.sessions import build_sessions
 from wildintel_publisher.entrypoints.wiring.zenodo import build_zenodo
 from wildintel_publisher.modules.publishing.application.previous_version import PreviousVersionLookup
 from wildintel_publisher.modules.publishing.application.publish import PublishingUseCases
-from wildintel_publisher.modules.publishing.domain.ports import PublishingConfig, PublishingService
+from wildintel_publisher.modules.publishing.domain.ports import PublishingConfig, PublishingService, RunSettings
 from wildintel_publisher.modules.publishing.infrastructure.publication_files import DiskPublicationFiles
 from wildintel_publisher.modules.publishing.infrastructure.published import HttpPublishedRepositories
+from wildintel_publisher.shared.environment import Environment
 
 _publish_tasks: dict[str, dict[str, Any]] = {}
 _running: set[asyncio.Task] = set()
@@ -37,9 +38,19 @@ class SettingsPublishingConfig(PublishingConfig):
             "b2share": config.get_b2share_output_dir, "gbif": config.get_gbif_output_dir,
         }[repo]()
 
-    def settings(self) -> Any:
-        """See ``PublishingConfig.settings``."""
-        return config.load_settings()
+    def run_settings(self) -> RunSettings:
+        """See ``PublishingConfig.run_settings``."""
+        settings = config.load_settings()
+        return RunSettings(hfh=settings.HFH, zenodo=settings.ZENODO, b2share=settings.B2SHARE)
+
+    def hub_token(self) -> str | None:
+        """See ``PublishingConfig.hub_token``."""
+        return config.load_settings().HFH.token
+
+    def default_environment(self, repo: str) -> Environment | None:
+        """See ``PublishingConfig.default_environment``."""
+        settings = config.load_settings()
+        return {"zenodo": settings.ZENODO.environment, "b2share": settings.B2SHARE.environment, "gbif": settings.GBIF.environment}[repo]
 
 
 def build_publishing(say: Say = terminal_say) -> PublishingService:

@@ -74,7 +74,7 @@ class PreviousVersionLookup:
         Returns:
             What it says.
         """
-        token = self._config.settings().HFH.token or None
+        token = self._config.hub_token() or None
         repo_id = identifier.removeprefix(HFH_MODEL_PREFIX)
         kind = MODEL if identifier.startswith(HFH_MODEL_PREFIX) else DATASET
         try:
@@ -206,11 +206,8 @@ class PreviousVersionLookup:
 
     def lookup(self, repo: Repo, identifier: str) -> PreviousVersion:
         """See ``PublishingService.find_previous_version``."""
-        settings = self._config.settings()
         default_env: dict[Repo, Environment] = {
-            "zenodo": settings.ZENODO.environment or "sandbox",
-            "b2share": settings.B2SHARE.environment or "sandbox",
-            "gbif": settings.GBIF.environment or "sandbox",
+            name: self._config.default_environment(name) or "sandbox" for name in ("zenodo", "b2share", "gbif")
         }
         start = repo
         start_id, start_env = normalize(start, identifier)
