@@ -6,7 +6,7 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
 from wildintel_publisher.modules.publications.domain.ports import PublicationsService
-from wildintel_publisher.entrypoints.api.schemas.publications import (
+from wildintel_publisher.modules.publications.infrastructure.api_schemas import (
     AddPublishedRequest,
     AppliedChangesAnswer,
     ApplyChangesRequest,

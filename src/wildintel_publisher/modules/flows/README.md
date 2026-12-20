@@ -36,6 +36,6 @@ it is interrupted.
 - `application/use_cases.py` — `FlowsUseCases`, over `publications`, `products`, `publishing` and `sessions`. The state
   of a flow is kept in its session.
 
-What the web API takes and answers is declared in `entrypoints/api/schemas/flows.py`.
+What the web API takes and answers is declared in `modules/flows/infrastructure/api_schemas.py`.
 
 The examples of its docstrings are run by `tests/unit/flows/test_flows_examples.py`.

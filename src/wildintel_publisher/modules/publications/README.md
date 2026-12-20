@@ -38,4 +38,4 @@ sandboxes is a record of its own, marked as such. Only the web app records: the 
 - `application/use_cases.py` — `PublicationsUseCases`.
 - `infrastructure/` — `record_files.py` (checked with Pydantic), and `product_facts.py`.
 
-What the web API takes and answers is declared in `entrypoints/api/schemas/publications.py`.
+What the web API takes and answers is declared in `modules/publications/infrastructure/api_schemas.py`.

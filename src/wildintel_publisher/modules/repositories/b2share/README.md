@@ -49,7 +49,7 @@ b2share.release(record_dir, token=token)
 - `application/use_cases.py` — `B2ShareUseCases`.
 - `infrastructure/` — `b2share_api.py` (`HttpB2ShareApi`).
 
-What the web API takes and answers is declared in `entrypoints/api/schemas/b2share.py`.
+What the web API takes and answers is declared in `modules/repositories/b2share/infrastructure/api_schemas.py`.
 
 The files and documents of the product are built through `ProductExport` of `products`.
 

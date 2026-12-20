@@ -13,14 +13,14 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
 from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
-from wildintel_publisher.entrypoints.api.schemas.gbif import (
+from wildintel_publisher.modules.repositories.gbif.infrastructure.api_schemas import (
     GBIFOrganizationDatasetsRequest,
     GBIFSyncDoiRequest,
     GBIFTestCredentialsRequest,
     GBIFValidateArchiveRequest,
 )
 from wildintel_publisher.modules.repositories.gbif.domain.ports import GBIFService
-from wildintel_publisher.entrypoints.api.schemas.gbif import (
+from wildintel_publisher.modules.repositories.gbif.infrastructure.api_schemas import (
     GBIFConfigAnswer,
     GBIFInstallationAnswer,
     GBIFSyncDoiAnswer,

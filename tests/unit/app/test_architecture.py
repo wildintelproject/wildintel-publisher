@@ -145,11 +145,9 @@ def test_a_module_needs_nothing_of_the_entry_points_nor_of_the_web_app(path: Pat
 
 @pytest.mark.parametrize("path", [p for p in _files("entrypoints/**/*.py") if "wiring" not in p.parts and p != SRC / "entrypoints" / "config.py"], ids=_name)
 def test_the_entry_points_take_of_a_module_its_contract_only(path: Path):
-    # The schemas of the products describe models that still live in the infrastructure of that module (the cards of the AI
-    # model and of the gallery, the authors, the license, the YOLO metadata): to be moved to its domain.
-    described = f"{PACKAGE}.modules.products.infrastructure" if path == SRC / "entrypoints" / "api" / "schemas" / "products.py" else None
+    # Its contract, and the models of its web API (infrastructure/api_schemas), as in the other apps.
     wrong = {i for i in _imports(path) if _module_name(i) not in {None, *PENDING} and ".infrastructure" in i
-             and not (described and i.startswith(described))}
+             and ".infrastructure.api_schemas" not in i}
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
 
 
@@ -352,11 +350,12 @@ def test_a_route_is_given_what_it_uses_and_builds_nothing(path: Path):
     assert "wiring.build_" not in path.read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("path", _files("entrypoints/api/*.py"), ids=_name)
+@pytest.mark.parametrize("path", [p for p in _files("entrypoints/api/*.py") if p.name != "api_schemas.py"], ids=_name)
 def test_a_router_declares_no_schema_of_its_own(path: Path):
-    """What the API takes and answers is declared in entrypoints/api/schemas/, one file for each module."""
+    """What the API takes and answers is declared in the api_schemas of its module (modules/<m>/infrastructure), and what is of
+    no module in entrypoints/api/api_schemas.py."""
     wrong = [n.name for n in ast.parse(path.read_text(encoding="utf-8")).body
-             if isinstance(n, ast.ClassDef) and "BaseModel" in map(ast.unparse, n.bases)]
+             if isinstance(n, ast.ClassDef) and {"BaseModel", "Answer", "ExactAnswer"} & set(map(ast.unparse, n.bases))]
     assert not wrong, f"{_name(path)} declares {wrong}"
 
 

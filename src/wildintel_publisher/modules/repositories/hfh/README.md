@@ -54,7 +54,7 @@ The token is the one given, else `HF_TOKEN`, else the saved one.
 - `application/use_cases.py` — `HFHUseCases`.
 - `infrastructure/` — `hub.py` (`HuggingFaceHub`), `export_files.py` (`DiskExportFiles`).
 
-What the web API takes and answers is declared in `entrypoints/api/schemas/hfh.py`.
+What the web API takes and answers is declared in `modules/repositories/hfh/infrastructure/api_schemas.py`.
 
 The files and documents of the product are built through `ProductExport` of `products`.
 

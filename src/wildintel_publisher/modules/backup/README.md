@@ -50,6 +50,6 @@ they speak of.
 - `application/use_cases.py` — `BackupUseCases`.
 - `infrastructure/` — `zip_files.py`, `outside.py` (over the contracts of `settings`, `publications` and `reports`).
 
-What the web API takes and answers is declared in `entrypoints/api/schemas/backup.py`.
+What the web API takes and answers is declared in `modules/backup/infrastructure/api_schemas.py`.
 
 The examples of its docstrings are run by `tests/unit/backup/test_backup_examples.py`.

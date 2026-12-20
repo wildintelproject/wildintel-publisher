@@ -3923,7 +3923,7 @@ export interface components {
             /** Updated At */
             updated_at: string;
             /** Versions */
-            versions: components["schemas"]["wildintel_publisher__entrypoints__api__schemas__publications__VersionAnswer"][];
+            versions: components["schemas"]["wildintel_publisher__modules__publications__infrastructure__api_schemas__VersionAnswer"][];
         } & {
             [key: string]: unknown;
         };
@@ -5044,7 +5044,7 @@ export interface components {
          * VersionAnswer
          * @description The version that runs.
          */
-        wildintel_publisher__entrypoints__api__schemas__app__VersionAnswer: {
+        wildintel_publisher__entrypoints__api__api_schemas__VersionAnswer: {
             /** Current */
             current: string;
         };
@@ -5052,7 +5052,7 @@ export interface components {
          * VersionAnswer
          * @description One publication.
          */
-        wildintel_publisher__entrypoints__api__schemas__publications__VersionAnswer: {
+        wildintel_publisher__modules__publications__infrastructure__api_schemas__VersionAnswer: {
             /** Counts */
             counts: {
                 [key: string]: number;
@@ -8116,7 +8116,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["wildintel_publisher__entrypoints__api__schemas__app__VersionAnswer"];
+                    "application/json": components["schemas"]["wildintel_publisher__entrypoints__api__api_schemas__VersionAnswer"];
                 };
             };
             /** @description An error */

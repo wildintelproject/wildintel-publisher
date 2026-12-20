@@ -39,6 +39,6 @@ saved, and saving one left blank keeps the saved one. The download of a config i
 - `infrastructure/` — `schema.py` (the shape of the file, validated with Pydantic), `toml_files.py` (`TomlSettingsFiles`,
   read with Dynaconf, so the `WILDINTEL_PUBLISHER_*` variables take priority).
 
-What the web API takes and answers is declared in `entrypoints/api/schemas/settings.py`.
+What the web API takes and answers is declared in `modules/settings/infrastructure/api_schemas.py`.
 
 The examples of its docstrings are run by `tests/unit/settings/test_settings_examples.py`.

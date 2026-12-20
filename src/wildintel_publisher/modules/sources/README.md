@@ -41,7 +41,7 @@ serves). Agouti's saved key is only sent to the saved address, and not to where 
 - `application/` — `trapper.py`, `agouti.py`, `camtrapdp.py`, `software.py` and `tasks.py` (the background fetches).
 - `infrastructure/` — `trapper_api.py`, `agouti_api.py`, `source_files.py`, and `git_source.py`.
 
-What the web API takes and answers is declared in `entrypoints/api/schemas/sources.py`.
+What the web API takes and answers is declared in `modules/sources/infrastructure/api_schemas.py`.
 
 The files of a package are handled through `PackageFiles` of `products`, and the sessions through `SessionsService`.
 

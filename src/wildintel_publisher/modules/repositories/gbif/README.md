@@ -48,7 +48,7 @@ gives up on anything else without saying why: `validate_archive` says it beforeh
 - `application/use_cases.py` — `GBIFUseCases`.
 - `infrastructure/` — `registry_api.py` (`HttpGBIFRegistry`), `files.py` (the record, the download of an archive, Hugging Face Hub).
 
-What the web API takes and answers is declared in `entrypoints/api/schemas/gbif.py`.
+What the web API takes and answers is declared in `modules/repositories/gbif/infrastructure/api_schemas.py`.
 
 The package inside the archive and the citation of an export are handled through ports of `products`.
 

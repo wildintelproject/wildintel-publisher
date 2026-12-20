@@ -56,7 +56,7 @@ dataset is never modified: only the working copy of its `data.yaml` is edited.
   (`camtrapdp_adapter.py`, `yolo_adapter.py`, `software_adapter.py`), `common.py` (the work on files), the adapters of
   the ports.
 
-What the web API takes and answers is declared in `entrypoints/api/schemas/products.py`.
+What the web API takes and answers is declared in `modules/products/infrastructure/api_schemas.py`.
 
 `entrypoints/wiring/products.py` registers the adapters, giving those that need something from outside: the download
 workers of the settings (Camtrap DP) and git's checkout of a version (software).
