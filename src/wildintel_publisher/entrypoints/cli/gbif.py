@@ -12,7 +12,7 @@ from typing import Optional
 import typer
 from rich.console import Console
 
-from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.entrypoints.cli.services import service
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
 from wildintel_publisher.entrypoints.config import (
     GBIFSettings,
@@ -22,6 +22,9 @@ from wildintel_publisher.entrypoints.config import (
     settings,
 )
 from wildintel_publisher.modules.products.domain.envelope import CAMTRAPDP
+from wildintel_publisher.modules.repositories.gbif.domain.ports import GBIFService
+from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
+from wildintel_publisher.shared.errors import MissingCredentials
 
 console = Console()
 app     = typer.Typer(help="Commands related to GBIF (register a Camtrap DP already hosted elsewhere).")
@@ -43,10 +46,10 @@ def _require_credentials(environment: Optional[str] = None) -> tuple:
     Raises:
         typer.Exit: they are missing; it says how to get them.
     """
-    username = os.environ.get(GBIF_USERNAME_ENV_VAR) or settings.GBIF.value_for("username", environment)
-    password = os.environ.get(GBIF_PASSWORD_ENV_VAR) or settings.GBIF.value_for("password", environment)
-    if username and password:
-        return username, password
+    try:
+        return service(GBIFService).resolve_credentials(None, None, environment)
+    except MissingCredentials:
+        pass  # said below, with how to get them
     console.print(
         "[red]✘  No GBIF Registry API credentials configured.[/red]\n"
         "   Sign up for a free account at [bold]https://www.gbif.org/user/profile[/bold] "
@@ -181,7 +184,7 @@ def register(
     )
 
     try:
-        metadata = wiring.build_product_metadata().read(resolved_input_dir)
+        metadata = service(ProductMetadataService).read(resolved_input_dir)
     except Exception as exc:
         logging.error("Could not read metadata.json: %s", exc)
         raise typer.Exit(1) from exc
@@ -196,7 +199,7 @@ def register(
     license_info = metadata.get("license") or {}
 
     try:
-        wiring.build_gbif().register(
+        service(GBIFService).register(
             archive_url,
             resolved_output_dir,
             environment=environment,
@@ -242,7 +245,7 @@ def sync_doi(
     resolved_hfh_output_dir = Path(hfh_output_dir) if hfh_output_dir else get_hfh_output_dir()
 
     try:
-        wiring.build_gbif().sync_doi(
+        service(GBIFService).sync_doi(
             gbif_output_dir=resolved_gbif_output_dir, hfh_output_dir=resolved_hfh_output_dir,
         )
     except Exception as exc:

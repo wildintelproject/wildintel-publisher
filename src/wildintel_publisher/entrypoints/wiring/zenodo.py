@@ -77,11 +77,20 @@ def build_zenodo(say: Say = terminal_say) -> ZenodoService:
 
 class ZenodoProvider(Provider):
     """What Dishka gives of the publication on Zenodo."""
+    def __init__(self, say: Say = log_say) -> None:
+        """Gives services that say what they do somewhere.
+
+        Args:
+            say: Where; the log, as the web app has no terminal.
+        """
+        super().__init__()
+        self._say = say
+
     @provide(scope=Scope.APP)
     def service(self) -> ZenodoService:
         """The service, one for the whole app.
 
         Returns:
-            ``build_zenodo(log_say)``.
+            ``build_zenodo(say)``.
         """
-        return build_zenodo(log_say)
+        return build_zenodo(self._say)

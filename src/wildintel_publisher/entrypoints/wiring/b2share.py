@@ -77,11 +77,20 @@ def build_b2share(say: Say = terminal_say) -> B2ShareService:
 
 class B2ShareProvider(Provider):
     """What Dishka gives of the publication on B2SHARE."""
+    def __init__(self, say: Say = log_say) -> None:
+        """Gives services that say what they do somewhere.
+
+        Args:
+            say: Where; the log, as the web app has no terminal.
+        """
+        super().__init__()
+        self._say = say
+
     @provide(scope=Scope.APP)
     def service(self) -> B2ShareService:
         """The service, one for the whole app.
 
         Returns:
-            ``build_b2share(log_say)``.
+            ``build_b2share(say)``.
         """
-        return build_b2share(log_say)
+        return build_b2share(self._say)

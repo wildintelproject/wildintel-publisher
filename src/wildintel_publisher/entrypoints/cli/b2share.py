@@ -15,7 +15,7 @@ from typing import Optional
 import typer
 from rich.console import Console
 
-from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.entrypoints.cli.services import service
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
 from wildintel_publisher.entrypoints.config import (
     B2ShareSettings,
@@ -26,6 +26,8 @@ from wildintel_publisher.entrypoints.config import (
 )
 from wildintel_publisher.modules.repositories.b2share.domain.record import DEFAULT_MIN_IMAGE_EDGE, DEFAULT_VERSION
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_IMAGE_TIMEOUT
+from wildintel_publisher.modules.repositories.b2share.domain.ports import B2ShareService
+from wildintel_publisher.shared.errors import MissingCredentials
 
 console = Console()
 app     = typer.Typer(help="Commands related to B2SHARE (EUDAT).")
@@ -46,9 +48,10 @@ def _require_token(environment: Optional[str] = None) -> str:
     Raises:
         typer.Exit: there is none; it says how to get one.
     """
-    token = os.environ.get(B2SHARE_TOKEN_ENV_VAR) or settings.B2SHARE.value_for("token", environment)
-    if token:
-        return token
+    try:
+        return service(B2ShareService).resolve_token(None, environment)
+    except MissingCredentials:
+        pass  # said below, with how to get them
     base_url = "https://trng-b2share.eudat.eu" if (environment or settings.B2SHARE.environment) == "sandbox" else "https://b2share.eudat.eu"
     console.print(
         "[red]✘  No B2SHARE token configured.[/red]\n"
@@ -157,7 +160,7 @@ def prepare(
     resolved_input_dir = Path(input_dir) if input_dir else get_trapper_output_dir()
     resolved_output_dir = Path(output_dir) if output_dir else get_b2share_output_dir()
     try:
-        wiring.build_b2share().prepare(
+        service(B2ShareService).prepare(
             input_dir=resolved_input_dir,
             output_dir=resolved_output_dir,
             metadata=settings.B2SHARE,
@@ -212,7 +215,7 @@ def upload(
     community_id = _require_community_id(community_id or settings.B2SHARE.value_for("community_id", environment))
 
     try:
-        wiring.build_b2share().upload(
+        service(B2ShareService).upload(
             resolved_output_dir, token=token, environment=environment, community_id=community_id,
             hfh_repo_id=hfh_repo_id, existing_record_id=existing_record_id,
         )
@@ -236,14 +239,14 @@ def release(
     resolved_output_dir = Path(output_dir) if output_dir else get_b2share_output_dir()
     # The token of the environment the record was UPLOADED to, not the settings' current one.
     try:
-        environment = wiring.build_b2share().record_environment(resolved_output_dir)
+        environment = service(B2ShareService).record_environment(resolved_output_dir)
     except Exception as exc:
         logging.error("Could not publish the B2SHARE record: %s", exc)
         raise typer.Exit(1) from exc
     token = _require_token(environment)
 
     try:
-        wiring.build_b2share().release(resolved_output_dir, token=token)
+        service(B2ShareService).release(resolved_output_dir, token=token)
     except Exception as exc:
         logging.error("Could not publish the B2SHARE record: %s", exc)
         raise typer.Exit(1) from exc
@@ -272,7 +275,7 @@ def sync_pid(
     resolved_hfh_output_dir = Path(hfh_output_dir) if hfh_output_dir else get_hfh_output_dir()
 
     try:
-        wiring.build_b2share().sync_pid(
+        service(B2ShareService).sync_pid(
             b2share_output_dir=resolved_b2share_output_dir, hfh_output_dir=resolved_hfh_output_dir,
         )
     except Exception as exc:

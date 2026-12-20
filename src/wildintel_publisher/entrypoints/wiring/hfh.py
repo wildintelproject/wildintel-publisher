@@ -73,11 +73,20 @@ def build_hfh(say: Say = terminal_say) -> HFHService:
 
 class HFHProvider(Provider):
     """What Dishka gives of the publication on Hugging Face Hub."""
+    def __init__(self, say: Say = log_say) -> None:
+        """Gives services that say what they do somewhere.
+
+        Args:
+            say: Where; the log, as the web app has no terminal.
+        """
+        super().__init__()
+        self._say = say
+
     @provide(scope=Scope.APP)
     def service(self) -> HFHService:
         """The service, one for the whole app.
 
         Returns:
-            ``build_hfh(log_say)``.
+            ``build_hfh(say)``.
         """
-        return build_hfh(log_say)
+        return build_hfh(self._say)

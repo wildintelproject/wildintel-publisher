@@ -16,13 +16,50 @@ from wildintel_publisher.entrypoints.wiring.s3 import S3Provider
 from wildintel_publisher.entrypoints.wiring.sessions import SessionsProvider
 from wildintel_publisher.entrypoints.wiring.settings import SettingsProvider
 from wildintel_publisher.entrypoints.wiring.sources import SourcesProvider
+from wildintel_publisher.entrypoints.wiring.say import Say, log_say, terminal_say
 from wildintel_publisher.entrypoints.wiring.zenodo import ZenodoProvider
 
 
-def make_app_container() -> Container:
+def _container(say: Say) -> Container:
     """The container with the provider of every module.
+
+    Args:
+        say: Where the services say what they do.
 
     Returns:
         It.
     """
-    return make_container(ReportsProvider(), SessionsProvider(), SettingsProvider(), S3Provider(), GBIFProvider(), SourcesProvider(), HFHProvider(), ZenodoProvider(), B2ShareProvider(), PublishingProvider(), ProductsProvider(), PublicationsProvider(), BackupProvider(), FlowsProvider())
+    return make_container(
+        ReportsProvider(),
+        SessionsProvider(),
+        SettingsProvider(),
+        S3Provider(),
+        GBIFProvider(say),
+        SourcesProvider(say),
+        HFHProvider(say),
+        ZenodoProvider(say),
+        B2ShareProvider(say),
+        PublishingProvider(say),
+        ProductsProvider(),
+        PublicationsProvider(),
+        BackupProvider(),
+        FlowsProvider(say),
+    )
+
+
+def make_app_container() -> Container:
+    """The container of the web app, whose services write to the log.
+
+    Returns:
+        It.
+    """
+    return _container(log_say)
+
+
+def make_cli_container() -> Container:
+    """The container of the command line, whose services write to the terminal.
+
+    Returns:
+        It.
+    """
+    return _container(terminal_say)

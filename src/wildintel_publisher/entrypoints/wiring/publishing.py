@@ -61,6 +61,15 @@ def build_publishing(say: Say = terminal_say) -> PublishingService:
 
 class PublishingProvider(Provider):
     """Gives publishing to who asks for it."""
+    def __init__(self, say: Say = log_say) -> None:
+        """Gives services that say what they do somewhere.
+
+        Args:
+            say: Where; the log, as the web app has no terminal.
+        """
+        super().__init__()
+        self._say = say
+
     @provide(scope=Scope.APP)
     def service(self) -> PublishingService:
         """Publishing.
@@ -68,4 +77,4 @@ class PublishingProvider(Provider):
         Returns:
             The service, one for the app.
         """
-        return build_publishing(log_say)
+        return build_publishing(self._say)

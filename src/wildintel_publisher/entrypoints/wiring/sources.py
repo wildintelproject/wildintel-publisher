@@ -171,6 +171,15 @@ def build_software_source() -> SoftwareSourceService:
 
 class SourcesProvider(Provider):
     """Gives the sources to who asks for them."""
+    def __init__(self, say: Say = log_say) -> None:
+        """Gives services that say what they do somewhere.
+
+        Args:
+            say: Where; the log, as the web app has no terminal.
+        """
+        super().__init__()
+        self._say = say
+
     @provide(scope=Scope.APP)
     def agouti(self) -> AgoutiService:
         """Agouti as a source.
@@ -178,7 +187,7 @@ class SourcesProvider(Provider):
         Returns:
             The service, one for the app.
         """
-        return build_agouti(log_say)
+        return build_agouti(self._say)
 
     @provide(scope=Scope.APP)
     def trapper(self) -> TrapperService:
@@ -187,7 +196,7 @@ class SourcesProvider(Provider):
         Returns:
             The service, one for the app.
         """
-        return build_trapper(log_say)
+        return build_trapper(self._say)
 
     @provide(scope=Scope.APP)
     def camtrap_source(self) -> CamtrapSourceService:

@@ -8,8 +8,9 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
-from wildintel_publisher.entrypoints import wiring
+from wildintel_publisher.entrypoints.cli.services import service
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_COORDINATE_DECIMALS, missing_required_fields
+from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
 
 console = Console()
 app     = typer.Typer(help="Commands to prepare metadata.json for any supported product type.")
@@ -20,7 +21,7 @@ def generate_metadata(
     input_dir: str = typer.Option(..., "--input-dir", help="Directory with the already-obtained product."),
     product_type: str = typer.Option(
         ..., "--product-type",
-        help=f"One of: {', '.join(wiring.build_product_metadata().product_types())}.",
+        help=f"One of: {', '.join(service(ProductMetadataService).product_types())}.",
     ),
     anonymize_coordinates: bool = typer.Option(
         False, "--anonymize-coordinates/--no-anonymize-coordinates",
@@ -62,7 +63,7 @@ def generate_metadata(
     required once, before 'hfh prepare'/'zenodo prepare'/'b2share prepare'
     can use --input-dir."""
     try:
-        metadata = wiring.build_product_metadata().generate(
+        metadata = service(ProductMetadataService).generate(
             product_type, Path(input_dir),
             anonymize_coordinates=anonymize_coordinates, coordinate_decimals=coordinate_decimals,
             randomize_media_ids=randomize_media_ids, media_id_domain=media_id_domain,
