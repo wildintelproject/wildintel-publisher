@@ -77,3 +77,18 @@ def test_opening_a_folder_answers_that_it_did(tmp_path, monkeypatch):
 
     assert response.status_code == 200, response.text
     assert response.json() == {"opened": True}
+
+
+@pytest.mark.parametrize("path, file, extra", [
+    ("/api/ai-model/card", "model.yaml", "weights"), ("/api/image-gallery/card", "gallery.yaml", "images")])
+def test_the_card_of_a_folder_answers_what_its_schema_says(path, file, extra, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from wildintel_publisher.web.main import app
+
+    (tmp_path / file).write_text("title: A title\n", encoding="utf-8")
+
+    response = TestClient(app, base_url="http://127.0.0.1").get(path, params={"path": str(tmp_path)})
+
+    assert response.status_code == 200, response.text
+    assert set(response.json()) == {"card", extra}

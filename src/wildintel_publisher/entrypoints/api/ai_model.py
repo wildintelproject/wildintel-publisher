@@ -31,7 +31,7 @@ def resolve_source(req: LocalSourceResolveRequest, models: FromDishka[ModelServi
     return models.resolve_source(req.path, task_id=req.session_task_id)
 
 
-@router.get("/card", response_model=ModelCardAnswer)
+@router.get("/card", response_model=ModelCardAnswer, response_model_exclude_unset=True)
 def card(path: str, models: FromDishka[ModelService]) -> dict:
     """What model.yaml says, and the files of weights.
 

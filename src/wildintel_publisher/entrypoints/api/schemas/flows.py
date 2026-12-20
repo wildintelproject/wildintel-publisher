@@ -36,7 +36,8 @@ class FlowTargetAnswer(BaseModel):
 
 
 class FlowAnswer(BaseModel):
-    """Where a flow stands. The configurations it will publish with are not told."""
+    """Where a flow stands. The configurations it will publish with are not told: this schema and the ones it holds are not of
+    ``Answer``, which would pass on the keys they do not say."""
     flow_id: str
     record_id: str
     title: str
