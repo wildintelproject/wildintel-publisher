@@ -44,7 +44,7 @@ from wildintel_publisher.modules.products.domain.envelope import (
 from wildintel_publisher.modules.products.domain.limits import gb_to_bytes
 from wildintel_publisher.modules.products.domain.hub import hub_kind, hub_url
 from wildintel_publisher.modules.products.domain.ports import ProductExport, RecordFiles
-from wildintel_publisher.shared.errors import AlreadyPublished, BadCredentials, LimitExceeded, MissingCredentials, NotPrepared, RepositoryError
+from wildintel_publisher.shared.errors import AlreadyPublished, BadCredentials, InvalidRequest, LimitExceeded, MissingCredentials, NotPrepared, RepositoryError
 from wildintel_publisher.shared.environment import Environment
 
 
@@ -292,6 +292,11 @@ class B2ShareUseCases(B2ShareService):
         checksums: dict[str, str] = {}
         record = self._files.read_record(output_dir, RECORD_FILENAME)
         if record is not None:
+            if record.get("environment", environment) != environment:
+                raise InvalidRequest(
+                    f"b2share_record.json in this folder is of B2SHARE {record['environment']}, not of {environment}. Use another "
+                    "output folder, or delete that file to start a new record."
+                )
             record_id = record["record_id"]
             self._say(f"Reusing the existing B2SHARE draft: {record_id}")
             remote = api.get(environment, token, record_id, draft=True)
