@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 
 from unittest.mock import patch
 
@@ -314,12 +315,22 @@ def test_a_run_that_is_going_is_not_discarded():
     world = World()
     discarded = []
     world.sessions.discard_session = discarded.append
+    # The upload is held, so that the run is still going when the discard is asked.
+    asked = threading.Event()
+    upload = world.zenodo.upload
+
+    def upload_once_asked(build_dir, **options):
+        asked.wait(10)
+        upload(build_dir, **options)
+
+    world.zenodo.upload = upload_once_asked
 
     async def run():
         task_id = world.publishing.start(input_dir=INPUT, repos=repos(ZENODO), primary_doi_source=None)
         with pytest.raises(AlreadyRunning):
             world.publishing.discard_session(task_id)
         assert discarded == []
+        asked.set()
         background.wait(world.running)
         return task_id
 
