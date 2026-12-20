@@ -19,6 +19,8 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 ## Upcoming release
 
 ### Security
+- YOLO: hidden files and folders (`.env`, `.DS_Store`…) and the `__MACOSX` of a zip made on a Mac are no longer
+  published.
 - `media.csv` can no longer copy a file of this computer into the package, or write outside its folder.
 - S3: only the images of the public rows are uploaded, not everything found in `images/`.
 - `config get` masks tokens and passwords, as `config show` does, and the GBIF user is not kept in a session.
