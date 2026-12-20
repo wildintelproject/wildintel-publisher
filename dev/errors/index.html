@@ -2292,7 +2292,8 @@ Nothing is left changed, unless the message says some changes could not be undon
 <p>The request names another computer in its <code>Host</code> header. The app answers only to <code>127.0.0.1</code>, <code>localhost</code> and <code>[::1]</code>; another name can be
 added with the <code>WILDINTEL_PUBLISHER_WEB_ALLOWED_HOSTS</code> variable.</p>
 <h2 id="wrong-origin">wrong-origin</h2>
-<p>A request that may change something comes from a page that is not the app's.</p>
+<p>A request that may change something comes from a page that is not the app's: its <code>Origin</code> is another one, or the browser says, in
+<code>Sec-Fetch-Site</code>, that it is not of this origin.</p>
 <h2 id="not-opened-by-the-app">not-opened-by-the-app</h2>
 <p>The page was not opened by the app, or the app has been started again since. Close it and open the app again, or open the address the app
 printed when it started.</p>
