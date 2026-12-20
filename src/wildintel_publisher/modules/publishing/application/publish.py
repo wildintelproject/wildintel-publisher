@@ -431,10 +431,12 @@ class PublishingUseCases(PublishingService):
         task = self._tasks[task_id]
         session_dir: Path | None = None
         job: Job | None = None
+        before: dict | None = None
         try:
             # Preparing the session is inside too: a disk that fails here must end the run, not leave it "running".
             session_dir = self._sessions.session_dir(task_id)
             self._files.make_folder(session_dir)
+            before = self._sessions.read_manifest(task_id)
             self.session.seed_metadata(session_dir, input_dir)
             # A session made by an earlier fetch or preprocessing began before this.
             created_at = task.get("created_at") or (self._sessions.read_manifest(task_id) or {}).get("created_at") \
@@ -488,6 +490,11 @@ class PublishingUseCases(PublishingService):
             # says where the product came from.
             if not dry_run:
                 self._keep_record(task_id, task, input_dir=input_dir, repos=repos, primary_doi_source=primary_doi_source)
-            # Only a run that succeeds removes its session.
+            # Only a run that succeeds removes its session. A dry run publishes nothing, so a session made before it (the
+            # working copy of the wizard) is given back as it was, for the real publication that follows.
             if task["status"] == "done" and session_dir is not None:
-                self._files.remove_tree(session_dir)
+                if dry_run and before is not None and before.get("phase") != "publishing":
+                    self.session.clear_run(session_dir, repos)
+                    self._sessions.write_manifest(task_id, before)
+                else:
+                    self._files.remove_tree(session_dir)

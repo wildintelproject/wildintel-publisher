@@ -213,6 +213,18 @@ class SessionFiles:
         self._files.write_json(folder / filename, record)
         return folder
 
+    def clear_run(self, session_dir: Path, repos: list[dict]) -> None:
+        """Removes what a run kept in its session besides what the session had before it: the locks and the caches.
+
+        Args:
+            session_dir: The folder of the session.
+            repos: The repositories of the run.
+        """
+        for name in ("checksums-cache", "populate-cache", *(f"{cfg['repo']}-lock" for cfg in repos)):
+            path = session_dir / name
+            if self._files.is_inside(path, session_dir):
+                self._files.remove_tree(path)
+
     def discard_build_artifacts(self, session_dir: Path, repo: str, build_dir: Path | None) -> None:
         """Removes what is big of a finished repository; only ever inside the session, never a caller's folder.
 
