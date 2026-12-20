@@ -23,7 +23,7 @@ router = APIRouter(prefix="/api/camtrapdp", tags=["camtrapdp"], route_class=Dish
 
 
 @router.post("/fetch-archive", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def fetch_archive(req: CamtrapDPArchiveFetchRequest, sources: FromDishka[CamtrapSourceService]) -> dict:
+def fetch_archive(req: CamtrapDPArchiveFetchRequest, sources: FromDishka[CamtrapSourceService]) -> dict:
     """Starts fetching a zip with a Camtrap DP; poll ``GET /api/camtrapdp/fetch-archive/{task_id}``.
 
     \f
@@ -78,7 +78,7 @@ def fetch_archive_status(task_id: str, sources: FromDishka[CamtrapSourceService]
 
 
 @router.post("/fetch-archive/{task_id}/resume", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def resume_fetch_archive(task_id: str, sources: FromDishka[CamtrapSourceService]) -> dict:
+def resume_fetch_archive(task_id: str, sources: FromDishka[CamtrapSourceService]) -> dict:
     """Repeats an interrupted fetch of a zip, from the same address.
 
     \f

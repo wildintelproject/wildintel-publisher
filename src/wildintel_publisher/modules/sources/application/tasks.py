@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 from pathlib import Path
 from typing import Any, Callable
 
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
 from wildintel_publisher.shared.errors import AlreadyRunning, NotPrepared
+from wildintel_publisher.shared import background
 
 
 class BackgroundFetches:
@@ -24,7 +26,7 @@ class BackgroundFetches:
         # In memory: one process, gone on restart. Kept by whoever builds this, so that every instance sees the same ones.
         self._statuses = statuses
         self._product_type, self._source_type = product_type, source_type
-        self._running: set[asyncio.Task] = set()
+        self._running: set[threading.Thread] = set()
 
     def new_task(self) -> tuple[str, Path]:
         """A new session.
@@ -102,7 +104,7 @@ class BackgroundFetches:
             if record_start:
                 self.record(task_id, self.fetch_record(params, output_dir), "running")
             coroutine = self._run_claimed(release, task_id, params, output_dir, work)
-            task = asyncio.create_task(coroutine)
+            background.start(coroutine, self._running, name=task_id)
         except BaseException:
             # Not started: not left as going.
             if coroutine is not None:
@@ -113,8 +115,6 @@ class BackgroundFetches:
                 self._statuses[task_id] = previous
             release()
             raise
-        self._running.add(task)
-        task.add_done_callback(self._running.discard)
 
     async def _run_claimed(
         self, release: Callable[[], None], task_id: str, params: dict, output_dir: Path, work: Callable[[], Path],
@@ -161,4 +161,8 @@ class BackgroundFetches:
         Returns:
             Its ``status`` (``"running"``, ``"done"`` or ``"error"``), ``path`` and ``error``; None if the task is not known to this process.
         """
-        return self._statuses.get(task_id)
+        status = self._statuses.get(task_id)
+        # How it ended is said once the session says it too and is released: publishing it straight away must be possible.
+        if status is not None and status["status"] != "running" and background.going(self._running, task_id):
+            return {**status, "status": "running", "path": None, "error": None}
+        return status

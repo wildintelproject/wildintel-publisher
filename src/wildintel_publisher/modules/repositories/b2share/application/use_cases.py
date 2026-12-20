@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -46,6 +47,7 @@ from wildintel_publisher.modules.products.domain.hub import hub_kind, hub_url
 from wildintel_publisher.modules.products.domain.ports import ProductExport, RecordFiles
 from wildintel_publisher.shared.errors import AlreadyPublished, BadCredentials, InvalidRequest, LimitExceeded, MissingCredentials, NotPrepared, RepositoryError
 from wildintel_publisher.shared.environment import Environment
+from wildintel_publisher.shared import background
 
 
 class B2ShareUseCases(B2ShareService):
@@ -69,7 +71,7 @@ class B2ShareUseCases(B2ShareService):
         self._hfh, self._say = hfh, say
         # In memory: one process, gone on restart. "output_dir" is what the next repository of a chain reads from.
         self._tasks = tasks
-        self._running: set[asyncio.Task] = set()
+        self._running: set[threading.Thread] = set()
 
     # ── the connection ──
 
@@ -526,9 +528,7 @@ class B2ShareUseCases(B2ShareService):
                     "pid": None, "record_url": None, "output_dir": None, "error": str(exc),
                 }
 
-        task = asyncio.create_task(_run())
-        self._running.add(task)
-        task.add_done_callback(self._running.discard)
+        background.start(_run(), self._running)
         return task_id
 
     def publish_status(self, task_id: str) -> dict[str, Any] | None:

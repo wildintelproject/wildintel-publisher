@@ -72,7 +72,7 @@ def projects(req: AgoutiCredentials, agouti: FromDishka[AgoutiService]) -> dict:
 
 
 @router.post("/download", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def download(req: AgoutiDownloadRequest, agouti: FromDishka[AgoutiService]) -> dict:
+def download(req: AgoutiDownloadRequest, agouti: FromDishka[AgoutiService]) -> dict:
     """Starts fetching the Camtrap DP of a project; poll ``GET /api/agouti/download/{task_id}``.
 
     \f
@@ -113,7 +113,7 @@ def download_status(task_id: str, agouti: FromDishka[AgoutiService]) -> dict:
 
 
 @router.post("/download/{task_id}/resume", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def resume_download(task_id: str, req: AgoutiCredentials, agouti: FromDishka[AgoutiService]) -> dict:
+def resume_download(task_id: str, req: AgoutiCredentials, agouti: FromDishka[AgoutiService]) -> dict:
     """Repeats an interrupted fetch; the key is given anew or is the saved one.
 
     \f

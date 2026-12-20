@@ -13,6 +13,7 @@ calls that publish."""
 from __future__ import annotations
 
 import asyncio
+import threading
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
@@ -47,6 +48,7 @@ from wildintel_publisher.modules.sessions.domain.manifest import scrub_secrets
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
 from wildintel_publisher.modules.repositories.zenodo.domain.ports import ZenodoService
 from wildintel_publisher.shared.errors import AlreadyRunning, InvalidRequest, NotPrepared
+from wildintel_publisher.shared import background
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +60,7 @@ class PublishingUseCases(PublishingService):
         self, *, hfh: HFHService, zenodo: ZenodoService, b2share: B2ShareService, gbif: GBIFService,
         sessions: SessionsService, reports: ReportsService, export: ProductExport, files: PublicationFiles,
         config: PublishingConfig, previous: PreviousVersionLookup, tasks: dict[str, dict[str, Any]],
-        running: set[asyncio.Task], publications: PublicationsService,
+        running: set[threading.Thread], publications: PublicationsService,
     ) -> None:
         """Puts the phases together.
 
@@ -119,7 +121,11 @@ class PublishingUseCases(PublishingService):
 
     def status(self, task_id: str) -> dict[str, Any] | None:
         """See ``PublishingService.status``."""
-        return self._tasks.get(task_id)
+        task = self._tasks.get(task_id)
+        # How it ended is said once the session is closed and released: asking again straight away must be possible.
+        if task is not None and task["status"] != "running" and background.going(self._running, task_id):
+            return {**task, "status": "running"}
+        return task
 
     def cancel(self, task_id: str) -> bool:
         """See ``PublishingService.cancel``."""
@@ -253,7 +259,7 @@ class PublishingUseCases(PublishingService):
         try:
             self._tasks[task_id] = state
             coroutine = self._run_claimed(task_id, release, settings=self._config.run_settings(), **run)
-            task = asyncio.create_task(coroutine)
+            background.start(coroutine, self._running, name=task_id)
         except BaseException:
             if coroutine is not None:
                 coroutine.close()
@@ -262,8 +268,6 @@ class PublishingUseCases(PublishingService):
             else:
                 self._tasks[task_id] = previous
             raise
-        self._running.add(task)
-        task.add_done_callback(self._running.discard)
 
     async def _run_claimed(self, task_id: str, release: Callable[[], None], **run: Any) -> None:
         """A run, then the release of the claim on its session.

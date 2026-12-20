@@ -22,7 +22,7 @@ class UpdatesUseCases(UpdatesService):
         """See ``UpdatesService.current_version``."""
         return self._releases.current()
 
-    async def check_for_update(self) -> dict[str, Any]:
+    def check_for_update(self) -> dict[str, Any]:
         """See ``UpdatesService.check_for_update``."""
         current = self._releases.current()
         result = {
@@ -32,7 +32,7 @@ class UpdatesUseCases(UpdatesService):
         if current == "dev":
             return result
         try:
-            release = latest_web_release(await self._releases.published())
+            release = latest_web_release(self._releases.published())
         except ReleasesUnavailable as exc:
             return {**result, "error": f"Could not check for updates: {exc}"}
         if release is None:

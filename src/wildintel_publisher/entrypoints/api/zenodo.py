@@ -82,7 +82,7 @@ def test_token(req: ZenodoTestTokenRequest, zenodo: FromDishka[ZenodoService]) -
 
 
 @router.post("/publish", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def publish(req: ZenodoPublishRequest, zenodo: FromDishka[ZenodoService]) -> dict:
+def publish(req: ZenodoPublishRequest, zenodo: FromDishka[ZenodoService]) -> dict:
     """Start prepare -> upload -> release as a background task.
     Returns a task_id; poll GET /api/zenodo/publish/{task_id} for status.\f
 

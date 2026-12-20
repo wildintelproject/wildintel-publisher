@@ -3,16 +3,19 @@ from __future__ import annotations
 
 import asyncio
 
+from unittest.mock import patch
+
 import pytest
 
 from wildintel_publisher.shared.errors import AlreadyRunning
+from wildintel_publisher.shared import background
 from tests.unit.publishing.fakes import B2SHARE, GBIF, HFH, INPUT, SESSIONS, ZENODO, World, repos
 
 
 def publish(world: World, chosen: list[dict], **options) -> str:
     async def run():
         task_id = world.publishing.start(input_dir=INPUT, repos=chosen, **{"primary_doi_source": None, **options})
-        await asyncio.gather(*world.running)
+        background.wait(world.running)
         return task_id
     return asyncio.run(run())
 
@@ -20,7 +23,7 @@ def publish(world: World, chosen: list[dict], **options) -> str:
 def resume(world: World, task_id: str, chosen: list[dict]) -> None:
     async def run():
         world.publishing.resume(task_id, chosen)
-        await asyncio.gather(*world.running)
+        background.wait(world.running)
     asyncio.run(run())
 
 
@@ -265,7 +268,7 @@ def test_a_run_that_is_going_is_not_started_again(second):
             else:
                 world.publishing.resume(task_id, chosen)
         assert len(world.running) == 1
-        await asyncio.gather(*world.running)
+        background.wait(world.running)
 
     asyncio.run(run())
 
@@ -317,7 +320,7 @@ def test_a_run_that_is_going_is_not_discarded():
         with pytest.raises(AlreadyRunning):
             world.publishing.discard_session(task_id)
         assert discarded == []
-        await asyncio.gather(*world.running)
+        background.wait(world.running)
         return task_id
 
     task_id = asyncio.run(run())
@@ -349,8 +352,8 @@ def test_the_claim_on_the_session_ends_with_the_run():
 def test_a_run_that_cannot_start_is_not_left_as_going():
     world = World()
 
-    # No event loop is running, so there is nowhere to start it.
-    with pytest.raises(RuntimeError):
+    # No thread can be started, so there is nowhere to run it.
+    with patch.object(background.threading.Thread, "start", side_effect=RuntimeError("no thread")), pytest.raises(RuntimeError):
         world.publishing.start(input_dir=INPUT, repos=repos(ZENODO), primary_doi_source=None, task_id="one")
 
     assert world.publishing.status("one") is None

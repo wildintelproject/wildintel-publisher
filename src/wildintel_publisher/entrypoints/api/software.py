@@ -18,7 +18,7 @@ router = APIRouter(prefix="/api/software", tags=["software"], route_class=Dishka
 
 
 @router.post("/clone", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def clone(req: SoftwareCloneRequest, sources: FromDishka[SoftwareSourceService]) -> dict:
+def clone(req: SoftwareCloneRequest, sources: FromDishka[SoftwareSourceService]) -> dict:
     """Starts cloning a repository; poll ``GET /api/software/clone/{task_id}``.
 
     \f
@@ -57,7 +57,7 @@ def clone_status(task_id: str, software: FromDishka[SoftwareSourceService]) -> d
 
 
 @router.post("/clone/{task_id}/resume", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def resume_clone(task_id: str, sources: FromDishka[SoftwareSourceService]) -> dict:
+def resume_clone(task_id: str, sources: FromDishka[SoftwareSourceService]) -> dict:
     """Repeats an interrupted clone, from the same address.
 
     \f

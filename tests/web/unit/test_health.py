@@ -1,4 +1,6 @@
 """Unit tests for the /api/health and /api/version endpoints."""
+from types import SimpleNamespace
+
 from fastapi.testclient import TestClient
 
 
@@ -52,12 +54,16 @@ def _check(monkeypatch, *, current="0.1.0", payload=None, error=None, system="Li
     monkeypatch.setattr(releases.GitHubReleases, "current", lambda self: current)
     monkeypatch.setattr(releases.platform, "system", lambda: system)
 
-    async def fake_get(self, url, **kwargs):
+    def fake_get(self, url, **kwargs):
         if error:
             raise error
         return _FakeResponse(payload)
 
-    monkeypatch.setattr(httpx.AsyncClient, "get", fake_get)
+    # Only the client the adapter makes: the one of the tests is an httpx.Client too.
+    class _Client(httpx.Client):
+        get = fake_get
+
+    monkeypatch.setattr(releases, "httpx", SimpleNamespace(Client=_Client))
     return _client().get("/api/version/check").json()
 
 

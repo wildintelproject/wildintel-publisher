@@ -256,7 +256,7 @@ def test_an_adapter_is_given_what_it_reads_of_the_settings_not_all_of_them(path:
 
 # What of the shared kernel the domain and the use cases may lean on: plain Python, with no file, process or library.
 SHARED_KERNEL = {f"{PACKAGE}.shared", f"{PACKAGE}.shared.errors", f"{PACKAGE}.shared.output_mode",
-                 f"{PACKAGE}.shared.environment"}
+                 f"{PACKAGE}.shared.environment", f"{PACKAGE}.shared.background"}
 
 
 @pytest.mark.parametrize("path", _files("modules/*/domain/**/*.py") + _files("modules/*/application/**/*.py"), ids=_name)
@@ -425,3 +425,10 @@ def test_public_functions_are_annotated(path: Path):
                 missing.append(f"{node.lineno}: {node.name}")
     assert not missing, f"{_name(path)} leaves types out at {missing}"
 
+
+@pytest.mark.parametrize("path", _files("entrypoints/api/*.py"), ids=_name)
+def test_no_route_is_a_coroutine(path: Path):
+    """A route runs in the pool of threads, where blocking does not stop the app; what goes on afterwards has its own."""
+    wrong = [n.name for n in ast.parse(path.read_text(encoding="utf-8")).body
+             if isinstance(n, ast.AsyncFunctionDef) and any("router" in ast.unparse(d) for d in n.decorator_list)]
+    assert not wrong, f"{_name(path)} has coroutine routes: {wrong}"

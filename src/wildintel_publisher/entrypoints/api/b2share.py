@@ -82,7 +82,7 @@ def test_token(req: B2ShareTestTokenRequest, b2share: FromDishka[B2ShareService]
 
 
 @router.post("/publish", response_model=TaskAnswer, response_model_exclude_unset=True)
-async def publish(req: B2SharePublishRequest, b2share: FromDishka[B2ShareService]) -> dict:
+def publish(req: B2SharePublishRequest, b2share: FromDishka[B2ShareService]) -> dict:
     """Start prepare -> upload -> release as a background task.
     Returns a task_id; poll GET /api/b2share/publish/{task_id} for status.\f
 

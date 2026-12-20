@@ -3,6 +3,7 @@ here: it comes from a source, with its metadata.json."""
 from __future__ import annotations
 
 import asyncio
+import threading
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -27,6 +28,7 @@ from wildintel_publisher.modules.products.domain.hub import DATASET, MODEL, hub_
 from wildintel_publisher.modules.products.domain.ports import CitationTexts, ProductExport
 from wildintel_publisher.modules.products.domain.versions import highest_version
 from wildintel_publisher.shared.errors import AlreadyPublished, MissingCredentials, NotPrepared, RepositoryError
+from wildintel_publisher.shared import background
 
 _T = TypeVar("_T")
 
@@ -50,7 +52,7 @@ class HFHUseCases(HFHService):
         self._config, self._hub, self._files, self._export, self._say = config, hub, files, export, say
         # In memory: one process, gone on restart. "output_dir" is what the next repository of a chain reads from.
         self._tasks = tasks
-        self._running: set[asyncio.Task] = set()
+        self._running: set[threading.Thread] = set()
 
     # ── the connection ──
 
@@ -384,9 +386,7 @@ class HFHUseCases(HFHService):
                     "repo_url": None, "output_dir": None, "error": str(exc),
                 }
 
-        task = asyncio.create_task(_run())
-        self._running.add(task)
-        task.add_done_callback(self._running.discard)
+        background.start(_run(), self._running)
         return task_id
 
     def publish_status(self, task_id: str) -> dict[str, Any] | None:

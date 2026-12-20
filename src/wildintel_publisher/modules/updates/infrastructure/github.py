@@ -25,11 +25,11 @@ class GitHubReleases(Releases):
         """See ``Releases.system``."""
         return platform.system()
 
-    async def published(self) -> list[dict]:
+    def published(self) -> list[dict]:
         """See ``Releases.published``."""
         try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
-                response = await client.get(
+            with httpx.Client(timeout=5.0) as client:
+                response = client.get(
                     _GITHUB_RELEASES, params={"per_page": 30}, headers={"Accept": "application/vnd.github+json"},
                 )
                 response.raise_for_status()
