@@ -223,7 +223,7 @@ def status(task_id: str, publishing: FromDishka[PublishingService]) -> dict:
     return result
 
 
-@router.post("/previous-version")
+@router.post("/previous-version", response_model=PreviousVersion, response_model_exclude_unset=True)
 def previous_version(req: PreviousVersionRequest, publishing: FromDishka[PublishingService]) -> PreviousVersion:
     """Finds the latest version of an already published dataset on every repository it can reach from one identifier.
 

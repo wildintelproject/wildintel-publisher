@@ -2469,6 +2469,8 @@ export interface components {
             manifest: components["schemas"]["BackupManifestAnswer"];
             /** Missing Folders */
             missing_folders: components["schemas"]["MissingFolderAnswer"][];
+        } & {
+            [key: string]: unknown;
         };
         /**
          * BackupItemAnswer
@@ -2486,6 +2488,8 @@ export interface components {
             kind: "configs" | "publications" | "reports";
             /** Name */
             name: string;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * BackupManifestAnswer
@@ -2506,6 +2510,8 @@ export interface components {
             format: string;
             /** Version */
             version: number;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * BrowseAnswer
@@ -2839,7 +2845,8 @@ export interface components {
         };
         /**
          * FlowAnswer
-         * @description Where a flow stands. The configurations it will publish with are not told.
+         * @description Where a flow stands. The configurations it will publish with are not told: this schema and the ones it holds are not of
+         *     ``Answer``, which would pass on the keys they do not say.
          */
         FlowAnswer: {
             /** Comparison */
@@ -3481,6 +3488,8 @@ export interface components {
             path: string;
             /** Title */
             title: string;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * ModelCard
@@ -4171,6 +4180,8 @@ export interface components {
             summary: {
                 [key: string]: components["schemas"]["RestoredAnswer"];
             };
+        } & {
+            [key: string]: unknown;
         };
         /**
          * RestoredAnswer
@@ -4183,6 +4194,8 @@ export interface components {
             kept: number;
             /** Replaced */
             replaced: number;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * ResumePublishRequest

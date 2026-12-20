@@ -238,14 +238,14 @@ class UpdateModelCardRequest(BaseModel):
     card: ModelCard
 
 
-class ModelWeightsAnswer(BaseModel):
+class ModelWeightsAnswer(ExactAnswer):
     """One file of weights."""
 
     name: str
     size: int
 
 
-class ModelCardAnswer(BaseModel):
+class ModelCardAnswer(ExactAnswer):
     """What the editor of a model shows."""
 
     card: ModelCard
@@ -260,7 +260,7 @@ class UpdateGalleryCardRequest(BaseModel):
     card: GalleryCard
 
 
-class GalleryImagesAnswer(BaseModel):
+class GalleryImagesAnswer(ExactAnswer):
     """The images of a gallery in numbers."""
 
     count: int
@@ -268,7 +268,7 @@ class GalleryImagesAnswer(BaseModel):
     with_gps: int
 
 
-class GalleryCardAnswer(BaseModel):
+class GalleryCardAnswer(ExactAnswer):
     """What the editor of a gallery shows."""
 
     card: GalleryCard

@@ -10,7 +10,7 @@ from wildintel_publisher.shared.errors import AlreadyRunning, InvalidRequest, In
 router = APIRouter(prefix="/api/flows", tags=["flows"], route_class=DishkaSyncRoute)
 
 
-@router.post("", response_model=FlowAnswer)
+@router.post("", response_model=FlowAnswer, response_model_exclude_unset=True)
 def open_flow(req: OpenFlowRequest, background: BackgroundTasks, flows: FromDishka[FlowsService]) -> dict:
     """Starts the steps before publishing a new version of a record; poll ``GET /api/flows/{flow_id}``.
 
@@ -41,7 +41,7 @@ def open_flow(req: OpenFlowRequest, background: BackgroundTasks, flows: FromDish
     return state
 
 
-@router.get("/{flow_id}", response_model=FlowAnswer)
+@router.get("/{flow_id}", response_model=FlowAnswer, response_model_exclude_unset=True)
 def get_flow(flow_id: str, flows: FromDishka[FlowsService]) -> dict:
     """Where a flow stands.
 

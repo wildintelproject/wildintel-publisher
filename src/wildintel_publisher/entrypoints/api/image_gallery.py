@@ -31,7 +31,7 @@ def resolve_source(req: LocalSourceResolveRequest, galleries: FromDishka[Gallery
     return galleries.resolve_source(req.path, task_id=req.session_task_id)
 
 
-@router.get("/card", response_model=GalleryCardAnswer)
+@router.get("/card", response_model=GalleryCardAnswer, response_model_exclude_unset=True)
 def card(path: str, galleries: FromDishka[GalleryService]) -> dict:
     """What gallery.yaml says, and the images in numbers.
 

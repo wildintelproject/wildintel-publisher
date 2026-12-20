@@ -758,6 +758,7 @@
         "type": "object"
       },
       "BackupContentsAnswer": {
+        "additionalProperties": true,
         "description": "What a backup holds.",
         "properties": {
           "items": {
@@ -787,6 +788,7 @@
         "type": "object"
       },
       "BackupItemAnswer": {
+        "additionalProperties": true,
         "description": "One thing a backup holds.",
         "properties": {
           "here": {
@@ -821,6 +823,7 @@
         "type": "object"
       },
       "BackupManifestAnswer": {
+        "additionalProperties": true,
         "description": "What a backup says of itself.",
         "properties": {
           "app_version": {
@@ -1587,7 +1590,7 @@
         "type": "object"
       },
       "FlowAnswer": {
-        "description": "Where a flow stands. The configurations it will publish with are not told.",
+        "description": "Where a flow stands. The configurations it will publish with are not told: this schema and the ones it holds are not of\n``Answer``, which would pass on the keys they do not say.",
         "properties": {
           "comparison": {
             "anyOf": [
@@ -2379,6 +2382,7 @@
         "type": "object"
       },
       "GalleryCardAnswer": {
+        "additionalProperties": false,
         "description": "What the editor of a gallery shows.",
         "properties": {
           "card": {
@@ -2396,6 +2400,7 @@
         "type": "object"
       },
       "GalleryImagesAnswer": {
+        "additionalProperties": false,
         "description": "The images of a gallery in numbers.",
         "properties": {
           "count": {
@@ -3132,6 +3137,7 @@
         "type": "object"
       },
       "MissingFolderAnswer": {
+        "additionalProperties": true,
         "description": "A source folder this computer does not have.",
         "properties": {
           "path": {
@@ -3318,6 +3324,7 @@
         "type": "object"
       },
       "ModelCardAnswer": {
+        "additionalProperties": false,
         "description": "What the editor of a model shows.",
         "properties": {
           "card": {
@@ -3339,6 +3346,7 @@
         "type": "object"
       },
       "ModelWeightsAnswer": {
+        "additionalProperties": false,
         "description": "One file of weights.",
         "properties": {
           "name": {
@@ -4989,6 +4997,7 @@
         "type": "object"
       },
       "RestorationAnswer": {
+        "additionalProperties": true,
         "description": "What a restoration did.",
         "properties": {
           "missing_folders": {
@@ -5014,6 +5023,7 @@
         "type": "object"
       },
       "RestoredAnswer": {
+        "additionalProperties": true,
         "description": "What happened to one kind.",
         "properties": {
           "added": {
