@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Optional, Protocol
 
 from wildintel_publisher.shared.environment import Environment
+from wildintel_publisher.shared.documents import Document
 
 
 class RecordLimits(Protocol):
@@ -25,7 +26,7 @@ class RecordLimits(Protocol):
 class ZenodoService(ABC):
     """The contract of the module: preparing, uploading and publishing a record on Zenodo, and writing its DOI."""
     @abstractmethod
-    def connection_defaults(self) -> dict:
+    def connection_defaults(self) -> Document:
         """The defaults of the settings; of the token, only whether it is there.
 
         Returns:
@@ -70,7 +71,7 @@ class ZenodoService(ABC):
         """
 
     @abstractmethod
-    def test_token(self, token: str, environment: str) -> dict:
+    def test_token(self, token: str, environment: str) -> Document:
         """Tries a token.
 
         Args:
@@ -90,7 +91,7 @@ class ZenodoService(ABC):
         """
 
     @abstractmethod
-    def search_depositions(self, environment: str, token: str, query: str | None = None) -> list[dict]:
+    def search_depositions(self, environment: str, token: str, query: str | None = None) -> list[Document]:
         """The published depositions of a token, the latest version of each.
 
         Args:
@@ -172,8 +173,8 @@ class ZenodoService(ABC):
     @abstractmethod
     def write_readme(
         self, export_dir: Path, version: str, product_type: str, *, title: str, description: str, license_id: str,
-        authors: list, date_released: str, hfh_repo_id: Optional[str], homepage: Optional[str] = None,
-        self_contained: bool, publisher: Optional[dict] = None, copyright_holders: Optional[list[str]] = None,
+        authors: list[Document], date_released: str, hfh_repo_id: Optional[str], homepage: Optional[str] = None,
+        self_contained: bool, publisher: Optional[Document] = None, copyright_holders: Optional[list[str]] = None,
     ) -> Path:
         """Writes the README of a record.
 
@@ -204,7 +205,7 @@ class ZenodoService(ABC):
     def upload(
         self, output_dir: Path, *, token: str, environment: str, communities: Optional[str], hfh_repo_id: Optional[str],
         existing_deposition_id: Optional[str] = None,
-    ) -> dict:
+    ) -> Document:
         """Creates or reuses a deposition and uploads the record, without publishing.
 
         The deposition of zenodo_record.json is reused if there is one, and what it already holds is not sent again, so an interrupted upload resumes; else ``existing_deposition_id`` makes a linked new version of that published one, without its files; else a new one is created. The reserved DOI goes into CITATION.cff and README.md before they are uploaded (in the sandbox, never as the main identifier).
@@ -230,7 +231,7 @@ class ZenodoService(ABC):
         """
 
     @abstractmethod
-    def release(self, output_dir: Path, *, token: str) -> dict:
+    def release(self, output_dir: Path, *, token: str) -> Document:
         """Publishes the deposition of a record and writes its DOI in the citation. One already published is not published again.
 
         Args:
@@ -302,7 +303,7 @@ class ZenodoService(ABC):
         """
 
     @abstractmethod
-    def publish_doi_to_hfh(self, *, environment: str, deposition_id: int, token: str, hfh_repo_id: str, hfh_token: str) -> dict:
+    def publish_doi_to_hfh(self, *, environment: str, deposition_id: int, token: str, hfh_repo_id: str, hfh_token: str) -> Document:
         """Writes a published DOI in a dataset on Hugging Face Hub itself.
 
         The DOI is read from the deposition, not from a local folder: the publication may have been made from another computer.
@@ -370,7 +371,7 @@ class ZenodoService(ABC):
         """
 
     @abstractmethod
-    def publish_status(self, task_id: str) -> dict[str, Any] | None:
+    def publish_status(self, task_id: str) -> Document | None:
         """The state of a publication.
 
         Args:
@@ -408,7 +409,7 @@ class ZenodoApi(ABC):
         """
 
     @abstractmethod
-    def create(self, environment: str, token: str) -> dict:
+    def create(self, environment: str, token: str) -> Document:
         """Creates an empty deposition.
 
         Args:
@@ -427,7 +428,7 @@ class ZenodoApi(ABC):
         """
 
     @abstractmethod
-    def get(self, environment: str, token: str, deposition_id: int | str) -> dict:
+    def get(self, environment: str, token: str, deposition_id: int | str) -> Document:
         """A deposition.
 
         Args:
@@ -447,7 +448,7 @@ class ZenodoApi(ABC):
         """
 
     @abstractmethod
-    def update_metadata(self, environment: str, token: str, deposition_id: int | str, metadata: dict) -> dict:
+    def update_metadata(self, environment: str, token: str, deposition_id: int | str, metadata: Document) -> Document:
         """Replaces the metadata of a draft.
 
         Args:
@@ -523,7 +524,7 @@ class ZenodoApi(ABC):
         """
 
     @abstractmethod
-    def new_version(self, environment: str, token: str, deposition_id: int | str) -> dict:
+    def new_version(self, environment: str, token: str, deposition_id: int | str) -> Document:
         """The draft of a new version, linked to a published deposition.
 
         Args:
@@ -561,7 +562,7 @@ class ZenodoApi(ABC):
         """
 
     @abstractmethod
-    def published(self, environment: str, token: str, query: str | None) -> list[dict]:
+    def published(self, environment: str, token: str, query: str | None) -> list[Document]:
         """The published depositions of a token.
 
         Args:
@@ -581,7 +582,7 @@ class ZenodoApi(ABC):
         """
 
     @abstractmethod
-    def download_files(self, token: str, deposition: dict, target_dir: Path) -> None:
+    def download_files(self, token: str, deposition: Document, target_dir: Path) -> None:
         """Downloads the files of a deposition.
 
         Args:

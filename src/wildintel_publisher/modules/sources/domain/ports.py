@@ -7,6 +7,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
+from wildintel_publisher.shared.documents import Document
 
 
 @dataclass(frozen=True)
@@ -44,7 +45,7 @@ class FetchDefaults:
 class TrapperService(ABC):
     """All that Trapper offers as a source of a Camtrap DP."""
     @abstractmethod
-    def connection_defaults(self) -> dict:
+    def connection_defaults(self) -> Document:
         """The saved connection, without its password.
 
         Returns:
@@ -78,7 +79,7 @@ class TrapperService(ABC):
         """
 
     @abstractmethod
-    def test_connection(self, url: str, username: str, password: str) -> dict:
+    def test_connection(self, url: str, username: str, password: str) -> Document:
         """Checks that a connection works.
 
         Args:
@@ -113,7 +114,7 @@ class TrapperService(ABC):
         """
 
     @abstractmethod
-    def list_research_projects(self, url: str, username: str, password: str) -> list[dict]:
+    def list_research_projects(self, url: str, username: str, password: str) -> list[Document]:
         """The research projects the user can see.
 
         Args:
@@ -131,7 +132,7 @@ class TrapperService(ABC):
         """
 
     @abstractmethod
-    def list_classification_projects(self, url: str, username: str, password: str, research_project_pk: int) -> list[dict]:
+    def list_classification_projects(self, url: str, username: str, password: str, research_project_pk: int) -> list[Document]:
         """The classification projects of a research project.
 
         Args:
@@ -150,7 +151,7 @@ class TrapperService(ABC):
         """
 
     @abstractmethod
-    def list_deployments(self, url: str, username: str, password: str, classification_project_pk: int) -> list[dict]:
+    def list_deployments(self, url: str, username: str, password: str, classification_project_pk: int) -> list[Document]:
         """The deployments of a classification project.
 
         Args:
@@ -244,7 +245,7 @@ class TrapperService(ABC):
         """
 
     @abstractmethod
-    def download_status(self, task_id: str) -> dict[str, Any] | None:
+    def download_status(self, task_id: str) -> Document | None:
         """How a download goes.
 
         Args:
@@ -284,7 +285,7 @@ class AgoutiExport:
 class AgoutiService(ABC):
     """All that Agouti offers as a source of a Camtrap DP."""
     @abstractmethod
-    def connection_defaults(self) -> dict:
+    def connection_defaults(self) -> Document:
         """The saved connection, without its key.
 
         Returns:
@@ -315,7 +316,7 @@ class AgoutiService(ABC):
         """
 
     @abstractmethod
-    def list_projects(self, connection: AgoutiConnection) -> list[dict]:
+    def list_projects(self, connection: AgoutiConnection) -> list[Document]:
         """The projects of the key's user.
 
         Args:
@@ -383,7 +384,7 @@ class AgoutiService(ABC):
         """
 
     @abstractmethod
-    def download_status(self, task_id: str) -> dict[str, Any] | None:
+    def download_status(self, task_id: str) -> Document | None:
         """How a download goes.
 
         Args:
@@ -398,7 +399,7 @@ class AgoutiGateway(ABC):
     """Agouti's API. Every operation raises ``BadCredentials`` or ``SourceError`` saying why it could not."""
 
     @abstractmethod
-    def projects(self, connection: AgoutiConnection) -> list[dict]:
+    def projects(self, connection: AgoutiConnection) -> list[Document]:
         """The projects of the key's user.
 
         Args:
@@ -567,7 +568,7 @@ class CamtrapSourceService(ABC):
         """
 
     @abstractmethod
-    def fetch_status(self, task_id: str) -> dict[str, Any] | None:
+    def fetch_status(self, task_id: str) -> Document | None:
         """How a fetch goes.
 
         Args:
@@ -578,7 +579,7 @@ class CamtrapSourceService(ABC):
         """
 
     @abstractmethod
-    def resolve_local_source(self, path: str, *, task_id: str | None = None) -> dict[str, Any]:
+    def resolve_local_source(self, path: str, *, task_id: str | None = None) -> Document:
         """``copy_local_source`` in a session, at once.
 
         The first call of a form makes a session; later ones give its id back, so that one session is reused. A failure is told, not
@@ -639,7 +640,7 @@ class SoftwareSourceService(ABC):
         """
 
     @abstractmethod
-    def clone_status(self, task_id: str) -> dict[str, Any] | None:
+    def clone_status(self, task_id: str) -> Document | None:
         """How a clone goes.
 
         Args:
@@ -671,15 +672,15 @@ class TrapperGateway(ABC):
         """
 
     @abstractmethod
-    def research_projects(self, url: str, username: str, password: str) -> list[dict]:
+    def research_projects(self, url: str, username: str, password: str) -> list[Document]:
         """See ``TrapperService.list_research_projects``."""
 
     @abstractmethod
-    def classification_projects(self, url: str, username: str, password: str, research_project_pk: int) -> list[dict]:
+    def classification_projects(self, url: str, username: str, password: str, research_project_pk: int) -> list[Document]:
         """See ``TrapperService.list_classification_projects``."""
 
     @abstractmethod
-    def deployments(self, url: str, username: str, password: str, classification_project_pk: int) -> list[dict]:
+    def deployments(self, url: str, username: str, password: str, classification_project_pk: int) -> list[Document]:
         """See ``TrapperService.list_deployments``."""
 
     @abstractmethod
@@ -702,7 +703,7 @@ class TrapperGateway(ABC):
     @abstractmethod
     def package(
         self, url: str, username: str, password: str, *, project_id: int, deployment_id: str, clear_cache: bool,
-        timeout: int, options: dict, retry_attempts: int, retry_wait_seconds: float, say: Callable[[str], None],
+        timeout: int, options: Document, retry_attempts: int, retry_wait_seconds: float, say: Callable[[str], None],
     ) -> bytes:
         """Generates (or reuses) the package of a classification project and downloads it.
 

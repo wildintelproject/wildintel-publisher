@@ -256,7 +256,7 @@ def test_an_adapter_is_given_what_it_reads_of_the_settings_not_all_of_them(path:
 
 # What of the shared kernel the domain and the use cases may lean on: plain Python, with no file, process or library.
 SHARED_KERNEL = {f"{PACKAGE}.shared", f"{PACKAGE}.shared.errors", f"{PACKAGE}.shared.output_mode",
-                 f"{PACKAGE}.shared.environment", f"{PACKAGE}.shared.background"}
+                 f"{PACKAGE}.shared.environment", f"{PACKAGE}.shared.background", f"{PACKAGE}.shared.documents"}
 
 
 @pytest.mark.parametrize("path", _files("modules/*/domain/**/*.py") + _files("modules/*/application/**/*.py"), ids=_name)
@@ -432,3 +432,15 @@ def test_no_route_is_a_coroutine(path: Path):
     wrong = [n.name for n in ast.parse(path.read_text(encoding="utf-8")).body
              if isinstance(n, ast.AsyncFunctionDef) and any("router" in ast.unparse(d) for d in n.decorator_list)]
     assert not wrong, f"{_name(path)} has coroutine routes: {wrong}"
+
+
+@pytest.mark.parametrize("path", _files("modules/*/domain/ports.py"), ids=_name)
+def test_the_ports_name_their_shapes(path: Path):
+    """A bare ``dict``, ``list``, ``set`` or ``tuple`` says nothing of what is passed."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    annotations = [n.annotation for n in ast.walk(tree) if isinstance(n, (ast.arg, ast.AnnAssign)) and n.annotation]
+    annotations += [n.returns for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.returns]
+    keyed = {id(n.value) for a in annotations for n in ast.walk(a) if isinstance(n, ast.Subscript)}
+    bare = [n.lineno for a in annotations for n in ast.walk(a)
+            if isinstance(n, ast.Name) and n.id in {"dict", "list", "set", "tuple"} and id(n) not in keyed]
+    assert not bare, f"{_name(path)} has a bare container at lines {bare}"

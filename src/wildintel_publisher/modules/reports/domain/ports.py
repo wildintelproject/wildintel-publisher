@@ -5,6 +5,7 @@ import builtins
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from pathlib import Path
+from wildintel_publisher.shared.documents import Document
 
 
 class ReportError(ValueError):
@@ -19,7 +20,7 @@ class ReportsService(ABC):
     """All that the module of the reports offers."""
 
     @abstractmethod
-    def list(self) -> builtins.list[dict]:
+    def list(self) -> builtins.list[Document]:
         """What each report says of itself, without its entries.
 
         Returns:
@@ -31,7 +32,7 @@ class ReportsService(ABC):
         """
 
     @abstractmethod
-    def read(self, report_id: str) -> dict:
+    def read(self, report_id: str) -> Document:
         """A report, whole.
 
         Args:
@@ -69,7 +70,7 @@ class ReportsService(ABC):
         """
 
     @abstractmethod
-    def check(self, report: dict) -> None:
+    def check(self, report: Document) -> None:
         """Says whether something is a report that can be kept, without keeping it.
 
         Args:
@@ -84,7 +85,7 @@ class ReportsService(ABC):
         """
 
     @abstractmethod
-    def put(self, report: dict) -> None:
+    def put(self, report: Document) -> None:
         """Keeps a report under the id it has, over the one with it if there is one: for what comes from a backup.
 
         Args:
@@ -148,7 +149,7 @@ class ReportsService(ABC):
         """
 
     @abstractmethod
-    def save_checks(self, source: Path, product_type: str, structure: builtins.list[dict], deep: builtins.list[dict]) -> str | None:
+    def save_checks(self, source: Path, product_type: str, structure: builtins.list[Document], deep: builtins.list[Document]) -> str | None:
         """Keeps the report of the checks of a dataset.
 
         Args:
@@ -167,7 +168,7 @@ class ReportsService(ABC):
 
     @abstractmethod
     def save_publication(
-        self, title: str, repos: dict[str, dict], *, source_dir: str | None, product_type: str | None, dry_run: bool,
+        self, title: str, repos: dict[str, Document], *, source_dir: str | None, product_type: str | None, dry_run: bool,
         error: str | None = None,
     ) -> str | None:
         """Keeps the report of one publication.
@@ -193,7 +194,7 @@ class KeptReports(ABC):
     """Where the reports are kept."""
 
     @abstractmethod
-    def keep(self, report: dict, kind: str, name: str) -> str:
+    def keep(self, report: Document, kind: str, name: str) -> str:
         """Keeps a report under a new id, never overwriting another.
 
         Args:
@@ -213,7 +214,7 @@ class KeptReports(ABC):
         """
 
     @abstractmethod
-    def put(self, report: dict) -> None:
+    def put(self, report: Document) -> None:
         """Writes a report under its own id, whole or not at all.
 
         Args:
@@ -228,7 +229,7 @@ class KeptReports(ABC):
         """
 
     @abstractmethod
-    def read(self, report_id: str) -> dict:
+    def read(self, report_id: str) -> Document:
         """A report.
 
         Args:
@@ -246,7 +247,7 @@ class KeptReports(ABC):
         """
 
     @abstractmethod
-    def all(self) -> list[dict]:
+    def all(self) -> list[Document]:
         """Every report that can be read.
 
         Returns:

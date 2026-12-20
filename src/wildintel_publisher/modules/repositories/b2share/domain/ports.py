@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Optional, Protocol
 
 from wildintel_publisher.shared.environment import Environment
+from wildintel_publisher.shared.documents import Document
 
 
 class RecordLimits(Protocol):
@@ -25,7 +26,7 @@ class RecordLimits(Protocol):
 class B2ShareService(ABC):
     """The contract of the module: preparing, uploading and submitting a record on B2SHARE, and writing its PID."""
     @abstractmethod
-    def connection_defaults(self) -> dict:
+    def connection_defaults(self) -> Document:
         """The defaults of the settings; of the token, only whether it is there.
 
         Returns:
@@ -70,7 +71,7 @@ class B2ShareService(ABC):
         """
 
     @abstractmethod
-    def test_token(self, token: str, environment: str) -> dict:
+    def test_token(self, token: str, environment: str) -> Document:
         """Tries a token.
 
         Args:
@@ -90,7 +91,7 @@ class B2ShareService(ABC):
         """
 
     @abstractmethod
-    def search_records(self, environment: str, token: str, query: str | None = None) -> list[dict]:
+    def search_records(self, environment: str, token: str, query: str | None = None) -> list[Document]:
         """The published records of a token, the latest version of each.
 
         Args:
@@ -170,8 +171,8 @@ class B2ShareService(ABC):
     @abstractmethod
     def write_readme(
         self, export_dir: Path, version: str, product_type: str, *, self_contained: bool, title: str, description: str,
-        license_id: str, authors: list, date_released: str, hfh_repo_id: Optional[str], homepage: Optional[str] = None,
-        publisher: Optional[dict] = None, copyright_holders: Optional[list[str]] = None,
+        license_id: str, authors: list[Document], date_released: str, hfh_repo_id: Optional[str], homepage: Optional[str] = None,
+        publisher: Optional[Document] = None, copyright_holders: Optional[list[str]] = None,
     ) -> Path:
         """Writes the README of a record.
 
@@ -202,7 +203,7 @@ class B2ShareService(ABC):
     def upload(
         self, output_dir: Path, *, token: str, environment: str, community_id: str, hfh_repo_id: Optional[str],
         existing_record_id: Optional[str] = None,
-    ) -> dict:
+    ) -> Document:
         """Creates or reuses a draft and uploads the record, without submitting it.
 
         The draft of b2share_record.json is reused if there is one, and what it already holds is not sent again; else ``existing_record_id`` makes a linked new version of that published record; else a new draft is made, which asks to join the community. A DOI is reserved before uploading so that CITATION.cff and README.md carry it; if that fails, ``release`` gets it later.
@@ -228,7 +229,7 @@ class B2ShareService(ABC):
         """
 
     @abstractmethod
-    def release(self, output_dir: Path, *, token: str) -> dict:
+    def release(self, output_dir: Path, *, token: str) -> Document:
         """Submits the draft of a folder for the review of the community, and writes its PID if there is one already. There is no publishing without that review, so the PID may come later: ``sync_pid`` reads it then.
 
         Args:
@@ -300,7 +301,7 @@ class B2ShareService(ABC):
         """
 
     @abstractmethod
-    def publish_pid_to_hfh(self, *, environment: str, record_id: str, token: str, hfh_repo_id: str, hfh_token: str) -> dict:
+    def publish_pid_to_hfh(self, *, environment: str, record_id: str, token: str, hfh_repo_id: str, hfh_token: str) -> Document:
         """Writes the PID in a dataset on Hugging Face Hub itself, reading it from the record. While a moderator has not approved it there is none, and nothing is uploaded.
 
         Args:
@@ -366,7 +367,7 @@ class B2ShareService(ABC):
         """
 
     @abstractmethod
-    def publish_status(self, task_id: str) -> dict[str, Any] | None:
+    def publish_status(self, task_id: str) -> Document | None:
         """The state of a publication.
 
         Args:
@@ -404,7 +405,7 @@ class B2ShareApi(ABC):
         """
 
     @abstractmethod
-    def create_draft(self, environment: str, token: str, body: dict) -> dict:
+    def create_draft(self, environment: str, token: str, body: Document) -> Document:
         """Creates a draft.
 
         Args:
@@ -462,7 +463,7 @@ class B2ShareApi(ABC):
         """
 
     @abstractmethod
-    def new_version(self, environment: str, token: str, record_id: str) -> dict:
+    def new_version(self, environment: str, token: str, record_id: str) -> Document:
         """The draft of a new version, linked to a published record; it has no files.
 
         Args:
@@ -482,7 +483,7 @@ class B2ShareApi(ABC):
         """
 
     @abstractmethod
-    def update_draft(self, environment: str, token: str, record_id: str, body: dict) -> dict:
+    def update_draft(self, environment: str, token: str, record_id: str, body: Document) -> Document:
         """Replaces a draft.
 
         Args:
@@ -503,7 +504,7 @@ class B2ShareApi(ABC):
         """
 
     @abstractmethod
-    def get(self, environment: str, token: str, record_id: str, draft: bool = False) -> dict:
+    def get(self, environment: str, token: str, record_id: str, draft: bool = False) -> Document:
         """A record.
 
         Args:
@@ -577,7 +578,7 @@ class B2ShareApi(ABC):
         """
 
     @abstractmethod
-    def published(self, environment: str, token: str, query: str | None) -> list[dict]:
+    def published(self, environment: str, token: str, query: str | None) -> list[Document]:
         """The published records of a token, every version.
 
         Args:

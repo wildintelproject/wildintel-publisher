@@ -6,12 +6,13 @@ from pathlib import Path
 from typing import Optional
 
 from wildintel_publisher.shared.environment import Environment
+from wildintel_publisher.shared.documents import Document
 
 
 class GBIFService(ABC):
     """The contract of the module: registering a dataset hosted elsewhere, and writing its DOI back in Hugging Face Hub."""
     @abstractmethod
-    def connection_defaults(self) -> dict:
+    def connection_defaults(self) -> Document:
         """The defaults of the settings; of the credentials, only whether they are there.
 
         Returns:
@@ -63,7 +64,7 @@ class GBIFService(ABC):
         """
 
     @abstractmethod
-    def test_credentials(self, username: str, password: str, environment: str) -> dict:
+    def test_credentials(self, username: str, password: str, environment: str) -> Document:
         """Tries a username and a password.
 
         Args:
@@ -84,7 +85,7 @@ class GBIFService(ABC):
         """
 
     @abstractmethod
-    def list_installations(self) -> list[dict]:
+    def list_installations(self) -> list[Document]:
         """The installations of the settings.
 
         Returns:
@@ -96,7 +97,7 @@ class GBIFService(ABC):
         """
 
     @abstractmethod
-    def search_organization_datasets(self, organization_key: str, environment: str) -> list[dict]:
+    def search_organization_datasets(self, organization_key: str, environment: str) -> list[Document]:
         """The datasets an organization has published; a public read.
 
         Args:
@@ -116,7 +117,7 @@ class GBIFService(ABC):
         """
 
     @abstractmethod
-    def validate_archive(self, url: str) -> dict:
+    def validate_archive(self, url: str) -> Document:
         """Checks that an address holds what GBIF can crawl.
 
         Caught here, the failure would otherwise be GBIF's crawler giving up without saying anything.
@@ -143,7 +144,7 @@ class GBIFService(ABC):
         installation_key: Optional[str], username: Optional[str], password: Optional[str], title: str, description: str,
         license_url: str, registry_language: str, homepage: Optional[str] = None, dataset_key: Optional[str] = None,
         dry_run: bool = False,
-    ) -> dict:
+    ) -> Document:
         """Registers a dataset the first time, or updates it, and replaces its CAMTRAP_DP endpoint. No file is uploaded.
 
         The dataset updated is ``dataset_key`` if given; else the one the record in ``output_dir`` remembers; else a new one is created. The record is a single file: using ``output_dir`` for another dataset overwrites it, so giving ``dataset_key`` is the sure way.
@@ -201,7 +202,7 @@ class GBIFService(ABC):
     def publish_doi_to_hfh(
         self, *, gbif_output_dir: Path, hfh_output_dir: Path, hfh_repo_id: str, hfh_token: str,
         checksums_path: Path | None = None,
-    ) -> dict:
+    ) -> Document:
         """``sync_doi``, and the upload of the changed files to the dataset on Hugging Face Hub.
 
         Args:
@@ -244,7 +245,7 @@ class GBIFRegistry(ABC):
         """
 
     @abstractmethod
-    def published_datasets(self, environment: str, organization_key: str) -> list[dict]:
+    def published_datasets(self, environment: str, organization_key: str) -> list[Document]:
         """Every dataset an organization has published.
 
         Args:
@@ -263,7 +264,7 @@ class GBIFRegistry(ABC):
         """
 
     @abstractmethod
-    def create_dataset(self, environment: str, auth: tuple[str, str], payload: dict) -> str:
+    def create_dataset(self, environment: str, auth: tuple[str, str], payload: Document) -> str:
         """Registers a dataset.
 
         Args:
@@ -283,7 +284,7 @@ class GBIFRegistry(ABC):
         """
 
     @abstractmethod
-    def update_dataset(self, environment: str, auth: tuple[str, str], key: str, payload: dict) -> None:
+    def update_dataset(self, environment: str, auth: tuple[str, str], key: str, payload: Document) -> None:
         """Updates a dataset.
 
         Args:
@@ -320,7 +321,7 @@ class GBIFRegistry(ABC):
         """
 
     @abstractmethod
-    def dataset(self, environment: str, auth: tuple[str, str], key: str) -> dict:
+    def dataset(self, environment: str, auth: tuple[str, str], key: str) -> Document:
         """A dataset.
 
         Args:
@@ -343,7 +344,7 @@ class GBIFRegistry(ABC):
 class GBIFRecords(ABC):
     """The record of a registration."""
     @abstractmethod
-    def read(self, output_dir: Path) -> Optional[dict]:
+    def read(self, output_dir: Path) -> Optional[Document]:
         """The record kept in a folder.
 
         Args:
@@ -358,7 +359,7 @@ class GBIFRecords(ABC):
         """
 
     @abstractmethod
-    def write(self, output_dir: Path, record: dict) -> None:
+    def write(self, output_dir: Path, record: Document) -> None:
         """Keeps the record in a folder.
 
         Args:
@@ -479,7 +480,7 @@ class GBIFConfig(ABC):
         """
 
     @abstractmethod
-    def installations(self) -> list[dict]:
+    def installations(self) -> list[Document]:
         """The saved installations.
 
         Returns:
