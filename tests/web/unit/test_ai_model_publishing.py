@@ -249,3 +249,14 @@ def test_a_dry_run_leaves_the_working_copy_for_the_real_publication(tmp_path):
 
         second = _publish_dry(client, tmp_path, working_dir, resolved["taskId"])
         assert second["status"] == "done", second
+
+
+def test_a_zip_address_with_a_password_is_refused_and_not_kept():
+    from wildintel_publisher.web.main import app
+    with TestClient(app) as client:
+        answer = client.post("/api/ai-model/resolve-source", json={"path": "https://user:secret@example.org/model.zip"}).json()
+        sessions = client.get("/api/publish/sessions").text
+
+    assert answer["status"] == "invalid" and "user or password" in answer["error"]
+    assert "secret" not in str(answer) and "secret" not in sessions
+    assert "https://example.org/model.zip" in sessions
