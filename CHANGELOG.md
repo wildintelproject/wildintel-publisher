@@ -259,6 +259,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- The YOLO step of the wizard refused a Roboflow folder or zip, and a folder holding one NDJSON file, with the errors of the layout the app arranges itself: it checked the folder as it was before making the working copy. It now makes the working copy first and checks that; a folder with no working copy is still read as it is, to say what is wrong (#142).
 - A test of the publishing use cases that failed now and then on a busy machine (a run was started again after it had already finished) no longer does.
 - The configuration assistant of the command line does not ask for `TRAPPER.enabled` and `AGOUTI.enabled`, which only the web app uses (#132).
 - The `classes` of an AI model's model.yaml written as a mapping are put in the order of their numbers ("10" no longer comes before "2"), and a mapping that cannot be numbered 0, 1, 2… (a key that is not a number, a gap) is refused with a message instead of a server error or a silent renumbering (#124, #125).

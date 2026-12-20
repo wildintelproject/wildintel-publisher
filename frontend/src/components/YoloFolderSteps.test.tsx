@@ -53,8 +53,9 @@ describe('YoloFolderSteps', () => {
 
     expect(await screen.findByText('The YOLO structure was read correctly')).toBeInTheDocument()
     expect(screen.getByText('nc is 2 and 2 classes are declared.')).toBeInTheDocument()
-    expect(mockedApi.yoloStructureCheck).toHaveBeenCalledWith('/data/yolo')
     expect(mockedApi.yoloResolveLocalSource).toHaveBeenCalledWith('/data/yolo', undefined)
+    expect(mockedApi.yoloStructureCheck).toHaveBeenCalledWith('/work') // the dataset as it will be read, not the folder as it is
+    expect(mockedApi.yoloStructureCheck).not.toHaveBeenCalledWith('/data/yolo')
     await waitFor(() => expect(onSelectionChange).toHaveBeenLastCalledWith({ path: '/work', sourcePath: '/data/yolo', sessionTaskId: 't1' }))
   })
 
@@ -68,7 +69,7 @@ describe('YoloFolderSteps', () => {
     expect(await screen.findByText('The YOLO structure has problems')).toBeInTheDocument()
     expect(screen.getByText('nc is 5 but names lists 2 classes.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Continue to the checks' })).toBeDisabled()
-    expect(mockedApi.yoloResolveLocalSource).not.toHaveBeenCalled()
+    expect(mockedApi.yoloResolveLocalSource).toHaveBeenCalled()
   })
 
   it('runs the chosen checks and lets the user continue when they pass', async () => {
@@ -133,7 +134,7 @@ describe('YoloFolderSteps', () => {
     expect(onBack).toHaveBeenCalled()
   })
 
-  it('extracts a zip before reading its structure', async () => {
+  it('reads the structure of the working copy of a zip, not of what was extracted', async () => {
     mockedApi.yoloResolveLocalSource.mockResolvedValue({
       status: 'valid', workingDir: '/work', sourceDir: '/data/birds.zip', datasetDir: '/session/dataset', taskId: 't1', error: null,
     })
@@ -141,7 +142,8 @@ describe('YoloFolderSteps', () => {
     await readFolder('/data/birds.zip')
 
     expect(await screen.findByText('The YOLO structure was read correctly')).toBeInTheDocument()
-    expect(mockedApi.yoloStructureCheck).toHaveBeenCalledWith('/session/dataset')
+    expect(mockedApi.yoloStructureCheck).toHaveBeenCalledWith('/work')
+    expect(mockedApi.yoloStructureCheck).not.toHaveBeenCalledWith('/session/dataset') // a Roboflow zip is only valid arranged
     expect(mockedApi.yoloStructureCheck).not.toHaveBeenCalledWith('/data/birds.zip')
     await waitFor(() => expect(onSelectionChange).toHaveBeenLastCalledWith({ path: '/work', sourcePath: '/data/birds.zip', sessionTaskId: 't1' }))
   })
@@ -155,6 +157,34 @@ describe('YoloFolderSteps', () => {
 
     expect(await screen.findByText('Not a zip archive.')).toBeInTheDocument()
     expect(mockedApi.yoloStructureCheck).not.toHaveBeenCalled()
+  })
+
+  it('lists the problems of a folder that has no working copy but has a data.yaml', async () => {
+    mockedApi.yoloResolveLocalSource.mockResolvedValue({
+      status: 'invalid', workingDir: null, sourceDir: '/data/yolo', datasetDir: null, taskId: 't1', error: 'data.yaml is not a valid YOLO config.',
+    })
+    mockedApi.yoloStructureCheck.mockResolvedValue({
+      ok: false, checks: [OK[0], { ...OK[1], ok: false, message: 'train: must be images/train.' }],
+    })
+    renderSteps()
+    await readFolder()
+
+    expect(await screen.findByText('The YOLO structure has problems')).toBeInTheDocument()
+    expect(mockedApi.yoloStructureCheck).toHaveBeenCalledWith('/data/yolo') // there is no working copy: the folder itself says what is wrong
+  })
+
+  it('says only what the source says when the folder has no data.yaml (an NDJSON file that cannot be read, say)', async () => {
+    mockedApi.yoloResolveLocalSource.mockResolvedValue({
+      status: 'invalid', workingDir: null, sourceDir: '/data/export', datasetDir: null, taskId: 't1', error: 'img_bird_001.jpg cannot be downloaded: ConnectError.',
+    })
+    mockedApi.yoloStructureCheck.mockResolvedValue({
+      ok: false, checks: [{ ...OK[0], ok: false, message: 'data.yaml not found.' }],
+    })
+    renderSteps()
+    await readFolder('/data/export')
+
+    expect(await screen.findByText('img_bird_001.jpg cannot be downloaded: ConnectError.')).toBeInTheDocument()
+    expect(screen.queryByText('The YOLO structure has problems')).not.toBeInTheDocument()
   })
 
   it('chooses a zip with the file dialog', async () => {
