@@ -45,6 +45,11 @@ The app is available for Windows, macOS, and Linux. Follow these steps:
    .\wildintel-publisher-web-X.Y.Z-windows-x64.exe
    ```
 
+!!! tip "Windows installer"
+    The release also has `wildintel-publisher-installer-X.Y.Z-windows-x64.exe`, a wizard that installs the app for your user
+    (in `%LOCALAPPDATA%\Programs\WildINTEL Publisher`, with no administrator rights), adds it to the Start menu, can add a
+    desktop shortcut, and can be uninstalled from "Installed apps". The portable `.exe` above is still published.
+
 !!! tip "Debian, Ubuntu, Fedora, RHEL"
     The release also has a package for the package manager, `wildintel-publisher_X.Y.Z_amd64.deb` and
     `wildintel-publisher-X.Y.Z-1.x86_64.rpm`. Installing it puts the app in `/opt/wildintel-publisher`, the command
