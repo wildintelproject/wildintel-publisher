@@ -132,19 +132,20 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
     onSelectionChange(null)
     try {
       const asFolder = sourceKind(dir) === 'folder'
-      // The structure is read on the folder itself (nothing is written there); only a dataset that is readable
-      // gets its working copy. A zip has to be extracted before there is a folder to look at.
-      if (asFolder) {
-        const found = await api.yoloStructureCheck(dir)
-        setStructure(found.checks)
-        if (!found.ok) return
-      }
+      // The source is resolved first, and the structure is read on what comes out: the working copy, the dataset as it
+      // will be read (a Roboflow folder or zip is arranged there, and an NDJSON file is built there). Only when there is
+      // none is the folder itself read, to say what is wrong with it.
       const resolved = await api.yoloResolveLocalSource(dir, sessionTaskIdRef.current)
       sessionTaskIdRef.current = resolved.taskId
-      if (!asFolder && resolved.datasetDir) {
-        const found = await api.yoloStructureCheck(resolved.datasetDir)
-        setStructure(found.checks)
-        if (!found.ok) return
+      const checked = resolved.workingDir ?? (asFolder ? dir : resolved.datasetDir)
+      if (checked) {
+        const found = await api.yoloStructureCheck(checked)
+        // Without a data.yaml there is no list worth showing: the error of the source says what is missing.
+        const hasConfig = found.checks.some((c) => c.check === 'data_yaml' && c.ok)
+        if (resolved.status === 'valid' || hasConfig) {
+          setStructure(found.checks)
+          if (!found.ok) return
+        }
       }
       if (resolved.status !== 'valid' || !resolved.workingDir) {
         setReadError(resolved.error ?? 'Not a valid YOLO dataset.')
