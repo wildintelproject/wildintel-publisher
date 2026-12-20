@@ -1365,6 +1365,8 @@ def write_hf_metadata_jsonl(output_dir: Path) -> None:
         if jsonl_path.is_file() and split not in written:
             # The dataset's own — keep it rather than silently overwrite.
             jsonl_path.replace(images_split_dir / f"SOURCE_{HF_METADATA_JSONL}")
+        # Its name is removed first: on a second run it is a link to the dataset's own file, which writing would change.
+        jsonl_path.unlink(missing_ok=True)
         jsonl_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         if split not in written:
             written.append(split)

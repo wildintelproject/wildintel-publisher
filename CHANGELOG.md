@@ -246,6 +246,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- YOLO: preparing an export again in the same folder no longer overwrites the `metadata.jsonl` the dataset came with.
 - Publishing to several repositories: the `CITATION.cff` and `README.md` patched with the DOIs of the others now
   reach Zenodo and B2SHARE, which kept the first ones. Records already published may lack those identifiers.
 - Web: a publication that failed after Hugging Face Hub tagged its version can be resumed, and *Retry* resumes the
