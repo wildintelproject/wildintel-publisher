@@ -68,7 +68,7 @@ def test_every_route_says_what_it_answers_or_answers_a_file():
 
 
 def test_opening_a_folder_answers_that_it_did(tmp_path, monkeypatch):
-    from wildintel_publisher.shared import native_dialog
+    from wildintel_publisher.modules.files.infrastructure import native_dialog
     from wildintel_publisher.web.main import app
 
     monkeypatch.setattr(native_dialog, "open_directory", lambda path: None)

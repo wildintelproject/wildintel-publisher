@@ -18,6 +18,8 @@ from wildintel_publisher.entrypoints.wiring.settings import SettingsProvider
 from wildintel_publisher.entrypoints.wiring.sources import SourcesProvider
 from wildintel_publisher.entrypoints.wiring.say import Say, log_say, terminal_say
 from wildintel_publisher.entrypoints.wiring.zenodo import ZenodoProvider
+from wildintel_publisher.entrypoints.wiring.updates import UpdatesProvider
+from wildintel_publisher.entrypoints.wiring.files import FilesProvider
 
 
 def _container(say: Say) -> Container:
@@ -31,6 +33,8 @@ def _container(say: Say) -> Container:
     """
     return make_container(
         ReportsProvider(),
+        FilesProvider(),
+        UpdatesProvider(),
         SessionsProvider(),
         SettingsProvider(),
         S3Provider(),

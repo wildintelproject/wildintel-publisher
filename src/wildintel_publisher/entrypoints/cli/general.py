@@ -5,6 +5,8 @@ from rich.console import Console
 from wildintel_publisher.shared import logging_setup
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
 from wildintel_publisher.entrypoints.config import GeneralSettings
+from wildintel_publisher.entrypoints.cli.services import service
+from wildintel_publisher.modules.settings.domain.ports import SettingsService
 
 console = Console()
 app     = typer.Typer(help="General settings: the log level, the log file.")
@@ -25,4 +27,4 @@ def clear_log(
     if not yes and not typer.confirm("Delete the log file and its older copies? This can't be undone."):
         console.print("Cancelled.")
         return
-    console.print(f"[green]✔ Log cleared[/green] ({logging_setup.clear_log()} file(s) deleted).")
+    console.print(f"[green]✔ Log cleared[/green] ({service(SettingsService).clear_log()} file(s) deleted).")

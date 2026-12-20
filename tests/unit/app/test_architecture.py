@@ -378,3 +378,11 @@ def test_a_command_is_given_what_it_uses_and_builds_nothing(path: Path):
     """As a router does: from the container, not from the functions that put a service together."""
     wrong = {i for i in _imports(path) if i.startswith(f"{PACKAGE}.entrypoints.wiring") and ".wiring.container" not in i}
     assert not wrong, f"{_name(path)} imports {sorted(wrong)}"
+
+
+@pytest.mark.parametrize("path", _files("entrypoints/api/*.py"), ids=_name)
+def test_a_router_takes_of_shared_only_its_plain_kernel(path: Path):
+    """A helper of shared that reads a disk or calls out is used by an adapter, behind a service a router is given."""
+    shared = {n for n in _imports(path) if n == f"{PACKAGE}.shared" or n.startswith(f"{PACKAGE}.shared.")}
+    extra = shared - SHARED_KERNEL - {f"{PACKAGE}.shared.answers"}
+    assert not extra, f"{_name(path)} takes {sorted(extra)}"

@@ -11,7 +11,6 @@ from fastapi.responses import FileResponse, Response
 
 from wildintel_publisher.modules.settings.infrastructure.api_schemas import NewConfigRequest, ShowWelcomeRequest
 from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
-from wildintel_publisher.shared import logging_setup
 from wildintel_publisher.entrypoints.config import Settings
 from wildintel_publisher.modules.settings.domain.ports import SettingsService
 from wildintel_publisher.modules.settings.infrastructure.api_schemas import (
@@ -55,7 +54,7 @@ def update_settings(new: Settings, service: Service) -> dict:
         See ``SettingsService.public``.
     """
     service.replace(new)
-    logging_setup.apply_level(logging_setup.effective_level())
+    service.apply_log_level()
     return service.public(new)
 
 
@@ -77,10 +76,13 @@ def set_show_welcome(req: ShowWelcomeRequest, service: Service) -> dict:
 
 
 @router.get("/log", response_class=Response, responses={200: {"content": {"text/plain": {}}}})
-def download_log() -> Response:
+def download_log(service: Service) -> Response:
     """The current log file, to attach to a bug report.
 
     \f
+
+    Args:
+        service: The settings.
 
     Returns:
         The file, as an attachment.
@@ -88,7 +90,7 @@ def download_log() -> Response:
     Raises:
         HTTPException: 404 if there is no log yet.
     """
-    log = logging_setup.log_snapshot()
+    log = service.log_snapshot()
     if log is None:
         raise HTTPException(404, "There's no log file yet.")
     name, content = log
@@ -96,15 +98,18 @@ def download_log() -> Response:
 
 
 @router.delete("/log", response_model=DeletedLogAnswer, response_model_exclude_unset=True)
-def delete_log() -> dict:
+def delete_log(service: Service) -> dict:
     """Deletes the log file and its rotated copies; logging goes on, into a new one.
 
     \f
 
+    Args:
+        service: The settings.
+
     Returns:
         How many were deleted.
     """
-    return {"deleted": logging_setup.clear_log()}
+    return {"deleted": service.clear_log()}
 
 
 def _configs(service: SettingsService) -> list[dict]:

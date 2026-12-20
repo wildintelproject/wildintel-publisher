@@ -170,6 +170,42 @@ class SettingsService(ABC):
             The folder the settings say, or the app's own.
         """
 
+    @abstractmethod
+    def log_snapshot(self) -> tuple[str, bytes] | None:
+        """The app's log, to be downloaded.
+
+        Returns:
+            A name for it and its content; None if there is none yet.
+        """
+
+    @abstractmethod
+    def apply_log_level(self) -> None:
+        """Makes the log write at the level the settings and the environment say now."""
+
+    @abstractmethod
+    def clear_log(self) -> int:
+        """Empties the app's log.
+
+        Returns:
+            How many files were deleted.
+        """
+
+
+class AppLog(ABC):
+    """The port of the app's log."""
+
+    @abstractmethod
+    def snapshot(self) -> tuple[str, bytes] | None:
+        """See ``SettingsService.log_snapshot``."""
+
+    @abstractmethod
+    def clear(self) -> int:
+        """See ``SettingsService.clear_log``."""
+
+    @abstractmethod
+    def apply_level(self) -> None:
+        """See ``SettingsService.apply_log_level``."""
+
 
 class SettingsFiles(ABC):
     """The settings files: the default one, the extra ones and which is chosen."""

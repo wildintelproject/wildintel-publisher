@@ -1,6 +1,7 @@
 """What the web app gets of the settings: each secret said as saved or not, and the welcome page's tick."""
 from pathlib import Path
 
+from wildintel_publisher.modules.settings.infrastructure.app_log import FileAppLog
 from wildintel_publisher.modules.settings.application.use_cases import SettingsUseCases
 from wildintel_publisher.modules.settings.infrastructure.schema import S3Remote, Settings
 from wildintel_publisher.modules.settings.infrastructure.toml_files import TomlSettingsFiles
@@ -10,7 +11,7 @@ def _service(tmp_path: Path) -> SettingsUseCases:
     files = TomlSettingsFiles(lambda: tmp_path / "settings.toml", lambda: tmp_path / "configs", lambda: tmp_path / "active-config")
     return SettingsUseCases(
         files, default_reports_dir=lambda: tmp_path / "reports", default_sessions_dir=lambda: tmp_path / "sessions",
-        log_file=lambda: tmp_path / "log" / "app.log", log_level_override=lambda: "DEBUG",
+        log_file=lambda: tmp_path / "log" / "app.log", log_level_override=lambda: "DEBUG", log=FileAppLog(),
     )
 
 
