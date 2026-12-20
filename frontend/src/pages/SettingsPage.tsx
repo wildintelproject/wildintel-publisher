@@ -6,7 +6,8 @@ import { DOCS_URL, REPO_URL } from '../components/Navbar'
 import ReportsList from '../components/ReportsList'
 import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import ToolOfWildintel from '../components/ToolOfWildintel'
-import type { AppSettings, AppSettingsUpdate, ConfigInfo, VersionCheck, GBIFInstallation, LogLevel, Organization, ProductAuthor, S3Remote } from '../types'
+import type { AppSettings, AppSettingsUpdate, ConfigInfo, VersionCheck, GBIFInstallation, LogLevel, Organization, ProductAuthor, ProductType, S3Remote } from '../types'
+import { PUBLISHABLE_PRODUCTS } from '../types'
 
 // Same look as wildintel-zooniverse's settings page: filled, rounded boxes with the
 // label inside, base-size text and stroke icons.
@@ -178,6 +179,9 @@ interface Draft {
   agoutiUrl: string
   agoutiApiKey: string
   agoutiTimeout: string
+  agoutiEnabled: boolean
+  trapperEnabled: boolean
+  enabledProducts: ProductType[]
   trapperUrl: string
   trapperUserName: string
   trapperUserPassword: string
@@ -247,6 +251,9 @@ function toDraft(s: AppSettings): Draft {
     agoutiUrl: s.AGOUTI.base_url,
     agoutiApiKey: '',
     agoutiTimeout: String(s.AGOUTI.export_timeout_minutes),
+    agoutiEnabled: s.AGOUTI.enabled ?? true,
+    trapperEnabled: s.TRAPPER.enabled ?? true,
+    enabledProducts: s.PRODUCT.enabled_products ?? PUBLISHABLE_PRODUCTS,
     trapperUrl: s.TRAPPER.base_url ?? '',
     trapperUserName: s.TRAPPER.user_name ?? '',
     trapperUserPassword: '',
@@ -366,6 +373,7 @@ function limitValid(v: string, integer = false): boolean {
 function toUpdate(d: Draft): AppSettingsUpdate | null {
   if ([d.reportsDir, d.sessionsDir].some((p) => p.trim() !== '' && !isAbsolutePath(p))) return null
   if (!projectIdValid(d.trapperProjectId)) return null
+  if (d.enabledProducts.length === 0) return null
   if (![d.zenodoMaxRecordSizeGb, d.zenodoMaxFileSizeGb, d.b2shareMaxRecordSizeGb, d.b2shareMaxFileSizeGb].every((v) => limitValid(v))) return null
   if (![d.zenodoMaxFiles, d.b2shareMaxFiles].every((v) => limitValid(v, true))) return null
   if (numberIn(d.trapperDownloadWorkers, DOWNLOAD_WORKERS) === null) return null
@@ -375,11 +383,13 @@ function toUpdate(d: Draft): AppSettingsUpdate | null {
   if (d.agoutiUrl.trim() === '' || !(Number.isInteger(Number(d.agoutiTimeout)) && Number(d.agoutiTimeout) >= 1)) return null
   return {
     AGOUTI: {
+      enabled: d.agoutiEnabled,
       base_url: d.agoutiUrl.trim(),
       api_key: d.agoutiApiKey || null,
       export_timeout_minutes: Number(d.agoutiTimeout),
     },
     TRAPPER: {
+      enabled: d.trapperEnabled,
       base_url: orNull(d.trapperUrl),
       user_name: orNull(d.trapperUserName),
       user_password: d.trapperUserPassword || null,
@@ -453,7 +463,7 @@ function toUpdate(d: Draft): AppSettingsUpdate | null {
       retry_attempts: Number(d.s3RetryAttempts),
       retry_wait_seconds: Number(d.s3RetryWaitSeconds),
     },
-    PRODUCT: { organizations: d.organizations, authors: d.authors },
+    PRODUCT: { organizations: d.organizations, authors: d.authors, enabled_products: d.enabledProducts },
   }
 }
 
@@ -479,6 +489,14 @@ const MODES: { value: 'normal' | 'expert'; label: string; hint: string }[] = [
 /** What only expert mode shows. */
 const EXPERT_SECTIONS: SectionId[] = ['reports', 'config', 'backup']
 
+const PRODUCT_ROWS: { id: ProductType; title: string; icon: () => ReactNode }[] = [
+  { id: 'camtrapdp', title: 'Camtrap DP', icon: CameraIcon },
+  { id: 'yolo', title: 'AI Dataset', icon: LayersIcon },
+  { id: 'software', title: 'Software Application', icon: PackageIcon },
+  { id: 'ai_model', title: 'AI Model', icon: BoxesIcon },
+  { id: 'image_gallery', title: 'Image Gallery', icon: FileIcon },
+]
+
 const SECTIONS: { id: SectionId; label: string; icon: () => ReactNode }[] = [
   { id: 'general', label: 'General', icon: SlidersIcon },
   { id: 'sources', label: 'Sources', icon: CameraIcon },
@@ -494,7 +512,8 @@ const SECTIONS: { id: SectionId; label: string; icon: () => ReactNode }[] = [
 const SOURCE_TABS: { id: SourceTab; label: string }[] = [{ id: 'trapper', label: 'Trapper' }, { id: 'agouti', label: 'Agouti' }]
 const ENTITY_TABS: { id: EntityTab; label: string }[] = [{ id: 'organizations', label: 'Organizations' }, { id: 'authors', label: 'Authors' }]
 
-function Tabs<T extends string>({ label, tabs, value, onChange }: { label: string; tabs: { id: T; label: string }[]; value: T; onChange: (id: T) => void }) {
+/** Tabs; a tab with a ``used`` of its own shows a dot, green when it is used. */
+function Tabs<T extends string>({ label, tabs, value, onChange }: { label: string; tabs: { id: T; label: string; used?: boolean }[]; value: T; onChange: (id: T) => void }) {
   return (
     <div role="tablist" aria-label={label} className="flex flex-wrap gap-2 mb-4">
       {tabs.map((t) => (
@@ -503,8 +522,29 @@ function Tabs<T extends string>({ label, tabs, value, onChange }: { label: strin
           className={`px-4 py-2 rounded-xl text-sm transition-colors ${value === t.id ? 'bg-blue-600 text-white' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'}`}
         >
           {t.label}
+          {t.used !== undefined && (
+            <span aria-hidden="true" title={t.used ? 'Used' : 'Not used'} className={`ml-2 inline-block h-2 w-2 rounded-full ${t.used ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
+          )}
         </button>
       ))}
+    </div>
+  )
+}
+
+/** A switch that turns something on or off, with what it does. */
+function SwitchCard({ title, checked, onChange, description }: { title: string; checked: boolean; onChange: (v: boolean) => void; description: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4 rounded-xl border border-zinc-200 dark:border-zinc-800 px-4 py-3 mb-4">
+      <div>
+        <p className="text-base">{title}</p>
+        <p className={hintClass}>{description}</p>
+      </div>
+      <button
+        type="button" role="switch" aria-checked={checked} aria-label={title} onClick={() => onChange(!checked)}
+        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${checked ? 'bg-blue-600' : 'bg-zinc-300 dark:bg-zinc-700'}`}
+      >
+        <span className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white transition-transform ${checked ? 'translate-x-5' : ''}`} />
+      </button>
     </div>
   )
 }
@@ -666,6 +706,28 @@ function ItemCard({ icon, title, subtitle, badge, badgeOk, editLabel, onEdit }: 
         </span>
       )}
       <button type="button" className={iconBtn} aria-label={editLabel} title="Edit" onClick={onEdit}><GearIcon /></button>
+    </div>
+  )
+}
+
+/** A product of Settings: on or off, and its own settings when it is on and has any. */
+function ProductRow({ icon, title, subtitle, checked, onChange, editLabel, onEdit }: {
+  icon: ReactNode; title: string; subtitle: string; checked: boolean; onChange: (v: boolean) => void; editLabel?: string; onEdit?: () => void
+}) {
+  return (
+    <div className={`flex items-center gap-4 px-4 py-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 ${checked ? '' : 'opacity-70'}`}>
+      <span className="w-10 h-10 shrink-0 flex items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300" aria-hidden="true">{icon}</span>
+      <div className="flex-1 min-w-0">
+        <p className="text-base truncate">{title}</p>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{checked ? subtitle : 'Not offered in the wizard'}</p>
+      </div>
+      {checked && onEdit && editLabel && <button type="button" className={iconBtn} aria-label={editLabel} title="Edit" onClick={onEdit}><GearIcon /></button>}
+      <button
+        type="button" role="switch" aria-checked={checked} aria-label={`Use ${title}`} onClick={() => onChange(!checked)}
+        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${checked ? 'bg-blue-600' : 'bg-zinc-300 dark:bg-zinc-700'}`}
+      >
+        <span className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white transition-transform ${checked ? 'translate-x-5' : ''}`} />
+      </button>
     </div>
   )
 }
@@ -1667,7 +1729,27 @@ export default function SettingsPage({ onClose }: Props) {
 
         {!draft && status.kind !== 'error' && <p className="text-sm text-zinc-500 dark:text-zinc-400 py-5">Loading…</p>}
 
-        {draft && saved && section === 'sources' && <Tabs label="Sources" tabs={SOURCE_TABS} value={sourceTab} onChange={setSourceTab} />}
+        {draft && saved && section === 'sources' && (
+          <>
+            <p className={`${hintClass} mb-3`}>Where the wizard can fetch a Camtrap DP from. Pick one to set it up.</p>
+            <Tabs
+              label="Sources" value={sourceTab} onChange={setSourceTab}
+              tabs={SOURCE_TABS.map((t) => ({ ...t, used: t.id === 'trapper' ? draft.trapperEnabled : draft.agoutiEnabled }))}
+            />
+            {sourceTab === 'trapper' && (
+              <SwitchCard
+                title="Use Trapper" checked={draft.trapperEnabled} onChange={(v) => set('trapperEnabled', v)}
+                description="Offers Trapper as a source in the wizard. Turned off, it is not offered; what is set up below is kept."
+              />
+            )}
+            {sourceTab === 'agouti' && (
+              <SwitchCard
+                title="Use Agouti" checked={draft.agoutiEnabled} onChange={(v) => set('agoutiEnabled', v)}
+                description="Offers Agouti as a source in the wizard. Turned off, it is not offered; what is set up below is kept."
+              />
+            )}
+          </>
+        )}
 
         {draft && saved && section === 'sources' && sourceTab === 'trapper' && (
           <div className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
@@ -1722,13 +1804,20 @@ export default function SettingsPage({ onClose }: Props) {
 
         {draft && saved && section === 'products' && (
           <div className="space-y-3">
-            <p className={hintClass}>Defaults for each kind of product the wizard publishes.</p>
-            <ItemCard
-              icon={<CameraIcon />} title="Camtrap DP" editLabel="Edit Camtrap DP"
-              subtitle={[draft.camtrapdpDatasetName, draft.camtrapdpLicenseId].filter(Boolean).join(' · ') || 'No defaults set'}
-              onEdit={() => setProductDialog('camtrapdp')}
-            />
-            {productDialog === 'camtrapdp' && (
+            <p className={hintClass}>The products the wizard offers: turn off the ones you do not publish. A product that is on can be set up.</p>
+            {PRODUCT_ROWS.map(({ id, title, icon: ProductIcon }) => (
+              <ProductRow
+                key={id} icon={<ProductIcon />} title={title} checked={draft.enabledProducts.includes(id)}
+                onChange={(on) => set('enabledProducts', PUBLISHABLE_PRODUCTS.filter((p) => (p === id ? on : draft.enabledProducts.includes(p))))}
+                subtitle={id === 'camtrapdp'
+                  ? [draft.camtrapdpDatasetName, draft.camtrapdpLicenseId].filter(Boolean).join(' · ') || 'No defaults set'
+                  : 'Nothing to set up'}
+                editLabel={id === 'camtrapdp' ? 'Edit Camtrap DP' : undefined}
+                onEdit={id === 'camtrapdp' ? () => setProductDialog('camtrapdp') : undefined}
+              />
+            ))}
+            {draft.enabledProducts.length === 0 && <p className="text-sm text-red-600 dark:text-red-400">At least one product must stay on.</p>}
+            {productDialog === 'camtrapdp' && draft.enabledProducts.includes('camtrapdp') && (
               <DialogShell label="Camtrap DP" title="Camtrap DP" onClose={() => setProductDialog(null)}>
           <div className="space-y-4">
             <p className={hintClass}>

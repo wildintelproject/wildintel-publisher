@@ -2230,6 +2230,12 @@ export interface components {
              */
             base_url: string;
             /**
+             * Enabled
+             * @description Whether the web app offers Agouti as a source of a Camtrap DP. (AGOUTI.enabled)
+             * @default true
+             */
+            enabled: boolean;
+            /**
              * Export Timeout Minutes
              * @description How long to wait for Agouti to prepare an export, which may take hours. (AGOUTI.export_timeout_minutes)
              * @default 240
@@ -3852,6 +3858,11 @@ export interface components {
              */
             authors?: components["schemas"]["Author"][];
             /**
+             * Enabled Products
+             * @description The products the web wizard offers; at least one. (PRODUCT.enabled_products)
+             */
+            enabled_products?: ("camtrapdp" | "yolo" | "software" | "ai_model" | "image_gallery")[];
+            /**
              * Organizations
              * @description Selectable publisher/rights holder organizations for the web wizard's metadata-editing step. (PRODUCT.organizations)
              */
@@ -4741,6 +4752,12 @@ export interface components {
              * @default 4
              */
             download_workers: number;
+            /**
+             * Enabled
+             * @description Whether the web app offers Trapper as a source of a Camtrap DP. (TRAPPER.enabled)
+             * @default true
+             */
+            enabled: boolean;
             /**
              * Project Id
              * @description Default id of the Trapper classification project to fetch the Camtrap DP from — can be overridden with --project-id. (TRAPPER.project_id)

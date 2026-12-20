@@ -197,6 +197,13 @@
             "title": "Base Url",
             "type": "string"
           },
+          "enabled": {
+            "default": true,
+            "description": "Whether the web app offers Agouti as a source of a Camtrap DP. (AGOUTI.enabled)",
+            "title": "Enabled",
+            "type": "boolean",
+            "web_only": true
+          },
           "export_timeout_minutes": {
             "default": 240,
             "description": "How long to wait for Agouti to prepare an export, which may take hours. (AGOUTI.export_timeout_minutes)",
@@ -4109,6 +4116,21 @@
             "title": "Authors",
             "type": "array"
           },
+          "enabled_products": {
+            "description": "The products the web wizard offers; at least one. (PRODUCT.enabled_products)",
+            "items": {
+              "enum": [
+                "camtrapdp",
+                "yolo",
+                "software",
+                "ai_model",
+                "image_gallery"
+              ],
+              "type": "string"
+            },
+            "title": "Enabled Products",
+            "type": "array"
+          },
           "organizations": {
             "description": "Selectable publisher/rights holder organizations for the web wizard's metadata-editing step. (PRODUCT.organizations)",
             "items": {
@@ -6334,6 +6356,13 @@
             "minimum": 1.0,
             "title": "Download Workers",
             "type": "integer"
+          },
+          "enabled": {
+            "default": true,
+            "description": "Whether the web app offers Trapper as a source of a Camtrap DP. (TRAPPER.enabled)",
+            "title": "Enabled",
+            "type": "boolean",
+            "web_only": true
           },
           "project_id": {
             "anyOf": [

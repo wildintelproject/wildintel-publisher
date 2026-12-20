@@ -3,6 +3,8 @@ import type { components } from './api.generated'
 type Schemas = components['schemas']
 
 export type ProductType = 'camtrapdp' | 'yolo' | 'software' | 'ai_model' | 'ebv' | 'image_gallery'
+/** The products the wizard can offer, in the order of Settings (EBV has no adapter yet). */
+export const PUBLISHABLE_PRODUCTS: ProductType[] = ['camtrapdp', 'yolo', 'software', 'ai_model', 'image_gallery']
 
 export interface ResearchProject {
   pk: number
@@ -195,11 +197,15 @@ export interface AppSettings {
     mode: Mode
   }
   AGOUTI: {
+    /** Whether the wizard offers it as a source. */
+    enabled: boolean
     base_url: string
     has_api_key: boolean
     export_timeout_minutes: number
   }
   TRAPPER: {
+    /** Whether the wizard offers it as a source. */
+    enabled: boolean
     base_url: string | null
     user_name: string | null
     has_user_password: boolean
@@ -264,6 +270,8 @@ export interface AppSettings {
   PRODUCT: {
     organizations: Organization[]
     authors: ProductAuthor[]
+    /** The products the wizard offers; at least one. */
+    enabled_products: ProductType[]
   }
 }
 

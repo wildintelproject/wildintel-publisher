@@ -226,6 +226,25 @@ describe('WizardPage', () => {
     expect(screen.getByRole('button', { name: /public url/i })).toBeEnabled()
   })
 
+  it('offers only the products Settings left on', () => {
+    render(<WizardPage products={['yolo', 'ai_model']} />)
+
+    expect(screen.getByRole('radio', { name: /ai dataset/i })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /ai model/i })).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /camtrap dp/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /software application/i })).not.toBeInTheDocument()
+  })
+
+  it('does not offer the sources Settings turned off', async () => {
+    render(<WizardPage sources={{ trapper: false, agouti: true }} />)
+
+    await chooseProduct(/camtrap dp/i)
+
+    expect(screen.queryByRole('button', { name: /trapper instance/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /agouti project/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /local directory/i })).toBeEnabled()
+  })
+
   it('only selects a product when its card is clicked: Continue stays disabled until one is chosen and then names it', async () => {
     render(<WizardPage />)
 
