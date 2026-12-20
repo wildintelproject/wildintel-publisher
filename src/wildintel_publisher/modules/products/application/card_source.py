@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Protocol
 
-from wildintel_publisher.modules.products.domain.yolo_source import SOURCE_TYPES, source_kind
+from wildintel_publisher.modules.products.domain.yolo_source import SOURCE_TYPES, source_kind, without_credentials
 from wildintel_publisher.modules.sessions.domain.ports import SessionsService
 
 
@@ -57,8 +57,9 @@ def resolve_card_source(
     path = path.strip()
     kind = source_kind(path)
     source_type = SOURCE_TYPES[kind]
+    shown = without_credentials(path)  # an address with a password is refused, and not kept either
     fetch = {
-        "source_type": source_type, "params": {"url" if kind == "url" else "path": path},
+        "source_type": source_type, "params": {"url" if kind == "url" else "path": shown},
         "output_dir": str(output_dir), "input_dir": None,
     }
 
@@ -73,7 +74,7 @@ def resolve_card_source(
             task_id, product_type=product_type, source_type=source_type, fetch=fetch, status=status, error=error,
         )
 
-    answer: dict[str, Any] = {"workingDir": None, "sourceDir": path, "datasetDir": None, "taskId": task_id}
+    answer: dict[str, Any] = {"workingDir": None, "sourceDir": shown, "datasetDir": None, "taskId": task_id}
     try:
         found = Path(path).expanduser() if kind == "folder" else folders.extract_source(path, session / "dataset")
         answer["datasetDir"] = str(found)
