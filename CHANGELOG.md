@@ -251,6 +251,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- A dry run no longer deletes the session of the wizard with its working copy, so the real publication can follow it (#122).
 - YOLO: two images that differ only in their extension are both listed with their boxes in `metadata.jsonl`; a file in
   a folder named like one of the app's records has its checksum.
 - YOLO: the label files of a split with no images are checked like the rest, and warned about.

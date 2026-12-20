@@ -220,3 +220,32 @@ def test_what_is_wrong_with_a_source_is_told(tmp_path):
 
     assert found["status"] == "invalid" and "weights" in found["error"]
     assert refused.status_code == 422
+
+
+def _publish_dry(client, tmp_path, working_dir, session):
+    task = client.post("/api/publish/start", json={
+        "input_dir": working_dir, "version": "1.0", "dry_run": True, "session_task_id": session,
+        "repos": [{"repo": "zenodo", "environment": "sandbox", "output_dir": str(tmp_path / "out")}],
+    }).json()["task_id"]
+    for _ in range(500):
+        status = client.get(f"/api/publish/{task}").json()
+        if status["status"] != "running":
+            return status
+        time.sleep(0.02)
+
+
+def test_a_dry_run_leaves_the_working_copy_for_the_real_publication(tmp_path):
+    from wildintel_publisher.web.main import app
+    folder = _write_model(tmp_path / "model")
+    with TestClient(app) as client:
+        resolved = client.post("/api/ai-model/resolve-source", json={"path": str(folder)}).json()
+        working_dir = resolved["workingDir"]
+        assert client.post("/api/camtrapdp/generate-metadata", json={"input_dir": working_dir, "product_type": "ai_model"}).status_code == 200
+
+        first = _publish_dry(client, tmp_path, working_dir, resolved["taskId"])
+        assert first["status"] == "done", first
+        assert (Path(working_dir) / "weights" / "toy.pt").is_file()
+        assert not (Path(working_dir).parent / "zenodo-lock").exists()
+
+        second = _publish_dry(client, tmp_path, working_dir, resolved["taskId"])
+        assert second["status"] == "done", second
