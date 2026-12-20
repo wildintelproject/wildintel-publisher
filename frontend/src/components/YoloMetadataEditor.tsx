@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Organization, ProductAuthor, ProductLicense, YoloDataYamlFields, YoloDataYamlMetadata } from '../types'
 import { COMMON_LICENSES, findCommonLicense } from '../licenses'
 import { isNewerVersion } from '../versions'
+import KeywordsInput from './KeywordsInput'
 import Notice, { StatusIcon } from './Notice'
 import SuggestInput from './SuggestInput'
 import { authorIsBlank, authorIsInvalid, licenseIsInvalid, organizationPublisher } from '../yoloMetadata'
@@ -181,6 +182,11 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
           />
           <p className={hintClass}>A web page about this dataset, such as the project site or its code.</p>
         </div>
+        <div>
+          <FieldLabel htmlFor="yolo-keywords" label="Keywords" required={false} />
+          <KeywordsInput id="yolo-keywords" value={value.keywords ?? []} onChange={(keywords) => set('keywords', keywords)} />
+          <p className={hintClass}>Words that describe it, separated by commas. They go to the records and the citation.</p>
+        </div>
       </Card>
 
       <Card title="License" description="What others are allowed to do with the data." done={licenseDone}>
@@ -254,7 +260,7 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
                   onClick={() => set('authors', value.authors.filter((_, j) => j !== i))}
                 >✕</button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <FieldLabel label="Name" required />
                   <SuggestInput
@@ -270,6 +276,13 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
                   <input
                     aria-label={`Author ${i + 1} affiliation`} className={inputClass}
                     value={author.affiliation ?? ''} onChange={(e) => setAuthor(i, 'affiliation', e.target.value)}
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="ORCID" required={false} />
+                  <input
+                    aria-label={`Author ${i + 1} ORCID`} className={`${inputClass} font-mono`} placeholder="0000-0002-1825-0097"
+                    value={author.orcid ?? ''} onChange={(e) => setAuthor(i, 'orcid', e.target.value)}
                   />
                 </div>
               </div>

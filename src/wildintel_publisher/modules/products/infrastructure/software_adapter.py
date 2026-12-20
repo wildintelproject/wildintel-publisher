@@ -14,6 +14,7 @@ import yaml
 
 from wildintel_publisher.shared import output
 from wildintel_publisher.shared.archives import member_path
+from wildintel_publisher.shared.orcid import normalize_orcid
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.shared.errors import InvalidProduct
@@ -76,7 +77,13 @@ def _parse_citation_cff(path: Path) -> dict:
         else:
             name = entry.get("name")
         if name:
-            authors.append({"name": name, "affiliation": entry.get("affiliation") or ""})
+            author = {"name": name, "affiliation": entry.get("affiliation") or ""}
+            try:
+                if entry.get("orcid"):
+                    author["orcid"] = normalize_orcid(str(entry["orcid"]))
+            except ValueError:
+                pass  # an ORCID that is not one is left out: the author stays
+            authors.append(author)
 
     return {
         "title": data.get("title"),

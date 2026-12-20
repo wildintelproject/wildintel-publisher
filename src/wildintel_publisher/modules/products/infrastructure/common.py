@@ -693,7 +693,7 @@ def write_citation(
     publisher: dict | None = None,
     copyright_holders: list[str] | None = None,
     url: str | None = None, doi: str | None = None,
-    identifiers: list | None = None, notes: str | None = None,
+    identifiers: list | None = None, notes: str | None = None, keywords: list[str] | None = None,
 ) -> Path:
     """Writes CITATION.cff from its template.
 
@@ -718,6 +718,7 @@ def write_citation(
         doi: DOI.
         identifiers: Other identifiers.
         notes: Notes.
+        keywords: Keywords; left out if none.
 
     Returns:
         The file.
@@ -743,6 +744,7 @@ def write_citation(
         doi=doi,
         identifiers=identifiers,
         notes=notes,
+        keywords=keywords,
     )
     path.write_text(text, encoding="utf-8")
     return path

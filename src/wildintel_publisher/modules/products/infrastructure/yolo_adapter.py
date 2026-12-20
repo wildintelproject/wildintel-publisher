@@ -67,6 +67,8 @@ from pydantic import (
 from pydantic_core import ErrorDetails
 
 from wildintel_publisher.shared.archives import member_path
+from wildintel_publisher.shared.keywords import normalize_keywords
+from wildintel_publisher.shared.orcid import normalize_orcid
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.domain.tables import image_bucket
 from wildintel_publisher.modules.products.infrastructure import common, product
@@ -93,6 +95,8 @@ SOURCE_POINTER_FILENAME = product.SOURCE_POINTER_FILENAME
 # editor leftovers nobody wants published (LibreOffice's .~lock.<file>#, .git).
 _NOT_EXTRA_NAMES = {DATA_YAML_FILENAME, IMAGES_DIRNAME, LABELS_DIRNAME, SOURCE_POINTER_FILENAME, product.HUB_VIEWER_FILENAME, ".git"}
 HF_METADATA_JSONL = "metadata.jsonl"
+# Tags of the Hugging Face card of every AI Dataset; its own keywords come after them.
+_BASE_TAGS = ["wildlife", "camera-trap", "yolo"]
 ADDITIONAL_INFO_DIRNAME = "additional_info"
 
 logger = logging.getLogger(__name__)
@@ -282,6 +286,26 @@ def _outside_splits(root: Path) -> list[str]:
     ]
 
 
+def _orcid_warnings(directory: Path) -> list[str]:
+    """Warnings about an ORCID of data.yaml that is not one, which is left out of what is published.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        One text each.
+    """
+    authors = _load_data_yaml(directory).get("authors")
+    warnings = []
+    for entry in authors if isinstance(authors, list) else []:
+        if isinstance(entry, dict) and entry.get("orcid"):
+            try:
+                normalize_orcid(str(entry["orcid"]))
+            except ValueError as exc:
+                warnings.append(f"The ORCID of {entry.get('name') or 'an author'} is left out: {exc}.")
+    return warnings
+
+
 def source_conflicts(directory: Path) -> list[str]:
     """Warnings about what is not published where or as it was found.
 
@@ -305,6 +329,7 @@ def source_conflicts(directory: Path) -> list[str]:
                 f"The dataset's own {ADDITIONAL_INFO_DIRNAME}/ will be published as "
                 f"{ADDITIONAL_INFO_DIRNAME}/{ADDITIONAL_INFO_DIRNAME}/."
             )
+    warnings.extend(_orcid_warnings(directory))
     if outside := _outside_splits(root):
         warnings.append(
             f"{', '.join(outside)} will not be published: only the train, val and test folders of "
@@ -524,6 +549,23 @@ class YoloAuthor(BaseModel):
 
     name: Annotated[str, Field(min_length=1)]
     affiliation: YamlText = None
+    orcid: YamlText = None
+
+    @field_validator("orcid")
+    @classmethod
+    def _an_orcid_id(cls, value: str | None) -> str | None:
+        """Checks the ORCID iD and keeps it without the address of orcid.org.
+
+        Args:
+            value: What was written.
+
+        Returns:
+            The iD, or None.
+
+        Raises:
+            ValueError: it is not an ORCID iD.
+        """
+        return normalize_orcid(value) if value else None
 
 
 class YoloPublisher(BaseModel):
@@ -554,6 +596,7 @@ class YoloMetadata(BaseModel):
     homepage: YamlText = None
     funding: YamlText = None
     acknowledgements: YamlText = None
+    keywords: Annotated[list[str], BeforeValidator(normalize_keywords)] = Field(default_factory=list)
 
 
 def _resolve_publisher(value) -> Optional[dict]:
@@ -658,8 +701,11 @@ def _resolve_authors(value) -> list:
         try:
             author = YoloAuthor.model_validate(entry)
         except ValidationError:
-            continue
-        authors.append({"name": author.name, "affiliation": author.affiliation or ""})
+            try:  # an ORCID that is not one is left out; the author is not (source_conflicts says so)
+                author = YoloAuthor.model_validate({**entry, "orcid": None})
+            except (ValidationError, TypeError):
+                continue
+        authors.append({"name": author.name, "affiliation": author.affiliation or "", **({"orcid": author.orcid} if author.orcid else {})})
     if authors:
         return authors
     raise InvalidProduct("data.yaml has no 'authors' entry with a 'name' — add at least one before publishing.")
@@ -1708,6 +1754,7 @@ class YoloAdapter(ProductAdapter):
             "license": license_info,
             "authors": authors,
             "homepage": meta.homepage,
+            "keywords": meta.keywords,
             "publisher": _resolve_publisher(data.get("publisher")),
             "copyright_holders": _resolve_copyright_holders(data.get("copyright_holders")),
             "collection_period": product.resolve_collection_period(data.get("collection_period")),
@@ -1864,7 +1911,7 @@ class YoloAdapter(ProductAdapter):
             # computed from what's actually on disk (common.hf_size_category),
             # never hand-maintained, so it can't go stale.
             "task_categories": ["object-detection"],
-            "tags": ["wildlife", "camera-trap", "yolo"],
+            "tags": [*_BASE_TAGS, *(k for k in (_read_text_key(output_dir, "keywords") or []) if k not in _BASE_TAGS)],
             "size_category": common.hf_size_category(total_images),
         }
 
@@ -1881,6 +1928,7 @@ class YoloEditableMetadata(BaseModel):
     description: Optional[str] = None
     version: Optional[str] = None
     homepage: Optional[str] = None
+    keywords: Annotated[list[str], BeforeValidator(normalize_keywords)] = Field(default_factory=list)
     # Free text (Markdown) appended to the README's "Funding" section, after
     # the standard WildINTEL text — see readme_context's funding_extra.
     funding: Optional[str] = None

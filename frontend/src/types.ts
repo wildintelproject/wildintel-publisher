@@ -68,6 +68,8 @@ export interface ConfigInfo {
 export interface ProductAuthor {
   name?: string
   affiliation?: string | null
+  /** The ORCID iD, such as 0000-0002-1825-0097. */
+  orcid?: string | null
 }
 
 /** Headline fields read from an already-obtained product's metadata.json
@@ -333,6 +335,8 @@ export interface YoloDataYamlMetadata {
   description?: string | null
   version?: string | null
   homepage?: string | null
+  /** Words that describe the dataset: the keywords of its records. */
+  keywords?: string[]
   /** Appended to the README's Funding section, after the standard text. */
   funding?: string | null
   /** Appended to the README's Acknowledgements section, after the standard text. */

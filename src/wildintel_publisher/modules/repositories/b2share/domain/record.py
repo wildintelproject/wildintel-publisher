@@ -157,7 +157,7 @@ def draft_checksums(record: dict) -> dict[str, str]:
 
 def build_b2share_metadata(
     *, title: str, description: str, authors: list, license_id: str,
-    related_identifier_url: Optional[str], version: Optional[str] = None,
+    related_identifier_url: Optional[str], version: Optional[str] = None, keywords: Optional[list] = None,
 ) -> dict:
     """The whole body of a new record, not only its metadata: B2SHARE also wants ``access`` and ``files``.
 
@@ -166,10 +166,11 @@ def build_b2share_metadata(
     Args:
         title: The title.
         description: The description.
-        authors: ``given_names`` and ``family_names``, or ``name``, and ``affiliation``.
+        authors: ``given_names`` and ``family_names``, or ``name``, and ``affiliation`` and ``orcid``.
         license_id: The license.
         related_identifier_url: An address the record is identical to.
         version: The version of the dataset.
+        keywords: The keywords of the record, which are its subjects.
 
     Returns:
         The body.
@@ -191,6 +192,8 @@ def build_b2share_metadata(
             }
         else:
             person = {"type": "organizational", "name": author.get("name", "")}
+        if author.get("orcid"):
+            person["identifiers"] = [{"scheme": "orcid", "identifier": author["orcid"]}]
         entry: dict = {"person_or_org": person}
         if author.get("affiliation"):
             entry["affiliations"] = [{"name": author["affiliation"]}]
@@ -207,6 +210,8 @@ def build_b2share_metadata(
     }
     if version:
         metadata["version"] = version
+    if keywords:
+        metadata["subjects"] = [{"subject": keyword} for keyword in keywords]
     if related_identifier_url:
         metadata["related_identifiers"] = [{
             "identifier": related_identifier_url,

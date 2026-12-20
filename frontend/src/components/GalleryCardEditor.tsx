@@ -65,14 +65,15 @@ export default function GalleryCardEditor({ value, onChange, images, previousVer
         <p className={labelClass}>Authors{required}</p>
         <div className="space-y-2">
           {value.authors.map((author, i) => (
-            <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-center">
+            <div key={i} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
               <input aria-label={`Name of author ${i + 1}`} placeholder="Name" className={inputClass} value={author.name ?? ''} onChange={(e) => setAuthor(i, 'name', e.target.value)} />
               <input aria-label={`Affiliation of author ${i + 1}`} placeholder="Affiliation" className={inputClass} value={author.affiliation ?? ''} onChange={(e) => setAuthor(i, 'affiliation', e.target.value)} />
+              <input aria-label={`ORCID of author ${i + 1}`} placeholder="ORCID (optional)" className={`${inputClass} font-mono`} value={author.orcid ?? ''} onChange={(e) => setAuthor(i, 'orcid', e.target.value)} />
               <button type="button" className={linkClass} disabled={value.authors.length === 1} onClick={() => onChange({ ...value, authors: value.authors.filter((_, j) => j !== i) })}>Remove</button>
             </div>
           ))}
         </div>
-        <button type="button" className={`${linkClass} mt-2`} onClick={() => onChange({ ...value, authors: [...value.authors, { name: '', affiliation: '' }] })}>+ Add an author</button>
+        <button type="button" className={`${linkClass} mt-2`} onClick={() => onChange({ ...value, authors: [...value.authors, { name: '', affiliation: '', orcid: '' }] })}>+ Add an author</button>
       </div>
     </div>
   )

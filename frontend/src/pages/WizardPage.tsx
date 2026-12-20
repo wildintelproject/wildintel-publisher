@@ -1224,7 +1224,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
       .then(async (fields) => {
         const { metadata, warnings } = withOrganizationDefaults({
           title: fields.title ?? '', description: fields.description ?? '', version: fields.version ?? '',
-          homepage: fields.homepage ?? '', funding: fields.funding ?? '', acknowledgements: fields.acknowledgements ?? '', license: initialLicense(fields.license),
+          homepage: fields.homepage ?? '', keywords: fields.keywords ?? [], funding: fields.funding ?? '', acknowledgements: fields.acknowledgements ?? '', license: initialLicense(fields.license),
           authors: fields.authors.length > 0 ? fields.authors : [{ name: '', affiliation: '' }],
           publisher: fields.publisher ?? null, copyright_holders: fields.copyright_holders ?? [],
         }, organizationOptions)

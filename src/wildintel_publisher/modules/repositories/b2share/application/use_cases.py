@@ -192,6 +192,7 @@ class B2ShareUseCases(B2ShareService):
             output_dir, title=meta["title"], message=CITATION_MESSAGE, authors=meta["authors"],
             contact=meta.get("contact") or [], version=version, date_released=released, license_id=license_["id"],
             repository_code=REPOSITORY_CODE, publisher=publisher, copyright_holders=holders,
+            keywords=meta.get("keywords"),
         )
 
         record_bytes = gb_to_bytes(metadata.max_record_size_gb)
@@ -287,7 +288,7 @@ class B2ShareUseCases(B2ShareService):
             title=meta["title"], description=meta["description"], authors=meta["authors"],
             license_id=meta["license"]["id"],
             related_identifier_url=hub_url(hfh_repo_id, hub_kind(meta.get("product_type"))) if hfh_repo_id else None,
-            version=meta.get("version"),
+            version=meta.get("version"), keywords=meta.get("keywords"),
         )
         api = self._api
         held: set[str] = set()  # what the draft lists, whole or not

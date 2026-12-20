@@ -44,6 +44,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- The authors of a dataset, a model, a gallery and the settings take an ORCID iD (checked with its check digit), and an AI dataset or an AI model takes keywords (#134). The ORCID goes to CITATION.cff, Zenodo and B2SHARE; the keywords go to CITATION.cff, Zenodo, B2SHARE and the tags of the Hugging Face card.
 - **Sources and Products on or off** in Settings, as in wildintel-uploader: Trapper and Agouti each have a "Use" switch (and a dot on their tab), and so does each product, whose own settings can be edited while it is on. The wizard offers only what is on; everything is on at first, and one product must stay on (#132, #133).
 - **Roboflow layout** for an AI Dataset: a dataset written as `<split>/images` and `<split>/labels` (`valid` for validation) is taken in the web app, which arranges it as `images/<split>` in its working copy (files linked, your folder untouched) (#128).
 - **Normal and expert mode** (`GENERAL.mode`), as in the other WildINTEL apps: normal shows what most people need; expert also shows the log, the tuning of downloads and transfers, Reports, Config and Backups in Settings (#120).
@@ -254,6 +255,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   with its bounding boxes.
 
 ### Fixed
+- A test of the publishing use cases that failed now and then on a busy machine (a run was started again after it had already finished) no longer does.
 - The configuration assistant of the command line does not ask for `TRAPPER.enabled` and `AGOUTI.enabled`, which only the web app uses (#132).
 - The `classes` of an AI model's model.yaml written as a mapping are put in the order of their numbers ("10" no longer comes before "2"), and a mapping that cannot be numbered 0, 1, 2… (a key that is not a number, a gap) is refused with a message instead of a server error or a silent renumbering (#124, #125).
 - A zip address with a password given for an AI model or an image gallery is no longer kept in the session, nor answered back (#123).

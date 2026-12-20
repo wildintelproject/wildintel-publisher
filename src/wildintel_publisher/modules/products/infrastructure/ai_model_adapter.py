@@ -15,6 +15,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from wildintel_publisher.shared import output
+from wildintel_publisher.shared.keywords import normalize_keywords
 from wildintel_publisher.modules.products.domain.hub import hub_license
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import product
@@ -56,6 +57,20 @@ class ModelCard(BaseModel):
     limitations: str | None = None
     training_dataset: str | None = None
     code_url: str | None = None
+    keywords: list[str] = Field(default_factory=list)
+
+    @field_validator("keywords", mode="before")
+    @classmethod
+    def _keywords_as_a_list(cls, value: Any) -> list[str]:
+        """Takes a list, or words separated by commas.
+
+        Args:
+            value: What was written.
+
+        Returns:
+            The keywords.
+        """
+        return normalize_keywords(value)
 
     @field_validator("classes", mode="before")
     @classmethod
@@ -195,6 +210,7 @@ class AIModelAdapter(ProductAdapter):
             "homepage": None,
             "training_dataset": card.training_dataset,
             "code_url": card.code_url,
+            "keywords": card.keywords,
         }
 
     def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:

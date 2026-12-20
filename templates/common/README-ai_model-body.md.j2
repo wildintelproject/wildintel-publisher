@@ -3,6 +3,12 @@
 ---
 license: {{ hub_license }}
 pretty_name: {{ dataset_name | tojson }}
+{% if model.keywords %}
+tags:
+{% for tag in model.keywords %}
+  - {{ tag | tojson }}
+{% endfor %}
+{% endif %}
 ---
 
 # {{ dataset_name }}

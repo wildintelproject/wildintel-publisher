@@ -233,6 +233,7 @@ class AuthorAnswer(Answer):
     """An author to add."""
     name: str
     affiliation: str | None = None
+    orcid: str | None = None
 
 
 class UpdateModelCardRequest(BaseModel):

@@ -282,6 +282,18 @@
             "description": "Author's full name, written as-is as the author's own name.",
             "title": "Name",
             "type": "string"
+          },
+          "orcid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Author's ORCID iD, such as 0000-0002-1825-0097; the address of orcid.org is taken off.",
+            "title": "Orcid"
           }
         },
         "required": [
@@ -308,6 +320,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "orcid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orcid"
           }
         },
         "required": [
@@ -3407,6 +3430,13 @@
             ],
             "title": "Input Size"
           },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Keywords",
+            "type": "array"
+          },
           "license": {
             "anyOf": [
               {
@@ -4022,6 +4052,17 @@
               }
             ],
             "title": "Name"
+          },
+          "orcid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orcid"
           }
         },
         "title": "ProductAuthor",
@@ -6484,6 +6525,13 @@
             "title": "Input Dir",
             "type": "string"
           },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Keywords",
+            "type": "array"
+          },
           "license": {
             "anyOf": [
               {
@@ -6854,6 +6902,17 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "orcid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orcid"
           }
         },
         "required": [

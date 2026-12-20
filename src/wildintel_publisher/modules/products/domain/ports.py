@@ -297,6 +297,7 @@ class ProductExport(ABC):
     def write_citation(
         self, export_dir: Path, *, title: str, message: str | None, authors: list[Document], contact: list[Document], version: str, date_released: str,
         license_id: str, repository_code: str | None, publisher: Document | None, copyright_holders: list[str],
+        keywords: list[str] | None = None,
     ) -> None:
         """Writes CITATION.cff.
 
@@ -312,6 +313,7 @@ class ProductExport(ABC):
             repository_code: Address of the source code.
             publisher: The publisher, or None.
             copyright_holders: Who holds the rights.
+            keywords: Its keywords; left out if none.
 
         Raises:
             InvalidProduct: what results is not a valid citation.
