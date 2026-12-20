@@ -113,6 +113,8 @@ detail (see [API errors](errors.md)); a new class needs its kind there and its e
 |---|---|
 | [`sources`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/sources/README.md) | Where products come from: TRAPPER, Agouti, archives, folders, git |
 | [`products`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/products/README.md) | Product types, their metadata and their exports |
+| [`files`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/files/README.md) | The folders and dialogs of the user's computer |
+| [`updates`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/updates/README.md) | The version of the app, and whether there is a newer one |
 | [`backup`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/backup/README.md) | Backups of the settings and of the record of publications |
 | [`flows`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/flows/README.md) | Publishing a record again, step by step |
 | [`publications`](https://github.com/wildintelproject/wildintel-publisher/blob/development/src/wildintel_publisher/modules/publications/README.md) | The record of what has been published |

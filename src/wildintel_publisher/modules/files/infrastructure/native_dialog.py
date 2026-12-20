@@ -15,11 +15,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-
-
-class NativeDialogUnavailable(RuntimeError):
-    """There is nothing here to open a dialog or a folder with."""
-    pass
+from wildintel_publisher.modules.files.domain.ports import NativeDialogUnavailable
 
 
 def _start_dir(initial_path: str | None) -> Path | None:

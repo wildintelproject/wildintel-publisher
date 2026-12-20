@@ -88,7 +88,8 @@ def test_every_kind_has_its_entry_in_the_documentation(kind):
 
 
 # The base of the app's errors, which is never raised itself, and the stop of a run, which no request sees.
-WITHOUT_KIND = {"PublisherError", "Cancelled"}
+# ReleasesUnavailable never leaves its use case, which answers that it could not be found out.
+WITHOUT_KIND = {"PublisherError", "Cancelled", "ReleasesUnavailable"}
 
 
 def _errors_of_the_app() -> list[type[BaseException]]:

@@ -8,24 +8,26 @@ from typing import Any
 
 from wildintel_publisher.modules.settings.domain import rules
 from wildintel_publisher.modules.settings.domain.models import ConfigInfo
-from wildintel_publisher.modules.settings.domain.ports import SettingsFiles, SettingsService
+from wildintel_publisher.modules.settings.domain.ports import AppLog, SettingsFiles, SettingsService
 
 
 class SettingsUseCases(SettingsService):
     """The settings over their files. See ``SettingsService``."""
     def __init__(
         self, files: SettingsFiles, default_reports_dir: Callable[[], Path], default_sessions_dir: Callable[[], Path],
-        log_file: Callable[[], Path], log_level_override: Callable[[], str | None],
+        log_file: Callable[[], Path], log_level_override: Callable[[], str | None], log: AppLog,
     ) -> None:
         """Puts the use cases together.
 
         Args:
+            log: The app's log.
             files: The settings files.
             default_reports_dir: Gives the app's own folder of reports.
             default_sessions_dir: Gives the app's own folder of sessions.
             log_file: Gives the log file.
             log_level_override: Gives the log level the environment forces, or None.
         """
+        self._log = log
         self._files = files
         self._default_reports_dir, self._default_sessions_dir = default_reports_dir, default_sessions_dir
         self._log_file, self._log_level_override = log_file, log_level_override
@@ -130,3 +132,15 @@ class SettingsUseCases(SettingsService):
         """See ``SettingsService.sessions_dir``."""
         custom = (settings or self.load()).GENERAL.sessions_dir
         return Path(custom).expanduser() if custom else self._default_sessions_dir()
+
+    def log_snapshot(self) -> tuple[str, bytes] | None:
+        """See ``SettingsService.log_snapshot``."""
+        return self._log.snapshot()
+
+    def clear_log(self) -> int:
+        """See ``SettingsService.clear_log``."""
+        return self._log.clear()
+
+    def apply_log_level(self) -> None:
+        """See ``SettingsService.apply_log_level``."""
+        self._log.apply_level()

@@ -32,7 +32,7 @@ from wildintel_publisher.modules.reports.domain.ports import BadFormat, ReportEr
 from wildintel_publisher.modules.sessions.domain.ports import InvalidSessionId
 from wildintel_publisher.shared import errors
 from wildintel_publisher.shared.answers import Problem
-from wildintel_publisher.shared.native_dialog import NativeDialogUnavailable
+from wildintel_publisher.modules.files.domain.ports import NativeDialogUnavailable
 
 logger = logging.getLogger(__name__)
 

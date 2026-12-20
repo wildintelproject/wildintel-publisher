@@ -2,7 +2,7 @@
 import pytest
 
 from wildintel_publisher.entrypoints import wiring
-from wildintel_publisher.shared import folder_browser
+from wildintel_publisher.modules.files.infrastructure import folder_browser
 from wildintel_publisher.shared.errors import InvalidRequest
 
 

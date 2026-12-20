@@ -13,7 +13,7 @@ from wildintel_publisher.modules.backup.application.use_cases import BackupUseCa
 from wildintel_publisher.modules.backup.domain.ports import BackupService
 from wildintel_publisher.modules.backup.infrastructure.outside import KeptConfigs, KeptPublications, KeptReportsOfABackup
 from wildintel_publisher.modules.backup.infrastructure.zip_files import ZipArchives
-from wildintel_publisher.shared import releases
+from wildintel_publisher.entrypoints.wiring.updates import build_updates
 
 
 def build_backup() -> BackupService:
@@ -29,7 +29,7 @@ def build_backup() -> BackupService:
             "publications": KeptPublications(build_publications()),
             "reports": KeptReportsOfABackup(build_reports()),
         },
-        app_version=releases.current_version, now=lambda: datetime.now(timezone.utc),
+        app_version=build_updates().current_version, now=lambda: datetime.now(timezone.utc),
         folder_exists=lambda path: bool(path) and Path(path).is_dir(),
     )
 
