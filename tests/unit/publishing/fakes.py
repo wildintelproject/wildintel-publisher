@@ -6,6 +6,7 @@ import copy
 import uuid
 from pathlib import Path
 
+from wildintel_publisher.modules.publishing.domain.ports import RunSettings
 from wildintel_publisher.modules.publishing.application.previous_version import PreviousVersionLookup
 from wildintel_publisher.modules.publishing.application.publish import PublishingUseCases
 from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
@@ -236,10 +237,14 @@ class FakeConfig:
     def output_dir(self, repo):
         return Path("/out") / repo
 
-    def settings(self):
-        class Settings:
-            HFH = ZENODO = B2SHARE = None
-        return Settings()
+    def run_settings(self):
+        return RunSettings(hfh=None, zenodo=None, b2share=None)
+
+    def hub_token(self):
+        return None
+
+    def default_environment(self, repo):
+        return None
 
 
 class World:

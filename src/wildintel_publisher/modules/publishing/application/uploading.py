@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Any
 
 from wildintel_publisher.modules.products.domain.envelope import METADATA_FILENAME
 from wildintel_publisher.modules.products.domain.ports import ProductExport
@@ -15,6 +14,7 @@ from wildintel_publisher.modules.publishing.application.session_files import Ses
 from wildintel_publisher.modules.publishing.domain.plan import UPLOADED_STAGES, require_repo_allowed
 from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
 from wildintel_publisher.shared.errors import NotPrepared
+from wildintel_publisher.modules.publishing.domain.ports import RunSettings
 
 
 class Uploading:
@@ -36,7 +36,7 @@ class Uploading:
         self._files, self._export, self._session = files, export, session
         self._copies, self._steps = copies, steps
 
-    async def run(self, job: Job, *, settings: Any, media_dir: Path | None) -> None:
+    async def run(self, job: Job, *, settings: RunSettings, media_dir: Path | None) -> None:
         """Uploads to each repository that has not got its files yet.
 
         Args:
@@ -73,7 +73,7 @@ class Uploading:
 
             await self._require_allowed(current_input, repo)
             await steps.upload(cfg, Upload(
-                input_dir=current_input, build_dir=build_dir, settings=settings, status=status, dry_run=job.dry_run,
+                input_dir=current_input, build_dir=build_dir, metadata=settings.of(repo), status=status, dry_run=job.dry_run,
                 # What one is handed has the metadata but not the local images: each is told where the original ones are.
                 media_dir=media_dir or job.input_dir, media_cache_dir=job.session_dir / "media-cache",
             ))

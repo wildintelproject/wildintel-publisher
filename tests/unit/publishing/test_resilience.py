@@ -33,8 +33,7 @@ def test_a_dataset_without_citation_has_an_empty_one(monkeypatch):
 
 @pytest.mark.parametrize("repo, identifier", [("zenodo", "12345"), ("b2share", "abcde-12345")])
 def test_with_no_environment_configured_the_sandbox_is_tried_first(repo, identifier):
-    nothing = SimpleNamespace(environment=None)
-    config = SimpleNamespace(settings=lambda: SimpleNamespace(ZENODO=nothing, B2SHARE=nothing, GBIF=nothing))
+    config = SimpleNamespace(default_environment=lambda repo: None, hub_token=lambda: None)
     asked = []
     lookup = PreviousVersionLookup(None, config)
     lookup._visit_first = lambda repo, identifier, environments, result: asked.extend(environments) or SimpleNamespace(

@@ -10,10 +10,11 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
+from wildintel_publisher.modules.products.domain.ports import CitationTexts
 from wildintel_publisher.modules.repositories.b2share.domain import record as b2share_record
-from wildintel_publisher.modules.repositories.b2share.domain.ports import B2ShareService
+from wildintel_publisher.modules.repositories.b2share.domain.ports import B2ShareService, RecordLimits as B2ShareLimits
 from wildintel_publisher.modules.repositories.gbif.domain.ports import GBIFService
 from wildintel_publisher.modules.repositories.hfh.domain import repository as hfh_repository
 from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
@@ -31,7 +32,7 @@ from wildintel_publisher.modules.publishing.domain.plan import (
 )
 from wildintel_publisher.modules.publishing.domain.ports import PublicationFiles
 from wildintel_publisher.modules.repositories.zenodo.domain import deposit as zenodo_deposit
-from wildintel_publisher.modules.repositories.zenodo.domain.ports import ZenodoService
+from wildintel_publisher.modules.repositories.zenodo.domain.ports import ZenodoService, RecordLimits as ZenodoLimits
 from wildintel_publisher.shared.errors import NotAccepted
 
 
@@ -42,7 +43,7 @@ class Upload:
     Attributes:
         input_dir: The product, as the previous repository of the chain hands it on.
         build_dir: Where this repository prepares its files, inside the session.
-        settings: The settings of the app, read once for the run.
+        metadata: What this repository takes of the settings; None if nothing.
         status: The state of this repository in the task, which is updated while working.
         dry_run: Whether nothing reaches the network.
         media_dir: Where the local images really are; only for the first repository.
@@ -51,7 +52,7 @@ class Upload:
 
     input_dir: Path
     build_dir: Path
-    settings: Any
+    metadata: CitationTexts | ZenodoLimits | B2ShareLimits | None
     status: dict
     dry_run: bool
     media_dir: Path | None = None
@@ -147,7 +148,7 @@ class HfhSteps(RepositorySteps):
         """See ``RepositorySteps.upload``."""
         upload.status["stage"] = "preparing"
         await asyncio.to_thread(
-            self._hfh.prepare, input_dir=upload.input_dir, output_dir=upload.build_dir, metadata=upload.settings.HFH,
+            self._hfh.prepare, input_dir=upload.input_dir, output_dir=upload.build_dir, metadata=cast(CitationTexts, upload.metadata),
             version=cfg.get("version") or hfh_repository.DEFAULT_VERSION,
             image_timeout=cfg.get("timeout") or DEFAULT_TIMEOUT, overwrite=True, mirror_images=cfg["mirror_images"],
             media_dir=upload.media_dir, media_cache_dir=upload.media_cache_dir,
@@ -217,10 +218,9 @@ class RecordSteps(RepositorySteps):
     record then replaces the one in the user's output folder, which still says it is not published.
     """
 
-    # The name of the repository, its rules (domain module) and the section of the settings it takes.
+    # The name of the repository, and its rules (domain module).
     name: str
     rules: Any
-    settings_section: str
 
     def __init__(self, service: Any, session: SessionFiles, files: PublicationFiles, export: ProductExport) -> None:
         """Sets up the steps.
@@ -291,7 +291,7 @@ class RecordSteps(RepositorySteps):
         max_zip_file = cfg.get("max_zip_file")
         await asyncio.to_thread(
             self._service.prepare, input_dir=upload.input_dir, output_dir=upload.build_dir,
-            metadata=getattr(upload.settings, self.settings_section), hfh_repo_id=hfh_repo_id,
+            metadata=upload.metadata, hfh_repo_id=hfh_repo_id,
             self_contained=cfg["mirror_images"], version=cfg.get("version") or self.rules.DEFAULT_VERSION,
             image_timeout=cfg.get("timeout") or DEFAULT_TIMEOUT, overwrite=True,
             fit_archive_size=cfg.get("fit_archive_size", True),
@@ -337,7 +337,6 @@ class ZenodoSteps(RecordSteps):
 
     name = "zenodo"
     rules = zenodo_deposit
-    settings_section = "ZENODO"
 
     def __init__(self, zenodo: ZenodoService, session: SessionFiles, files: PublicationFiles, export: ProductExport) -> None:
         """Sets up the steps. See ``RecordSteps``.
@@ -380,7 +379,6 @@ class B2ShareSteps(RecordSteps):
 
     name = "b2share"
     rules = b2share_record
-    settings_section = "B2SHARE"
 
     def __init__(self, b2share: B2ShareService, session: SessionFiles, files: PublicationFiles, export: ProductExport) -> None:
         """Sets up the steps. See ``RecordSteps``.
