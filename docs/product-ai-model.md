@@ -43,6 +43,8 @@ training_dataset: 10.5281/zenodo.123456     # a DOI or a web address
 code_url: https://github.com/user/repo
 ```
 
+`classes` is a list of names, or a mapping `{0: name}` as in a YOLO `data.yaml`: its numbers must be whole and run 0, 1, 2… with none missing, or the model is refused.
+
 `publisher` and `copyright_holders` are taken too, as in a YOLO `data.yaml`. A key not listed here is refused, so that a
 misspelt one is not silently lost.
 

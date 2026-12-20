@@ -260,3 +260,28 @@ def test_a_zip_address_with_a_password_is_refused_and_not_kept():
     assert answer["status"] == "invalid" and "user or password" in answer["error"]
     assert "secret" not in str(answer) and "secret" not in sessions
     assert "https://example.org/model.zip" in sessions
+
+
+def test_classes_written_as_a_mapping_are_ordered_by_number(tmp_path):
+    names = {str(n): f"c{n}" for n in range(12)}  # "10" and "11" sort before "2" as text
+    card = product.generate_metadata_json(product.AI_MODEL, _write_model(tmp_path / "m", classes=names))
+    from wildintel_publisher.modules.products.infrastructure.ai_model_adapter import read_model_card
+    assert read_model_card(tmp_path / "m").classes == [f"c{n}" for n in range(12)]
+    assert card["title"]
+
+
+@pytest.mark.parametrize("classes", [{0: "cat", "x": "dog"}, {0: "cat", 2: "dog"}, {1: "cat", 2: "dog"}, {0: "a", "0": "b"}])
+def test_classes_that_cannot_be_numbered_are_refused_with_a_message(tmp_path, classes):
+    with pytest.raises(InvalidProduct, match="class"):
+        product.generate_metadata_json(product.AI_MODEL, _write_model(tmp_path / "m", classes=classes))
+
+
+def test_mixed_class_keys_are_a_message_and_not_a_server_error(tmp_path):
+    from wildintel_publisher.web.main import app
+    folder = _write_model(tmp_path / "model")
+    (folder / "model.yaml").write_text("classes: {0: cat, '1': dog, x: bird}\n", encoding="utf-8")
+    with TestClient(app) as client:
+        answer = client.post("/api/ai-model/resolve-source", json={"path": str(folder)})
+
+    assert answer.status_code == 200 and answer.json()["status"] == "invalid", answer.text
+    assert "whole number" in answer.json()["error"]
