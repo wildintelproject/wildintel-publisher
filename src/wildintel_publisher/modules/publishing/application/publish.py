@@ -122,9 +122,13 @@ class PublishingUseCases(PublishingService):
     def status(self, task_id: str) -> dict[str, Any] | None:
         """See ``PublishingService.status``."""
         task = self._tasks.get(task_id)
-        # How it ended is said once the session is closed and released: asking again straight away must be possible.
-        if task is not None and task["status"] != "running" and background.going(self._running, task_id):
-            return {**task, "status": "running"}
+        if task is None:
+            return None
+        # A copy, taken before asking for the thread: what is answered cannot turn into "done" while it is being sent. How it
+        # ended is said once the session is closed and released, so that asking again straight away is possible.
+        task = dict(task)
+        if task["status"] != "running" and background.going(self._running, task_id):
+            task["status"] = "running"
         return task
 
     def cancel(self, task_id: str) -> bool:
