@@ -1895,6 +1895,7 @@ annotation/export tool you use) and is published directly from there.</p>
 (<code>train/images</code>, <code>train/labels</code>, …) needs to be reorganised first. Images can be
 nested in subfolders inside each split. A label file shares its image's relative
 path (<code>images/train/site-a/0001.jpg</code> ↔ <code>labels/train/site-a/0001.txt</code>).</p>
+<p>Hidden files and folders (<code>.env</code>, <code>.DS_Store</code>, <code>.git</code>…) and <code>__MACOSX</code> are never published, wherever they are.</p>
 <p><code>data.yaml</code> is the standard YOLO training config (split paths, number of classes, class
 id → name mapping). It can additionally carry a handful of optional descriptive keys —
 harmless to any YOLO trainer, which simply ignores keys it doesn't recognise:</p>
