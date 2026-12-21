@@ -519,6 +519,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="2. Raw dataset layout">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#optional-documentation-sections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional documentation sections
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1808,6 +1825,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="2. Raw dataset layout">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#optional-documentation-sections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional documentation sections
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1938,6 +1972,68 @@ harmless to any YOLO trainer, which simply ignores keys it doesn't recognise:</p
 <a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="w">  </span><span class="nt">start</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2020-10-19</span>
 <a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="w">  </span><span class="nt">end</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2023-03-17</span>
 </code></pre></div>
+<h3 id="optional-documentation-sections">Optional documentation sections</h3>
+<p>Besides the descriptive keys, <code>data.yaml</code> can carry sections that document the dataset
+scientifically. Every one is optional, and nothing is invented: what you leave out is not
+written.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">acquisition</span><span class="p">:</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">How the images were obtained (cameras, sensors, external sources…).</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">period</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">start</span><span class="p">:</span><span class="w"> </span><span class="nv">2026-01-01</span><span class="p p-Indicator">,</span><span class="nt"> end</span><span class="p">:</span><span class="w"> </span><span class="nv">2026-01-31</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nt">annotation</span><span class="p">:</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="nt">tool</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CVAT</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="nt">criteria</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">What counts as an object and how a box is drawn.</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="nt">annotators</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Jane Doe</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="nt">inclusion_criteria</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Which images and objects were kept, and which were left out.</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="nt">preprocessing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Resizing, normalization, removal of duplicates…</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="nt">limitations</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">When the dataset should not be used or generalized.</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="nt">usage</span><span class="p">:</span><span class="w">                             </span><span class="c1"># &quot;Reproducibility and usage&quot; in the README</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">  </span><span class="nt">yolo_version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ultralytics &gt;= 8.3</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">  </span><span class="nt">python</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;&gt;=3.10&quot;</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">  </span><span class="nt">dependencies</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ultralytics</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">  </span><span class="nt">train_example</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">yolo detect train data=data.yaml model=yolo11n.pt epochs=50 imgsz=640</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="nt">related_publications</span><span class="p">:</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">citation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Doe, J. (2026). A paper about this dataset.</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">    </span><span class="nt">doi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.1234/example</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="nt">contact</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Jane Doe</span><span class="p p-Indicator">,</span><span class="nt"> email</span><span class="p">:</span><span class="w"> </span><span class="nv">jane.doe@example.org</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>A Zenodo or B2SHARE record keeps loose files, no folders, so the documents are written beside
+the README (not in a <code>documentation/</code> folder):</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>methodology.md</code></td>
+<td>there is an <code>acquisition</code>, <code>inclusion_criteria</code>, <code>preprocessing</code> or <code>limitations</code></td>
+</tr>
+<tr>
+<td><code>annotation_guidelines.md</code></td>
+<td>there is an <code>annotation</code></td>
+</tr>
+<tr>
+<td><code>data_dictionary.md</code></td>
+<td>always: the classes, the files and how to read a label</td>
+</tr>
+<tr>
+<td><code>quality_report.md</code></td>
+<td>always: totals, objects per image, empty images, resolutions, shares per split and class, duplicates between splits and the result of the structure checks</td>
+</tr>
+<tr>
+<td><code>dataset_metadata.json</code></td>
+<td>always: the metadata of the dataset, the sections and the statistics</td>
+</tr>
+</tbody>
+</table>
+<p>If your dataset has <code>documentation/&lt;name&gt;.md</code> with one of those names, it is copied as it is
+and nothing is written in its place. The checksums manifest covers them all, and the README
+lists them. The <em>quality report</em> reads every image once (for its size and to find
+duplicates), so it takes as long as reading the dataset. In the README's <em>Acknowledgements</em>,
+the standard text thanks for the data collection and the annotation only if the dataset
+declares <code>acquisition</code> or <code>annotation</code>.</p>
 <p>In the web app, the metadata step edits these descriptive keys on a copy of
 <code>data.yaml</code> kept inside the session — your own dataset directory is never modified.
 The publisher and rights holder are picked from the organizations configured in
