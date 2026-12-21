@@ -12,6 +12,8 @@ README_FILENAME = "README.md"
 CITATION_FILENAME = "CITATION.cff"
 RECORD_FILENAME = "zenodo_record.json"
 SANDBOX_DOI_DESCRIPTION = "Zenodo Sandbox DOI for workflow testing only"
+# What a README says after the DOI of the sandbox, which is not citable.
+SANDBOX_DOI_NOTE = "(Zenodo Sandbox DOI, for testing only)"
 SANDBOX_NOTES = (
     "This CITATION.cff contains a Zenodo Sandbox DOI for workflow testing only. "
     "Do not use the Sandbox DOI for formal citation."
@@ -80,6 +82,26 @@ def zip_filename(product_type: str) -> str:
         ('camtrapdp.zip', 'yolo.zip')
     """
     return SELF_CONTAINED_ZIP_FILENAME if product_type == "camtrapdp" else f"{product_type}.zip"
+
+
+def readme_doi_text(doi: str, environment: str) -> str:
+    """What a README cites for a DOI: its address, and for the sandbox a note that it is only for testing.
+
+    Args:
+        doi: The DOI.
+        environment: ``sandbox`` or ``production``.
+
+    Returns:
+        The text.
+
+    Examples:
+        >>> readme_doi_text("10.5281/zenodo.1", "production")
+        'https://doi.org/10.5281/zenodo.1'
+        >>> readme_doi_text("10.5072/zenodo.1", "sandbox")
+        'https://doi.org/10.5072/zenodo.1 (Zenodo Sandbox DOI, for testing only)'
+    """
+    url = f"https://doi.org/{doi}"
+    return f"{url} {SANDBOX_DOI_NOTE}" if environment == "sandbox" else url
 
 
 def citation_url(*, self_contained: bool, hfh_repo_id: Optional[str], homepage: Optional[str]) -> str:

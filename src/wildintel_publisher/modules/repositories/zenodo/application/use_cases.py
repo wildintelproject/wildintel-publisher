@@ -30,6 +30,7 @@ from wildintel_publisher.modules.repositories.zenodo.domain.deposit import (
     PLACEHOLDER_CITATION_URL,
     PLACEHOLDER_REPO_ID,
     README_FILENAME,
+    readme_doi_text,
     RECORD_FILENAME,
     REPOSITORY_CODE,
     SANDBOX_DOI_DESCRIPTION,
@@ -340,8 +341,7 @@ class ZenodoUseCases(ZenodoService):
         record_url = deposition.get("links", {}).get("html") or f"{base_url(environment)}/deposit/{deposition_id}"
         if doi:
             self.cite_doi(output_dir / CITATION_FILENAME, doi=doi, record_url=record_url, environment=environment)
-            if environment != "sandbox":
-                self._files.replace_text(output_dir / README_FILENAME, PLACEHOLDER_CITATION_URL, f"https://doi.org/{doi}")
+            self._files.replace_text(output_dir / README_FILENAME, PLACEHOLDER_CITATION_URL, readme_doi_text(doi, environment))
             self._export.write_checksums(output_dir)
             self._say(f"[green]✔  DOI reserved ahead of upload: {doi}[/green]")
 
@@ -431,9 +431,9 @@ class ZenodoUseCases(ZenodoService):
         if not self._files.is_file(citation):
             raise NotPrepared(f"{citation} not found — run 'hfh prepare' first.")
         self.cite_doi(citation, doi=doi, record_url=record["record_url"], environment=record["environment"])
-        # A sandbox DOI is never the main one: the README keeps citing its own repository.
-        if record["environment"] != "sandbox":
-            self._export.set_readme_citation_url(hfh_output_dir / README_FILENAME, record["record_url"])
+        # The sandbox DOI is written too, with the note that it is only for testing; a real record is cited by its address.
+        cited = readme_doi_text(doi, "sandbox") if record["environment"] == "sandbox" else record["record_url"]
+        self._export.set_readme_citation_url(hfh_output_dir / README_FILENAME, cited)
         self._export.write_checksums(hfh_output_dir)
         self._say(f"[green]✔  DOI {doi} reflected in {citation}.[/green]")
         self._say("   Re-upload with [bold]hfh upload[/bold] to publish the change.")
