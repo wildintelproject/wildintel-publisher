@@ -49,6 +49,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- Web: the metadata step of an AI Dataset ("Describe your dataset") is shown in four sections (Overview & Core, Credits & Rights, Funding & Notes, Documentation), each with its state, and Back and Continue move between them; the steps of the publishing wizard are cards (#151).
 - AI Dataset: `language`, `grants` and the `related_publications`, `contact` and `ror` of an author of `data.yaml` reach the Zenodo record (language, grants, references with their DOI as related identifiers, a *Contact person* contributor) and `dataset_metadata.json`, and can be edited in the web app. `ror` also in the authors of the settings (#149).
 - YOLO: the documents of the dataset (methodology, annotation guidelines, data dictionary, quality report) are also written
   to Hugging Face Hub, in a `documentation/` folder, and the README lists them. The annotators are listed like the

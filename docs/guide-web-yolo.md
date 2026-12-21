@@ -58,12 +58,23 @@ repository, and the Zenodo/B2SHARE record to create the new version from. For a 
 those fields are hidden instead, and the Hugging Face Hub form warns if the repository you type
 already exists.
 
-The last step, **Describe your dataset**, is a form in cards. *What we found in your dataset*
-is read from your files (classes and images per split) and can't be changed. The rest is
-yours: *About the dataset* (title, description, version, homepage), *License*, *Authors*,
-*Publisher and rights holder* and, optionally, *Funding and acknowledgements*. Each card gets
-a green tick once it is complete. Title and description are required to continue, together with
-a license, a version and at least one author.
+The last step, **Describe your dataset**, is a form in four sections, one shown at a time; the list at
+the top says the state of each (a green tick when it is ready, *Optional*, or how many fields are
+filled in):
+
+1. **Overview & Core:** title, version, description, homepage, keywords, language and license. The
+   classes and the images per split, read from your files, are shown above them and can't be changed.
+2. **Credits & Rights:** the authors (name, organization, the ROR of the organization, ORCID), the
+   publisher and the rights holder.
+3. **Funding & Notes:** an additional funding text, the grants (funder DOI and grant code) and the
+   acknowledgements.
+4. **Documentation:** acquisition, annotation and annotators, technical environment, related
+   publications and contact.
+
+**Back** and **Continue** move between the sections and are never blocked; the last **Continue**
+leaves the step, and it waits until what is required is there (title, description, a version newer
+than the last published one, a license and at least one author). Next to them, a line counts the
+required fields that are ready.
 
 The name of an author, the publisher and the rights holder are text fields that suggest the
 known ones as you type (those saved in the settings), but accept anything. Picking a known

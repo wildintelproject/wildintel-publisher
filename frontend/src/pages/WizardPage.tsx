@@ -44,7 +44,7 @@ import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import RecordSourcePanel, { type Credentials } from '../components/RecordSourcePanel'
 import { ComparisonNotice, ConflictNotices } from '../components/RecordNotices'
 import { identifierToLookUp, lastVersion } from '../publications'
-import { withOrganizationDefaults, yoloMetadataForSave, yoloMetadataValid } from '../yoloMetadata'
+import { withOrganizationDefaults, YOLO_SECTIONS, yoloMetadataForSave, yoloMetadataValid, yoloRequirements } from '../yoloMetadata'
 import { missingRequiredFields } from '../types'
 import { CAMTRAPDP_CONTRIBUTOR_ROLES, PUBLISHABLE_PRODUCTS } from '../types'
 import type {
@@ -560,6 +560,8 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   }
   const [yoloDataset, setYoloDataset] = useState<YoloDataYamlFields | null>(null)
   const [yoloMetadata, setYoloMetadata] = useState<YoloDataYamlMetadata>({ authors: [], copyright_holders: [] })
+  // Which of the sections of the metadata editor is shown (see YOLO_SECTIONS); the Back and Continue of the step move between them.
+  const [yoloSection, setYoloSection] = useState(0)
   const [yoloOrganizationWarnings, setYoloOrganizationWarnings] = useState<string[]>([])
   const [yoloDatasetError, setYoloDatasetError] = useState<string | null>(null)
   // AI model — the editor of model.yaml, written back before generateProductMetadata, which reads it from there.
@@ -1234,6 +1236,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
     if (download.status !== 'done' || !download.path || productType !== 'yolo' || organizationOptions.length === 0) return
     setYoloDataset(null)
     setYoloDatasetError(null)
+    setYoloSection(0)
     api.yoloDataYamlFields(download.path)
       .then(async (fields) => {
         const { metadata, warnings } = withOrganizationDefaults({
@@ -1639,6 +1642,10 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   }
   const partStatus = (part: 'kind' | 'find' | 'review') =>
     partRank[part] > partRank[metadataReached] ? 'locked' : metadataPart === part ? 'open' : 'done'
+  // YOLO: the editor has its own sections, and the Back and Continue of the step move between them before they leave the step.
+  const yoloSections = productType === 'yolo'
+  const yoloLastSection = yoloSection === YOLO_SECTIONS.length - 1
+  const yoloRequired = yoloRequirements(yoloMetadata, previousVersion)
   const reviewMetadata = (content: ReactNode) => !metadataSteps ? content : (
     <WizardStep n={isVersion ? 3 : 2} title={productType === 'yolo' ? 'Describe your dataset' : productType === 'ai_model' ? 'Describe your model' : productType === 'image_gallery' ? 'Describe your gallery' : 'Review metadata'} status={!publicationReady ? 'locked' : partStatus('review')} canEdit={!preprocessing} onEdit={() => goToPart('review')}
                 description={productType === 'camtrapdp'
@@ -1646,11 +1653,33 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                   : 'Check what we found and fill in the rest. Everything marked Required is needed to publish.'}>
       {content}
       <div className="flex items-center justify-between gap-3 mt-6">
-        <button type="button" className={btnOutline} disabled={preprocessing} onClick={() => goToPart(isVersion ? 'find' : 'kind')}><span aria-hidden="true">← </span>Back</button>
-        <button type="button" className={`${btnPrimary} flex items-center gap-2`} disabled={metadataContinueDisabled} onClick={handleContinueToPreprocessing}>
-          {preprocessing && <SmallSpinner />}
-          {preprocessing ? (s3Progress?.status === 'running' ? 'Uploading images…' : 'Processing…') : 'Continue'}
-        </button>
+        <button
+          type="button" className={btnOutline} disabled={preprocessing}
+          onClick={() => (yoloSections && yoloSection > 0 ? setYoloSection(yoloSection - 1) : goToPart(isVersion ? 'find' : 'kind'))}
+        ><span aria-hidden="true">← </span>Back</button>
+        {yoloSections && (
+          <span
+            role="status"
+            className={`hidden sm:inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-full border ${yoloRequired.ready === yoloRequired.total
+              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+              : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400'}`}
+          >
+            {yoloRequired.ready === yoloRequired.total ? '✓ ' : ''}{yoloRequired.ready} of {yoloRequired.total} required fields ready
+          </span>
+        )}
+        {yoloSections && !yoloLastSection ? (
+          <button type="button" className={btnPrimary} onClick={() => setYoloSection(yoloSection + 1)}>
+            Continue<span aria-hidden="true"> →</span>
+          </button>
+        ) : (
+          <button
+            type="button" className={`${btnPrimary} flex items-center gap-2`} onClick={handleContinueToPreprocessing}
+            disabled={metadataContinueDisabled || (yoloSections && yoloRequired.ready < yoloRequired.total)}
+          >
+            {preprocessing && <SmallSpinner />}
+            {preprocessing ? (s3Progress?.status === 'running' ? 'Uploading images…' : 'Processing…') : 'Continue'}
+          </button>
+        )}
       </div>
     </WizardStep>
   )
@@ -1986,6 +2015,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
               dataset={yoloDataset} value={yoloMetadata} onChange={setYoloMetadata}
               organizations={organizationOptions} authorOptions={authorOptions} organizationWarnings={yoloOrganizationWarnings}
               previousVersion={previousVersion} acknowledgementsSuffix={acknowledgementsSuffix}
+              section={yoloSection} onSectionChange={setYoloSection}
             />
           )}
 
