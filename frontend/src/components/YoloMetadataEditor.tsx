@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Organization, ProductAuthor, ProductLicense, YoloDataYamlFields, YoloDataYamlMetadata } from '../types'
 import { COMMON_LICENSES, findCommonLicense } from '../licenses'
@@ -141,15 +141,22 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
     const count = id === 'funding' ? notes : documents
     return <span className="text-xs px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">{count > 0 ? `${count} filled` : 'Optional'}</span>
   }
-  const listRef = useRef<HTMLDivElement>(null)
-  const open = (index: number) => {
-    onSectionChange(index)
-    listRef.current?.scrollIntoView?.({ block: 'nearest' })
-  }
+  const contentRef = useRef<HTMLDivElement>(null)
+  const firstRender = useRef(true)
+  // The cursor goes to the first field of the section chosen, and the field is centred on the screen: whoever was at the end of the
+  // previous section never finds an empty half. Not when the editor opens, so it does not take the focus from the page.
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return }
+    const first = contentRef.current?.querySelector<HTMLElement>('input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])')
+    if (!first) return
+    first.focus({ preventScroll: true })
+    first.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  }, [section])
+  const open = (index: number) => onSectionChange(index)
 
   return (
     <div className="space-y-5">
-      <div ref={listRef} className="space-y-1" role="tablist" aria-label="Sections of the metadata">
+      <div className="space-y-1" role="tablist" aria-label="Sections of the metadata">
         {YOLO_SECTIONS.map((item, index) => (
           <button
             key={item.id} type="button" role="tab" aria-selected={section === index} onClick={() => open(index)}
@@ -164,6 +171,14 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
       </div>
       <Notice kind="info">Your changes are saved to a working copy. The original dataset folder is never changed.</Notice>
 
+      <div key={section} ref={contentRef} className="section-enter space-y-5">
+        <div>
+          <span className="inline-flex items-center gap-2 px-3 py-1 text-xs font-mono rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
+            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-blue-500" />
+            {String(section + 1).padStart(2, '0')} / {String(YOLO_SECTIONS.length).padStart(2, '0')} · {YOLO_SECTIONS[section].title}
+          </span>
+          <h3 className="mt-2 text-2xl font-bold text-zinc-900 dark:text-zinc-100">{YOLO_SECTIONS[section].title}</h3>
+        </div>
       {section === 0 && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/40">
@@ -397,6 +412,7 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
       )}
 
       {section === 3 && <YoloDocumentationEditor value={value} onChange={onChange} />}
+      </div>
     </div>
   )
 }

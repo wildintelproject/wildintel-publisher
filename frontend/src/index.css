@@ -27,3 +27,20 @@ body {
 #root {
   min-height: 100vh;
 }
+
+/* The section of a metadata editor that has just been chosen comes up and flashes blue for an instant, to show that the content changed. */
+@keyframes section-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes section-flash {
+  from { box-shadow: 0 0 0 2px rgb(29 107 243 / 0.9); }
+  to { box-shadow: 0 0 0 2px rgb(29 107 243 / 0); }
+}
+.section-enter {
+  border-radius: 0.75rem;
+  animation: section-in 220ms ease-out, section-flash 700ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .section-enter { animation: none; }
+}
