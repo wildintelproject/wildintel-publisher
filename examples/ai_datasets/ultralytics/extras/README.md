@@ -11,7 +11,10 @@ shapes on a drawn scene), not real photographs.
 .
 ├── data.yaml                  ← YOLO config + title, description, version, license,
 │                                authors (with affiliation), publisher, copyright
-│                                holders and extra funding text
+│                                holders, extra funding text and every optional
+│                                documentation section (acquisition, annotation,
+│                                inclusion criteria, preprocessing, limitations,
+│                                usage, related publications, contact)
 ├── images/{train,val,test}/   ← .jpg files
 ├── labels/{train,val,test}/   ← one .txt per image: `class cx cy w h`, normalized
 │                                (an empty .txt is a background image: class "Empty")
