@@ -5,6 +5,8 @@ license: AGPL-3.0
 authors:
 - name: Jane Researcher
   affiliation: WildINTEL Example Institute
+  orcid: 0000-0002-1825-0097
+  ror: https://ror.org/03a1kt624
 task: object detection
 architecture: YOLOv8n
 framework: Ultralytics
@@ -19,3 +21,47 @@ metrics:
 limitations: It is not a real model.
 training_dataset: https://github.com/wildintelproject/wildintel-publisher/tree/development/examples/ai_datasets/ultralytics/basic
 code_url: https://github.com/wildintelproject/wildintel-publisher
+language: eng
+grants:
+- funder_doi: 10.13039/501100000780
+  code: '101052342'
+  funder: European Commission
+  title: WildINTEL
+contact:
+  name: Jane Researcher
+  email: jane.researcher@example.org
+parameters: 3.2M
+intended_use: Counting the shapes of a drawing in a teaching example. It is not meant for any real detection task.
+out_of_scope: Any use on photographs of animals or people.
+ethics: The training images are drawings, with no people and no personal data.
+base_model:
+  name: YOLOv8n
+  url: https://github.com/ultralytics/ultralytics
+  license: AGPL-3.0
+training:
+  methodology: Fine-tuned from the pretrained YOLOv8n weights on the synthetic shapes dataset, with the default augmentation.
+  epochs: 100
+  hardware: One consumer GPU with 8 GB
+  hyperparameters:
+    batch: 16
+    lr0: 0.01
+    imgsz: 320
+evaluation:
+  dataset: A held-out split of the synthetic shapes dataset, never used in the training.
+  inference_time: 4 ms per image
+  hardware: One consumer GPU with 8 GB
+  framework_version: ultralytics 8.3
+  per_class:
+    circle: {precision: '0.95', recall: '0.91'}
+    square: {precision: '0.92', recall: '0.90'}
+    triangle: {precision: '0.89', recall: '0.86'}
+usage:
+  python: '3.11'
+  dependencies: [ultralytics>=8.3, torch>=2.2]
+  inference_example: |
+    from ultralytics import YOLO
+    model = YOLO("weights/best.pt")
+    results = model("shapes.png")
+related_publications:
+- citation: Jocher, G. et al. (2023). Ultralytics YOLOv8.
+  doi: 10.5281/zenodo.3908559
