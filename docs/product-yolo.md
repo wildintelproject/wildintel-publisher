@@ -77,6 +77,7 @@ authors:
   - name: Jane Doe
     affiliation: My Institution
     orcid: 0000-0002-1825-0097       # optional: the iD, or its address on orcid.org
+    ror: https://ror.org/03a1kt624   # optional: the ROR of the organization of the affiliation (not of the person), or its identifier
 homepage: https://example.org
 keywords: [camera-trap, wildlife]   # a list, or words separated by commas
 funding: Additional support by the Example Foundation.   # appended to "Funding"
@@ -118,7 +119,20 @@ related_publications:
   - citation: Doe, J. (2026). A paper about this dataset.
     doi: 10.1234/example
 contact: {name: Jane Doe, email: jane.doe@example.org}
+language: eng                      # three letters (ISO 639-3); "en", "es"… also read
+grants:                            # the grants that funded it
+  - {funder_doi: 10.13039/501100000780, code: "101052342", funder: European Commission, title: WildINTEL}
 ```
+
+What reaches a Zenodo record besides the documents:
+
+| `data.yaml` | In the record |
+|---|---|
+| `language` | the language of the record (`eng`, `spa`…), and `dataset_metadata.json` |
+| `grants` | the grants of the record (`funder DOI::code`), the *Funding* section of the README and `dataset_metadata.json`. Zenodo only accepts a funder and a grant it knows: if it refuses one, the upload says so |
+| `related_publications` | the references of the record; one with a DOI is also a related identifier, "is referenced by" |
+| `contact.name` | a contributor of type *Contact person*, and the `contact` of CITATION.cff. The email is never sent: the record is public |
+| `ror` of an author | `metadata.json` and `dataset_metadata.json`. Zenodo's deposit API has no field for it in the creators, so it is not sent there |
 
 A Zenodo or B2SHARE record keeps loose files, no folders, so the documents are written beside
 the README (not in a `documentation/` folder). Hugging Face Hub does keep folders, so there the same

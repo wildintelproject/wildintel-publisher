@@ -263,15 +263,15 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
                   onClick={() => set('authors', value.authors.filter((_, j) => j !== i))}
                 >✕</button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
                   <FieldLabel label="Name" required />
                   <SuggestInput
                     ariaLabel={`Author ${i + 1} name`}
                     className={authorIsInvalid(author) ? invalidInputClass : inputClass}
                     value={author.name ?? ''} onChange={(text) => setAuthor(i, 'name', text)}
-                    options={availableAuthors.map((a) => ({ value: a.name ?? '', detail: a.affiliation ?? undefined, affiliation: a.affiliation ?? '' }))}
-                    onPick={(picked) => set('authors', value.authors.map((a, j) => (j === i ? { ...a, name: picked.value, affiliation: picked.affiliation } : a)))}
+                    options={availableAuthors.map((a) => ({ value: a.name ?? '', detail: a.affiliation ?? undefined, affiliation: a.affiliation ?? '', ror: a.ror ?? '' }))}
+                    onPick={(picked) => set('authors', value.authors.map((a, j) => (j === i ? { ...a, name: picked.value, affiliation: picked.affiliation, ror: picked.ror } : a)))}
                   />
                 </div>
                 <div>
@@ -279,6 +279,13 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
                   <input
                     aria-label={`Author ${i + 1} affiliation`} className={inputClass}
                     value={author.affiliation ?? ''} onChange={(e) => setAuthor(i, 'affiliation', e.target.value)}
+                  />
+                </div>
+                <div>
+                  <FieldLabel label="ROR of the organization" required={false} />
+                  <input
+                    aria-label={`Author ${i + 1} ROR`} className={`${inputClass} font-mono`} placeholder="03yxnpp24"
+                    value={author.ror ?? ''} onChange={(e) => setAuthor(i, 'ror', e.target.value)}
                   />
                 </div>
                 <div>

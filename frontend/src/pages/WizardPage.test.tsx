@@ -701,7 +701,7 @@ describe('WizardPage YOLO metadata editor', () => {
       copyright_holders: ['University of Huelva'],
       // the optional documentation sections travel back too, empty: saving without them would remove them from data.yaml
       acquisition: null, annotation: null, inclusion_criteria: '', preprocessing: '', limitations: '', usage: null,
-      related_publications: [], contact: null,
+      related_publications: [], contact: null, language: '', grants: [],
     }, 'yolo-session')
     expect(mockedApi.updateYoloDataYaml.mock.invocationCallOrder[0])
       .toBeLessThan(mockedApi.generateProductMetadata.mock.invocationCallOrder.at(-1)!)

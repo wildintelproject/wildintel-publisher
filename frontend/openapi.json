@@ -398,6 +398,18 @@
             ],
             "description": "Author's ORCID iD, such as 0000-0002-1825-0097; the address of orcid.org is taken off.",
             "title": "Orcid"
+          },
+          "ror": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ROR identifier of the organization of the affiliation, such as 03yxnpp24; the address of ror.org is taken off.",
+            "title": "Ror"
           }
         },
         "required": [
@@ -435,6 +447,17 @@
               }
             ],
             "title": "Orcid"
+          },
+          "ror": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ror"
           }
         },
         "required": [
@@ -2868,6 +2891,47 @@
         "title": "GenerateMetadataRequest",
         "type": "object"
       },
+      "Grant": {
+        "description": "A grant that funded the dataset: the DOI of the funder and the code of the grant, which is how Zenodo names it.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "funder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funder"
+          },
+          "funder_doi": {
+            "title": "Funder Doi",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "funder_doi",
+          "code"
+        ],
+        "title": "Grant",
+        "type": "object"
+      },
       "HFHConfigAnswer": {
         "additionalProperties": false,
         "description": "The defaults of the settings, without the token.",
@@ -4230,6 +4294,17 @@
               }
             ],
             "title": "Orcid"
+          },
+          "ror": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ror"
           }
         },
         "title": "ProductAuthor",
@@ -6736,6 +6811,13 @@
             ],
             "title": "Funding"
           },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/Grant"
+            },
+            "title": "Grants",
+            "type": "array"
+          },
           "homepage": {
             "anyOf": [
               {
@@ -6768,6 +6850,17 @@
             },
             "title": "Keywords",
             "type": "array"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
           },
           "license": {
             "anyOf": [
@@ -7236,6 +7329,17 @@
               }
             ],
             "title": "Orcid"
+          },
+          "ror": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ror"
           }
         },
         "required": [

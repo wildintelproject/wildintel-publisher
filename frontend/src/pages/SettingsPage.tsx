@@ -960,6 +960,10 @@ function AuthorDialog({ item, onChange, onRemove, onClose }: {
         value={item.affiliation ?? ''} onChange={(v) => onChange({ affiliation: v || null })}
       />
       <TextField
+        label="ROR of the organization" hint="Optional: the identifier of the organization of the affiliation, such as 03yxnpp24, or its address on ror.org." mono
+        value={item.ror ?? ''} onChange={(v) => onChange({ ror: v || null })}
+      />
+      <TextField
         label="ORCID" hint="Optional: the iD, such as 0000-0002-1825-0097, or its address on orcid.org." mono
         value={item.orcid ?? ''} onChange={(v) => onChange({ orcid: v || null })}
       />

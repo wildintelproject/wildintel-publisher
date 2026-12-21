@@ -293,7 +293,8 @@ class ZenodoUseCases(ZenodoService):
             related_identifier_url=hub_url(hfh_repo_id, hub_kind(meta.get("product_type"))) if hfh_repo_id else None,
             version=meta.get("version"), collection_period=meta.get("collection_period"),
             product_type=meta.get("product_type"), training_dataset=meta.get("training_dataset"), code_url=meta.get("code_url"),
-            keywords=meta.get("keywords"),
+            keywords=meta.get("keywords"), language=meta.get("language"), grants=meta.get("grants"),
+            references=meta.get("references"), contact=meta.get("contact"),
         )
         api = self._api
         checksums: dict[str, str] = {}  # of what the deposition holds

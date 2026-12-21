@@ -70,6 +70,8 @@ export interface ProductAuthor {
   affiliation?: string | null
   /** The ORCID iD, such as 0000-0002-1825-0097. */
   orcid?: string | null
+  /** The ROR identifier of the organization of the affiliation, such as 03yxnpp24 (not of the person). */
+  ror?: string | null
 }
 
 /** Headline fields read from an already-obtained product's metadata.json
@@ -334,6 +336,8 @@ export interface DatapackageFields {
 export interface YoloAcquisition { description?: string | null; period?: { start?: string | null; end?: string | null } | null }
 export interface YoloAnnotation { tool?: string | null; criteria?: string | null; annotators?: ProductAuthor[] }
 export interface YoloUsage { yolo_version?: string | null; python?: string | null; dependencies?: string[]; train_example?: string | null }
+/** A grant that funded the dataset: Zenodo links the record to it by the DOI of the funder and the code of the grant. */
+export interface YoloGrant { funder_doi: string; code: string; funder?: string | null; title?: string | null }
 export interface YoloPublication { citation: string; doi?: string | null }
 export interface YoloContact { name?: string | null; email?: string | null }
 
@@ -365,6 +369,9 @@ export interface YoloDataYamlMetadata {
   usage?: YoloUsage | null
   related_publications?: YoloPublication[]
   contact?: YoloContact | null
+  /** Three letters (ISO 639-3), such as eng; "en" also reads. */
+  language?: string | null
+  grants?: YoloGrant[]
 }
 
 /** YoloDataYamlMetadata as read back from the working copy's data.yaml,

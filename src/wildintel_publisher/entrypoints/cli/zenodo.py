@@ -11,6 +11,7 @@ from typing import Optional
 import typer
 from rich.console import Console
 
+from wildintel_publisher.entrypoints.cli.hub_default import hub_repo_to_link
 from wildintel_publisher.entrypoints.cli.services import service
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
 from wildintel_publisher.entrypoints.config import (
@@ -76,11 +77,11 @@ def prepare(
         ),
     ),
     hfh_repo_id: Optional[str] = typer.Option(
-        settings.HFH.repo_id, "--hfh-repo-id",
+        None, "--hfh-repo-id",
         help=(
             "HuggingFace Hub repository where the images live — linked from README.md, and (unless "
             "--self-contained) used to rewrite media.csv's filePath to the predictable HuggingFace "
-            "Hub URL of each file."
+            "Hub URL of each file. A Camtrap DP defaults to HFH.repo_id of the settings; any other product, to none."
         ),
     ),
     self_contained: Optional[bool] = typer.Option(
@@ -135,7 +136,7 @@ def prepare(
             input_dir=resolved_input_dir,
             output_dir=resolved_output_dir,
             metadata=settings.ZENODO,
-            hfh_repo_id=hfh_repo_id,
+            hfh_repo_id=hub_repo_to_link(hfh_repo_id, resolved_input_dir, settings.HFH.repo_id),
             self_contained=self_contained,
             version=version,
             image_timeout=timeout,
@@ -167,8 +168,8 @@ def upload(
         help="Zenodo communities, comma-separated. Defaults to the one saved for the environment. (ZENODO.sandbox_communities/production_communities)",
     ),
     hfh_repo_id: Optional[str] = typer.Option(
-        settings.HFH.repo_id, "--hfh-repo-id",
-        help="HuggingFace Hub repository to link via related_identifiers.",
+        None, "--hfh-repo-id",
+        help="HuggingFace Hub repository to link via related_identifiers. A Camtrap DP defaults to HFH.repo_id of the settings; any other product, to none.",
     ),
     existing_deposition_id: Optional[str] = typer.Option(
         None, "--existing-deposition-id",
@@ -187,7 +188,7 @@ def upload(
     try:
         service(ZenodoService).upload(
             resolved_output_dir, token=token, environment=environment,
-            communities=communities, hfh_repo_id=hfh_repo_id, existing_deposition_id=existing_deposition_id,
+            communities=communities, hfh_repo_id=hub_repo_to_link(hfh_repo_id, resolved_output_dir, settings.HFH.repo_id), existing_deposition_id=existing_deposition_id,
         )
     except Exception as exc:
         logging.error("Could not upload the record to Zenodo: %s", exc)

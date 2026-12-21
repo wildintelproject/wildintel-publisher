@@ -2322,6 +2322,11 @@ export interface components {
              * @description Author's ORCID iD, such as 0000-0002-1825-0097; the address of orcid.org is taken off.
              */
             orcid?: string | null;
+            /**
+             * Ror
+             * @description ROR identifier of the organization of the affiliation, such as 03yxnpp24; the address of ror.org is taken off.
+             */
+            ror?: string | null;
         };
         /**
          * AuthorAnswer
@@ -2334,6 +2339,8 @@ export interface components {
             name: string;
             /** Orcid */
             orcid?: string | null;
+            /** Ror */
+            ror?: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -3392,6 +3399,20 @@ export interface components {
             session_task_id?: string | null;
         };
         /**
+         * Grant
+         * @description A grant that funded the dataset: the DOI of the funder and the code of the grant, which is how Zenodo names it.
+         */
+        Grant: {
+            /** Code */
+            code: string;
+            /** Funder */
+            funder?: string | null;
+            /** Funder Doi */
+            funder_doi: string;
+            /** Title */
+            title?: string | null;
+        };
+        /**
          * HFHConfigAnswer
          * @description The defaults of the settings, without the token.
          */
@@ -3889,6 +3910,8 @@ export interface components {
             name?: string | null;
             /** Orcid */
             orcid?: string | null;
+            /** Ror */
+            ror?: string | null;
         };
         /**
          * ProductLicense
@@ -4885,6 +4908,8 @@ export interface components {
             description?: string | null;
             /** Funding */
             funding?: string | null;
+            /** Grants */
+            grants?: components["schemas"]["Grant"][];
             /** Homepage */
             homepage?: string | null;
             /** Inclusion Criteria */
@@ -4893,6 +4918,8 @@ export interface components {
             input_dir: string;
             /** Keywords */
             keywords?: string[];
+            /** Language */
+            language?: string | null;
             license?: components["schemas"]["YoloLicense"] | null;
             /** Limitations */
             limitations?: string | null;
@@ -5015,6 +5042,8 @@ export interface components {
             name: string;
             /** Orcid */
             orcid?: string | null;
+            /** Ror */
+            ror?: string | null;
         };
         /**
          * YoloDeepChecksRequest

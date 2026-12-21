@@ -13,6 +13,7 @@ from typing import Annotated, Any, Optional
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError, field_validator, model_validator
 
+from wildintel_publisher.shared.language import normalize_language
 from wildintel_publisher.shared.orcid import normalize_orcid
 
 METHODOLOGY_FILENAME = "methodology.md"
@@ -206,6 +207,37 @@ class Publication(BaseModel):
         return value.strip()
 
 
+class Grant(BaseModel):
+    """A grant that funded the dataset: the DOI of the funder and the code of the grant, which is how Zenodo names it."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    funder_doi: str
+    code: str
+    funder: Text = None
+    title: Text = None
+
+    @field_validator("funder_doi")
+    @classmethod
+    def _a_funder_doi(cls, value: str) -> str:
+        """The DOI of the funder (Crossref Funder ID), without the address of doi.org."""
+        text = value.strip()
+        for prefix in ("https://doi.org/", "http://doi.org/", "doi.org/", "doi:"):
+            if text.lower().startswith(prefix):
+                text = text[len(prefix):]
+        if not text.startswith("10.") or "/" not in text:
+            raise ValueError(f"{value!r} is not the DOI of a funder (like 10.13039/501100000780)")
+        return text
+
+    @field_validator("code")
+    @classmethod
+    def _a_code(cls, value: str) -> str:
+        """A grant has a code."""
+        if not value.strip():
+            raise ValueError("a grant needs its code")
+        return value.strip()
+
+
 class Contact(BaseModel):
     """Who answers about the dataset."""
 
@@ -243,6 +275,15 @@ class Documentation(BaseModel):
     usage: Optional[Usage] = None
     related_publications: list[Publication] = Field(default_factory=list)
     contact: Optional[Contact] = None
+    # Record-level data for the repositories rather than text of a document: three letters ISO 639-3, and the grants of the funders.
+    language: Text = None
+    grants: list[Grant] = Field(default_factory=list)
+
+    @field_validator("language")
+    @classmethod
+    def _a_language(cls, value: Optional[str]) -> Optional[str]:
+        """The language as three letters."""
+        return normalize_language(value) if value else None
 
     @property
     def is_empty(self) -> bool:

@@ -1,7 +1,7 @@
 """What a Zenodo deposition is told and what it answers. sandbox.zenodo.org for tests (no real DOI), zenodo.org for real."""
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
 DEFAULT_VERSION = "1.0"
 # A DOI source, unlike HFH: see modules.publishing.
@@ -207,11 +207,33 @@ def is_already_published(deposition: dict) -> bool:
     return False
 
 
+def _doi_of(value: Optional[str]) -> Optional[str]:
+    """A DOI without the address of doi.org.
+
+    Args:
+        value: What was written.
+
+    Returns:
+        The DOI, or None if blank or not one.
+
+    Examples:
+        >>> _doi_of("https://doi.org/10.1000/x"), _doi_of(" 10.1000/x "), _doi_of("nope"), _doi_of(None)
+        ('10.1000/x', '10.1000/x', None, None)
+    """
+    text = (value or "").strip()
+    for prefix in ("https://doi.org/", "http://doi.org/", "doi.org/", "doi:"):
+        if text.lower().startswith(prefix):
+            text = text[len(prefix):]
+    return text if text.startswith("10.") and "/" in text else None
+
+
 def build_zenodo_metadata(
     *, title: str, description: str, authors: list, license_id: str, communities: Optional[str],
     related_identifier_url: Optional[str], version: Optional[str] = None,
     collection_period: Optional[dict] = None, product_type: Optional[str] = None,
     training_dataset: Optional[str] = None, code_url: Optional[str] = None, keywords: Optional[list] = None,
+    language: Optional[str] = None, grants: Optional[list] = None, references: Optional[list] = None,
+    contact: Optional[list] = None,
 ) -> dict:
     """The metadata of a deposition, for Zenodo's legacy deposit API.
 
@@ -230,6 +252,11 @@ def build_zenodo_metadata(
         training_dataset: DOI or address of what a model was trained with.
         code_url: Address of the code of a model.
         keywords: The keywords of the record.
+        language: Its language, three letters ISO 639-3.
+        grants: The grants that funded it: ``funder_doi`` and ``code`` each.
+        references: The publications related to it: ``citation`` and, if any, ``doi`` each. All go to ``references``; those with a DOI
+            are also related identifiers ("is referenced by").
+        contact: Whom to ask about it: ``name`` each, a contributor "ContactPerson". The email is not sent: the record is public.
 
     Returns:
         The metadata, reserving a DOI.
@@ -253,7 +280,7 @@ def build_zenodo_metadata(
             creator["orcid"] = author["orcid"]
         creators.append(creator)
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "title": title,
         "upload_type": "other" if product_type == "ai_model" else "dataset",
         "description": description,
@@ -268,6 +295,18 @@ def build_zenodo_metadata(
         # The dataset's own version — shown on the record page, instead of
         # Zenodo's own "v1/v2..." numbering of its record versions.
         metadata["version"] = version
+    if language:
+        metadata["language"] = language
+    if grants:
+        metadata["grants"] = [{"id": f"{g['funder_doi']}::{g['code']}"} for g in grants]
+    if references:
+        metadata["references"] = [
+            f"{r['citation']} https://doi.org/{doi}" if (doi := _doi_of(r.get("doi"))) and doi not in r["citation"] else r["citation"]
+            for r in references
+        ]
+    contacts = [{"name": c["name"], "type": "ContactPerson"} for c in contact or [] if c.get("name")]
+    if contacts:
+        metadata["contributors"] = contacts
     if collection_period:
         metadata["dates"] = [{
             "type": "collected",
@@ -283,6 +322,10 @@ def build_zenodo_metadata(
     if training_dataset:
         scheme = "url" if training_dataset.startswith("http") else "doi"
         related.append({"identifier": training_dataset, "relation": "isDerivedFrom", "resource_type": "dataset", "scheme": scheme})
+    for reference in references or []:
+        doi = _doi_of(reference.get("doi"))
+        if doi:
+            related.append({"identifier": doi, "relation": "isReferencedBy", "resource_type": "publication", "scheme": "doi"})
     if code_url:
         related.append({"identifier": code_url, "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"})
     if related:
