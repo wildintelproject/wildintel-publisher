@@ -156,3 +156,46 @@ def test_the_acquisition_period_is_the_collection_period_when_there_is_no_other(
 
     assert yolo_adapter._acquisition_period(data) == {"start": "2026-01-01", "end": "2026-01-31"}
     assert yolo_adapter._acquisition_period({"acquisition": {"period": {"start": "2026-01-01"}}}) is None
+
+
+def test_the_settings_text_goes_after_the_acknowledgements_of_the_dataset():
+    render = lambda **kw: common._jinja_env.from_string('{% include "common/_readme-acknowledgements.md.j2" %}').render(**kw)
+
+    text = render(acknowledgements_extra="Thanks to **Foo**.", acknowledgements_suffix="Funded by Bar.")
+
+    assert text.index("Thanks to **Foo**.") < text.index("Funded by Bar.")
+    assert "Funded by Bar." not in render(acknowledgements_extra="Thanks to **Foo**.")
+
+
+def test_a_readme_gets_what_the_settings_add_to_its_type_only(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
+
+    root = _copy(tmp_path, "basic")
+    yolo_adapter.YoloAdapter().write_documentation(root)
+    export = FileProductExport(lambda product_type: {"acknowledgements_suffix": "Funded by Bar."} if product_type == "yolo" else {})
+    context = {
+        "dataset_name": "D", "version": "1.0", "description": "d", "hfh_repo_id": "x/y", "homepage": None, "self_contained": True,
+        "zip_filename": "yolo.zip", "license_id": "MIT", "repository_code": "r", "record_noun": "record",
+        "format_template": "zenodo/_readme-format-yolo.md.j2", "location_template": None, "apa_citation": "c",
+    }
+
+    readme = export.write_readme(root, "yolo", context).read_text(encoding="utf-8")
+
+    assert readme.rstrip().count("Funded by Bar.") == 1
+    assert "Funded by Bar." not in FileProductExport().write_readme(root, "yolo", context).read_text(encoding="utf-8")
+
+
+def test_the_annotators_are_people_and_a_bare_name_still_reads():
+    sections = docs.parse({"annotation": {"annotators": [
+        "Joe", {"name": "Jane", "affiliation": "UHU", "orcid": "https://orcid.org/0000-0002-1825-0097"}, {}, " ",
+    ]}})
+
+    assert [(a.name, a.affiliation, a.orcid) for a in sections.annotation.annotators] == [
+        ("Joe", None, None), ("Jane", "UHU", "0000-0002-1825-0097"),
+    ]
+    text = docs.render_annotation_guidelines("D", sections)
+    assert "- Joe\n- Jane (UHU) · https://orcid.org/0000-0002-1825-0097" in text
+
+
+def test_an_annotator_without_a_name_is_a_problem():
+    assert docs.problems({"annotation": {"annotators": [{"affiliation": "UHU"}]}})

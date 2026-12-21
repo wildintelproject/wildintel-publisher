@@ -104,7 +104,8 @@ acquisition:
 annotation:
   tool: CVAT
   criteria: What counts as an object and how a box is drawn.
-  annotators: [Jane Doe]
+  annotators:                      # like authors: name, affiliation, orcid (a bare name also works)
+    - {name: Jane Doe, affiliation: Example University, orcid: 0000-0002-1825-0097}
 inclusion_criteria: Which images and objects were kept, and which were left out.
 preprocessing: Resizing, normalization, removal of duplicates…
 limitations: When the dataset should not be used or generalized.
@@ -120,7 +121,8 @@ contact: {name: Jane Doe, email: jane.doe@example.org}
 ```
 
 A Zenodo or B2SHARE record keeps loose files, no folders, so the documents are written beside
-the README (not in a `documentation/` folder):
+the README (not in a `documentation/` folder). Hugging Face Hub does keep folders, so there the same
+documents are written in `documentation/` and the README lists them with that path:
 
 | File | When |
 |---|---|
@@ -143,6 +145,12 @@ The publisher and rights holder are picked from the organizations configured in
 `settings.toml` (`[[PRODUCT.organizations]]`), the same list Camtrap DP uses. The license
 is picked from a list of common ones (CC-BY-NC-4.0 by default, WildINTEL's own policy),
 which fills in its id, full name and URL at once; "Other…" lets you type any other.
+In **Settings → Products → AI Dataset** (`[PRODUCT.yolo]` in `settings.toml`) you set what every
+AI Dataset starts with: `default_license` (CC-BY-NC-4.0 unless you change it), which the editor proposes
+only when the dataset's `data.yaml` has no license, and `acknowledgements_suffix`, a text added at the end
+of the README's *Acknowledgements*, after the dataset's own text. That text is added when the README is
+written and is not saved in each `data.yaml`, so changing it in the settings changes every README written
+afterwards; the editor shows it under the *Acknowledgements* field.
 The authors listed in `data.yaml` are shown as they are; the "Add a saved author…" menu
 adds one of the authors saved in the settings page's *Authors* section
 (`[[PRODUCT.authors]]` in `settings.toml`) with one click, and each one stays editable.

@@ -2257,11 +2257,23 @@ export interface components {
          */
         Annotation: {
             /** Annotators */
-            annotators?: string[];
+            annotators?: components["schemas"]["Annotator"][];
             /** Criteria */
             criteria?: string | null;
             /** Tool */
             tool?: string | null;
+        };
+        /**
+         * Annotator
+         * @description Someone who labelled the data.
+         */
+        Annotator: {
+            /** Affiliation */
+            affiliation?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Orcid */
+            orcid?: string | null;
         };
         /**
          * AppliedChangesAnswer
@@ -3924,6 +3936,8 @@ export interface components {
              * @description Selectable publisher/rights holder organizations for the web wizard's metadata-editing step. (PRODUCT.organizations)
              */
             organizations?: components["schemas"]["Organization"][];
+            /** @description What an AI Dataset starts with. (PRODUCT.yolo) */
+            yolo?: components["schemas"]["YoloProductSettings"];
         };
         /**
          * Publication
@@ -5032,6 +5046,23 @@ export interface components {
              * @default
              */
             url: string;
+        };
+        /**
+         * YoloProductSettings
+         * @description What an AI Dataset starts with, so that it is not typed in each dataset.
+         */
+        YoloProductSettings: {
+            /**
+             * Acknowledgements Suffix
+             * @description Markdown added at the end of the README's Acknowledgements, after the dataset's own text. It is added when the README is written, not saved in each data.yaml. (PRODUCT.yolo.acknowledgements_suffix)
+             */
+            acknowledgements_suffix?: string | null;
+            /**
+             * Default License
+             * @description License the metadata editor proposes when the dataset's data.yaml has none; the license of data.yaml always wins. WildINTEL's policy is CC-BY-NC-4.0. (PRODUCT.yolo.default_license)
+             * @default CC-BY-NC-4.0
+             */
+            default_license: string;
         };
         /**
          * YoloPublisher

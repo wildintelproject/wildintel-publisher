@@ -8,6 +8,7 @@ from typing import Any
 
 from dishka import Provider, Scope, provide
 
+from wildintel_publisher.entrypoints.wiring.product_texts import readme_extras
 from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
 from wildintel_publisher.entrypoints.wiring.say import Say, log_say, terminal_say
 from wildintel_publisher.entrypoints import config
@@ -67,7 +68,7 @@ def build_hfh(say: Say = terminal_say) -> HFHService:
         The service.
     """
     return HFHUseCases(
-        SettingsHFHConfig(), HuggingFaceHub(), DiskExportFiles(), FileProductExport(), _publish_tasks, say,
+        SettingsHFHConfig(), HuggingFaceHub(), DiskExportFiles(), FileProductExport(readme_extras), _publish_tasks, say,
     )
 
 

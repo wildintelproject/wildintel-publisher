@@ -55,14 +55,14 @@ Version: `{{ version }}`
 
 This dataset has no label files.
 {% endif %}
-{% if self_contained and documentation_files %}
+{% if documentation_files and (self_contained or documentation_dir) %}
 
 ## Documentation
 
-Beside this README, the {{ record_noun }} has:
+{% if documentation_dir %}In the `{{ documentation_dir }}` folder{% else %}Beside this README{% endif %}, the {{ record_noun }} has:
 
 {% for name in documentation_files %}
-- `{{ name }}`
+- `{{ documentation_dir }}{{ name }}`
 {% endfor %}
 {% endif %}
 {% if usage %}

@@ -7,6 +7,7 @@ from typing import Any
 
 from dishka import Provider, Scope, provide
 
+from wildintel_publisher.entrypoints.wiring.product_texts import readme_extras
 from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
 from wildintel_publisher.entrypoints import config
 from wildintel_publisher.entrypoints.wiring.b2share import build_b2share
@@ -65,7 +66,7 @@ def build_publishing(say: Say = terminal_say) -> PublishingService:
     settings = SettingsPublishingConfig()
     return PublishingUseCases(
         hfh=build_hfh(say), zenodo=build_zenodo(say), b2share=build_b2share(say), gbif=build_gbif(say), sessions=build_sessions(),
-        reports=build_reports(), publications=build_publications(), export=FileProductExport(), files=DiskPublicationFiles(), config=settings,
+        reports=build_reports(), publications=build_publications(), export=FileProductExport(readme_extras), files=DiskPublicationFiles(), config=settings,
         previous=PreviousVersionLookup(HttpPublishedRepositories(), settings), tasks=_publish_tasks, running=_running,
     )
 

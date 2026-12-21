@@ -78,6 +78,8 @@ interface Props {
   /** Why a publisher/rights holder from data.yaml was replaced (see
    * withOrganizationDefaults). */
   organizationWarnings: string[]
+  /** The text the settings add at the end of the README's Acknowledgements, shown as it is: it is not saved in data.yaml. */
+  acknowledgementsSuffix?: string
   /** For a new version of an already-published dataset — the one being
    * published must be newer (see WizardPage's own Continue gating). */
   previousVersion?: string | null
@@ -86,7 +88,7 @@ interface Props {
 /** The wizard's metadata step for a YOLO dataset: edits the keys this tool
  * adds to data.yaml (not part of the YOLO spec itself) on the session's
  * working copy — the user's own data.yaml is never modified. */
-export default function YoloMetadataEditor({ dataset, value, onChange, organizations, authorOptions = [], organizationWarnings, previousVersion }: Props) {
+export default function YoloMetadataEditor({ dataset, value, onChange, organizations, authorOptions = [], organizationWarnings, previousVersion, acknowledgementsSuffix }: Props) {
   const set = <K extends keyof YoloDataYamlMetadata>(key: K, fieldValue: YoloDataYamlMetadata[K]) =>
     onChange({ ...value, [key]: fieldValue })
   const license = value.license ?? {}
@@ -366,6 +368,11 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
                 onChange={(e) => set('acknowledgements', e.target.value)}
               />
               <p className={hintClass}>Added to the README’s Acknowledgements section, after the standard text. You can use Markdown.</p>
+              {(acknowledgementsSuffix ?? '').trim() && (
+                <p className={hintClass} data-testid="acknowledgements-suffix">
+                  Always added after your text, from the settings: <span className="italic">{acknowledgementsSuffix}</span>
+                </p>
+              )}
             </div>
           </>
         )}

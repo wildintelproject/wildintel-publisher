@@ -40,6 +40,30 @@ describe('YoloDocumentationEditor', () => {
     expect(last.acquisition).toEqual({ description: 'Cameras', period: { start: '2026-01-01' } })
   })
 
+  it('lists the annotators like the authors: name, organization and ORCID, reorderable, blank rows dropped on save', async () => {
+    const user = userEvent.setup()
+    const onValue = vi.fn()
+    render(<Harness initial={empty} onValue={onValue} />)
+    await user.click(screen.getByRole('button', { name: 'Show documentation' }))
+
+    await user.click(screen.getByRole('button', { name: '+ Add annotator' }))
+    await user.type(screen.getByLabelText('Annotator 1 name'), 'Jane')
+    await user.type(screen.getByLabelText('Annotator 1 affiliation'), 'UHU')
+    await user.click(screen.getByRole('button', { name: '+ Add annotator' }))
+    await user.type(screen.getByLabelText('Annotator 2 name'), 'Joe')
+    await user.click(screen.getByRole('button', { name: 'Move annotator 2 up' }))
+
+    const last = onValue.mock.calls.at(-1)![0] as YoloDataYamlMetadata
+    expect(last.annotation?.annotators?.map((a) => a.name)).toEqual(['Joe', 'Jane'])
+
+    await user.click(screen.getByRole('button', { name: '+ Add annotator' }))
+    expect(documentationForSave(onValue.mock.calls.at(-1)![0]).annotation?.annotators).toEqual([
+      { name: 'Joe', affiliation: '' }, { name: 'Jane', affiliation: 'UHU' },
+    ])
+    await user.type(screen.getByLabelText('Annotator 3 ORCID'), '0000-0002-1825-0097')
+    expect(documentationIsInvalid(onValue.mock.calls.at(-1)![0])).toBe(true)
+  })
+
   it('adds and removes a related publication', async () => {
     const user = userEvent.setup()
     const onValue = vi.fn()

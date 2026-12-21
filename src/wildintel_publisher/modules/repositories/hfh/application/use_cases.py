@@ -23,7 +23,7 @@ from wildintel_publisher.modules.repositories.hfh.domain.repository import (
     with_new_hashes,
 )
 from wildintel_publisher.modules.products.domain.citation import format_apa_citation
-from wildintel_publisher.modules.products.domain.envelope import AI_MODEL, CAMTRAPDP, DEFAULT_IMAGE_TIMEOUT, HUB_VIEWER_FILENAME, IMAGE_GALLERY, METADATA_FILENAME, YOLO
+from wildintel_publisher.modules.products.domain.envelope import AI_MODEL, CAMTRAPDP, DEFAULT_IMAGE_TIMEOUT, DOCUMENTATION_DIRNAME, HUB_VIEWER_FILENAME, IMAGE_GALLERY, METADATA_FILENAME, YOLO
 from wildintel_publisher.modules.products.domain.hub import DATASET, MODEL, hub_kind, hub_url
 from wildintel_publisher.modules.products.domain.ports import CitationTexts, ProductExport
 from wildintel_publisher.modules.products.domain.versions import highest_version
@@ -156,6 +156,9 @@ class HFHUseCases(HFHService):
             version=version, date_released=released, license_id=license_["id"], repository_code=metadata.repository_code,
             publisher=publisher, copyright_holders=holders, keywords=meta.get("keywords"),
         )
+        # Here folders exist, so the documents go in their own: the README lists them with it.
+        for name in export.write_documentation(output_dir, product_type, DOCUMENTATION_DIRNAME):
+            self._say(f"  Wrote {DOCUMENTATION_DIRNAME}/{name}")
         # Only for the others: the loose files of these are the whole product already, and a zip would double the repository.
         if mirror_images and product_type not in (YOLO, AI_MODEL, IMAGE_GALLERY):
             export.bundle_local_zip(input_dir, output_dir, product_type, f"{product_type}-local.zip", embed_images=False)
@@ -172,7 +175,7 @@ class HFHUseCases(HFHService):
         return self._export.write_readme(export_dir, product_type, {
             "dataset_name": title, "version": version, "description": description,
             "repo_id": PLACEHOLDER_REPO_ID, "license_id": license_id, "repository_code": metadata.repository_code,
-            "mirror_images": mirror_images, "record_noun": "export",
+            "mirror_images": mirror_images, "record_noun": "export", "documentation_dir": f"{DOCUMENTATION_DIRNAME}/",
             "format_template": f"hfh/_readme-format-{product_type}.md.j2",
             "location_template": "hfh/_readme-location.md.j2",
             "apa_citation": format_apa_citation(

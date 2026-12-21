@@ -2070,7 +2070,7 @@ class YoloAdapter(ProductAdapter):
         except RuntimeError:
             return documentation.Documentation()
 
-    def write_documentation(self, output_dir: Path) -> list[str]:
+    def write_documentation(self, output_dir: Path, folder: str = "") -> list[str]:
         """See ``ProductAdapter.write_documentation``.
 
         A document the dataset brings in ``documentation/`` is used as it is; the others are written from the sections of data.yaml
@@ -2097,13 +2097,15 @@ class YoloAdapter(ProductAdapter):
             ),
         }
         own = dataset_root(output_dir) / documentation.OWN_DOCUMENTATION_DIRNAME
+        target = output_dir / folder if folder else output_dir
+        target.mkdir(parents=True, exist_ok=True)
         written = []
         for name in self._documentation_names(output_dir, sections):
             brought = own / name
             if brought.is_file() and name.endswith(".md"):
-                (output_dir / name).write_bytes(brought.read_bytes())
+                (target / name).write_bytes(brought.read_bytes())
             else:
-                (output_dir / name).write_text(texts[name] or "", encoding="utf-8")
+                (target / name).write_text(texts[name] or "", encoding="utf-8")
             written.append(name)
         return written
 

@@ -21,6 +21,8 @@ ProductType = Literal["camtrapdp", "yolo", "software", "ai_model", "image_galler
 # Filenames every repo's prepare_*_export writes on top of a product's own
 # files — a generic zip bundler (see zip_directory) excludes these so it
 # only ever packs the product's actual data, regardless of product type.
+# The folder of a repository that keeps folders for the generated documents of a record (the others leave them beside the README).
+DOCUMENTATION_DIRNAME = "documentation"
 GENERATED_FILENAMES = {
     "README.md", "LICENSE", "CITATION.cff", "checksums-sha256.txt", METADATA_FILENAME,
     # The documents of a YOLO record (see yolo_documentation): loose beside the README, never inside its zip.

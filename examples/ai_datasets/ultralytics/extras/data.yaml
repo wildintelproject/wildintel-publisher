@@ -62,7 +62,9 @@ annotation:
     One box per animal, tight around the whole body. Images without an animal have
     the class "Empty" and no box.
   annotators:
-    - Jane Researcher
+    - name: Jane Researcher
+      affiliation: Example University
+      orcid: 0000-0002-1825-0097
 inclusion_criteria: >-
   Every generated image is kept; none was discarded. Empty images are kept on purpose,
   to show how they are labelled.

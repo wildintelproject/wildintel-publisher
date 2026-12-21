@@ -248,7 +248,7 @@
         "properties": {
           "annotators": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Annotator"
             },
             "title": "Annotators",
             "type": "array"
@@ -277,6 +277,46 @@
           }
         },
         "title": "Annotation",
+        "type": "object"
+      },
+      "Annotator": {
+        "description": "Someone who labelled the data.",
+        "properties": {
+          "affiliation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliation"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "orcid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orcid"
+          }
+        },
+        "title": "Annotator",
         "type": "object"
       },
       "AppliedChangesAnswer": {
@@ -4306,6 +4346,10 @@
             },
             "title": "Organizations",
             "type": "array"
+          },
+          "yolo": {
+            "$ref": "#/components/schemas/YoloProductSettings",
+            "description": "What an AI Dataset starts with. (PRODUCT.yolo)"
           }
         },
         "title": "ProductSettings",
@@ -7284,6 +7328,31 @@
           }
         },
         "title": "YoloLicense",
+        "type": "object"
+      },
+      "YoloProductSettings": {
+        "description": "What an AI Dataset starts with, so that it is not typed in each dataset.",
+        "properties": {
+          "acknowledgements_suffix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Markdown added at the end of the README's Acknowledgements, after the dataset's own text. It is added when the README is written, not saved in each data.yaml. (PRODUCT.yolo.acknowledgements_suffix)",
+            "title": "Acknowledgements Suffix"
+          },
+          "default_license": {
+            "default": "CC-BY-NC-4.0",
+            "description": "License the metadata editor proposes when the dataset's data.yaml has none; the license of data.yaml always wins. WildINTEL's policy is CC-BY-NC-4.0. (PRODUCT.yolo.default_license)",
+            "title": "Default License",
+            "type": "string"
+          }
+        },
+        "title": "YoloProductSettings",
         "type": "object"
       },
       "YoloPublisher": {

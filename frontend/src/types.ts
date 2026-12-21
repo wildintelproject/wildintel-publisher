@@ -274,6 +274,8 @@ export interface AppSettings {
     authors: ProductAuthor[]
     /** The products the wizard offers; at least one. */
     enabled_products: ProductType[]
+    /** What an AI Dataset starts with (see YoloProductSettings in the backend). */
+    yolo?: { default_license: string; acknowledgements_suffix?: string | null }
   }
 }
 
@@ -330,7 +332,7 @@ export interface DatapackageFields {
 /** The optional documentation sections of a YOLO dataset (see yolo_documentation in the backend): the record's
  * documents are written from them, and what is left empty is not written. */
 export interface YoloAcquisition { description?: string | null; period?: { start?: string | null; end?: string | null } | null }
-export interface YoloAnnotation { tool?: string | null; criteria?: string | null; annotators?: string[] }
+export interface YoloAnnotation { tool?: string | null; criteria?: string | null; annotators?: ProductAuthor[] }
 export interface YoloUsage { yolo_version?: string | null; python?: string | null; dependencies?: string[]; train_example?: string | null }
 export interface YoloPublication { citation: string; doi?: string | null }
 export interface YoloContact { name?: string | null; email?: string | null }
