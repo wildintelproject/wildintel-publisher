@@ -6,6 +6,7 @@ import { isNewerVersion } from '../versions'
 import KeywordsInput from './KeywordsInput'
 import Notice, { StatusIcon } from './Notice'
 import SuggestInput from './SuggestInput'
+import YoloDocumentationEditor from './YoloDocumentationEditor'
 import { authorIsBlank, authorIsInvalid, licenseIsInvalid, organizationPublisher } from '../yoloMetadata'
 
 const inputClass = 'w-full px-3 py-2.5 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
@@ -369,6 +370,8 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
           </>
         )}
       </Card>
+
+      <YoloDocumentationEditor value={value} onChange={onChange} />
     </div>
   )
 }

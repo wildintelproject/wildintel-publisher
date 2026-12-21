@@ -465,10 +465,11 @@ def test_zenodo_upload_then_release_then_sync_doi(camtrapdp_dir, tmp_path, monke
 
     record = json.loads((output_dir / "zenodo_record.json").read_text(encoding="utf-8"))
     assert record["published"] is True
-    assert record["doi"] == "10.5281/zenodo.555"
+    # the sandbox reserves a DOI with the prefix of production but registers it with its own
+    assert record["doi"] == "10.5072/zenodo.555"
 
     citation = yaml.safe_load((output_dir / "CITATION.cff").read_text(encoding="utf-8"))
-    assert citation["identifiers"][0]["value"] == "10.5281/zenodo.555"  # sandbox -> identifiers, not top-level doi
+    assert citation["identifiers"][0]["value"] == "10.5072/zenodo.555"  # sandbox -> identifiers, not top-level doi
 
     # sync-doi reflects the same DOI into an (unrelated, here reused) hfh export dir
     hfh_dir = tmp_path / "hfh_out"
@@ -479,7 +480,7 @@ def test_zenodo_upload_then_release_then_sync_doi(camtrapdp_dir, tmp_path, monke
     assert sync_result.exit_code == 0, sync_result.output
 
     hfh_citation = yaml.safe_load((hfh_dir / "CITATION.cff").read_text(encoding="utf-8"))
-    assert hfh_citation["identifiers"][0]["value"] == "10.5281/zenodo.555"
+    assert hfh_citation["identifiers"][0]["value"] == "10.5072/zenodo.555"
 
 
 def test_zenodo_release_uses_the_token_of_the_records_own_environment(tmp_path):

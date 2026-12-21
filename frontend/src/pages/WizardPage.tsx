@@ -192,10 +192,16 @@ function reposOfRecord(record: PublicationRecord | undefined): RepoId[] {
   return repos.includes('hfh') && repos.includes('gbif') ? ['hfh' as const, ...repos.filter((r) => r !== 'hfh')] : repos
 }
 
+/** The documentation sections of data.yaml that hold a mapping, which an empty value leaves as null. */
+const YOLO_DOCUMENTATION_OBJECTS = ['acquisition', 'annotation', 'usage', 'contact']
+
 /** Fields of data.yaml as the record keeps them, with the empty ones as the form holds them. */
 function forYoloForm(values: Record<string, unknown>): Partial<YoloDataYamlMetadata> {
   return Object.fromEntries(Object.entries(values).map(([key, value]) => [
-    key, value ?? (key === 'authors' || key === 'copyright_holders' ? [] : key === 'publisher' ? null : ''),
+    key, value ?? (
+      key === 'authors' || key === 'copyright_holders' || key === 'related_publications' ? []
+        : key === 'publisher' || YOLO_DOCUMENTATION_OBJECTS.includes(key) ? null : ''
+    ),
   ]))
 }
 
@@ -1227,6 +1233,11 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
           homepage: fields.homepage ?? '', keywords: fields.keywords ?? [], funding: fields.funding ?? '', acknowledgements: fields.acknowledgements ?? '', license: initialLicense(fields.license),
           authors: fields.authors.length > 0 ? fields.authors : [{ name: '', affiliation: '' }],
           publisher: fields.publisher ?? null, copyright_holders: fields.copyright_holders ?? [],
+          // The documentation sections travel with the rest: saving without them would remove them from data.yaml.
+          acquisition: fields.acquisition ?? null, annotation: fields.annotation ?? null,
+          inclusion_criteria: fields.inclusion_criteria ?? '', preprocessing: fields.preprocessing ?? '',
+          limitations: fields.limitations ?? '', usage: fields.usage ?? null,
+          related_publications: fields.related_publications ?? [], contact: fields.contact ?? null,
         }, organizationOptions)
         setYoloDataset(fields)
         const mine = record ? await changesOfRecord('data_yaml', fields) : {}

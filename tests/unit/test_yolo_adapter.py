@@ -487,7 +487,7 @@ def test_readme_context_counts_images_labels_and_objects_per_split_and_class(tmp
         {"split": "val", "images": 1, "labeled_images": 1, "objects": 1},
         {"split": "test", "images": 1, "labeled_images": 0, "objects": 0},
     ]
-    assert context["class_stats"] == [{"name": "cat", "objects": 2}, {"name": "dog", "objects": 2}]
+    assert context["class_stats"] == [{"name": "cat", "objects": 2, "percent": 50.0}, {"name": "dog", "objects": 2, "percent": 50.0}]
     assert context["has_labels"] is True
 
 

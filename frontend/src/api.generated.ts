@@ -2141,6 +2141,15 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * Acquisition
+         * @description How the data was obtained.
+         */
+        Acquisition: {
+            /** Description */
+            description?: string | null;
+            period?: components["schemas"]["Period"] | null;
+        };
+        /**
          * AddPublishedRequest
          * @description Something published before there were records, by one identifier of it.
          */
@@ -2241,6 +2250,18 @@ export interface components {
              * @default 240
              */
             export_timeout_minutes: number;
+        };
+        /**
+         * Annotation
+         * @description How the data was labelled.
+         */
+        Annotation: {
+            /** Annotators */
+            annotators?: string[];
+            /** Criteria */
+            criteria?: string | null;
+            /** Tool */
+            tool?: string | null;
         };
         /**
          * AppliedChangesAnswer
@@ -2716,6 +2737,16 @@ export interface components {
             was: unknown;
             /** Yours */
             yours: unknown;
+        };
+        /**
+         * Contact
+         * @description Who answers about the dataset.
+         */
+        Contact: {
+            /** Email */
+            email?: string | null;
+            /** Name */
+            name?: string | null;
         };
         /**
          * DataYamlFieldsAnswer
@@ -3745,6 +3776,16 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * Period
+         * @description When the data was acquired.
+         */
+        Period: {
+            /** End */
+            end?: string | null;
+            /** Start */
+            start?: string | null;
+        };
+        /**
          * PickDirectoryAnswer
          * @description The folder chosen in the dialog.
          */
@@ -3883,6 +3924,16 @@ export interface components {
              * @description Selectable publisher/rights holder organizations for the web wizard's metadata-editing step. (PRODUCT.organizations)
              */
             organizations?: components["schemas"]["Organization"][];
+        };
+        /**
+         * Publication
+         * @description A work related to the dataset.
+         */
+        Publication: {
+            /** Citation */
+            citation: string;
+            /** Doi */
+            doi?: string | null;
         };
         /**
          * PublicationStateAnswer
@@ -4809,8 +4860,11 @@ export interface components {
         UpdateDataYamlRequest: {
             /** Acknowledgements */
             acknowledgements?: string | null;
+            acquisition?: components["schemas"]["Acquisition"] | null;
+            annotation?: components["schemas"]["Annotation"] | null;
             /** Authors */
             authors?: components["schemas"]["YoloAuthor"][];
+            contact?: components["schemas"]["Contact"] | null;
             /** Copyright Holders */
             copyright_holders?: string[];
             /** Description */
@@ -4819,16 +4873,25 @@ export interface components {
             funding?: string | null;
             /** Homepage */
             homepage?: string | null;
+            /** Inclusion Criteria */
+            inclusion_criteria?: string | null;
             /** Input Dir */
             input_dir: string;
             /** Keywords */
             keywords?: string[];
             license?: components["schemas"]["YoloLicense"] | null;
+            /** Limitations */
+            limitations?: string | null;
+            /** Preprocessing */
+            preprocessing?: string | null;
             publisher?: components["schemas"]["YoloPublisher"] | null;
+            /** Related Publications */
+            related_publications?: components["schemas"]["Publication"][];
             /** Session Task Id */
             session_task_id?: string | null;
             /** Title */
             title?: string | null;
+            usage?: components["schemas"]["Usage"] | null;
             /** Version */
             version?: string | null;
         };
@@ -4894,6 +4957,20 @@ export interface components {
             card: components["schemas"]["ModelCard"];
             /** Input Dir */
             input_dir: string;
+        };
+        /**
+         * Usage
+         * @description What it takes to use the dataset.
+         */
+        Usage: {
+            /** Dependencies */
+            dependencies?: string[];
+            /** Python */
+            python?: string | null;
+            /** Train Example */
+            train_example?: string | null;
+            /** Yolo Version */
+            yolo_version?: string | null;
         };
         /**
          * VersionCheckAnswer

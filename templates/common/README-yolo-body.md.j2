@@ -37,6 +37,8 @@ Version: `{{ version }}`
 
 ## Dataset statistics
 
+{{ total_images }} images and {{ total_objects }} annotated objects.
+
 | Split | Images | Labeled images | Objects |
 |---|---:|---:|---:|
 {% for s in split_stats %}
@@ -44,14 +46,46 @@ Version: `{{ version }}`
 {% endfor %}
 {% if has_labels %}
 
-| Class | Objects |
-|---|---:|
+| Class | Objects | Share |
+|---|---:|---:|
 {% for c in class_stats %}
-| {{ c.name }} | {{ c.objects }} |
+| {{ c.name }} | {{ c.objects }} | {{ "%.1f"|format(c.percent) }} % |
 {% endfor %}
 {% else %}
 
 This dataset has no label files.
+{% endif %}
+{% if self_contained and documentation_files %}
+
+## Documentation
+
+Beside this README, the {{ record_noun }} has:
+
+{% for name in documentation_files %}
+- `{{ name }}`
+{% endfor %}
+{% endif %}
+{% if usage %}
+
+## Reproducibility and usage
+
+{% if usage.yolo_version %}
+- **YOLO:** {{ usage.yolo_version }}
+{% endif %}
+{% if usage.python %}
+- **Python:** {{ usage.python }}
+{% endif %}
+{% if usage.dependencies %}
+- **Dependencies:** {{ usage.dependencies | join(", ") }}
+{% endif %}
+{% if usage.train_example %}
+
+To train on it:
+
+```bash
+{{ usage.train_example }}
+```
+{% endif %}
 {% endif %}
 
 ## Integrity verification

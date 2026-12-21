@@ -156,3 +156,11 @@ def test_build_zenodo_metadata_omits_dates_without_a_collection_period():
         related_identifier_url=None,
     )
     assert "dates" not in metadata
+
+
+def test_a_sandbox_doi_has_the_prefix_of_the_sandbox():
+    from wildintel_publisher.modules.repositories.zenodo.domain.deposit import doi_of_environment
+
+    assert doi_of_environment("10.5281/zenodo.668608", "sandbox") == "10.5072/zenodo.668608"
+    assert doi_of_environment("10.5281/zenodo.668608", "production") == "10.5281/zenodo.668608"
+    assert doi_of_environment("10.5072/zenodo.1", "sandbox") == "10.5072/zenodo.1"

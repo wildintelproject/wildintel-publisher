@@ -339,6 +339,18 @@ class ProductExport(ABC):
             export_dir: The folder of the export.
         """
 
+    def write_documentation(self, export_dir: Path, product_type: str) -> list[str]:
+        """Writes the documents that go beside the README of a record, such as the quality report of a dataset.
+
+        Args:
+            export_dir: The folder of the export.
+            product_type: The type of the product.
+
+        Returns:
+            The names of the files written; none for a type without documents.
+        """
+        return []
+
     @abstractmethod
     def write_checksums(self, export_dir: Path) -> None:
         """Writes the checksums of the files of an export.
@@ -1140,6 +1152,17 @@ class ProductAdapter(ABC):
             zip_path: The zip.
             embed_images: Whether the images go inside.
         """
+
+    def write_documentation(self, output_dir: Path) -> list[str]:
+        """Writes the documents of this type that go beside the README of a record, besides the README itself.
+
+        Args:
+            output_dir: The folder of the export.
+
+        Returns:
+            The names of the files written; none by default.
+        """
+        return []
 
     @abstractmethod
     def readme_context(self, output_dir: Path) -> Document:

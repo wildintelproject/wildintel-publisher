@@ -131,6 +131,9 @@ def deposition_summary(deposition: dict, versions: dict[str, str]) -> dict:
 def extract_reserved_doi(deposition: dict) -> Optional[str]:
     """The DOI of a deposition: the one reserved in a draft, else the one of a published record.
 
+    In the sandbox the reserved one has the prefix of production (``10.5281``) while the record is registered with the one of
+    the sandbox (``10.5072``): see ``doi_of_environment``.
+
     Args:
         deposition: Zenodo's deposition.
 
@@ -153,6 +156,31 @@ def extract_reserved_doi(deposition: dict) -> Optional[str]:
     if deposition.get("doi"):
         return str(deposition["doi"])
     return None
+
+
+SANDBOX_DOI_PREFIX = "10.5072"
+PRODUCTION_DOI_PREFIX = "10.5281"
+
+
+def doi_of_environment(doi: str, environment: str) -> str:
+    """The DOI with the prefix of its environment: the sandbox reserves one with the prefix of production, and registers it with its own.
+
+    Args:
+        doi: The DOI Zenodo gave.
+        environment: ``sandbox`` or ``production``.
+
+    Returns:
+        The DOI.
+
+    Examples:
+        >>> doi_of_environment("10.5281/zenodo.668608", "sandbox")
+        '10.5072/zenodo.668608'
+        >>> doi_of_environment("10.5281/zenodo.668608", "production")
+        '10.5281/zenodo.668608'
+    """
+    if environment == "sandbox" and doi.startswith(f"{PRODUCTION_DOI_PREFIX}/"):
+        return f"{SANDBOX_DOI_PREFIX}/{doi.removeprefix(PRODUCTION_DOI_PREFIX + '/')}"
+    return doi
 
 
 def is_already_published(deposition: dict) -> bool:

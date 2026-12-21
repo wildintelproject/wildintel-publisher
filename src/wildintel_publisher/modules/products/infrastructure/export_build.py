@@ -85,6 +85,10 @@ class FileProductExport(ProductExport):
         """See ``ProductExport.write_remote_zip``."""
         common.write_remote_zip(export_dir)
 
+    def write_documentation(self, export_dir: Path, product_type: str) -> list[str]:
+        """See ``ProductExport.write_documentation``."""
+        return product.get_adapter(product_type).write_documentation(export_dir)
+
     def write_checksums(self, export_dir: Path) -> None:
         """See ``ProductExport.write_checksums``."""
         common.write_checksums(export_dir)

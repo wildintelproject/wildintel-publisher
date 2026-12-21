@@ -194,6 +194,10 @@ class B2ShareUseCases(B2ShareService):
             repository_code=REPOSITORY_CODE, publisher=publisher, copyright_holders=holders,
             keywords=meta.get("keywords"),
         )
+        if self_contained:
+            # The documents that go beside the README (a dataset's quality report, its data dictionary…).
+            for name in export.write_documentation(output_dir, product_type):
+                self._say(f"  Wrote {name}")
 
         record_bytes = gb_to_bytes(metadata.max_record_size_gb)
         file_bytes = max_zip_bytes or gb_to_bytes(metadata.max_file_size_gb)

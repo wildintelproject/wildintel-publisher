@@ -91,6 +91,52 @@ collection_period:                 # first/last day the images were taken (optio
   end: 2023-03-17
 ```
 
+### Optional documentation sections
+
+Besides the descriptive keys, `data.yaml` can carry sections that document the dataset
+scientifically. Every one is optional, and nothing is invented: what you leave out is not
+written.
+
+```yaml
+acquisition:
+  description: How the images were obtained (cameras, sensors, external sources…).
+  period: {start: 2026-01-01, end: 2026-01-31}
+annotation:
+  tool: CVAT
+  criteria: What counts as an object and how a box is drawn.
+  annotators: [Jane Doe]
+inclusion_criteria: Which images and objects were kept, and which were left out.
+preprocessing: Resizing, normalization, removal of duplicates…
+limitations: When the dataset should not be used or generalized.
+usage:                             # "Reproducibility and usage" in the README
+  yolo_version: ultralytics >= 8.3
+  python: ">=3.10"
+  dependencies: [ultralytics]
+  train_example: yolo detect train data=data.yaml model=yolo11n.pt epochs=50 imgsz=640
+related_publications:
+  - citation: Doe, J. (2026). A paper about this dataset.
+    doi: 10.1234/example
+contact: {name: Jane Doe, email: jane.doe@example.org}
+```
+
+A Zenodo or B2SHARE record keeps loose files, no folders, so the documents are written beside
+the README (not in a `documentation/` folder):
+
+| File | When |
+|---|---|
+| `methodology.md` | there is an `acquisition`, `inclusion_criteria`, `preprocessing` or `limitations` |
+| `annotation_guidelines.md` | there is an `annotation` |
+| `data_dictionary.md` | always: the classes, the files and how to read a label |
+| `quality_report.md` | always: totals, objects per image, empty images, resolutions, shares per split and class, duplicates between splits and the result of the structure checks |
+| `dataset_metadata.json` | always: the metadata of the dataset, the sections and the statistics |
+
+If your dataset has `documentation/<name>.md` with one of those names, it is copied as it is
+and nothing is written in its place. The checksums manifest covers them all, and the README
+lists them. The *quality report* reads every image once (for its size and to find
+duplicates), so it takes as long as reading the dataset. In the README's *Acknowledgements*,
+the standard text thanks for the data collection and the annotation only if the dataset
+declares `acquisition` or `annotation`.
+
 In the web app, the metadata step edits these descriptive keys on a copy of
 `data.yaml` kept inside the session — your own dataset directory is never modified.
 The publisher and rights holder are picked from the organizations configured in

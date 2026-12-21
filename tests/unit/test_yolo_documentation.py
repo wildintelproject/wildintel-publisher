@@ -1,0 +1,128 @@
+"""The optional documentation sections of a YOLO data.yaml and the documents written from them (see yolo_documentation)."""
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+import yaml
+
+from wildintel_publisher.modules.products.infrastructure import common, yolo_adapter, yolo_documentation as docs
+
+EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "ai_datasets" / "ultralytics"
+
+
+def _copy(tmp_path: Path, name: str) -> Path:
+    target = tmp_path / name
+    shutil.copytree(EXAMPLES / name, target)
+    return target
+
+
+def test_a_section_that_is_not_valid_does_not_hide_the_others():
+    data = {"limitations": "Synthetic.", "contact": {"email": "nobody"}, "acquisition": {"period": {"start": "2026-02-01", "end": "2026-01-01"}}}
+
+    sections = docs.parse(data)
+
+    assert sections.limitations == "Synthetic."
+    assert sections.contact is None and sections.acquisition is None
+    assert len(docs.problems(data)) == 2
+
+
+def test_the_documents_depend_on_what_data_yaml_says():
+    assert docs.filenames(docs.parse({})) == ["data_dictionary.md", "quality_report.md", "dataset_metadata.json"]
+    assert "methodology.md" in docs.filenames(docs.parse({"preprocessing": "None."}))
+    assert "annotation_guidelines.md" not in docs.filenames(docs.parse({"acquisition": {"description": "Cameras"}}))
+    assert docs.acknowledged_work(docs.parse({})) == ""
+
+
+def test_the_full_example_gets_every_document_and_the_basic_one_has_no_limitations(tmp_path):
+    full = _copy(tmp_path, "extras")
+    basic = _copy(tmp_path, "basic")
+
+    full_names = yolo_adapter.YoloAdapter().write_documentation(full)
+    basic_names = yolo_adapter.YoloAdapter().write_documentation(basic)
+
+    assert set(full_names) == docs.DOCUMENTATION_FILENAMES
+    assert "Limitations" in (full / "methodology.md").read_text(encoding="utf-8")
+    assert "Limitations" not in (basic / "methodology.md").read_text(encoding="utf-8")
+    assert "Preprocessing" not in (basic / "methodology.md").read_text(encoding="utf-8")
+    assert "annotation_guidelines.md" in basic_names
+
+
+def test_the_statistics_count_what_is_on_disk(tmp_path):
+    root = _copy(tmp_path, "extras")
+
+    stats = yolo_adapter.full_statistics(root, yolo_adapter.parse_data_yaml(root))
+
+    assert stats["total_images"] == 14 and stats["total_objects"] == 16
+    assert sum(s["images"] for s in stats["splits"]) == 14
+    assert sum(c["objects"] for c in stats["classes"]) == 16
+    assert stats["empty_images"] == 3 and stats["images_without_labels"] == 0
+    assert stats["resolution"]["min"] == [640, 480]
+    assert stats["duplicates"]["groups"] == 0
+
+
+def test_an_image_in_two_splits_is_reported_as_a_duplicate(tmp_path):
+    root = _copy(tmp_path, "basic")
+    shutil.copy2(next((root / "images" / "train").iterdir()), root / "images" / "test" / "copy.jpg")
+
+    stats = yolo_adapter.full_statistics(root, yolo_adapter.parse_data_yaml(root))
+
+    assert stats["duplicates"]["across_splits"] == 1
+    report = docs.render_quality_report("D", stats, [])
+    assert "more than one split" in report
+
+
+def test_the_metadata_json_holds_the_sections_and_the_numbers(tmp_path):
+    root = _copy(tmp_path, "extras")
+
+    yolo_adapter.YoloAdapter().write_documentation(root)
+    data = json.loads((root / "dataset_metadata.json").read_text(encoding="utf-8"))
+
+    assert data["limitations"].startswith("Synthetic data only")
+    assert data["classes"][0] == "Ave" and data["statistics"]["total_images"] == 14
+    assert data["contact"]["name"] == "Jane Researcher"
+
+
+def test_a_document_the_dataset_brings_is_used_as_it_is(tmp_path):
+    root = _copy(tmp_path, "basic")
+    (root / "documentation").mkdir()
+    (root / "documentation" / "quality_report.md").write_text("# Mine\n", encoding="utf-8")
+
+    yolo_adapter.YoloAdapter().write_documentation(root)
+
+    assert (root / "quality_report.md").read_text(encoding="utf-8") == "# Mine\n"
+
+
+def test_the_editor_writes_the_sections_and_an_empty_one_removes_its_key(tmp_path):
+    root = _copy(tmp_path, "basic")
+
+    yolo_adapter.update_editable_fields(root, yolo_adapter.YoloEditableMetadata.model_validate({
+        "authors": [{"name": "Jane"}], "license": {"id": "MIT"},
+        "limitations": "  Only synthetic.  ", "annotation": {"tool": "", "criteria": "", "annotators": []},
+        "acquisition": {"description": "Cameras", "period": {"start": "2026-01-01", "end": None}},
+        "related_publications": [{"citation": "Doe 2026", "doi": "10.1/x"}],
+    }))
+    data = yaml.safe_load((root / "data.yaml").read_text(encoding="utf-8"))
+
+    assert data["limitations"] == "Only synthetic."
+    assert "annotation" not in data and "usage" not in data
+    assert data["acquisition"] == {"description": "Cameras", "period": {"start": "2026-01-01"}}
+    assert yolo_adapter.read_editable_fields(root)["related_publications"][0]["doi"] == "10.1/x"
+
+
+@pytest.mark.parametrize("fields", [
+    {"contact": {"email": "nobody"}},
+    {"related_publications": [{"citation": " "}]},
+    {"acquisition": {"period": {"start": "2026-02-01", "end": "2026-01-01"}}},
+])
+def test_the_editor_rejects_a_section_that_is_not_valid(fields):
+    with pytest.raises(ValueError):
+        yolo_adapter.YoloEditableMetadata.model_validate(fields)
+
+
+def test_the_acknowledgements_thank_for_what_the_dataset_declares():
+    render = lambda **kw: common._jinja_env.from_string('{% include "common/_readme-acknowledgements.md.j2" %}').render(**kw)
+
+    assert "fieldwork" not in render(acknowledged_work="")
+    assert "took part" not in render(acknowledged_work="")
+    assert "took part in the data collection and annotation" in render(acknowledged_work="data collection and annotation")

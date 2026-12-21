@@ -5,8 +5,12 @@
    blank line on purpose, for the same reason as the funding section. #}
 ## Acknowledgements
 
-We thank everyone who took part in the fieldwork, image collection and annotation behind this
+{% if acknowledged_work %}
+We thank everyone who took part in the {{ acknowledged_work }} behind this
 dataset, and the [WildINTEL project](https://wildintel.eu/) partners for their support.
+{% else %}
+We thank the [WildINTEL project](https://wildintel.eu/) partners for their support.
+{% endif %}
 {% if acknowledgements_extra %}
 
 {{ acknowledgements_extra }}
