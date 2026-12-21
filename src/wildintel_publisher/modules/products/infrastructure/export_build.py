@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Callable, Optional
 
 from wildintel_publisher.modules.products.domain.ports import ProductExport
 from wildintel_publisher.modules.products.infrastructure import common, image_gallery_adapter, product, yolo_adapter
@@ -13,7 +14,14 @@ CITATION_TEMPLATE_FILE = COMMON_TEMPLATES_DIR / "CITATION.cff.j2"
 
 
 class FileProductExport(ProductExport):
-    """``ProductExport`` on files, with the adapter of each type."""
+    """``ProductExport`` on files, with the adapter of each type.
+
+    Args:
+        readme_extras: Gives, for a type of product, the texts the settings add to its README (such as the end of its acknowledgements).
+    """
+    def __init__(self, readme_extras: Optional[Callable[[str], dict[str, str]]] = None) -> None:
+        self._readme_extras = readme_extras
+
     def metadata(self, directory: Path) -> dict:
         """See ``ProductExport.metadata``."""
         return product.read_metadata_json(directory)
@@ -54,6 +62,7 @@ class FileProductExport(ProductExport):
         text = common.render_text_template(
             COMMON_TEMPLATES_DIR / f"README-{product_type}-body.md.j2",
             **context, **product.get_adapter(product_type).readme_context(export_dir),
+            **(self._readme_extras(product_type) if self._readme_extras else {}),
         )
         path.write_text(text, encoding="utf-8")
         return path

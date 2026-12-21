@@ -8,6 +8,7 @@ from typing import Any
 
 from dishka import Provider, Scope, provide
 
+from wildintel_publisher.entrypoints.wiring.product_texts import readme_extras
 from wildintel_publisher.modules.products.infrastructure.export_build import FileProductExport
 from wildintel_publisher.modules.products.infrastructure.record_files import DiskRecordFiles
 from wildintel_publisher.entrypoints.wiring.say import Say, log_say, terminal_say
@@ -70,7 +71,7 @@ def build_b2share(say: Say = terminal_say) -> B2ShareService:
         The service.
     """
     return B2ShareUseCases(
-        SettingsB2ShareConfig(), HttpB2ShareApi(), DiskRecordFiles(), FileProductExport(), build_hfh(say), _publish_tasks,
+        SettingsB2ShareConfig(), HttpB2ShareApi(), DiskRecordFiles(), FileProductExport(readme_extras), build_hfh(say), _publish_tasks,
         say,
     )
 

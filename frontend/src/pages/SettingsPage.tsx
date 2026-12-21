@@ -8,6 +8,7 @@ import { TRAIL_ICONS, usePageTrail } from '../components/Trail'
 import ToolOfWildintel from '../components/ToolOfWildintel'
 import type { AppSettings, AppSettingsUpdate, ConfigInfo, VersionCheck, GBIFInstallation, LogLevel, Organization, ProductAuthor, ProductType, S3Remote } from '../types'
 import { PUBLISHABLE_PRODUCTS } from '../types'
+import { COMMON_LICENSES, DEFAULT_LICENSE_ID } from '../licenses'
 
 // Same look as wildintel-zooniverse's settings page: filled, rounded boxes with the
 // label inside, base-size text and stroke icons.
@@ -244,6 +245,8 @@ interface Draft {
 
   organizations: Organization[]
   authors: ProductAuthor[]
+  yoloLicenseId: string
+  yoloAcknowledgementsSuffix: string
 }
 
 function toDraft(s: AppSettings): Draft {
@@ -315,6 +318,8 @@ function toDraft(s: AppSettings): Draft {
 
     organizations: s.PRODUCT.organizations,
     authors: s.PRODUCT.authors,
+    yoloLicenseId: s.PRODUCT.yolo?.default_license ?? DEFAULT_LICENSE_ID,
+    yoloAcknowledgementsSuffix: s.PRODUCT.yolo?.acknowledgements_suffix ?? '',
   }
 }
 
@@ -463,7 +468,10 @@ function toUpdate(d: Draft): AppSettingsUpdate | null {
       retry_attempts: Number(d.s3RetryAttempts),
       retry_wait_seconds: Number(d.s3RetryWaitSeconds),
     },
-    PRODUCT: { organizations: d.organizations, authors: d.authors, enabled_products: d.enabledProducts },
+    PRODUCT: {
+      organizations: d.organizations, authors: d.authors, enabled_products: d.enabledProducts,
+      yolo: { default_license: d.yoloLicenseId.trim() || DEFAULT_LICENSE_ID, acknowledgements_suffix: orNull(d.yoloAcknowledgementsSuffix) },
+    },
   }
 }
 
@@ -1601,7 +1609,7 @@ export default function SettingsPage({ onClose }: Props) {
   const [repoDialog, setRepoDialog] = useState<RepoId | null>(null)
   // The draft as it was when a repository's page was opened: what Cancel goes back to.
   const [repoSnapshot, setRepoSnapshot] = useState<Draft | null>(null)
-  const [productDialog, setProductDialog] = useState<'camtrapdp' | null>(null)
+  const [productDialog, setProductDialog] = useState<'camtrapdp' | 'yolo' | null>(null)
   const [saved, setSaved] = useState<AppSettings | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [status, setStatus] = useState<{ kind: 'idle' | 'saving' | 'saved' | 'error'; message?: string }>({ kind: 'idle' })
@@ -1815,12 +1823,44 @@ export default function SettingsPage({ onClose }: Props) {
                 onChange={(on) => set('enabledProducts', PUBLISHABLE_PRODUCTS.filter((p) => (p === id ? on : draft.enabledProducts.includes(p))))}
                 subtitle={id === 'camtrapdp'
                   ? [draft.camtrapdpDatasetName, draft.camtrapdpLicenseId].filter(Boolean).join(' · ') || 'No defaults set'
-                  : 'Nothing to set up'}
-                editLabel={id === 'camtrapdp' ? 'Edit Camtrap DP' : undefined}
-                onEdit={id === 'camtrapdp' ? () => setProductDialog('camtrapdp') : undefined}
+                  : id === 'yolo'
+                    ? [draft.yoloLicenseId, draft.yoloAcknowledgementsSuffix.trim() ? 'text added to the acknowledgements' : ''].filter(Boolean).join(' · ')
+                    : 'Nothing to set up'}
+                editLabel={id === 'camtrapdp' ? 'Edit Camtrap DP' : id === 'yolo' ? 'Edit AI Dataset' : undefined}
+                onEdit={id === 'camtrapdp' ? () => setProductDialog('camtrapdp') : id === 'yolo' ? () => setProductDialog('yolo') : undefined}
               />
             ))}
             {draft.enabledProducts.length === 0 && <p className="text-sm text-red-600 dark:text-red-400">At least one product must stay on.</p>}
+            {productDialog === 'yolo' && draft.enabledProducts.includes('yolo') && (
+              <DialogShell label="AI Dataset" title="AI Dataset" onClose={() => setProductDialog(null)}>
+                <div className="space-y-4">
+                  <p className={hintClass}>What every AI Dataset starts with. What a dataset's own data.yaml says always wins.</p>
+                  <Field label="Default license">
+                    <select
+                      className={inputClass} aria-label="Default license" value={draft.yoloLicenseId}
+                      onChange={(e) => set('yoloLicenseId', e.target.value)}
+                    >
+                      {!COMMON_LICENSES.some((l) => l.id === draft.yoloLicenseId) && <option value={draft.yoloLicenseId}>{draft.yoloLicenseId}</option>}
+                      {COMMON_LICENSES.map((l) => <option key={l.id} value={l.id}>{l.id} — {l.name}</option>)}
+                    </select>
+                  </Field>
+                  <p className={hintClass}>Proposed when the dataset has no license. WildINTEL&rsquo;s policy is {DEFAULT_LICENSE_ID}.</p>
+                  <Field label="Text added to the acknowledgements">
+                    <textarea
+                      className={inputClass} rows={4} aria-label="Text added to the acknowledgements" value={draft.yoloAcknowledgementsSuffix}
+                      onChange={(e) => set('yoloAcknowledgementsSuffix', e.target.value)}
+                    />
+                  </Field>
+                  <p className={hintClass}>
+                    Added at the end of the README&rsquo;s Acknowledgements, after the dataset&rsquo;s own text. It is not saved in the
+                    dataset&rsquo;s data.yaml. You can use Markdown.
+                  </p>
+                </div>
+                <div className="flex justify-end pt-3 border-t border-zinc-200 dark:border-zinc-800">
+                  <button type="button" className={btnPrimary} onClick={() => setProductDialog(null)}>Done</button>
+                </div>
+              </DialogShell>
+            )}
             {productDialog === 'camtrapdp' && draft.enabledProducts.includes('camtrapdp') && (
               <DialogShell label="Camtrap DP" title="Camtrap DP" onClose={() => setProductDialog(null)}>
           <div className="space-y-4">

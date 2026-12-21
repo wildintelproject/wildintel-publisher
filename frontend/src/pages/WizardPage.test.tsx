@@ -41,6 +41,7 @@ vi.mock('../api', () => ({
     updateDatapackageFields: vi.fn(),
     datapackageSummary: vi.fn(),
     organizations: vi.fn(),
+    getSettings: vi.fn(),
     authors: vi.fn(),
     datapackageDownloadUrl: vi.fn((path: string) => `/api/camtrapdp/download?path=${path}`),
     openFolder: vi.fn(),
@@ -144,6 +145,7 @@ beforeEach(() => {
     { name: 'Jane Doe', affiliation: 'Somewhere' },
     { name: 'Ana Lopez', affiliation: 'University of Huelva' },
   ])
+  mockedApi.getSettings.mockResolvedValue({ PRODUCT: { yolo: { default_license: 'CC-BY-NC-4.0', acknowledgements_suffix: null } } } as never)
   mockedApi.organizations.mockResolvedValue([
     { title: 'Institute of Nature Conservation PAS', path: 'https://www.iop.krakow.pl/', email: null },
     { title: 'University of Huelva', path: 'https://www.uhu.es/', email: null },
@@ -631,6 +633,27 @@ describe('WizardPage YOLO metadata editor', () => {
     expect(screen.getByText('Training images').previousElementSibling).toHaveTextContent('2')
     expect(screen.getByText('Validation images').previousElementSibling).toHaveTextContent('1')
     expect(screen.getByText(/have no label file/)).toBeInTheDocument()
+  })
+
+  it('proposes the default license of the settings when the dataset has none, and shows the text added to the acknowledgements', async () => {
+    mockedApi.getSettings.mockResolvedValue({
+      PRODUCT: { yolo: { default_license: 'CC-BY-4.0', acknowledgements_suffix: 'Funded by the Example project.' } },
+    } as never)
+    mockedApi.yoloDataYamlFields.mockResolvedValue({
+      title: null, description: null, version: null, homepage: null, license: null, authors: [],
+      publisher: null, copyright_holders: [], class_names: ['cat'], split_image_counts: { train: 1 }, warnings: [],
+    })
+    await reachYoloMetadataStep()
+
+    expect(screen.getByLabelText('License')).toHaveValue('CC-BY-4.0')
+    expect(screen.getByTestId('acknowledgements-suffix')).toHaveTextContent('Funded by the Example project.')
+  })
+
+  it('keeps the license of the dataset over the default of the settings', async () => {
+    mockedApi.getSettings.mockResolvedValue({ PRODUCT: { yolo: { default_license: 'CC-BY-4.0' } } } as never)
+    await reachYoloMetadataStep()
+
+    expect(screen.getByLabelText('License')).toHaveValue('MIT')
   })
 
   it('suggests the saved authors in the name field and fills in the affiliation of the one picked', async () => {

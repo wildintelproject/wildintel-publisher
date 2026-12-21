@@ -34,11 +34,15 @@ export function findCommonLicense(id: string | null | undefined): CommonLicense 
 
 /** The license to start the editor with: data.yaml's own, completed with
  * the canonical name/URL when it's one of COMMON_LICENSES; kept as-is (the
- * dropdown's "Other…") when it isn't; DEFAULT_LICENSE_ID when data.yaml
- * has none at all. */
-export function initialLicense(license: ProductLicense | null | undefined): ProductLicense {
+ * dropdown's "Other…") when it isn't; the default license of the settings (DEFAULT_LICENSE_ID
+ * unless they say otherwise) when data.yaml has none at all. */
+export function initialLicense(license: ProductLicense | null | undefined, defaultId: string = DEFAULT_LICENSE_ID): ProductLicense {
   const hasAny = !!license && [license.id, license.name, license.url].some((v) => (v ?? '').trim())
-  if (!hasAny) return { ...findCommonLicense(DEFAULT_LICENSE_ID)! }
+  if (!hasAny) {
+    // The default the settings give; one that is not a common license keeps its id, for the dropdown's "Other…".
+    const common = findCommonLicense(defaultId)
+    return common ? { ...common } : { id: defaultId, name: '', url: '' }
+  }
   const common = findCommonLicense(license!.id)
   return common ? { ...common } : { id: license!.id ?? '', name: license!.name ?? '', url: license!.url ?? '' }
 }

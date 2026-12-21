@@ -1,7 +1,8 @@
 {# "Acknowledgements" section of the YOLO README body (see
    README-yolo-body.md.j2) — same design as _readme-funding.md.j2: a fixed
    text that is always injected, plus the optional free text from
-   data.yaml's "acknowledgements" key appended after it. Keeps a trailing
+   data.yaml's "acknowledgements" key appended after it, and then the text of the settings
+   (PRODUCT.yolo.acknowledgements_suffix), which is never saved in the dataset. Keeps a trailing
    blank line on purpose, for the same reason as the funding section. #}
 ## Acknowledgements
 
@@ -14,5 +15,9 @@ We thank the [WildINTEL project](https://wildintel.eu/) partners for their suppo
 {% if acknowledgements_extra %}
 
 {{ acknowledgements_extra }}
+{% endif %}
+{% if acknowledgements_suffix %}
+
+{{ acknowledgements_suffix }}
 {% endif %}
 

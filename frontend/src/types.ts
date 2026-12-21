@@ -274,6 +274,8 @@ export interface AppSettings {
     authors: ProductAuthor[]
     /** The products the wizard offers; at least one. */
     enabled_products: ProductType[]
+    /** What an AI Dataset starts with (see YoloProductSettings in the backend). */
+    yolo?: { default_license: string; acknowledgements_suffix?: string | null }
   }
 }
 

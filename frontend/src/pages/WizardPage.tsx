@@ -32,7 +32,7 @@ import ZenodoPublishForm, { SyncDoiSection } from '../components/ZenodoPublishFo
 import type { ZenodoPublishConfig } from '../components/ZenodoPublishForm'
 import { api } from '../api'
 import type { S3UploadStatus } from '../api'
-import { initialLicense } from '../licenses'
+import { DEFAULT_LICENSE_ID, initialLicense } from '../licenses'
 import { isNewerVersion, nextVersion } from '../versions'
 import Notice from '../components/Notice'
 import { titlesUnrelated } from '../titles'
@@ -1156,7 +1156,15 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   // rightsHolder organizations (see organizationOptions above), fetched
   // once on mount regardless of productType (cheap, and productType can
   // still change later via step 0's own product-type buttons).
+  // What the settings give an AI Dataset: its license when data.yaml has none, and a text added to the acknowledgements. A ref,
+  // so that it arriving never runs the pre-fill again over what the user already edited.
+  const yoloDefaults = useRef({ license: DEFAULT_LICENSE_ID })
+  const [acknowledgementsSuffix, setAcknowledgementsSuffix] = useState('')
   useEffect(() => {
+    api.getSettings().then((s) => {
+      yoloDefaults.current = { license: s.PRODUCT.yolo?.default_license || DEFAULT_LICENSE_ID }
+      setAcknowledgementsSuffix(s.PRODUCT.yolo?.acknowledgements_suffix ?? '')
+    }).catch(() => { /* the usual defaults stay */ })
     api.organizations().then(setOrganizationOptions).catch(() => { /* dropdowns just stay empty */ })
     api.authors().then(setAuthorOptions).catch(() => { /* the quick-add just stays empty */ })
   }, [])
@@ -1230,7 +1238,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
       .then(async (fields) => {
         const { metadata, warnings } = withOrganizationDefaults({
           title: fields.title ?? '', description: fields.description ?? '', version: fields.version ?? '',
-          homepage: fields.homepage ?? '', keywords: fields.keywords ?? [], funding: fields.funding ?? '', acknowledgements: fields.acknowledgements ?? '', license: initialLicense(fields.license),
+          homepage: fields.homepage ?? '', keywords: fields.keywords ?? [], funding: fields.funding ?? '', acknowledgements: fields.acknowledgements ?? '', license: initialLicense(fields.license, yoloDefaults.current.license),
           authors: fields.authors.length > 0 ? fields.authors : [{ name: '', affiliation: '' }],
           publisher: fields.publisher ?? null, copyright_holders: fields.copyright_holders ?? [],
           // The documentation sections travel with the rest: saving without them would remove them from data.yaml.
@@ -1976,7 +1984,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             <YoloMetadataEditor
               dataset={yoloDataset} value={yoloMetadata} onChange={setYoloMetadata}
               organizations={organizationOptions} authorOptions={authorOptions} organizationWarnings={yoloOrganizationWarnings}
-              previousVersion={previousVersion}
+              previousVersion={previousVersion} acknowledgementsSuffix={acknowledgementsSuffix}
             />
           )}
 

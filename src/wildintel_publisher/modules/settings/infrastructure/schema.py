@@ -766,6 +766,53 @@ _MIT_AID = "Faculty of Artificial Intelligence and Decision-Making, Massachusett
 _UHU_DEPARTMENT = "Department of Integrated Sciences, Faculty of Experimental Sciences, University of Huelva, Huelva, Spain"
 
 
+DEFAULT_YOLO_LICENSE = "CC-BY-NC-4.0"
+
+
+class YoloProductSettings(BaseModel):
+    """What an AI Dataset starts with, so that it is not typed in each dataset."""
+    default_license: str = Field(
+        default=DEFAULT_YOLO_LICENSE,
+        description=(
+            "License the metadata editor proposes when the dataset's data.yaml has none; the license of data.yaml always wins. "
+            "WildINTEL's policy is CC-BY-NC-4.0. (PRODUCT.yolo.default_license)"
+        ),
+    )
+    acknowledgements_suffix: Optional[str] = Field(
+        default=None,
+        description=(
+            "Markdown added at the end of the README's Acknowledgements, after the dataset's own text. It is added when the "
+            "README is written, not saved in each data.yaml. (PRODUCT.yolo.acknowledgements_suffix)"
+        ),
+    )
+
+    @field_validator("default_license")
+    @classmethod
+    def _a_license_id(cls, value: str) -> str:
+        """A blank license is the default one.
+
+        Args:
+            value: What was written.
+
+        Returns:
+            The identifier, without surrounding blanks.
+        """
+        return value.strip() or DEFAULT_YOLO_LICENSE
+
+    @field_validator("acknowledgements_suffix")
+    @classmethod
+    def _a_text_or_nothing(cls, value: Optional[str]) -> Optional[str]:
+        """A blank text is no text.
+
+        Args:
+            value: What was written.
+
+        Returns:
+            The text, or None.
+        """
+        return value.strip() or None if value else None
+
+
 class ProductSettings(BaseModel):
     """What every type of product shares: the organisations and authors to choose from.
 
@@ -800,6 +847,10 @@ class ProductSettings(BaseModel):
     enabled_products: list[ProductId] = Field(
         default_factory=lambda: list(PRODUCT_IDS),
         description="The products the web wizard offers; at least one. (PRODUCT.enabled_products)",
+    )
+    yolo: YoloProductSettings = Field(
+        default_factory=YoloProductSettings,
+        description="What an AI Dataset starts with. (PRODUCT.yolo)",
     )
     authors: list[Author] = Field(
         default_factory=lambda: [

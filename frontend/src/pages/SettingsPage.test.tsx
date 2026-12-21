@@ -110,6 +110,22 @@ describe('SettingsPage', () => {
     expect(mockedApi.saveSettings.mock.calls[0][0].PRODUCT.enabled_products).toEqual(['yolo', 'ai_model', 'image_gallery'])
   })
 
+  it('sets the default license and the text added to the acknowledgements of an AI Dataset', async () => {
+    render(<SettingsPage onClose={vi.fn()} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Products' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit AI Dataset' }))
+
+    await userEvent.selectOptions(screen.getByLabelText('Default license'), 'CC-BY-4.0')
+    await userEvent.type(screen.getByLabelText('Text added to the acknowledgements'), 'Funded by the Example project.')
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(mockedApi.saveSettings).toHaveBeenCalled())
+    expect(mockedApi.saveSettings.mock.calls[0][0].PRODUCT.yolo).toEqual({
+      default_license: 'CC-BY-4.0', acknowledgements_suffix: 'Funded by the Example project.',
+    })
+  })
+
   it('does not save with every product off', async () => {
     render(<SettingsPage onClose={vi.fn()} />)
     await userEvent.click(await screen.findByRole('button', { name: 'Products' }))
