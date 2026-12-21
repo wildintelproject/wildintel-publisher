@@ -304,7 +304,7 @@ def build_zenodo_metadata(
 
     metadata: dict[str, Any] = {
         "title": title,
-        "upload_type": "other" if product_type == "ai_model" else "dataset",
+        "upload_type": "model" if product_type == "ai_model" else "dataset",
         "description": description,
         "creators": creators,
         "access_right": "open",

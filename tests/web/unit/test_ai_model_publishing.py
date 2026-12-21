@@ -165,7 +165,7 @@ def test_the_zenodo_record_links_the_training_data_and_the_code():
         product_type="ai_model", training_dataset="10.5281/zenodo.123", code_url="https://github.com/example/toy",
     )
 
-    assert metadata["upload_type"] == "other"
+    assert metadata["upload_type"] == "model"
     assert [(r["relation"], r["scheme"]) for r in metadata["related_identifiers"]] == [
         ("isDerivedFrom", "doi"), ("isSupplementedBy", "url"),
     ]
