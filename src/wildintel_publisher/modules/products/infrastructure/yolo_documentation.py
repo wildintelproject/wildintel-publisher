@@ -13,6 +13,8 @@ from typing import Annotated, Any, Optional
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError, field_validator, model_validator
 
+from wildintel_publisher.shared.orcid import normalize_orcid
+
 METHODOLOGY_FILENAME = "methodology.md"
 ANNOTATION_GUIDELINES_FILENAME = "annotation_guidelines.md"
 DATA_DICTIONARY_FILENAME = "data_dictionary.md"
@@ -102,6 +104,70 @@ class Acquisition(BaseModel):
     period: Optional[Period] = None
 
 
+def _people(value: Any) -> Any:
+    """A list of people; a bare name is a person with only a name, a blank one is out.
+
+    Args:
+        value: What YAML gave.
+
+    Returns:
+        The list, or the value if it is not one.
+
+    Examples:
+        >>> _people(["Jane", {"name": "Joe", "orcid": "0000-0002-1825-0097"}, " ", None])
+        [{'name': 'Jane'}, {'name': 'Joe', 'orcid': '0000-0002-1825-0097'}]
+        >>> _people("Jane"), _people(None)
+        ([{'name': 'Jane'}], [])
+    """
+    if value is None:
+        return []
+    if isinstance(value, (str, dict)):
+        value = [value]
+    if not isinstance(value, list):
+        return value
+    people: list[Any] = []
+    for entry in value:
+        if isinstance(entry, dict):
+            if any(_as_text(v) for v in entry.values()):
+                people.append(entry)
+        elif (text := _as_text(entry)):
+            people.append({"name": text})
+    return people
+
+
+class Annotator(BaseModel):
+    """Someone who labelled the data."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    name: Text = None
+    affiliation: Text = None
+    orcid: Text = None
+
+    @field_validator("orcid")
+    @classmethod
+    def _an_orcid_id(cls, value: Optional[str]) -> Optional[str]:
+        """The ORCID iD, without the address of orcid.org."""
+        return normalize_orcid(value) if value else None
+
+    @model_validator(mode="after")
+    def _has_a_name(self) -> "Annotator":
+        """Someone listed has a name."""
+        if not self.name:
+            raise ValueError("an annotator needs a name")
+        return self
+
+    def line(self) -> str:
+        """The person as a line of the guidelines.
+
+        Examples:
+            >>> Annotator(name="Jane", affiliation="UHU", orcid="0000-0002-1825-0097").line()
+            'Jane (UHU) · https://orcid.org/0000-0002-1825-0097'
+        """
+        text = f"{self.name} ({self.affiliation})" if self.affiliation else str(self.name)
+        return f"{text} · https://orcid.org/{self.orcid}" if self.orcid else text
+
+
 class Annotation(BaseModel):
     """How the data was labelled."""
 
@@ -109,7 +175,7 @@ class Annotation(BaseModel):
 
     tool: Text = None
     criteria: Text = None
-    annotators: TextList = Field(default_factory=list)
+    annotators: Annotated[list[Annotator], BeforeValidator(_people)] = Field(default_factory=list)
 
 
 class Usage(BaseModel):
@@ -393,7 +459,7 @@ def render_annotation_guidelines(title: str, documentation: Documentation) -> Op
     text += _section("Tool", annotation.tool)
     text += _section("Criteria", annotation.criteria)
     if annotation.annotators:
-        text += _section("Annotators", "\n".join(f"- {name}" for name in annotation.annotators))
+        text += _section("Annotators", "\n".join(f"- {person.line()}" for person in annotation.annotators))
     text += _section("Format of the labels", BOX_FORMAT)
     return text
 

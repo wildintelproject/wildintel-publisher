@@ -248,7 +248,7 @@
         "properties": {
           "annotators": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Annotator"
             },
             "title": "Annotators",
             "type": "array"
@@ -277,6 +277,46 @@
           }
         },
         "title": "Annotation",
+        "type": "object"
+      },
+      "Annotator": {
+        "description": "Someone who labelled the data.",
+        "properties": {
+          "affiliation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliation"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "orcid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orcid"
+          }
+        },
+        "title": "Annotator",
         "type": "object"
       },
       "AppliedChangesAnswer": {

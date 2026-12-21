@@ -2257,11 +2257,23 @@ export interface components {
          */
         Annotation: {
             /** Annotators */
-            annotators?: string[];
+            annotators?: components["schemas"]["Annotator"][];
             /** Criteria */
             criteria?: string | null;
             /** Tool */
             tool?: string | null;
+        };
+        /**
+         * Annotator
+         * @description Someone who labelled the data.
+         */
+        Annotator: {
+            /** Affiliation */
+            affiliation?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Orcid */
+            orcid?: string | null;
         };
         /**
          * AppliedChangesAnswer

@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
-  YoloAcquisition, YoloAnnotation, YoloContact, YoloDataYamlMetadata, YoloPublication, YoloUsage,
+  ProductAuthor, YoloAcquisition, YoloAnnotation, YoloContact, YoloDataYamlMetadata, YoloPublication, YoloUsage,
 } from '../types'
 
 const inputClass = 'w-full px-3 py-2.5 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
 const hintClass = 'text-xs text-zinc-500 dark:text-zinc-400 mt-1.5'
+const iconBtn = 'w-9 h-9 flex items-center justify-center text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-30 disabled:cursor-not-allowed'
 const btnOutline = 'px-3 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors'
 
 /** Whether a text says something. */
@@ -26,15 +27,23 @@ export const periodIsInvalid = (acquisition: YoloAcquisition | null | undefined)
   return !!start && !!end && end < start
 }
 
-/** Whether the documentation sections can be sent: no wrong email, no period that ends before it starts, no publication without citation. */
+/** An annotator row left completely blank is dropped on save; one with an organization or ORCID but no name can't be saved. */
+export const annotatorIsBlank = (a: ProductAuthor) => !filled(a.name) && !filled(a.affiliation) && !filled(a.orcid)
+export const annotatorIsInvalid = (a: ProductAuthor) => !annotatorIsBlank(a) && !filled(a.name)
+
+/** Whether the documentation sections can be sent: no wrong email, no period that ends before it starts, no annotator without a name. */
 export function documentationIsInvalid(value: YoloDataYamlMetadata): boolean {
   return emailIsInvalid(value.contact?.email) || periodIsInvalid(value.acquisition)
+    || (value.annotation?.annotators ?? []).some(annotatorIsInvalid)
 }
 
 /** What is sent: a publication row left blank is dropped. */
 export function documentationForSave(value: YoloDataYamlMetadata): YoloDataYamlMetadata {
+  const annotators = (value.annotation?.annotators ?? []).filter((a) => !annotatorIsBlank(a))
+    .map(({ orcid, ...rest }) => (filled(orcid) ? { ...rest, orcid: orcid!.trim() } : rest))
   return {
     ...value,
+    ...(value.annotation ? { annotation: { ...value.annotation, annotators } } : {}),
     related_publications: (value.related_publications ?? []).filter((p) => filled(p.citation) || filled(p.doi)),
   }
 }
@@ -63,13 +72,23 @@ export default function YoloDocumentationEditor({ value, onChange }: Props) {
   const usage: YoloUsage = value.usage ?? {}
   const contact: YoloContact = value.contact ?? {}
   const publications: YoloPublication[] = value.related_publications ?? []
+  const annotators = annotation.annotators ?? []
+  const setAnnotators = (list: ProductAuthor[]) => set('annotation', { ...annotation, annotators: list })
+  const setAnnotator = (index: number, key: keyof ProductAuthor, fieldValue: string) =>
+    setAnnotators(annotators.map((a, i) => (i === index ? { ...a, [key]: fieldValue } : a)))
+  const moveAnnotator = (from: number, to: number) => {
+    if (to < 0 || to >= annotators.length) return
+    const list = [...annotators]
+    list.splice(to, 0, list.splice(from, 1)[0])
+    setAnnotators(list)
+  }
   const lines = (list: string[] | undefined) => (list ?? []).join('\n')
   const toLines = (text: string) => text.split('\n')
   const setPublication = (index: number, key: keyof YoloPublication, fieldValue: string) =>
     set('related_publications', publications.map((p, i) => (i === index ? { ...p, [key]: fieldValue } : p)))
   const sections = [
     acquisition.description, acquisition.period?.start, acquisition.period?.end, annotation.tool, annotation.criteria,
-    ...(annotation.annotators ?? []), value.inclusion_criteria, value.preprocessing, value.limitations, usage.yolo_version,
+    ...annotators.map((a) => a.name), value.inclusion_criteria, value.preprocessing, value.limitations, usage.yolo_version,
     usage.python, ...(usage.dependencies ?? []), usage.train_example, contact.name, contact.email,
   ].filter(filled).length + publications.filter((p) => filled(p.citation)).length
 
@@ -128,12 +147,50 @@ export default function YoloDocumentationEditor({ value, onChange }: Props) {
               onChange={(e) => set('annotation', { ...annotation, criteria: e.target.value })}
             />
           </Field>
-          <Field id="yolo-annotators" label="Annotators" hint="One per line.">
-            <textarea
-              id="yolo-annotators" rows={2} className={inputClass} value={lines(annotation.annotators)}
-              onChange={(e) => set('annotation', { ...annotation, annotators: toLines(e.target.value) })}
-            />
-          </Field>
+          <div>
+            <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">Annotators</p>
+            <p className={hintClass}>Who labelled the images. Listed in this order in the annotation guidelines. They are published as written.</p>
+            <div className="space-y-3 mt-3">
+              {annotators.map((person, i) => (
+                <div key={i} className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900/40">
+                  <div className="flex items-center gap-3 mb-3">
+                    <p className="flex-1 text-sm font-semibold text-zinc-800 dark:text-zinc-200">Annotator {i + 1}</p>
+                    <button type="button" className={iconBtn} aria-label={`Move annotator ${i + 1} up`} disabled={i === 0} onClick={() => moveAnnotator(i, i - 1)}>↑</button>
+                    <button type="button" className={iconBtn} aria-label={`Move annotator ${i + 1} down`} disabled={i === annotators.length - 1} onClick={() => moveAnnotator(i, i + 1)}>↓</button>
+                    <button type="button" className={iconBtn} aria-label={`Remove annotator ${i + 1}`} onClick={() => setAnnotators(annotators.filter((_, j) => j !== i))}>✕</button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <span className="block text-sm font-semibold text-zinc-800 dark:text-zinc-200 mb-1.5">Name</span>
+                      <input
+                        aria-label={`Annotator ${i + 1} name`} aria-invalid={annotatorIsInvalid(person)}
+                        className={`${inputClass} ${annotatorIsInvalid(person) ? 'border-red-500 dark:border-red-500' : ''}`}
+                        value={person.name ?? ''} onChange={(e) => setAnnotator(i, 'name', e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <span className="block text-sm font-semibold text-zinc-800 dark:text-zinc-200 mb-1.5">Organization</span>
+                      <input
+                        aria-label={`Annotator ${i + 1} affiliation`} className={inputClass}
+                        value={person.affiliation ?? ''} onChange={(e) => setAnnotator(i, 'affiliation', e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <span className="block text-sm font-semibold text-zinc-800 dark:text-zinc-200 mb-1.5">ORCID</span>
+                      <input
+                        aria-label={`Annotator ${i + 1} ORCID`} className={`${inputClass} font-mono`} placeholder="0000-0002-1825-0097"
+                        value={person.orcid ?? ''} onChange={(e) => setAnnotator(i, 'orcid', e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {annotators.some(annotatorIsInvalid) && <p className="text-xs text-red-600 dark:text-red-400 mt-2">Every annotator needs a name.</p>}
+            <button type="button" className={`${btnOutline} font-semibold mt-3`} onClick={() => setAnnotators([...annotators, { name: '', affiliation: '' }])}>
+              + Add annotator
+            </button>
+          </div>
           <Field id="yolo-inclusion" label="Inclusion and exclusion criteria" hint="Which images and objects were kept, and which were left out.">
             <textarea
               id="yolo-inclusion" rows={3} className={inputClass} value={value.inclusion_criteria ?? ''}
