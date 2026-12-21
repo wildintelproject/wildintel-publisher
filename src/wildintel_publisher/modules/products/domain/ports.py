@@ -339,6 +339,18 @@ class ProductExport(ABC):
             export_dir: The folder of the export.
         """
 
+    def record_summary(self, export_dir: Path, product_type: str) -> str:
+        """What the page of a record says of the product beyond its description, as HTML.
+
+        Args:
+            export_dir: The folder of the export, already prepared.
+            product_type: The type of the product.
+
+        Returns:
+            The HTML; empty for a type with nothing to add.
+        """
+        return ""
+
     def write_documentation(self, export_dir: Path, product_type: str) -> list[str]:
         """Writes the documents that go beside the README of a record, such as the quality report of a dataset.
 
@@ -1152,6 +1164,17 @@ class ProductAdapter(ABC):
             zip_path: The zip.
             embed_images: Whether the images go inside.
         """
+
+    def record_summary(self, output_dir: Path) -> str:
+        """What the page of a record says of the product beyond its description, as HTML: its classes, its files, how to cite.
+
+        Args:
+            output_dir: The folder of the export, already prepared.
+
+        Returns:
+            The HTML; empty by default.
+        """
+        return ""
 
     def write_documentation(self, output_dir: Path) -> list[str]:
         """Writes the documents of this type that go beside the README of a record, besides the README itself.

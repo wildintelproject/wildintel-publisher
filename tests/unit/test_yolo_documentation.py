@@ -126,3 +126,33 @@ def test_the_acknowledgements_thank_for_what_the_dataset_declares():
     assert "fieldwork" not in render(acknowledged_work="")
     assert "took part" not in render(acknowledged_work="")
     assert "took part in the data collection and annotation" in render(acknowledged_work="data collection and annotation")
+
+
+def test_the_summary_of_a_record_lists_the_classes_the_zip_and_how_to_cite(tmp_path):
+    from wildintel_publisher.modules.repositories.zenodo.domain.deposit import zip_filename  # noqa: F401 — the zip name is yolo.zip
+
+    root = _copy(tmp_path, "extras")
+    out = tmp_path / "out"
+    out.mkdir()
+    yolo_adapter.YoloAdapter().write_documentation(root)
+    for name in ("dataset_metadata.json", "quality_report.md"):
+        shutil.copy2(root / name, out / name)
+    import zipfile
+
+    with zipfile.ZipFile(out / "yolo.zip", "w") as zf:
+        zf.write(root / "data.yaml", "data.yaml")
+        zf.write(next((root / "images" / "train").iterdir()), "images/train/a.jpg")
+        zf.writestr("additional_info/lists/a.csv", "x")
+
+    summary = yolo_adapter.YoloAdapter().record_summary(out)
+
+    assert "<h3>Classes (5)</h3>" in summary and "<li>1: Cervus elaphus</li>" in summary
+    assert "<code>additional_info</code>: the files that came with the dataset" in summary
+    assert "<code>quality_report.md</code>" in summary and "How to cite" in summary
+
+
+def test_the_acquisition_period_is_the_collection_period_when_there_is_no_other():
+    data = {"acquisition": {"period": {"start": "2026-01-01", "end": "2026-01-31"}}}
+
+    assert yolo_adapter._acquisition_period(data) == {"start": "2026-01-01", "end": "2026-01-31"}
+    assert yolo_adapter._acquisition_period({"acquisition": {"period": {"start": "2026-01-01"}}}) is None

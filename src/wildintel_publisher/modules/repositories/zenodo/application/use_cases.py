@@ -325,6 +325,10 @@ class ZenodoUseCases(ZenodoService):
             self._say("Creating a new deposition on Zenodo...")
             deposition_id = api.create(environment, token)["id"]
 
+        # What the page shows if the README does not render: the classes, the files, how to cite.
+        summary = self._export.record_summary(output_dir, meta.get("product_type") or "")
+        if summary:
+            zenodo_metadata["description"] = f"{zenodo_metadata.get('description') or ''}{summary}"
         deposition = api.update_metadata(environment, token, deposition_id, zenodo_metadata)
         bucket_url = deposition.get("links", {}).get("bucket")
         if not bucket_url:

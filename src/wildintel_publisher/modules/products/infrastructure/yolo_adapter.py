@@ -50,6 +50,7 @@ regardless of the "Mode" (Mirror/Link) the user picked in the wizard.
 """
 from __future__ import annotations
 
+import html
 import json
 import logging
 import os
@@ -81,6 +82,8 @@ LABELS_DIRNAME = "labels"
 REQUIRED_SPLITS = ["train", "val"]
 OPTIONAL_SPLITS = ["test"]
 # Same set Ultralytics itself accepts (ultralytics.data.utils.IMG_FORMATS).
+# How many classes the description of a record lists; the rest is counted.
+SUMMARY_MAX_CLASSES = 50
 IMAGE_SUFFIXES = {".bmp", ".dng", ".jpeg", ".jpg", ".mpo", ".png", ".tif", ".tiff", ".webp", ".pfm", ".heic"}
 # How many individual problems each validation error message lists before
 # summarizing the rest as a count — a broken export can have thousands.
@@ -1836,6 +1839,26 @@ def _copy_source_pointer(source_dir: Path, target_dir: Path) -> None:
         shutil.copy2(pointer, target_dir / SOURCE_POINTER_FILENAME)
 
 
+def _acquisition_period(data: dict) -> Optional[dict]:
+    """The period of the ``acquisition`` section, when it has both ends: where the images were taken, if ``collection_period`` is not given.
+
+    Args:
+        data: The content of data.yaml.
+
+    Returns:
+        ``start`` and ``end``, or None.
+
+    Examples:
+        >>> _acquisition_period({"acquisition": {"period": {"start": "2026-01-01", "end": "2026-01-31"}}})
+        {'start': '2026-01-01', 'end': '2026-01-31'}
+        >>> _acquisition_period({"acquisition": {"period": {"start": "2026-01-01"}}}) is None
+        True
+    """
+    acquisition = documentation.parse(data).acquisition
+    period = acquisition.period if acquisition else None
+    return {"start": period.start, "end": period.end} if period and period.start and period.end else None
+
+
 class YoloAdapter(ProductAdapter):
     """``ProductAdapter`` of a YOLO dataset, which is always published in mirror mode."""
     product_type = product.YOLO
@@ -1874,7 +1897,7 @@ class YoloAdapter(ProductAdapter):
             "keywords": meta.keywords,
             "publisher": _resolve_publisher(data.get("publisher")),
             "copyright_holders": _resolve_copyright_holders(data.get("copyright_holders")),
-            "collection_period": product.resolve_collection_period(data.get("collection_period")),
+            "collection_period": product.resolve_collection_period(data.get("collection_period") or _acquisition_period(data)),
         }
 
     def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:
@@ -1994,6 +2017,44 @@ class YoloAdapter(ProductAdapter):
             with zipfile.ZipFile(zip_path, "w") as zf:
                 for file_path, arcname in part.files:
                     zf.write(file_path, arcname)
+
+    def record_summary(self, output_dir: Path) -> str:
+        """See ``ProductAdapter.record_summary``: the classes, what the zip holds, the documents and how to cite, as HTML.
+
+        It reads what ``write_documentation`` left (dataset_metadata.json) and the zip, so it is told only of a record that was prepared.
+        """
+        try:
+            classes = json.loads((output_dir / documentation.DATASET_METADATA_FILENAME).read_text(encoding="utf-8")).get("classes") or []
+        except (OSError, ValueError):
+            classes = []
+        parts = []
+        if classes:
+            shown = "".join(f"<li>{i}: {html.escape(str(name))}</li>" for i, name in enumerate(classes[:SUMMARY_MAX_CLASSES]))
+            more = f"<li>and {len(classes) - SUMMARY_MAX_CLASSES} more</li>" if len(classes) > SUMMARY_MAX_CLASSES else ""
+            parts.append(f"<h3>Classes ({len(classes)})</h3><ul>{shown}{more}</ul>")
+        for zip_path in sorted(output_dir.glob("*.zip")):
+            with zipfile.ZipFile(zip_path) as zf:
+                top = sorted({name.split("/")[0] for name in zf.namelist() if name})
+            what = {
+                DATA_YAML_FILENAME: "the YOLO configuration (splits, classes)",
+                IMAGES_DIRNAME: "the images, by split", LABELS_DIRNAME: "one label file per image",
+                ADDITIONAL_INFO_DIRNAME: "the files that came with the dataset",
+            }
+            items = "".join(
+                f"<li><code>{html.escape(name)}</code>{': ' + what[name] if name in what else ''}</li>" for name in top
+            )
+            parts.append(f"<h3>Contents of {html.escape(zip_path.name)}</h3><ul>{items}</ul>")
+        documents = [n for n in sorted(documentation.DOCUMENTATION_FILENAMES) if (output_dir / n).is_file()]
+        if documents:
+            parts.append(
+                "<h3>Documentation</h3><p>Beside the README: "
+                + ", ".join(f"<code>{html.escape(n)}</code>" for n in documents) + ".</p>"
+            )
+        parts.append(
+            "<h3>How to cite</h3><p>Cite this dataset with its DOI (see &ldquo;Cite as&rdquo; on this page); "
+            "the record also has a <code>CITATION.cff</code> file.</p>"
+        )
+        return "".join(parts)
 
     def documentation_sections(self, directory: Path) -> documentation.Documentation:
         """The optional documentation sections of a dataset's data.yaml; one that is not valid is left out.
