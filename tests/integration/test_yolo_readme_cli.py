@@ -130,6 +130,21 @@ def test_hfh_prepare_link_mode_still_ships_the_images(tmp_path):
     assert (output_dir / "images" / "train" / "img0.jpg").is_file()
 
 
+def test_hfh_prepare_writes_the_documents_in_their_own_folder_and_the_readme_lists_them(tmp_path):
+    input_dir = _write_yolo_dataset(tmp_path / "yolo_dataset")
+    output_dir = tmp_path / "hfh_out"
+    _generate_metadata(input_dir)
+
+    result = runner.invoke(app, ["hfh", "prepare", "--input-dir", str(input_dir), "--output-dir", str(output_dir)])
+
+    assert result.exit_code == 0, result.output
+    folder = output_dir / "documentation"
+    assert {p.name for p in folder.iterdir()} == {"data_dictionary.md", "quality_report.md", "dataset_metadata.json"}
+    readme = (output_dir / "README.md").read_text(encoding="utf-8")
+    assert "In the `documentation/` folder, the export has:" in readme
+    assert "- `documentation/quality_report.md`" in readme
+
+
 def test_readme_has_statistics_and_points_contributing_at_the_datasets_homepage(tmp_path):
     input_dir = _write_yolo_dataset(tmp_path / "yolo_dataset")
     data = yaml.safe_load((input_dir / "data.yaml").read_text(encoding="utf-8"))

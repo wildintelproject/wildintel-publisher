@@ -48,6 +48,9 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- YOLO: the documents of the dataset (methodology, annotation guidelines, data dictionary, quality report) are also written
+  to Hugging Face Hub, in a `documentation/` folder, and the README lists them. The annotators are listed like the
+  authors (name, organization, ORCID) in `data.yaml` and in the editor; a bare name still reads.
 - AI Datasets: optional documentation sections in `data.yaml` (`acquisition`, `annotation`, `inclusion_criteria`, `preprocessing`, `limitations`, `usage`, `related_publications`, `contact`), edited in the web app, from which Zenodo and B2SHARE records get `methodology.md`, `annotation_guidelines.md`, a data dictionary, a quality report and `dataset_metadata.json` beside the README (#144).
 - Zenodo: the description of the record of an AI Dataset ends with its classes, what `yolo.zip` holds, the documents beside the README and how to cite, for when the README does not render; the period of `acquisition` is also the period of the data in the record, if `collection_period` is not given.
 - AI Dataset: **Settings → Products → AI Dataset** sets a default license (the one the editor proposes when `data.yaml` has none) and a text added at the end of the README's *Acknowledgements*, `[PRODUCT.yolo]` in `settings.toml` (#147).

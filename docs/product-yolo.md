@@ -104,7 +104,8 @@ acquisition:
 annotation:
   tool: CVAT
   criteria: What counts as an object and how a box is drawn.
-  annotators: [Jane Doe]
+  annotators:                      # like authors: name, affiliation, orcid (a bare name also works)
+    - {name: Jane Doe, affiliation: Example University, orcid: 0000-0002-1825-0097}
 inclusion_criteria: Which images and objects were kept, and which were left out.
 preprocessing: Resizing, normalization, removal of duplicates…
 limitations: When the dataset should not be used or generalized.
@@ -120,7 +121,8 @@ contact: {name: Jane Doe, email: jane.doe@example.org}
 ```
 
 A Zenodo or B2SHARE record keeps loose files, no folders, so the documents are written beside
-the README (not in a `documentation/` folder):
+the README (not in a `documentation/` folder). Hugging Face Hub does keep folders, so there the same
+documents are written in `documentation/` and the README lists them with that path:
 
 | File | When |
 |---|---|

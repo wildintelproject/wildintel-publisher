@@ -98,9 +98,9 @@ class FileProductExport(ProductExport):
         """See ``ProductExport.record_summary``."""
         return product.get_adapter(product_type).record_summary(export_dir)
 
-    def write_documentation(self, export_dir: Path, product_type: str) -> list[str]:
+    def write_documentation(self, export_dir: Path, product_type: str, folder: str = "") -> list[str]:
         """See ``ProductExport.write_documentation``."""
-        return product.get_adapter(product_type).write_documentation(export_dir)
+        return product.get_adapter(product_type).write_documentation(export_dir, folder)
 
     def write_checksums(self, export_dir: Path) -> None:
         """See ``ProductExport.write_checksums``."""

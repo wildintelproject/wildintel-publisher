@@ -351,12 +351,13 @@ class ProductExport(ABC):
         """
         return ""
 
-    def write_documentation(self, export_dir: Path, product_type: str) -> list[str]:
+    def write_documentation(self, export_dir: Path, product_type: str, folder: str = "") -> list[str]:
         """Writes the documents that go beside the README of a record, such as the quality report of a dataset.
 
         Args:
             export_dir: The folder of the export.
             product_type: The type of the product.
+            folder: A subfolder of the export for them, for a repository that keeps folders; none to leave them beside the README.
 
         Returns:
             The names of the files written; none for a type without documents.
@@ -1176,11 +1177,12 @@ class ProductAdapter(ABC):
         """
         return ""
 
-    def write_documentation(self, output_dir: Path) -> list[str]:
+    def write_documentation(self, output_dir: Path, folder: str = "") -> list[str]:
         """Writes the documents of this type that go beside the README of a record, besides the README itself.
 
         Args:
             output_dir: The folder of the export.
+            folder: A subfolder of the export for them; none to leave them beside the README.
 
         Returns:
             The names of the files written; none by default.
