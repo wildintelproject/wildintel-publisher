@@ -21,6 +21,12 @@ generated placeholders (simple drawn scenes), not real photographs.
 `labels/` travels alongside `images/` into every publish (mirror mode) — see
 the YOLO adapter's `prepare()`.
 
+## Documentation sections
+
+`data.yaml` gives only some of the optional documentation sections (`acquisition`,
+`annotation` and `usage`), on purpose: there is no `limitations`, `inclusion_criteria`
+or `preprocessing`. Compare it with [`extras/`](../extras/README.md), which gives all of them.
+
 ## Try it
 
 ```bash
