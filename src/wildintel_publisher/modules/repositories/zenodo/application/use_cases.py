@@ -37,6 +37,7 @@ from wildintel_publisher.modules.repositories.zenodo.domain.deposit import (
     base_url,
     build_zenodo_metadata,
     citation_url,
+    doi_of_environment,
     deposition_summary,
     extract_reserved_doi,
     is_already_published,
@@ -195,6 +196,10 @@ class ZenodoUseCases(ZenodoService):
             repository_code=REPOSITORY_CODE, publisher=publisher, copyright_holders=holders,
             keywords=meta.get("keywords"),
         )
+        if self_contained:
+            # The documents that go beside the README (a dataset's quality report, its data dictionary…).
+            for name in export.write_documentation(output_dir, product_type):
+                self._say(f"  Wrote {name}")
 
         record_bytes = gb_to_bytes(metadata.max_record_size_gb)
         file_bytes = max_zip_bytes or gb_to_bytes(metadata.max_file_size_gb)
@@ -320,12 +325,17 @@ class ZenodoUseCases(ZenodoService):
             self._say("Creating a new deposition on Zenodo...")
             deposition_id = api.create(environment, token)["id"]
 
+        # What the page shows if the README does not render: the classes, the files, how to cite.
+        summary = self._export.record_summary(output_dir, meta.get("product_type") or "")
+        if summary:
+            zenodo_metadata["description"] = f"{zenodo_metadata.get('description') or ''}{summary}"
         deposition = api.update_metadata(environment, token, deposition_id, zenodo_metadata)
         bucket_url = deposition.get("links", {}).get("bucket")
         if not bucket_url:
             raise RepositoryError("Zenodo's response does not include links.bucket — files cannot be uploaded.")
 
         doi = extract_reserved_doi(deposition)
+        doi = doi_of_environment(doi, environment) if doi else doi
         record_url = deposition.get("links", {}).get("html") or f"{base_url(environment)}/deposit/{deposition_id}"
         if doi:
             self.cite_doi(output_dir / CITATION_FILENAME, doi=doi, record_url=record_url, environment=environment)
@@ -383,6 +393,7 @@ class ZenodoUseCases(ZenodoService):
         doi = extract_reserved_doi(deposition)
         if not doi:
             raise RepositoryError(f"Zenodo did not return a DOI for deposition {deposition_id}.")
+        doi = doi_of_environment(doi, environment)
         links = deposition.get("links", {})
         record.update({
             "doi": doi, "record_url": links.get("record_html") or links.get("html") or record["record_url"],
@@ -432,7 +443,7 @@ class ZenodoUseCases(ZenodoService):
         deposition = self._api.get(environment, token, deposition_id)
         links = deposition.get("links", {})
         record = {
-            "environment": environment, "deposition_id": deposition_id, "doi": extract_reserved_doi(deposition),
+            "environment": environment, "deposition_id": deposition_id, "doi": _published_doi(deposition, environment),
             "record_url": links.get("record_html") or links.get("html") or f"{base_url(environment)}/deposit/{deposition_id}",
             "published": is_already_published(deposition),
         }
@@ -509,3 +520,17 @@ class ZenodoUseCases(ZenodoService):
     def publish_status(self, task_id: str) -> dict[str, Any] | None:
         """See ``ZenodoService.publish_status``."""
         return self._tasks.get(task_id)
+
+
+def _published_doi(deposition: dict, environment: str) -> Optional[str]:
+    """The DOI of a deposition, with the prefix of its environment.
+
+    Args:
+        deposition: Zenodo's deposition.
+        environment: ``sandbox`` or ``production``.
+
+    Returns:
+        The DOI, or None.
+    """
+    doi = extract_reserved_doi(deposition)
+    return doi_of_environment(doi, environment) if doi else None

@@ -50,6 +50,7 @@ regardless of the "Mode" (Mirror/Link) the user picked in the wizard.
 """
 from __future__ import annotations
 
+import html
 import json
 import logging
 import os
@@ -72,6 +73,7 @@ from wildintel_publisher.shared.orcid import normalize_orcid
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.domain.tables import image_bucket
 from wildintel_publisher.modules.products.infrastructure import common, product
+from wildintel_publisher.modules.products.infrastructure import yolo_documentation as documentation
 from wildintel_publisher.shared.errors import InvalidProduct, InvalidRequest
 
 DATA_YAML_FILENAME = "data.yaml"
@@ -80,6 +82,8 @@ LABELS_DIRNAME = "labels"
 REQUIRED_SPLITS = ["train", "val"]
 OPTIONAL_SPLITS = ["test"]
 # Same set Ultralytics itself accepts (ultralytics.data.utils.IMG_FORMATS).
+# How many classes the description of a record lists; the rest is counted.
+SUMMARY_MAX_CLASSES = 50
 IMAGE_SUFFIXES = {".bmp", ".dng", ".jpeg", ".jpg", ".mpo", ".png", ".tif", ".tiff", ".webp", ".pfm", ".heic"}
 # How many individual problems each validation error message lists before
 # summarizing the rest as a count — a broken export can have thousands.
@@ -228,7 +232,7 @@ def _loose_extras(root: Path, *, own_metadata_json: bool) -> list[Path]:
     return [e for e in _extra_entries(root, own_metadata_json=own_metadata_json) if e.name != ADDITIONAL_INFO_DIRNAME]
 
 
-def _has_content(directory: Path) -> bool:
+def has_content(directory: Path) -> bool:
     """Whether a folder is there and has something.
 
     Args:
@@ -258,7 +262,7 @@ def copy_extra_files(root: Path, output_dir: Path, *, own_metadata_json: bool) -
             shutil.copytree(existing, target, dirs_exist_ok=True, ignore=_private_among)
         return
     target.mkdir(exist_ok=True)
-    if _has_content(existing):
+    if has_content(existing):
         shutil.copytree(existing, target / ADDITIONAL_INFO_DIRNAME, dirs_exist_ok=True, ignore=_private_among)
     for entry in loose:
         if entry.is_dir():
@@ -324,7 +328,7 @@ def source_conflicts(directory: Path) -> list[str]:
             f"{', '.join(f'{e.name}/' if e.is_dir() else e.name for e in loose)} will be published inside "
             f"{ADDITIONAL_INFO_DIRNAME}/ (not in the dataset's root)."
         )
-        if _has_content(root / ADDITIONAL_INFO_DIRNAME):
+        if has_content(root / ADDITIONAL_INFO_DIRNAME):
             warnings.append(
                 f"The dataset's own {ADDITIONAL_INFO_DIRNAME}/ will be published as "
                 f"{ADDITIONAL_INFO_DIRNAME}/{ADDITIONAL_INFO_DIRNAME}/."
@@ -1395,8 +1399,124 @@ def dataset_statistics(directory: Path, config: YoloDataYaml) -> dict:
         })
     return {
         "split_stats": split_stats,
-        "class_stats": [{"name": name, "objects": count} for name, count in zip(config.names, class_counts)],
+        "class_stats": [
+            {"name": name, "objects": count, "percent": _percent(count, sum(class_counts))}
+            for name, count in zip(config.names, class_counts)
+        ],
         "has_labels": any(s["labeled_images"] for s in split_stats),
+        "total_images": sum(s["images"] for s in split_stats),
+        "total_objects": sum(class_counts),
+    }
+
+
+def _area(size: tuple[int, int]) -> int:
+    """The pixels of an image of a size.
+
+    Args:
+        size: Width and height.
+
+    Returns:
+        Their product.
+
+    Examples:
+        >>> _area((640, 480))
+        307200
+    """
+    return size[0] * size[1]
+
+
+def _percent(part: int, whole: int) -> float:
+    """A share as a percentage; 0 of nothing is 0.
+
+    Args:
+        part: The part.
+        whole: The whole.
+
+    Returns:
+        The percentage.
+
+    Examples:
+        >>> _percent(1, 4), _percent(0, 0)
+        (25.0, 0.0)
+    """
+    return 100 * part / whole if whole else 0.0
+
+
+def full_statistics(directory: Path, config: YoloDataYaml) -> dict:
+    """What the quality report tells of the data: totals, shares, objects per image, resolutions and duplicates.
+
+    Every image is opened for its size and read for its hash, so it takes as long as reading the dataset once.
+
+    Args:
+        directory: The folder of the dataset.
+        config: The config.
+
+    Returns:
+        ``total_images``, ``total_objects``, ``empty_images`` (a label file with no object), ``images_without_labels``,
+        ``objects_per_image``, ``splits``, ``classes``, ``resolution`` (None without a readable image),
+        ``unreadable_images`` and ``duplicates``.
+    """
+    root = dataset_root(directory)
+    class_counts = [0] * config.num_classes
+    splits: list[dict] = []
+    sizes: list[tuple[int, int]] = []
+    unreadable = empty = without_labels = total_objects = max_objects = 0
+    seen: dict[str, list[tuple[str, str]]] = {}
+    for split in [*REQUIRED_SPLITS, *OPTIONAL_SPLITS]:
+        images = _image_files(root / IMAGES_DIRNAME / split)
+        if not images:
+            continue
+        labels = _split_files(root / LABELS_DIRNAME / split, suffixes={".txt"})
+        split_objects = labeled = 0
+        for key, image in images:
+            relative = f"{IMAGES_DIRNAME}/{split}/{image.relative_to(root / IMAGES_DIRNAME / split).as_posix()}"
+            objects = 0
+            if key in labels:
+                labeled += 1
+                for line in labels[key].read_text(encoding="utf-8").splitlines():
+                    tokens = line.split()
+                    if tokens:
+                        objects += 1
+                        class_counts[int(tokens[0])] += 1
+                empty += objects == 0
+            else:
+                without_labels += 1
+            split_objects += objects
+            max_objects = max(max_objects, objects)
+            try:
+                with Image.open(image) as picture:
+                    sizes.append(picture.size)
+            except (OSError, ValueError):
+                unreadable += 1
+            seen.setdefault(common.sha256_file(image), []).append((split, relative))
+        total_objects += split_objects
+        splits.append({"split": split, "images": len(images), "labeled_images": labeled, "objects": split_objects})
+    total_images = sum(s["images"] for s in splits)
+    for s in splits:
+        s["percent_images"] = _percent(s["images"], total_images)
+    smallest = min(sizes, key=_area) if sizes else (0, 0)
+    largest = max(sizes, key=_area) if sizes else (0, 0)
+    repeated = [files for files in seen.values() if len(files) > 1]
+    across = [files for files in repeated if len({split for split, _ in files}) > 1]
+    return {
+        "total_images": total_images, "total_objects": total_objects, "empty_images": empty,
+        "images_without_labels": without_labels,
+        "objects_per_image": {"mean": total_objects / total_images if total_images else 0.0, "max": max_objects},
+        "splits": splits,
+        "classes": [
+            {"name": name, "objects": count, "percent": _percent(count, total_objects)}
+            for name, count in zip(config.names, class_counts)
+        ],
+        "resolution": {
+            "min": list(smallest),
+            "max": list(largest),
+            "mean": [round(sum(size[0] for size in sizes) / len(sizes)), round(sum(size[1] for size in sizes) / len(sizes))],
+        } if sizes else None,
+        "unreadable_images": unreadable,
+        "duplicates": {
+            "groups": len(repeated), "across_splits": len(across),
+            "examples": [[path for _, path in files] for files in (across or repeated)[:documentation.MAX_EXAMPLES]],
+        },
     }
 
 
@@ -1719,6 +1839,26 @@ def _copy_source_pointer(source_dir: Path, target_dir: Path) -> None:
         shutil.copy2(pointer, target_dir / SOURCE_POINTER_FILENAME)
 
 
+def _acquisition_period(data: dict) -> Optional[dict]:
+    """The period of the ``acquisition`` section, when it has both ends: where the images were taken, if ``collection_period`` is not given.
+
+    Args:
+        data: The content of data.yaml.
+
+    Returns:
+        ``start`` and ``end``, or None.
+
+    Examples:
+        >>> _acquisition_period({"acquisition": {"period": {"start": "2026-01-01", "end": "2026-01-31"}}})
+        {'start': '2026-01-01', 'end': '2026-01-31'}
+        >>> _acquisition_period({"acquisition": {"period": {"start": "2026-01-01"}}}) is None
+        True
+    """
+    acquisition = documentation.parse(data).acquisition
+    period = acquisition.period if acquisition else None
+    return {"start": period.start, "end": period.end} if period and period.start and period.end else None
+
+
 class YoloAdapter(ProductAdapter):
     """``ProductAdapter`` of a YOLO dataset, which is always published in mirror mode."""
     product_type = product.YOLO
@@ -1757,7 +1897,7 @@ class YoloAdapter(ProductAdapter):
             "keywords": meta.keywords,
             "publisher": _resolve_publisher(data.get("publisher")),
             "copyright_holders": _resolve_copyright_holders(data.get("copyright_holders")),
-            "collection_period": product.resolve_collection_period(data.get("collection_period")),
+            "collection_period": product.resolve_collection_period(data.get("collection_period") or _acquisition_period(data)),
         }
 
     def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:
@@ -1878,6 +2018,113 @@ class YoloAdapter(ProductAdapter):
                 for file_path, arcname in part.files:
                     zf.write(file_path, arcname)
 
+    def record_summary(self, output_dir: Path) -> str:
+        """See ``ProductAdapter.record_summary``: the classes, what the zip holds, the documents and how to cite, as HTML.
+
+        It reads what ``write_documentation`` left (dataset_metadata.json) and the zip, so it is told only of a record that was prepared.
+        """
+        try:
+            classes = json.loads((output_dir / documentation.DATASET_METADATA_FILENAME).read_text(encoding="utf-8")).get("classes") or []
+        except (OSError, ValueError):
+            classes = []
+        parts = []
+        if classes:
+            shown = "".join(f"<li>{i}: {html.escape(str(name))}</li>" for i, name in enumerate(classes[:SUMMARY_MAX_CLASSES]))
+            more = f"<li>and {len(classes) - SUMMARY_MAX_CLASSES} more</li>" if len(classes) > SUMMARY_MAX_CLASSES else ""
+            parts.append(f"<h3>Classes ({len(classes)})</h3><ul>{shown}{more}</ul>")
+        for zip_path in sorted(output_dir.glob("*.zip")):
+            with zipfile.ZipFile(zip_path) as zf:
+                top = sorted({name.split("/")[0] for name in zf.namelist() if name})
+            what = {
+                DATA_YAML_FILENAME: "the YOLO configuration (splits, classes)",
+                IMAGES_DIRNAME: "the images, by split", LABELS_DIRNAME: "one label file per image",
+                ADDITIONAL_INFO_DIRNAME: "the files that came with the dataset",
+            }
+            items = "".join(
+                f"<li><code>{html.escape(name)}</code>{': ' + what[name] if name in what else ''}</li>" for name in top
+            )
+            parts.append(f"<h3>Contents of {html.escape(zip_path.name)}</h3><ul>{items}</ul>")
+        documents = [n for n in sorted(documentation.DOCUMENTATION_FILENAMES) if (output_dir / n).is_file()]
+        if documents:
+            parts.append(
+                "<h3>Documentation</h3><p>Beside the README: "
+                + ", ".join(f"<code>{html.escape(n)}</code>" for n in documents) + ".</p>"
+            )
+        parts.append(
+            "<h3>How to cite</h3><p>Cite this dataset with its DOI (see &ldquo;Cite as&rdquo; on this page); "
+            "the record also has a <code>CITATION.cff</code> file.</p>"
+        )
+        return "".join(parts)
+
+    def documentation_sections(self, directory: Path) -> documentation.Documentation:
+        """The optional documentation sections of a dataset's data.yaml; one that is not valid is left out.
+
+        Args:
+            directory: The folder of the dataset.
+
+        Returns:
+            The sections.
+        """
+        try:
+            return documentation.parse(_load_data_yaml(directory))
+        except RuntimeError:
+            return documentation.Documentation()
+
+    def write_documentation(self, output_dir: Path) -> list[str]:
+        """See ``ProductAdapter.write_documentation``.
+
+        A document the dataset brings in ``documentation/`` is used as it is; the others are written from the sections of data.yaml
+        and from the data. The report of the checks does not stop the publication: a check that cannot run says so in it.
+        """
+        sections = self.documentation_sections(output_dir)
+        config = parse_data_yaml(output_dir)
+        metadata = self.extract_metadata(output_dir)
+        title = metadata.get("title") or "the dataset"
+        stats = full_statistics(output_dir, config)
+        try:
+            checks = structure_checks(output_dir)
+        except Exception as exc:  # noqa: BLE001 — a check that breaks is a line of the report, not a failed publication
+            checks = [{"label": "Structure checks", "ok": False, "message": f"could not run: {exc}"}]
+        splits = [s["split"] for s in stats["splits"]]
+        class_stats = [{"name": c["name"], "objects": c["objects"]} for c in stats["classes"]]
+        texts = {
+            documentation.METHODOLOGY_FILENAME: documentation.render_methodology(title, sections),
+            documentation.ANNOTATION_GUIDELINES_FILENAME: documentation.render_annotation_guidelines(title, sections),
+            documentation.DATA_DICTIONARY_FILENAME: documentation.render_data_dictionary(title, class_stats, stats["splits"], splits),
+            documentation.QUALITY_REPORT_FILENAME: documentation.render_quality_report(title, stats, checks),
+            documentation.DATASET_METADATA_FILENAME: documentation.build_dataset_metadata(
+                metadata, sections, stats, [c["name"] for c in stats["classes"]],
+            ),
+        }
+        own = dataset_root(output_dir) / documentation.OWN_DOCUMENTATION_DIRNAME
+        written = []
+        for name in self._documentation_names(output_dir, sections):
+            brought = own / name
+            if brought.is_file() and name.endswith(".md"):
+                (output_dir / name).write_bytes(brought.read_bytes())
+            else:
+                (output_dir / name).write_text(texts[name] or "", encoding="utf-8")
+            written.append(name)
+        return written
+
+    def _documentation_names(self, directory: Path, sections: documentation.Documentation) -> list[str]:
+        """The documents of a record: those its sections call for, and those the dataset brings in ``documentation/``.
+
+        Args:
+            directory: The folder of the dataset.
+            sections: Its sections.
+
+        Returns:
+            The names, in the order of the README.
+        """
+        names = documentation.filenames(sections)
+        own = dataset_root(directory) / documentation.OWN_DOCUMENTATION_DIRNAME
+        brought = [
+            name for name in sorted(documentation.DOCUMENTATION_FILENAMES)
+            if name.endswith(".md") and name not in names and (own / name).is_file()
+        ]
+        return [*names[:-3], *brought, *names[-3:]] if brought else names
+
     def readme_context(self, output_dir: Path) -> dict:
         """See ``ProductAdapter.readme_context``."""
         config = parse_data_yaml(output_dir)  # names already normalized to a list
@@ -1886,6 +2133,7 @@ class YoloAdapter(ProductAdapter):
         except ValidationError:
             homepage = None
         stats = dataset_statistics(output_dir, config)
+        sections = self.documentation_sections(output_dir)
         total_images = sum(s["images"] for s in stats["split_stats"])
         return {
             "num_classes": config.num_classes, "class_names": config.names,
@@ -1913,6 +2161,10 @@ class YoloAdapter(ProductAdapter):
             "task_categories": ["object-detection"],
             "tags": [*_BASE_TAGS, *(k for k in (_read_text_key(output_dir, "keywords") or []) if k not in _BASE_TAGS)],
             "size_category": common.hf_size_category(total_images),
+            # What the documentation sections of data.yaml add (see yolo_documentation): the README tells where to find them.
+            "documentation_files": self._documentation_names(output_dir, sections),
+            "acknowledged_work": documentation.acknowledged_work(sections),
+            "usage": sections.usage.model_dump() if sections.usage and documentation.has_content(sections.usage.model_dump()) else None,
         }
 
 
@@ -1941,6 +2193,41 @@ class YoloEditableMetadata(BaseModel):
     # picked in the wizard from settings.toml's PRODUCT.organizations.
     publisher: Optional[YoloPublisher] = None
     copyright_holders: list[NonBlankText] = Field(default_factory=list)
+    # The optional documentation sections (see yolo_documentation): the record's documents are written from them.
+    acquisition: Optional[documentation.Acquisition] = None
+    annotation: Optional[documentation.Annotation] = None
+    inclusion_criteria: Optional[str] = None
+    preprocessing: Optional[str] = None
+    limitations: Optional[str] = None
+    usage: Optional[documentation.Usage] = None
+    related_publications: list[documentation.Publication] = Field(default_factory=list)
+    contact: Optional[documentation.Contact] = None
+
+
+def _pruned(value: Any) -> Any:
+    """A value without what says nothing: a blank text, an empty list or mapping, None.
+
+    Args:
+        value: Text, list, mapping or scalar.
+
+    Returns:
+        The value with the empty parts out; None if nothing is left.
+
+    Examples:
+        >>> _pruned({"a": None, "b": {"c": ""}, "d": ["x", " "], "e": 0})
+        {'d': ['x'], 'e': 0}
+        >>> _pruned({"a": []}) is None
+        True
+    """
+    if isinstance(value, dict):
+        kept = {k: v for k, v in ((k, _pruned(v)) for k, v in value.items()) if v is not None}
+        return kept or None
+    if isinstance(value, list):
+        kept_list = [v for v in (_pruned(v) for v in value) if v is not None]
+        return kept_list or None
+    if isinstance(value, str):
+        return value.strip() or None
+    return value
 
 
 def _read_text_key(directory: Path, key: str) -> Optional[str]:
@@ -1987,6 +2274,7 @@ def read_editable_fields(directory: Path) -> dict:
     return {
         **fields, "funding": _read_funding(directory),
         "acknowledgements": _read_text_key(directory, "acknowledgements"),
+        **YoloAdapter().documentation_sections(directory).model_dump(),
     }
 
 
@@ -2008,6 +2296,8 @@ def update_editable_fields(directory: Path, fields: YoloEditableMetadata | dict)
             value = {k: v for k, v in value.items() if v}
         elif key == "authors":
             value = [{k: v for k, v in author.items() if v} for author in value]
+        elif key in documentation.Documentation.model_fields:
+            value = _pruned(value)
         if value:
             data[key] = value
         else:

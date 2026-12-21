@@ -76,7 +76,11 @@ def test_zenodo_prepare_without_self_contained_still_bundles_the_whole_dataset(t
     zips = sorted(p.name for p in output_dir.glob("*.zip"))
     assert zips == ["yolo.zip"]
     assert sorted(p.name for p in output_dir.iterdir()) == sorted(
-        ["CITATION.cff", "LICENSE", "README.md", "checksums-sha256.txt", "metadata.json", "yolo-source.json", *zips],
+        [
+            "CITATION.cff", "LICENSE", "README.md", "checksums-sha256.txt", "metadata.json", "yolo-source.json", *zips,
+            # what every YOLO record gets beside its README, whatever data.yaml says
+            "data_dictionary.md", "quality_report.md", "dataset_metadata.json",
+        ],
     )
     readme = (output_dir / "README.md").read_text(encoding="utf-8")
     assert all(f"`{name}`" in readme for name in zips)  # the README lists every archive

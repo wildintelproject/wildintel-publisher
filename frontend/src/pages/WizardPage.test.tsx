@@ -676,6 +676,9 @@ describe('WizardPage YOLO metadata editor', () => {
       // data.yaml had neither — defaults to organizations[0]/[1], same as Camtrap DP
       publisher: { name: 'Institute of Nature Conservation PAS', website: 'https://www.iop.krakow.pl/' },
       copyright_holders: ['University of Huelva'],
+      // the optional documentation sections travel back too, empty: saving without them would remove them from data.yaml
+      acquisition: null, annotation: null, inclusion_criteria: '', preprocessing: '', limitations: '', usage: null,
+      related_publications: [], contact: null,
     }, 'yolo-session')
     expect(mockedApi.updateYoloDataYaml.mock.invocationCallOrder[0])
       .toBeLessThan(mockedApi.generateProductMetadata.mock.invocationCallOrder.at(-1)!)

@@ -16,6 +16,7 @@ PER_VERSION = {"version"}
 DATAPACKAGE_KEYS = ("name", "title", "description", "homepage")
 DATA_YAML_KEYS = (
     "title", "description", "homepage", "funding", "acknowledgements", "license", "authors", "publisher", "copyright_holders",
+    "acquisition", "annotation", "inclusion_criteria", "preprocessing", "limitations", "usage", "related_publications", "contact",
 )
 METADATA_KEYS = ("title", "description", "license", "authors", "homepage")
 # How the source was asked, not which source it is.

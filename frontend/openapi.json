@@ -1,6 +1,34 @@
 {
   "components": {
     "schemas": {
+      "Acquisition": {
+        "description": "How the data was obtained.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "Acquisition",
+        "type": "object"
+      },
       "AddPublishedRequest": {
         "description": "Something published before there were records, by one identifier of it.",
         "properties": {
@@ -213,6 +241,42 @@
           }
         },
         "title": "AgoutiSettings",
+        "type": "object"
+      },
+      "Annotation": {
+        "description": "How the data was labelled.",
+        "properties": {
+          "annotators": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Annotators",
+            "type": "array"
+          },
+          "criteria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criteria"
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool"
+          }
+        },
+        "title": "Annotation",
         "type": "object"
       },
       "AppliedChangesAnswer": {
@@ -1308,6 +1372,35 @@
           "was"
         ],
         "title": "ConflictAnswer",
+        "type": "object"
+      },
+      "Contact": {
+        "description": "Who answers about the dataset.",
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "Contact",
         "type": "object"
       },
       "DataYamlFieldsAnswer": {
@@ -3813,6 +3906,35 @@
         "title": "OrganizationAnswer",
         "type": "object"
       },
+      "Period": {
+        "description": "When the data was acquired.",
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          }
+        },
+        "title": "Period",
+        "type": "object"
+      },
       "PickDirectoryAnswer": {
         "additionalProperties": false,
         "description": "The folder chosen in the dialog.",
@@ -4187,6 +4309,31 @@
           }
         },
         "title": "ProductSettings",
+        "type": "object"
+      },
+      "Publication": {
+        "description": "A work related to the dataset.",
+        "properties": {
+          "citation": {
+            "title": "Citation",
+            "type": "string"
+          },
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          }
+        },
+        "required": [
+          "citation"
+        ],
+        "title": "Publication",
         "type": "object"
       },
       "PublicationStateAnswer": {
@@ -6478,12 +6625,42 @@
             ],
             "title": "Acknowledgements"
           },
+          "acquisition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Acquisition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "annotation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Annotation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "authors": {
             "items": {
               "$ref": "#/components/schemas/YoloAuthor"
             },
             "title": "Authors",
             "type": "array"
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Contact"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "copyright_holders": {
             "items": {
@@ -6526,6 +6703,17 @@
             ],
             "title": "Homepage"
           },
+          "inclusion_criteria": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inclusion Criteria"
+          },
           "input_dir": {
             "title": "Input Dir",
             "type": "string"
@@ -6547,6 +6735,28 @@
               }
             ]
           },
+          "limitations": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limitations"
+          },
+          "preprocessing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preprocessing"
+          },
           "publisher": {
             "anyOf": [
               {
@@ -6556,6 +6766,13 @@
                 "type": "null"
               }
             ]
+          },
+          "related_publications": {
+            "items": {
+              "$ref": "#/components/schemas/Publication"
+            },
+            "title": "Related Publications",
+            "type": "array"
           },
           "session_task_id": {
             "anyOf": [
@@ -6578,6 +6795,16 @@
               }
             ],
             "title": "Title"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Usage"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "anyOf": [
@@ -6819,6 +7046,53 @@
           "card"
         ],
         "title": "UpdateModelCardRequest",
+        "type": "object"
+      },
+      "Usage": {
+        "description": "What it takes to use the dataset.",
+        "properties": {
+          "dependencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dependencies",
+            "type": "array"
+          },
+          "python": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Python"
+          },
+          "train_example": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Train Example"
+          },
+          "yolo_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yolo Version"
+          }
+        },
+        "title": "Usage",
         "type": "object"
       },
       "VersionCheckAnswer": {

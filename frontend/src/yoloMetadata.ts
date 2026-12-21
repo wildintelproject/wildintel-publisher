@@ -1,5 +1,6 @@
 // YOLO only — validity rules and save shape for YoloMetadataEditor's own
 // value (kept out of the component file so it only exports components).
+import { documentationForSave, documentationIsInvalid } from './components/YoloDocumentationEditor'
 import type { Organization, ProductAuthor, ProductLicense, ProductPublisher, YoloDataYamlMetadata } from './types'
 
 /** An author row the user left completely blank is simply dropped on save;
@@ -21,7 +22,7 @@ export function licenseIsInvalid(license: ProductLicense | null | undefined): bo
 }
 
 export function yoloMetadataValid(metadata: YoloDataYamlMetadata): boolean {
-  return !licenseIsInvalid(metadata.license) && !metadata.authors.some(authorIsInvalid)
+  return !licenseIsInvalid(metadata.license) && !metadata.authors.some(authorIsInvalid) && !documentationIsInvalid(metadata)
 }
 
 /** An author as it is sent: an ORCID left blank is not there. */
@@ -32,7 +33,7 @@ export function withoutBlankOrcid(author: ProductAuthor): ProductAuthor {
 
 /** What gets sent to api.updateYoloDataYaml — blank author rows dropped. */
 export function yoloMetadataForSave(metadata: YoloDataYamlMetadata): YoloDataYamlMetadata {
-  return { ...metadata, authors: metadata.authors.filter((a) => !authorIsBlank(a)).map(withoutBlankOrcid) }
+  return documentationForSave({ ...metadata, authors: metadata.authors.filter((a) => !authorIsBlank(a)).map(withoutBlankOrcid) })
 }
 
 export function organizationPublisher(org: Organization): ProductPublisher {

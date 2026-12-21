@@ -32,6 +32,10 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   as in wildintel-uploader. Open the app from its executable, or from the address it prints: a bookmark of an earlier run
   no longer works.
 
+### Fixed
+- A Zenodo sandbox record shows its own DOI prefix (`10.5072`), not the one of production that the sandbox reserves.
+- The README of an AI Dataset thanks for fieldwork, collection and annotation only if the dataset declares them.
+
 ### Changed
 - The examples of AI Datasets are in `examples/ai_datasets`, one folder per format: `ultralytics` (what was `examples/yolo`), `roboflow`, and `ndjson` (an illustration: reading it is #130).
 - **Settings** groups Trapper and Agouti under **Sources**, and organizations and authors under **Entities** (#119).
@@ -44,6 +48,8 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- AI Datasets: optional documentation sections in `data.yaml` (`acquisition`, `annotation`, `inclusion_criteria`, `preprocessing`, `limitations`, `usage`, `related_publications`, `contact`), edited in the web app, from which Zenodo and B2SHARE records get `methodology.md`, `annotation_guidelines.md`, a data dictionary, a quality report and `dataset_metadata.json` beside the README (#144).
+- Zenodo: the description of the record of an AI Dataset ends with its classes, what `yolo.zip` holds, the documents beside the README and how to cite, for when the README does not render; the period of `acquisition` is also the period of the data in the record, if `collection_period` is not given.
 - An NDJSON file can also be given as its folder when the folder has no data.yaml and holds just that one file; with several, the app says to give one. The ZIP… button is now ZIP / NDJSON… and lists and accepts `.ndjson` files (#140).
 - Each release of the web app also has a Windows installer with a wizard, `wildintel-publisher-installer-X.Y.Z-windows-x64.exe`, made with Inno Setup. It installs for the user with no administrator rights, adds a Start menu entry (and a desktop shortcut if asked), and is uninstalled from "Installed apps". The portable `.exe` is still published (#46).
 - Each release of the web app also has a `.deb` and a `.rpm` package for Linux, built on Ubuntu 22.04 so that they run on many distributions. They install the app in `/opt/wildintel-publisher`, the command `wildintel-publisher` and an entry in the applications menu (#47).

@@ -327,6 +327,14 @@ export interface DatapackageFields {
   contributors?: DatapackageContributor[] | null
 }
 
+/** The optional documentation sections of a YOLO dataset (see yolo_documentation in the backend): the record's
+ * documents are written from them, and what is left empty is not written. */
+export interface YoloAcquisition { description?: string | null; period?: { start?: string | null; end?: string | null } | null }
+export interface YoloAnnotation { tool?: string | null; criteria?: string | null; annotators?: string[] }
+export interface YoloUsage { yolo_version?: string | null; python?: string | null; dependencies?: string[]; train_example?: string | null }
+export interface YoloPublication { citation: string; doi?: string | null }
+export interface YoloContact { name?: string | null; email?: string | null }
+
 /** YOLO only — the metadata keys this tool adds to data.yaml (see
  * yolo_adapter.YoloEditableMetadata in the backend), as edited by the
  * wizard's metadata step. An empty value removes that key. */
@@ -347,6 +355,14 @@ export interface YoloDataYamlMetadata {
    * publisher/rightsHolder contributors. */
   publisher?: ProductPublisher | null
   copyright_holders: string[]
+  acquisition?: YoloAcquisition | null
+  annotation?: YoloAnnotation | null
+  inclusion_criteria?: string | null
+  preprocessing?: string | null
+  limitations?: string | null
+  usage?: YoloUsage | null
+  related_publications?: YoloPublication[]
+  contact?: YoloContact | null
 }
 
 /** YoloDataYamlMetadata as read back from the working copy's data.yaml,

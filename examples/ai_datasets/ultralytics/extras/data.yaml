@@ -19,9 +19,10 @@ description: >-
   A small, synthetic camera-trap object-detection dataset (4 animal categories
   plus empty images) with bounding boxes in YOLO format, laid out like a real
   one: authors with affiliations, a publisher and rights holder, extra funding
-  text, and an additional_info/ folder with the lists and statistics that came
-  with it. Not real field data; the images are generated placeholders.
+  text, and an additional_info/ folder (inside yolo.zip when published to Zenodo
+  or B2SHARE) with the lists and statistics that came with it. Not real field data; the images are generated placeholders.
 version: "1.0"
+keywords: [camera-trap, wildlife, object-detection, YOLO]
 license:
   id: CC-BY-NC-4.0
   name: Creative Commons Attribution-NonCommercial 4.0 International
