@@ -363,6 +363,8 @@ class ImageGalleryAdapter(ProductAdapter):
                 rows = documentation.read_catalog(safe)
         entries, used, lost = documentation.build_catalog(images, rows)
         filled = {c: sum(1 for e in entries if e.get(c)) for c in used}
+        for problem in documentation.coherence_problems(card, entries, used, lost):
+            output.say(f"[yellow]⚠[/yellow] {problem}")
         authors = [a.model_dump(exclude_none=True) for a in card.authors]
         texts = {
             documentation.IMAGE_CATALOG_FILENAME: documentation.catalog_csv(entries, used),

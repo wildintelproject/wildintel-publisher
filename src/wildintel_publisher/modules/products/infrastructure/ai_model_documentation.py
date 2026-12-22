@@ -307,7 +307,7 @@ def render_model_card(card: Any, authors: str) -> str:
     if card.description:
         out += f"{card.description.strip()}\n\n"
     overview = "".join([
-        _line("Version", card.version), _line("Authors", authors), _line("License", card.license),
+        _line("Version", card.version), _line("Authors", authors), _line("License of the weights", card.license),
         _line("Task", card.task), _line("Architecture", card.architecture), _line("Framework", card.framework),
         _line("Parameters", card.parameters), _line("Input size", card.input_size),
     ])
@@ -315,6 +315,8 @@ def render_model_card(card: Any, authors: str) -> str:
         base = card.base_model
         name = f"[{base.name}]({base.url})" if base.name and base.url else base.name or base.url
         overview += _line("Base model", name) + _line("License of the base model", base.license)
+    if card.code_license:
+        overview += _line("License of the code", card.code_license)
     if card.artifact:
         overview += _line("Precision", card.artifact.precision) + _line("FLOPs", card.artifact.flops) + _line("Date", card.artifact.date)
     out += _section("Overview", overview)

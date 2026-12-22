@@ -36,6 +36,29 @@ _DOI = re.compile(r"^10\.\d{4,9}/\S+$")
 _WEB = re.compile(r"^https?://\S+$")
 
 
+def _base_model_relations(card: "ModelCard") -> list[dict[str, str]]:
+    """The relation of the record to the model it was trained from: it is derived from it.
+
+    Args:
+        card: The model card.
+
+    Returns:
+        One related work if the base model has a DOI or a web address; none otherwise (a name alone cannot be linked).
+
+    Examples:
+        >>> _base_model_relations(ModelCard(base_model={"name": "YOLOv8", "url": "https://huggingface.co/Ultralytics/YOLOv8"}))
+        [{'identifier': 'https://huggingface.co/Ultralytics/YOLOv8', 'relation': 'isDerivedFrom', 'resource_type': 'model'}]
+        >>> _base_model_relations(ModelCard(base_model={"name": "YOLOv8"}))
+        []
+        >>> _base_model_relations(ModelCard())
+        []
+    """
+    base = card.base_model
+    if not base or not base.url or not (_DOI.match(base.url.strip()) or _WEB.match(base.url.strip())):
+        return []
+    return [{"identifier": base.url.strip(), "relation": "isDerivedFrom", "resource_type": "model"}]
+
+
 class ModelCard(BaseModel):
     """What model.yaml says. All optional here: what publishing needs is asked of the user if missing.
 
@@ -60,6 +83,8 @@ class ModelCard(BaseModel):
     limitations: str | None = None
     training_dataset: str | None = None
     code_url: str | None = None
+    # The license of the code at code_url, if it is not the one of the weights (``license``): the two are often different.
+    code_license: str | None = None
     keywords: list[str] = Field(default_factory=list)
     # Optional sections, which the documents of the record are written from (see ai_model_documentation).
     parameters: str | None = None
@@ -243,6 +268,7 @@ class AIModelAdapter(ProductAdapter):
             "training_dataset": card.training_dataset,
             "code_url": card.code_url,
             "keywords": card.keywords,
+            "related_works": _base_model_relations(card),
             "contact": [{"name": card.contact.name}] if card.contact and card.contact.name else [],
             "language": card.language,
             "grants": [g.model_dump(exclude_none=True) for g in card.grants],

@@ -31,6 +31,7 @@ export interface ModelForm {
   limitations: string
   training_dataset: string
   code_url: string
+  code_license: string
   /** Words separated by commas. */
   keywords: string
   parameters: string
@@ -129,7 +130,7 @@ export function formOfCard(card: ModelCard): ModelForm {
     task: card.task ?? '', architecture: card.architecture ?? '', framework: card.framework ?? '', input_size: card.input_size ?? '',
     classes: (card.classes ?? []).join('\n'),
     metrics: Object.entries(card.metrics ?? {}).map(([name, value]) => `${name}: ${value}`).join('\n'),
-    limitations: card.limitations ?? '', training_dataset: card.training_dataset ?? '', code_url: card.code_url ?? '',
+    limitations: card.limitations ?? '', training_dataset: card.training_dataset ?? '', code_url: card.code_url ?? '', code_license: card.code_license ?? '',
     keywords: (card.keywords ?? []).join(', '),
     parameters: card.parameters ?? '', intended_use: card.intended_use ?? '', out_of_scope: card.out_of_scope ?? '', ethics: card.ethics ?? '',
     language: card.language ?? '',
@@ -154,7 +155,7 @@ export function cardOfForm(form: ModelForm): ModelCard {
       const at = line.indexOf(':')
       return [line.slice(0, at).trim(), line.slice(at + 1).trim()]
     })),
-    limitations: text(form.limitations), training_dataset: text(form.training_dataset), code_url: text(form.code_url),
+    limitations: text(form.limitations), training_dataset: text(form.training_dataset), code_url: text(form.code_url), code_license: text(form.code_license),
     keywords: words(form.keywords),
     parameters: text(form.parameters), intended_use: text(form.intended_use), out_of_scope: text(form.out_of_scope), ethics: text(form.ethics),
     language: text(form.language),

@@ -3756,6 +3756,8 @@ export interface components {
             base_model?: components["schemas"]["ModelOrigin"] | null;
             /** Classes */
             classes?: string[];
+            /** Code License */
+            code_license?: string | null;
             /** Code Url */
             code_url?: string | null;
             contact?: components["schemas"]["Contact"] | null;
