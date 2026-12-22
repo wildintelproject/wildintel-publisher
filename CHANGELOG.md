@@ -39,6 +39,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 - The README of an AI Dataset thanks for fieldwork, collection and annotation only if the dataset declares them.
 
 ### Changed
+- Software: a git tag for the version is required to publish. Without it `zenodo prepare` and `b2share prepare` refuse, saying which tags were looked for, the web app keeps **Next** disabled, and `release_tag` is a required check of `product completeness`. A tag the repository itself has now counts, not only one on its remote (#173).
 - The examples of AI Datasets are in `examples/ai_datasets`, one folder per format: `ultralytics` (what was `examples/yolo`), `roboflow`, and `ndjson` (an illustration: reading it is #130).
 - **Settings** groups Trapper and Agouti under **Sources**, and organizations and authors under **Entities** (#119).
 - Web: no route is a coroutine, as in the other WildINTEL apps; publications and downloads run on threads of their own.

@@ -101,6 +101,8 @@ export interface DatapackageSummary {
    * commit was published instead) or this product type has no git checkout
    * to begin with. Reporting-only, never part of metadata.json itself. */
   checked_out_tag?: string | null
+  /** The tag the code is at, as metadata.json keeps it (checked_out_tag is only said when the metadata is generated). */
+  release_tag?: string | null
   /** Software Application only: what its editor shows beyond the above (see ProductMetadata in the backend). */
   keywords?: string[]
   language?: string | null
