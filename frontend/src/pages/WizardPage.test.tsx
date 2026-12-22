@@ -85,6 +85,17 @@ const mockedApi = vi.mocked(api)
 // S3-compatible bucket first (see S3ImageUploadPicker) — absent for
 // YOLO/software, so answering it here is a no-op there. Most tests don't
 // care about it, so default to "No" wherever it's offered.
+/** The metadata editor of an AI Dataset has four sections: shows one of them. */
+async function openYoloSection(name: RegExp | string) {
+  await userEvent.click(screen.getByRole('tab', { name: typeof name === 'string' ? new RegExp(name) : name }))
+}
+
+/** Goes to the last section of the editor, where Continue leaves the step. */
+async function atTheEndOfTheYoloEditor() {
+  await openYoloSection('Documentation')
+  return screen.getByRole('button', { name: /^continue$/i })
+}
+
 async function answerNewDataset() {
   const noS3Radio = screen.queryByRole('radio', { name: /^no —/i })
   if (noS3Radio) await userEvent.click(noS3Radio)
@@ -526,7 +537,7 @@ async function reachPublishStepYolo() {
   await answerNewDataset()
 
   await waitFor(() => expect(screen.getByRole('button', { name: /^continue$/i })).toBeInTheDocument())
-  await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
+  await userEvent.click(await atTheEndOfTheYoloEditor())
 
   // An AI Dataset has no "Package" step: Continue goes straight to choosing the repositories.
   expect(await screen.findByText('Where do you want to publish it?')).toBeInTheDocument()
@@ -613,6 +624,33 @@ describe('WizardPage YOLO metadata editor', () => {
     await screen.findByLabelText('Title')
   }
 
+  it('shows the editor in four sections: Back and Continue move between them, and the count of what is required follows', async () => {
+    await reachYoloMetadataStep()
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      expect.stringContaining('Overview & Core'), expect.stringContaining('Credits & Rights'),
+      expect.stringContaining('Funding & Notes'), expect.stringContaining('Documentation'),
+    ])
+    expect(screen.getByRole('tab', { name: /Overview/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent('5 of 5 required fields ready')
+    // The section says which one it is, above its fields
+    expect(screen.getByRole('heading', { name: 'Overview & Core' })).toBeInTheDocument()
+    expect(screen.getByText(/01 \/ 04 · Overview & Core/)).toBeInTheDocument()
+
+    // Moving between sections is never blocked, even with something missing
+    await userEvent.clear(screen.getByLabelText('Title'))
+    expect(screen.getByRole('status')).toHaveTextContent('4 of 5 required fields ready')
+    await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
+    expect(screen.getByRole('tab', { name: /Credits/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByLabelText('Author 1 name')).toBeInTheDocument()
+    // The cursor is in the first field of the section chosen
+    expect(screen.getByLabelText('Author 1 name')).toHaveFocus()
+    await userEvent.click(within(screen.getByRole('status').parentElement!).getByRole('button', { name: /^back$/i }))
+    expect(screen.getByRole('tab', { name: /Overview/ })).toHaveAttribute('aria-selected', 'true')
+
+    // Only leaving the step is: in the last section Continue waits for what is required
+    expect(await atTheEndOfTheYoloEditor()).toBeDisabled()
+  })
+
   it('works on a session working copy, never on the typed directory', async () => {
     await reachYoloMetadataStep()
     expect(mockedApi.yoloResolveLocalSource).toHaveBeenCalledWith('/data/yolo', undefined)
@@ -627,11 +665,10 @@ describe('WizardPage YOLO metadata editor', () => {
       warnings: ['3 image(s) under /data/yolo/images have no label file'],
     })
     await reachYoloMetadataStep()
-    expect(screen.getByText('Classes · 2')).toBeInTheDocument()
+    expect(screen.getByText('Classes (2):')).toBeInTheDocument()
     expect(screen.getByText('cat')).toBeInTheDocument()
     expect(screen.getByText('dog')).toBeInTheDocument()
-    expect(screen.getByText('Training images').previousElementSibling).toHaveTextContent('2')
-    expect(screen.getByText('Validation images').previousElementSibling).toHaveTextContent('1')
+    expect(document.body).toHaveTextContent('2 Train · 1 Val')
     expect(screen.getByText(/have no label file/)).toBeInTheDocument()
   })
 
@@ -646,6 +683,7 @@ describe('WizardPage YOLO metadata editor', () => {
     await reachYoloMetadataStep()
 
     expect(screen.getByLabelText('License')).toHaveValue('CC-BY-4.0')
+    await openYoloSection('Funding')
     expect(screen.getByTestId('acknowledgements-suffix')).toHaveTextContent('Funded by the Example project.')
   })
 
@@ -658,6 +696,7 @@ describe('WizardPage YOLO metadata editor', () => {
 
   it('suggests the saved authors in the name field and fills in the affiliation of the one picked', async () => {
     await reachYoloMetadataStep()
+    await openYoloSection('Credits')
     const name = screen.getByLabelText('Author 1 name')
     await userEvent.clear(name)
     await userEvent.type(name, 'ana')
@@ -672,6 +711,7 @@ describe('WizardPage YOLO metadata editor', () => {
 
   it('lets the author name be anything, not only a saved author', async () => {
     await reachYoloMetadataStep()
+    await openYoloSection('Credits')
     const name = screen.getByLabelText('Author 1 name')
     await userEvent.clear(name)
     await userEvent.type(name, 'Someone New')
@@ -685,9 +725,11 @@ describe('WizardPage YOLO metadata editor', () => {
     const title = screen.getByLabelText('Title')
     await userEvent.clear(title)
     await userEvent.type(title, 'Edited title')
+    await openYoloSection('Funding')
     await userEvent.type(screen.getByLabelText('Funding'), 'Also funded by Foo.')
+    await openYoloSection('Credits')
     await userEvent.click(screen.getByRole('button', { name: /add author/i }))
-    await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
+    await userEvent.click(await atTheEndOfTheYoloEditor())
 
     await waitFor(() => expect(mockedApi.generateProductMetadata).toHaveBeenCalled())
     expect(mockedApi.updateYoloDataYaml).toHaveBeenCalledWith('/data/yolo-working', {
@@ -709,13 +751,14 @@ describe('WizardPage YOLO metadata editor', () => {
 
   it('suggests the configured organizations for the publisher and rights holder', async () => {
     await reachYoloMetadataStep()
+    await openYoloSection('Credits')
     for (const [label, text] of [['Publisher', 'Spanish National'], ['Rights holder', 'Massachusetts']]) {
       const field = screen.getByRole('combobox', { name: label })
       await userEvent.clear(field)
       await userEvent.type(field, text)
       await userEvent.click(screen.getByRole('option', { name: new RegExp(text) }))
     }
-    await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
+    await userEvent.click(await atTheEndOfTheYoloEditor())
 
     await waitFor(() => expect(mockedApi.updateYoloDataYaml).toHaveBeenCalled())
     const saved = mockedApi.updateYoloDataYaml.mock.calls[0][1]
@@ -730,6 +773,7 @@ describe('WizardPage YOLO metadata editor', () => {
       class_names: ['cat'], split_image_counts: { train: 1, val: 1 }, warnings: [],
     })
     await reachYoloMetadataStep()
+    await openYoloSection('Credits')
 
     expect(screen.getByRole('combobox', { name: 'Publisher' })).toHaveValue('University of South-Eastern Norway')
     expect(screen.getByRole('combobox', { name: 'Rights holder' })).toHaveValue('Some Unknown Lab')
@@ -744,14 +788,14 @@ describe('WizardPage YOLO metadata editor', () => {
     await reachYoloMetadataStep()
 
     expect(screen.getByLabelText('License')).toHaveValue('CC-BY-NC-4.0')
-    expect(screen.getByRole('link', { name: 'Read the full license terms' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-nc/4.0/')
+    expect(screen.getByRole('link', { name: /Read terms/ })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-nc/4.0/')
     expect(screen.queryByLabelText('License ID')).not.toBeInTheDocument()
   })
 
   it('fills in the whole license from the dropdown, and shows free-text fields for Other', async () => {
     await reachYoloMetadataStep()
     await userEvent.selectOptions(screen.getByLabelText('License'), 'CC0-1.0')
-    await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
+    await userEvent.click(await atTheEndOfTheYoloEditor())
     await waitFor(() => expect(mockedApi.updateYoloDataYaml).toHaveBeenCalled())
     expect(mockedApi.updateYoloDataYaml.mock.calls[0][1].license).toEqual({
       id: 'CC0-1.0', name: 'Creative Commons Zero v1.0 Universal', url: 'https://creativecommons.org/publicdomain/zero/1.0/',
@@ -763,9 +807,10 @@ describe('WizardPage YOLO metadata editor', () => {
     await userEvent.selectOptions(screen.getByLabelText('License'), 'Other…')
 
     expect(screen.getByLabelText('License ID')).toHaveValue('')
-    expect(screen.getByRole('button', { name: /^continue$/i })).toBeDisabled()
+    expect(await atTheEndOfTheYoloEditor()).toBeDisabled()
+    await openYoloSection('Overview')
     await userEvent.type(screen.getByLabelText('License name'), 'My Own Terms')
-    expect(screen.getByRole('button', { name: /^continue$/i })).toBeEnabled()
+    expect(await atTheEndOfTheYoloEditor()).toBeEnabled()
   })
 
   it('keeps an unrecognized license from data.yaml under Other', async () => {
@@ -783,10 +828,11 @@ describe('WizardPage YOLO metadata editor', () => {
 
   it('disables Continue while an author has an affiliation but no name', async () => {
     await reachYoloMetadataStep()
+    await openYoloSection('Credits')
     await userEvent.click(screen.getByRole('button', { name: /add author/i }))
     await userEvent.type(screen.getByLabelText('Author 2 affiliation'), 'Somewhere')
-    expect(screen.getByRole('button', { name: /^continue$/i })).toBeDisabled()
     expect(screen.getByText('Every author needs a name.')).toBeInTheDocument()
+    expect(await atTheEndOfTheYoloEditor()).toBeDisabled()
   })
 })
 
@@ -832,7 +878,8 @@ describe('WizardPage new dataset vs. new version', () => {
     await answerNewDataset()
     expect(screen.queryByText('Package')).not.toBeInTheDocument()  // not in the step bar either
 
-    await userEvent.click(await screen.findByRole('button', { name: /^continue$/i }))
+    await screen.findByLabelText('Title')
+    await userEvent.click(await atTheEndOfTheYoloEditor())
 
     expect(await screen.findByText('Where do you want to publish it?')).toBeInTheDocument()
     const chips = within(screen.getByRole('group', { name: 'Chosen so far' }))
@@ -840,17 +887,18 @@ describe('WizardPage new dataset vs. new version', () => {
     expect(chips.getByText('Version 1.0')).toBeInTheDocument()
     // Back returns to the metadata, not to a step that is not there
     await userEvent.click(screen.getByRole('button', { name: /^back$/i }))
-    expect(await screen.findByLabelText('Title')).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: /Overview/ })).toBeInTheDocument()
   })
 
   it('needs a title and a description to continue', async () => {
     await reachMetadataStepYolo()
     await answerNewDataset()
-    const continueButton = await screen.findByRole('button', { name: /^continue$/i })
-    expect(continueButton).toBeEnabled()
+    await screen.findByLabelText('Title')
+    expect(await atTheEndOfTheYoloEditor()).toBeEnabled()
 
+    await openYoloSection('Overview')
     await userEvent.clear(screen.getByLabelText('Description'))
-    expect(continueButton).toBeDisabled()
+    expect(await atTheEndOfTheYoloEditor()).toBeDisabled()
   })
 
   it('asks the question before showing the editor', async () => {
@@ -1023,8 +1071,8 @@ describe('WizardPage new dataset vs. new version', () => {
     await userEvent.clear(version)
     await userEvent.type(version, '3.0')
 
-    expect(screen.getByRole('button', { name: /^continue$/i })).toBeDisabled()
     expect(screen.getByText(/the last published version is 3\.0/i)).toBeInTheDocument()
+    expect(await atTheEndOfTheYoloEditor()).toBeDisabled()
   })
 
   it('shows the lookup error and keeps the editor hidden', async () => {

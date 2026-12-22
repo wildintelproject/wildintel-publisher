@@ -158,7 +158,7 @@ def with_readme_citation_url(text: str, url: str) -> str:
     """A README with `url` as the address of the quoted line of its "## Citation".
 
     The address is found by its "http(s)://", not as the last word: a copyright notice may follow it. It replaces whatever
-    address is there, so it can be done again with another DOI.
+    address is there (and the note of a sandbox DOI after it), so it can be done again with another DOI.
 
     Args:
         text: The README.
@@ -173,7 +173,8 @@ def with_readme_citation_url(text: str, url: str) -> str:
     match = re.search(r"^> (?:.*\S)?$", text[heading:], flags=re.MULTILINE)
     if not match:
         return text
-    line = re.sub(r"https?://\S+", url, match.group(0))
+    # The note of a sandbox DOI that follows the address goes with it, so that doing it again does not repeat it.
+    line = re.sub(r"https?://\S+(?: \(Zenodo Sandbox DOI, for testing only\))?", lambda _: url, match.group(0))
     return text[:heading + match.start()] + line + text[heading + match.end():]
 
 

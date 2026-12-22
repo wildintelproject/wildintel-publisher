@@ -3,34 +3,46 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { YoloDataYamlMetadata } from '../types'
-import YoloDocumentationEditor, { documentationForSave, documentationIsInvalid } from './YoloDocumentationEditor'
+import YoloDocumentationEditor, { YoloGrantsEditor, YoloLanguageField } from './YoloDocumentationEditor'
+import { documentationFilled, documentationForSave, documentationIsInvalid, notesFilled } from '../yoloDocumentation'
 
 const empty: YoloDataYamlMetadata = { authors: [], copyright_holders: [] }
 
-function Harness({ initial, onValue }: { initial: YoloDataYamlMetadata; onValue: (v: YoloDataYamlMetadata) => void }) {
+function Harness({ initial, onValue, part = 'documentation' }: {
+  initial: YoloDataYamlMetadata; onValue: (v: YoloDataYamlMetadata) => void; part?: 'documentation' | 'record'
+}) {
   const [value, setValue] = useState(initial)
-  return <YoloDocumentationEditor value={value} onChange={(v) => { setValue(v); onValue(v) }} />
+  const change = (v: YoloDataYamlMetadata) => { setValue(v); onValue(v) }
+  // The language and the grants are of the record, not of the documents: they are in other sections of the editor.
+  return part === 'record'
+    ? <><YoloLanguageField value={value} onChange={change} /><YoloGrantsEditor value={value} onChange={change} /></>
+    : <YoloDocumentationEditor value={value} onChange={change} />
 }
 
 describe('YoloDocumentationEditor', () => {
-  it('says nothing is added until a field is filled in, and counts the filled ones', async () => {
+  it('says nothing is added until a field is filled in', async () => {
     const user = userEvent.setup()
     const onValue = vi.fn()
     render(<Harness initial={empty} onValue={onValue} />)
     expect(screen.getByText(/Nothing added/)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Show documentation' }))
     await user.type(screen.getByLabelText('Limitations'), 'Synthetic.')
 
-    expect(screen.getByText(/1 field filled in/)).toBeInTheDocument()
+    expect(screen.getByText(/What you fill in is written/)).toBeInTheDocument()
     expect(onValue).toHaveBeenLastCalledWith(expect.objectContaining({ limitations: 'Synthetic.' }))
+  })
+
+  it('counts what says something in the documentation and in the funding notes, for the state of each section', () => {
+    expect(documentationFilled(empty)).toBe(0)
+    expect(documentationFilled({ ...empty, limitations: 'x', annotation: { annotators: [{ name: 'Jane' }, { name: '' }] }, related_publications: [{ citation: 'Doe' }] })).toBe(3)
+    expect(notesFilled(empty)).toBe(0)
+    expect(notesFilled({ ...empty, funding: 'EC', grants: [{ funder_doi: '10.1/x', code: '1' }, { funder_doi: '', code: '' }] })).toBe(2)
   })
 
   it('writes the nested sections without losing the others', async () => {
     const user = userEvent.setup()
     const onValue = vi.fn()
     render(<Harness initial={{ ...empty, acquisition: { description: 'Cameras' } }} onValue={onValue} />)
-    await user.click(screen.getByRole('button', { name: 'Show documentation' }))
 
     await user.type(screen.getByLabelText('Annotation tool'), 'CVAT')
     await user.type(screen.getByLabelText('Acquired from'), '2026-01-01')
@@ -44,7 +56,6 @@ describe('YoloDocumentationEditor', () => {
     const user = userEvent.setup()
     const onValue = vi.fn()
     render(<Harness initial={empty} onValue={onValue} />)
-    await user.click(screen.getByRole('button', { name: 'Show documentation' }))
 
     await user.click(screen.getByRole('button', { name: '+ Add annotator' }))
     await user.type(screen.getByLabelText('Annotator 1 name'), 'Jane')
@@ -67,8 +78,7 @@ describe('YoloDocumentationEditor', () => {
   it('takes the language and the grants, drops a blank grant and refuses one without its funder or its code', async () => {
     const user = userEvent.setup()
     const onValue = vi.fn()
-    render(<Harness initial={empty} onValue={onValue} />)
-    await user.click(screen.getByRole('button', { name: 'Show documentation' }))
+    render(<Harness initial={empty} onValue={onValue} part="record" />)
 
     await user.type(screen.getByLabelText('Language'), 'eng')
     await user.click(screen.getByRole('button', { name: '+ Add grant' }))
@@ -87,9 +97,8 @@ describe('YoloDocumentationEditor', () => {
     const user = userEvent.setup()
     const onValue = vi.fn()
     render(<Harness initial={empty} onValue={onValue} />)
-    await user.click(screen.getByRole('button', { name: 'Show documentation' }))
 
-    await user.click(screen.getByRole('button', { name: 'Add a publication' }))
+    await user.click(screen.getByRole('button', { name: '+ Add publication' }))
     await user.type(screen.getByLabelText('Citation of publication 1'), 'Doe 2026')
     expect(onValue.mock.calls.at(-1)![0].related_publications).toEqual([{ citation: 'Doe 2026', doi: '' }])
 

@@ -551,10 +551,9 @@ def test_zenodo_upload_production_mode_reserves_doi_and_patches_citation_and_rea
     assert record["doi"] == "10.5281/zenodo.777"
 
 
-def test_zenodo_upload_sandbox_mode_never_patches_readme_with_the_test_doi(camtrapdp_dir, tmp_path, monkeypatch):
-    """Sandbox DOIs aren't citable — CITATION.cff may record it (in
-    identifiers, never the top-level doi/url — see _patch_citation_with_doi),
-    but README.md's placeholder must never be replaced with one."""
+def test_zenodo_upload_sandbox_mode_writes_the_test_doi_in_the_readme_with_a_note(camtrapdp_dir, tmp_path, monkeypatch):
+    """Sandbox DOIs aren't citable — CITATION.cff records it in identifiers, never as the top-level doi/url (see
+    _patch_citation_with_doi) — but the README shows it, with a note that it is only for testing."""
     monkeypatch.setenv("ZENODO_TOKEN", "faketoken")
     input_dir = camtrapdp_dir("trapper_out", include_private_media=False)
     output_dir = tmp_path / "zenodo_out"
@@ -588,8 +587,8 @@ def test_zenodo_upload_sandbox_mode_never_patches_readme_with_the_test_doi(camtr
     assert "doi" not in citation
     assert citation["identifiers"][0]["value"] == "10.5072/zenodo.888"
     readme = (output_dir / "README.md").read_text(encoding="utf-8")
-    assert "(DOI assigned by Zenodo upon publication)" in readme
-    assert "10.5072/zenodo.888" not in readme
+    assert "(DOI assigned by Zenodo upon publication)" not in readme
+    assert "https://doi.org/10.5072/zenodo.888 (Zenodo Sandbox DOI, for testing only)" in readme
 
 
 def test_zenodo_upload_without_token_reports_error(camtrapdp_dir, tmp_path, monkeypatch):

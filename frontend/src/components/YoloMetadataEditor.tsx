@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Organization, ProductAuthor, ProductLicense, YoloDataYamlFields, YoloDataYamlMetadata } from '../types'
 import { COMMON_LICENSES, findCommonLicense } from '../licenses'
@@ -6,8 +6,9 @@ import { isNewerVersion } from '../versions'
 import KeywordsInput from './KeywordsInput'
 import Notice, { StatusIcon } from './Notice'
 import SuggestInput from './SuggestInput'
-import YoloDocumentationEditor from './YoloDocumentationEditor'
-import { authorIsBlank, authorIsInvalid, licenseIsInvalid, organizationPublisher } from '../yoloMetadata'
+import YoloDocumentationEditor, { YoloGrantsEditor, YoloLanguageField } from './YoloDocumentationEditor'
+import { documentationFilled, notesFilled } from '../yoloDocumentation'
+import { authorIsBlank, authorIsInvalid, licenseIsInvalid, organizationPublisher, YOLO_SECTIONS, yoloRequirements } from '../yoloMetadata'
 
 const inputClass = 'w-full px-3 py-2.5 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
 const invalidInputClass = 'w-full px-3 py-2.5 text-sm rounded-lg border border-red-500 dark:border-red-500 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
@@ -33,7 +34,17 @@ const LICENSE_SUMMARIES: Record<string, string> = {
 /** The line under an organization in the suggestions: its website, or else its email. */
 const orgDetail = (o: Organization) => o.path || o.email || undefined
 
-const SPLIT_LABELS: Record<string, string> = { train: 'Training images', val: 'Validation images', test: 'Test images' }
+const SPLIT_SHORT: Record<string, string> = { train: 'Train', val: 'Val', test: 'Test' }
+
+/** The green tick of a section that is ready. */
+function Tick() {
+  return <span role="img" aria-label="Complete" className="text-emerald-500"><StatusIcon kind="success" className="h-6 w-6" /></span>
+}
+
+/** What a section still lacks. */
+function Pending({ text }: { text: string }) {
+  return <span className="text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">{text}</span>
+}
 
 /** A titled block of the form; a green tick says it is complete. */
 function Card({ title, description, done, action, children }: {
@@ -83,12 +94,15 @@ interface Props {
   /** For a new version of an already-published dataset — the one being
    * published must be newer (see WizardPage's own Continue gating). */
   previousVersion?: string | null
+  /** The section shown (0-3, see YOLO_SECTIONS); the wizard holds it so that its own Back and Continue move between them. */
+  section: number
+  onSectionChange: (section: number) => void
 }
 
 /** The wizard's metadata step for a YOLO dataset: edits the keys this tool
  * adds to data.yaml (not part of the YOLO spec itself) on the session's
  * working copy — the user's own data.yaml is never modified. */
-export default function YoloMetadataEditor({ dataset, value, onChange, organizations, authorOptions = [], organizationWarnings, previousVersion, acknowledgementsSuffix }: Props) {
+export default function YoloMetadataEditor({ dataset, value, onChange, organizations, authorOptions = [], organizationWarnings, previousVersion, acknowledgementsSuffix, section, onSectionChange }: Props) {
   const set = <K extends keyof YoloDataYamlMetadata>(key: K, fieldValue: YoloDataYamlMetadata[K]) =>
     onChange({ ...value, [key]: fieldValue })
   const license = value.license ?? {}
@@ -106,7 +120,6 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
     set('authors', authors)
   }
   const [dragging, setDragging] = useState<number | null>(null)
-  const [extrasOpen, setExtrasOpen] = useState(true)
 
   // Saved authors not already in the list (matched by name).
   const listed = new Set(value.authors.map((a) => (a.name ?? '').trim().toLowerCase()))
@@ -118,124 +131,146 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
   const licenseDone = !licenseIsInvalid(value.license)
   const authorsDone = value.authors.some((a) => !authorIsBlank(a)) && !value.authors.some(authorIsInvalid)
   const organizationsDone = filled(value.publisher?.name) && filled(value.copyright_holders[0])
-  const hasExtras = filled(value.funding) || filled(value.acknowledgements)
+
+  const requirements = yoloRequirements(value, previousVersion)
+  const notes = notesFilled(value)
+  const documents = documentationFilled(value)
+  const status = (id: (typeof YOLO_SECTIONS)[number]['id']): ReactNode => {
+    if (id === 'overview') return aboutDone && licenseDone ? <Tick /> : <Pending text={`${requirements.ready} of ${requirements.total}`} />
+    if (id === 'credits') return authorsDone ? <Tick /> : <Pending text="Required" />
+    const count = id === 'funding' ? notes : documents
+    return <span className="text-xs px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">{count > 0 ? `${count} filled` : 'Optional'}</span>
+  }
+  const contentRef = useRef<HTMLDivElement>(null)
+  const firstRender = useRef(true)
+  // The cursor goes to the first field of the section chosen, and the field is centred on the screen: whoever was at the end of the
+  // previous section never finds an empty half. Not when the editor opens, so it does not take the focus from the page.
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return }
+    const first = contentRef.current?.querySelector<HTMLElement>('input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])')
+    if (!first) return
+    first.focus({ preventScroll: true })
+    first.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  }, [section])
+  const open = (index: number) => onSectionChange(index)
 
   return (
     <div className="space-y-5">
+      <div className="space-y-1" role="tablist" aria-label="Sections of the metadata">
+        {YOLO_SECTIONS.map((item, index) => (
+          <button
+            key={item.id} type="button" role="tab" aria-selected={section === index} onClick={() => open(index)}
+            className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-xl border text-left transition-colors ${section === index
+              ? 'border-blue-500/60 bg-blue-500/10' : 'border-transparent hover:bg-zinc-100 dark:hover:bg-zinc-800/60'}`}
+          >
+            <span className="font-mono text-xs text-blue-600 dark:text-blue-400">{String(index + 1).padStart(2, '0')}</span>
+            <span className="flex-1 text-base font-semibold text-zinc-900 dark:text-zinc-100">{item.title}</span>
+            {status(item.id)}
+          </button>
+        ))}
+      </div>
       <Notice kind="info">Your changes are saved to a working copy. The original dataset folder is never changed.</Notice>
 
-      <Card title="What we found in your dataset" description="Read from your files. You can’t change these here.">
+      <div key={section} ref={contentRef} className="section-enter space-y-5">
         <div>
-          <p className="text-sm font-semibold text-zinc-500 dark:text-zinc-400 mb-2">Classes · {dataset.class_names.length}</p>
-          <ul className="flex flex-wrap gap-2">
-            {dataset.class_names.map((name) => (
-              <li key={name} className="px-3.5 py-1.5 text-sm rounded-full border border-zinc-300 dark:border-zinc-600 bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200">{name}</li>
-            ))}
-          </ul>
+          <span className="inline-flex items-center gap-2 px-3 py-1 text-xs font-mono rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
+            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-blue-500" />
+            {String(section + 1).padStart(2, '0')} / {String(YOLO_SECTIONS.length).padStart(2, '0')} · {YOLO_SECTIONS[section].title}
+          </span>
+          <h3 className="mt-2 text-2xl font-bold text-zinc-900 dark:text-zinc-100">{YOLO_SECTIONS[section].title}</h3>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {Object.entries(dataset.split_image_counts).map(([split, count]) => (
-            <div key={split} className="px-5 py-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900/40">
-              <p className="text-3xl font-semibold text-zinc-900 dark:text-zinc-100">{count}</p>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">{SPLIT_LABELS[split] ?? `${split} images`}</p>
+      {section === 0 && (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/40">
+            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+              <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Classes ({dataset.class_names.length}):</span>
+              {dataset.class_names.map((name) => (
+                <span key={name} className="px-3 py-1 text-sm font-mono rounded-full border border-zinc-300 dark:border-zinc-600 bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200">{name}</span>
+              ))}
             </div>
-          ))}
-        </div>
-        {dataset.warnings.map((warning, i) => <Notice key={i} kind="warning">{warning}</Notice>)}
-      </Card>
-
-      <Card title="About the dataset" description="What people will see first." done={aboutDone}>
-        <div>
-          <FieldLabel htmlFor="yolo-title" label="Title" required />
-          <input
-            id="yolo-title" type="text" className={inputClass}
-            value={value.title ?? ''} onChange={(e) => set('title', e.target.value)}
-          />
-        </div>
-        <div>
-          <FieldLabel htmlFor="yolo-description" label="Description" required />
-          <textarea
-            id="yolo-description" rows={4} className={inputClass}
-            value={value.description ?? ''} onChange={(e) => set('description', e.target.value)}
-          />
-          <p className={hintClass}>A few sentences on what the dataset contains and how it was made.</p>
-        </div>
-        <div>
-          <FieldLabel htmlFor="yolo-version" label="Version" required />
-          <div className="flex items-center gap-4 flex-wrap">
-            <input
-              id="yolo-version" type="text" className={`${inputClass} sm:w-48 font-mono`}
-              value={value.version ?? ''} onChange={(e) => set('version', e.target.value)}
-            />
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 flex-1 min-w-[12rem]">
-              Raise it each time you publish a new release, for example 1.1 or 2.0.
+            <p className="text-sm font-mono text-zinc-500 dark:text-zinc-400">
+              {Object.entries(dataset.split_image_counts).map(([split, count], i) => (
+                <span key={split}>{i > 0 && ' · '}<span className="text-zinc-900 dark:text-zinc-100 font-semibold">{count}</span> {SPLIT_SHORT[split] ?? split}</span>
+              ))}
             </p>
           </div>
+          {dataset.warnings.map((warning, i) => <Notice key={i} kind="warning">{warning}</Notice>)}
+
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_12rem] gap-4">
+            <div>
+              <FieldLabel htmlFor="yolo-title" label="Title" required />
+              <input id="yolo-title" type="text" className={inputClass} value={value.title ?? ''} onChange={(e) => set('title', e.target.value)} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="yolo-version" label="Version" required />
+              <input id="yolo-version" type="text" className={`${inputClass} font-mono`} value={value.version ?? ''} onChange={(e) => set('version', e.target.value)} />
+            </div>
+          </div>
+          <p className={`${hintClass} -mt-3`}>Raise the version each time you publish a new release, for example 1.1 or 2.0.</p>
           {previousVersion && (
-            <p className={isNewerVersion(value.version, previousVersion) ? hintClass : 'text-xs text-red-600 dark:text-red-400 mt-1.5'}>
+            <p className={isNewerVersion(value.version, previousVersion) ? `${hintClass} -mt-3` : 'text-xs text-red-600 dark:text-red-400 -mt-3'}>
               The last published version is {previousVersion} — this one must be newer.
             </p>
           )}
-        </div>
-        <div>
-          <FieldLabel htmlFor="yolo-homepage" label="Homepage" required={false} />
-          <input
-            id="yolo-homepage" type="text" className={`${inputClass} font-mono`}
-            value={value.homepage ?? ''} onChange={(e) => set('homepage', e.target.value)}
-          />
-          <p className={hintClass}>A web page about this dataset, such as the project site or its code.</p>
-        </div>
-        <div>
-          <FieldLabel htmlFor="yolo-keywords" label="Keywords" required={false} />
-          <KeywordsInput id="yolo-keywords" value={value.keywords ?? []} onChange={(keywords) => set('keywords', keywords)} />
-          <p className={hintClass}>Words that describe it, separated by commas. They go to the records and the citation.</p>
-        </div>
-      </Card>
-
-      <Card title="License" description="What others are allowed to do with the data." done={licenseDone}>
-        <div>
-          <FieldLabel htmlFor="yolo-license" label="License" required />
-          <select
-            id="yolo-license" className={inputClass}
-            value={commonLicense?.id ?? OTHER_LICENSE}
-            onChange={(e) => {
-              const picked = findCommonLicense(e.target.value)
-              set('license', picked ? { ...picked } : { id: '', name: '', url: '' })
-            }}
-          >
-            {COMMON_LICENSES.map((l) => <option key={l.id} value={l.id}>{l.id} — {l.name}</option>)}
-            <option value={OTHER_LICENSE}>Other…</option>
-          </select>
-        </div>
-        {commonLicense ? (
-          <div className="p-5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900/40">
-            <p className="text-sm text-zinc-800 dark:text-zinc-200">{LICENSE_SUMMARIES[commonLicense.id] ?? commonLicense.name}</p>
-            <a href={commonLicense.url} target="_blank" rel="noreferrer" className="inline-block mt-3 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-              Read the full license terms
-            </a>
+          <div>
+            <FieldLabel htmlFor="yolo-description" label="Description" required />
+            <textarea id="yolo-description" rows={4} className={inputClass} value={value.description ?? ''} onChange={(e) => set('description', e.target.value)} />
+            <p className={hintClass}>A few sentences on what the dataset contains and how it was made.</p>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input
-              aria-label="License ID" placeholder="ID (e.g. CC-BY-4.0)"
-              className={licenseIsInvalid(value.license) ? invalidInputClass : inputClass}
-              value={license.id ?? ''} onChange={(e) => setLicense('id', e.target.value)}
-            />
-            <input
-              aria-label="License name" placeholder="Name" className={inputClass}
-              value={license.name ?? ''} onChange={(e) => setLicense('name', e.target.value)}
-            />
-            <input
-              aria-label="License URL" placeholder="URL (optional)" className={inputClass}
-              value={license.url ?? ''} onChange={(e) => setLicense('url', e.target.value)}
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <FieldLabel htmlFor="yolo-homepage" label="Homepage" required={false} />
+              <input id="yolo-homepage" type="text" className={`${inputClass} font-mono`} value={value.homepage ?? ''} onChange={(e) => set('homepage', e.target.value)} />
+              <p className={hintClass}>A web page about this dataset, such as the project site or its code.</p>
+            </div>
+            <div>
+              <FieldLabel htmlFor="yolo-keywords" label="Keywords" required={false} />
+              <KeywordsInput id="yolo-keywords" value={value.keywords ?? []} onChange={(keywords) => set('keywords', keywords)} />
+              <p className={hintClass}>Words that describe it, separated by commas. They go to the records and the citation.</p>
+            </div>
           </div>
-        )}
-        {licenseIsInvalid(value.license) && (
-          <p className="text-xs text-red-600 dark:text-red-400 -mt-3">A license needs at least an ID or a name.</p>
-        )}
-      </Card>
+          <YoloLanguageField value={value} onChange={onChange} />
 
+          <div className="pt-5 border-t border-zinc-200 dark:border-zinc-700 space-y-5">
+            <div>
+              <FieldLabel htmlFor="yolo-license" label="License" required />
+              <select
+                id="yolo-license" className={inputClass}
+                value={commonLicense?.id ?? OTHER_LICENSE}
+                onChange={(e) => {
+                  const picked = findCommonLicense(e.target.value)
+                  set('license', picked ? { ...picked } : { id: '', name: '', url: '' })
+                }}
+              >
+                {COMMON_LICENSES.map((l) => <option key={l.id} value={l.id}>{l.id} — {l.name}</option>)}
+                <option value={OTHER_LICENSE}>Other…</option>
+              </select>
+            </div>
+            {commonLicense ? (
+              <div className="flex items-center gap-4 px-5 py-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900/40">
+                <p className="flex-1 text-sm text-zinc-800 dark:text-zinc-200">{LICENSE_SUMMARIES[commonLicense.id] ?? commonLicense.name}</p>
+                <a href={commonLicense.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap">
+                  Read terms <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  aria-label="License ID" placeholder="ID (e.g. CC-BY-4.0)"
+                  className={licenseIsInvalid(value.license) ? invalidInputClass : inputClass}
+                  value={license.id ?? ''} onChange={(e) => setLicense('id', e.target.value)}
+                />
+                <input aria-label="License name" placeholder="Name" className={inputClass} value={license.name ?? ''} onChange={(e) => setLicense('name', e.target.value)} />
+                <input aria-label="License URL" placeholder="URL (optional)" className={inputClass} value={license.url ?? ''} onChange={(e) => setLicense('url', e.target.value)} />
+              </div>
+            )}
+            {licenseIsInvalid(value.license) && <p className="text-xs text-red-600 dark:text-red-400 -mt-3">A license needs at least an ID or a name.</p>}
+          </div>
+        </div>
+      )}
+
+      {section === 1 && (
+        <div className="space-y-5">
       <Card
         title="Authors" done={authorsDone}
         description="Listed in this order in the citation. Drag to reorder, or use the arrows. At least one is required."
@@ -343,49 +378,41 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
         <p className="text-xs text-zinc-500 dark:text-zinc-400 -mt-2">Pick one of the organizations configured for this app, or write any other name.</p>
       </Card>
 
-      <Card
-        title={<>Funding and acknowledgements <span className="ml-2 text-sm font-normal text-zinc-500 dark:text-zinc-400">Optional</span></>}
-        description={hasExtras
-          ? 'Your text is added after the standard WildINTEL text.'
-          : 'Nothing added. The standard WildINTEL text is used.'}
-        action={(
-          <button
-            type="button" className={iconBtn} aria-expanded={extrasOpen}
-            aria-label={extrasOpen ? 'Hide funding and acknowledgements' : 'Show funding and acknowledgements'}
-            onClick={() => setExtrasOpen(!extrasOpen)}
-          >
-            {extrasOpen ? '⌃' : '⌄'}
-          </button>
-        )}
-      >
-        {extrasOpen && (
-          <>
-            <div>
-              <FieldLabel htmlFor="yolo-funding" label="Funding" />
-              <textarea
-                id="yolo-funding" rows={4} className={inputClass} value={value.funding ?? ''}
-                onChange={(e) => set('funding', e.target.value)}
-              />
-              <p className={hintClass}>Added to the README’s Funding section, after the standard WildINTEL text. You can use Markdown.</p>
-            </div>
-            <div>
-              <FieldLabel htmlFor="yolo-acknowledgements" label="Acknowledgements" />
-              <textarea
-                id="yolo-acknowledgements" rows={4} className={inputClass} value={value.acknowledgements ?? ''}
-                onChange={(e) => set('acknowledgements', e.target.value)}
-              />
-              <p className={hintClass}>Added to the README’s Acknowledgements section, after the standard text. You can use Markdown.</p>
-              {(acknowledgementsSuffix ?? '').trim() && (
-                <p className={hintClass} data-testid="acknowledgements-suffix">
-                  Always added after your text, from the settings: <span className="italic">{acknowledgementsSuffix}</span>
-                </p>
-              )}
-            </div>
-          </>
-        )}
-      </Card>
+        </div>
+      )}
 
-      <YoloDocumentationEditor value={value} onChange={onChange} />
+      {section === 2 && (
+        <div className="space-y-5">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            {notes > 0 ? 'Your text is added after the standard WildINTEL text.' : 'Nothing added. The standard WildINTEL text is used.'}
+          </p>
+          <div>
+            <FieldLabel htmlFor="yolo-funding" label="Funding" />
+            <textarea
+              id="yolo-funding" rows={4} className={inputClass} placeholder="Grant ID, research programme, funding agency…" value={value.funding ?? ''}
+              onChange={(e) => set('funding', e.target.value)}
+            />
+            <p className={hintClass}>Added to the README’s Funding section, after the standard WildINTEL text. You can use Markdown.</p>
+          </div>
+          <YoloGrantsEditor value={value} onChange={onChange} />
+          <div>
+            <FieldLabel htmlFor="yolo-acknowledgements" label="Acknowledgements" />
+            <textarea
+              id="yolo-acknowledgements" rows={4} className={inputClass} placeholder="Field technicians, partner institutions, collaborators…"
+              value={value.acknowledgements ?? ''} onChange={(e) => set('acknowledgements', e.target.value)}
+            />
+            <p className={hintClass}>Added to the README’s Acknowledgements section, after the standard text. You can use Markdown.</p>
+            {(acknowledgementsSuffix ?? '').trim() && (
+              <p className={hintClass} data-testid="acknowledgements-suffix">
+                Always added after your text, from the settings: <span className="italic">{acknowledgementsSuffix}</span>
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {section === 3 && <YoloDocumentationEditor value={value} onChange={onChange} />}
+      </div>
     </div>
   )
 }

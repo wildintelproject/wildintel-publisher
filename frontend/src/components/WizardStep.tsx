@@ -25,7 +25,7 @@ export default function WizardStep({ n, title, description, status, summary, can
   const locked = status === 'locked'
   const shown = status === 'open' || status === 'running' || status === 'error' || expanded
   const circle = {
-    done: 'bg-emerald-700 text-white',
+    done: 'bg-emerald-500 text-white',
     open: 'bg-blue-600 text-white',
     running: 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300',
     error: 'bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400',
@@ -33,9 +33,11 @@ export default function WizardStep({ n, title, description, status, summary, can
     idle: 'bg-zinc-200 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400',
   }[status]
   const pill = 'text-xs font-medium px-2 py-0.5 rounded-full'
+  // Every step is a rounded card. The header of the one that shows its content has a colour of its own and a line under it; a closed one
+  // is only its header, with what it says in a line.
   return (
-    <section className="py-5 border-t first:border-t-0 border-zinc-200 dark:border-zinc-700">
-      <div className="flex items-start gap-3">
+    <section className="mt-5 mb-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900/60 overflow-hidden">
+      <div className={`flex items-start gap-3 px-4 py-3 ${shown && !locked ? 'bg-zinc-100 dark:bg-zinc-800/70 border-b border-zinc-200 dark:border-zinc-700' : ''}`}>
         <span className={`w-8 h-8 rounded-full text-sm flex items-center justify-center font-bold flex-shrink-0 ${circle}`}>
           {status === 'done'
             ? <svg role="img" aria-label="Done" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -47,8 +49,8 @@ export default function WizardStep({ n, title, description, status, summary, can
         </span>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap min-h-8">
-            <h4 className={`text-base font-semibold ${locked ? 'text-zinc-500 dark:text-zinc-400' : 'text-zinc-900 dark:text-zinc-100'}`}>{status === 'done' ? `${n}. ${title}` : title}</h4>
-            {status === 'done' && <span className={`${pill} bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400`}>Completed</span>}
+            <h4 className={`text-base font-bold ${locked ? 'text-zinc-500 dark:text-zinc-400' : 'text-zinc-900 dark:text-zinc-100'}`}>{status === 'done' ? `${n}. ${title}` : title}</h4>
+            {status === 'done' && <span className={`${pill} border border-emerald-500/30 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400`}>Completed</span>}
             {status === 'running' && <span className={`${pill} bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300`}>{badge ?? 'In progress'}</span>}
             {status === 'error' && <span className={`${pill} bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400`}>{badge ?? 'Error'}</span>}
           </div>
@@ -80,7 +82,7 @@ export default function WizardStep({ n, title, description, status, summary, can
           </svg>
         )}
       </div>
-      {!locked && <div className={shown ? 'mt-4 ml-11' : 'hidden'}>{children}</div>}
+      {!locked && <div className={shown ? 'p-4' : 'hidden'}>{children}</div>}
     </section>
   )
 }

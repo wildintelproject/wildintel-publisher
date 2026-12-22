@@ -1,6 +1,7 @@
 // YOLO only — validity rules and save shape for YoloMetadataEditor's own
 // value (kept out of the component file so it only exports components).
-import { documentationForSave, documentationIsInvalid } from './components/YoloDocumentationEditor'
+import { documentationForSave, documentationIsInvalid } from './yoloDocumentation'
+import { isNewerVersion } from './versions'
 import type { Organization, ProductAuthor, ProductLicense, ProductPublisher, YoloDataYamlMetadata } from './types'
 
 /** An author row the user left completely blank is simply dropped on save;
@@ -71,4 +72,25 @@ export function withOrganizationDefaults(
     },
     warnings,
   }
+}
+
+/** The four sections of the editor of a YOLO dataset, in order. */
+export const YOLO_SECTIONS = [
+  { id: 'overview', title: 'Overview & Core' },
+  { id: 'credits', title: 'Credits & Rights' },
+  { id: 'funding', title: 'Funding & Notes' },
+  { id: 'documentation', title: 'Documentation' },
+] as const
+
+/** How many of what is needed to publish is there: the title, the description, a version newer than the last, a license and an author. */
+export function yoloRequirements(metadata: YoloDataYamlMetadata, previousVersion: string | null | undefined): { ready: number; total: number } {
+  const text = (value: string | null | undefined) => !!(value ?? '').trim()
+  const checks = [
+    text(metadata.title),
+    text(metadata.description),
+    text(metadata.version) && isNewerVersion(metadata.version, previousVersion),
+    !licenseIsInvalid(metadata.license),
+    metadata.authors.some((a) => !authorIsBlank(a)) && !metadata.authors.some(authorIsInvalid),
+  ]
+  return { ready: checks.filter(Boolean).length, total: checks.length }
 }

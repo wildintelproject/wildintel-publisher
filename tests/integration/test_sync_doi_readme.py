@@ -39,9 +39,8 @@ def test_zenodo_sync_doi_to_hfh_patches_the_readme_in_production(camtrapdp_dir, 
     assert "https://zenodo.org/records/1" in readme
 
 
-def test_zenodo_sync_doi_to_hfh_never_patches_the_readme_from_sandbox(camtrapdp_dir, tmp_path):
+def test_zenodo_sync_doi_to_hfh_writes_the_sandbox_doi_in_the_readme_with_a_note_and_only_once(camtrapdp_dir, tmp_path):
     hfh_dir = _prepared_hfh_dir(camtrapdp_dir, tmp_path)
-    original_readme = (hfh_dir / hfh.README_FILENAME).read_text(encoding="utf-8")
     zenodo_dir = tmp_path / "zenodo_out"
     zenodo_dir.mkdir()
     (zenodo_dir / zenodo.RECORD_FILENAME).write_text(json.dumps({
@@ -50,8 +49,11 @@ def test_zenodo_sync_doi_to_hfh_never_patches_the_readme_from_sandbox(camtrapdp_
     }), encoding="utf-8")
 
     wiring.build_zenodo().sync_doi(zenodo_output_dir=zenodo_dir, hfh_output_dir=hfh_dir)
+    wiring.build_zenodo().sync_doi(zenodo_output_dir=zenodo_dir, hfh_output_dir=hfh_dir)  # again: the note is not repeated
 
-    assert (hfh_dir / hfh.README_FILENAME).read_text(encoding="utf-8") == original_readme
+    readme = (hfh_dir / hfh.README_FILENAME).read_text(encoding="utf-8")
+    assert "https://doi.org/10.5072/zenodo.1 (Zenodo Sandbox DOI, for testing only)" in readme
+    assert readme.count("Zenodo Sandbox DOI") == 1
 
 
 def test_b2share_sync_pid_to_hfh_patches_the_readme(camtrapdp_dir, tmp_path):
