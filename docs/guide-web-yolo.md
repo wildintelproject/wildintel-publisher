@@ -7,6 +7,10 @@ along the way (media modes, locking, the generic pipeline). Before starting, mak
 every repository account you plan to use is ready — see [Before you
 start](guide-web.md#before-you-start).
 
+The wizard has four steps, shown in a bar at the top: **Product Type**, **Source**, **Metadata** and
+**Publish**. (Camtrap DP has one more, *Package*, which an AI Dataset does not need.) Nothing is published until
+the very last button of the last step.
+
 ---
 
 ## 1. Choose what to publish
@@ -17,10 +21,12 @@ On the wizard's first screen, pick **AI Dataset**.
 
 ## 2. Select the folder and check the dataset
 
-A YOLO dataset is never fetched from Trapper: it is a folder already on this computer. This
-step has three parts, like the folder step of wildintel-uploader.
+The dataset already exists: it is not fetched from anywhere. You can give it as a folder, a zip file or an Ultralytics
+NDJSON file on this computer, or as the address of a zip or an NDJSON (see [the layouts it can come
+in](product-yolo.md#2-raw-dataset-layout)). This step has three parts, like the folder step of wildintel-uploader.
 
-1. **Select the folder.** Type the path or use **Browse…**. Your original folder is never
+1. **Select the dataset.** Type the path or the address in the *Folder, zip file or URL* field, or use
+   **Browse…** (a folder) or **ZIP / NDJSON…** (a file). Your original files are never
    modified: the app works on a copy of `data.yaml`, and the images and labels stay where they
    are. The app then reads the structure and lists each requirement: that `data.yaml` is there
    and valid, that the splits point to `images/<split>` and the classes are listed, that `nc`
@@ -114,69 +120,87 @@ starts with:
 | `default_license` | The license the editor proposes, only when the dataset's `data.yaml` has none. `CC-BY-NC-4.0` unless you change it |
 | `acknowledgements_suffix` | A text added at the end of the README's *Acknowledgements*, after the dataset's own text. It is added when the README is written and is not saved in each `data.yaml`, so changing it in the settings changes every README written afterwards. The editor shows it under the *Acknowledgements* field |
 
-## 4. Choose repositories and publish order
+## 4. Choose where to publish and in what order
 
-**Zenodo** is mandatory here — pre-selected and not deselectable, since its DOI is always
-the one used to cite the dataset. **Hugging Face Hub** and **B2SHARE** stay optional
-alongside it; GBIF isn't offered at all for this product type, see [Publishing to
-GBIF](publishing-gbif.md#4-what-can-i-publish-here). If you add Hugging Face Hub and/or
-B2SHARE on top of Zenodo, a **publish order** list lets you reorder them: the first
-repository publishes the local dataset itself, and each next one publishes whatever the
-previous one wrote to its own output — so, for example, publishing to Hugging Face Hub
-before Zenodo lets Zenodo's record link back to it. A YOLO dataset's images always travel
-together with `data.yaml` — there's no external repository for them to link to instead
-the way Camtrap DP can, so the repository forms don't offer a Mirror/Link choice at all:
-Hugging Face Hub gets `data.yaml`, `images/` and `labels/` as loose files, and Zenodo and
-B2SHARE get them bundled into a single `yolo.zip`.
+The last step, **Publish**, starts with two parts, one after the other.
 
-A YOLO publication works like a pipe: each repository hands the next one what it needs, and the
-last one hands nothing on — it gets no output folder. The DOI and the record's address are in the
-publication's report (*Reports*). Between repositories nothing is copied: the images stay in your
-dataset's folder, and what travels is just `data.yaml`, the extra files and the folder to read the
-images from. The "Sync DOI"/"Sync PID" forms of the last screen don't need an output folder either:
-they read the DOI or PID from the Zenodo/B2SHARE record itself (you give the environment and the
-record id, or pick it from the list of what you published there).
+**1. Where do you want to publish it?** One card per repository. **Zenodo** is mandatory here: it is selected from
+the start and cannot be deselected, because its DOI is always the one used to cite the dataset. **Hugging Face
+Hub** and **B2SHARE (EUDAT)** are optional alongside it. GBIF is not offered, because it is not a fit for this
+product type (see [Publishing to GBIF](publishing-gbif.md#4-what-can-i-publish-here)). **Continue** goes on to the
+publish order.
 
-This is the same mandatory-repo mechanic used for [Software
-Application](guide-web-software.md#4-choose-repositories) (Zenodo there too), just with
-Hugging Face Hub and B2SHARE still available alongside it here.
+**2. In what order?** The first repository publishes your dataset as it is; each next one continues from what the
+one before it produced, for example with the DOI that Zenodo has just created. Reorder them by dragging or with the
+arrows. With one repository selected there is nothing to order. Publishing to Zenodo *before* Hugging Face Hub puts
+Zenodo's DOI in the Hugging Face citation; publishing to Hugging Face Hub before Zenodo lets Zenodo's record link
+back to it.
 
-## 5. Configure each selected repository
+A YOLO dataset's images always travel together with `data.yaml`: there is no external repository for them to link
+to, so the forms do not offer a Mirror/Link choice. Hugging Face Hub gets `data.yaml`, `images/` and `labels/` as
+loose files, and Zenodo and B2SHARE get them bundled into a single `yolo.zip` (see what each stores:
+[Hugging Face Hub](publishing-hfh-yolo.md), [Zenodo](publishing-zenodo-yolo.md), [B2SHARE](publishing-b2share-yolo.md)).
 
-The wizard walks through your selected repositories one at a time, each with its own
-configuration form — see that repository's own page for the full form, field-by-field,
-with a screenshot: [Hugging Face Hub](guide-web-hfh.md), [Zenodo](guide-web-zenodo.md),
-[B2SHARE](guide-web-b2share.md).
+Between repositories nothing is copied: the images stay in your dataset's folder, and what travels is just
+`data.yaml`, the extra files and the folder to read the images from. The last repository hands nothing on, so it
+gets no output folder.
 
-## 6. The primary DOI
+## 5. Check the settings
 
-Hugging Face Hub never has a DOI of its own, so its citation file cites another
-repository's as *primary*: always Zenodo's (mandatory for this product type), with
-B2SHARE's, if selected too, added as an alternate identifier. Unlike Camtrap DP, there's
-no question to answer here.
+The screen **Check the settings** has one numbered panel per repository, in the order you chose. The usual choices
+are already filled in: change only what you need. Each panel shows a one-line summary of what it will do, or *Not
+reviewed yet*; open it, review its form and confirm. **Back** returns to the panel before it, or to the publish order
+from the first one. Each repository has its own form, described field by field, with a screenshot, in its own
+page: [Hugging Face Hub](guide-web-hfh.md), [Zenodo](guide-web-zenodo.md), [B2SHARE](guide-web-b2share.md).
 
-## 7. Confirm and publish
+## 6. Ready to publish
 
-After a final summary screen, **Publish** runs the whole sequence on its own: uploading
-to every selected repository, cross-referencing whatever DOIs Zenodo/B2SHARE obtained
-into each other's (and Hugging Face Hub's) citation file, then locking each repository —
-with a single live progress view showing every repository's status as it goes.
+Below the panels, **Ready to publish** lists the repositories in order, each with its summary. It says *Nothing is
+published until you press the button below*, and it has two more things:
 
-## 8. When it's done
+- **Practice run.** A switch, off by default. When it is on, nothing is uploaded or created, the DOIs are made up and
+  no tokens are needed: it goes through the whole process to show you what would happen, and leaves the generated
+  files in a folder you can read.
+- **Which DOI to cite.** Hugging Face Hub never has a DOI of its own, so its citation file cites another repository's:
+  Zenodo's, which is mandatory for this product type, with B2SHARE's added as an alternate identifier when it is
+  selected too. Unlike Camtrap DP, there is no question to answer here.
 
-The wizard confirms which repositories were published, but doesn't print each one's
-resulting URL/DOI/PID directly on this screen — check the repository itself or the
-publication's report (*Reports*).
-If Zenodo and/or B2SHARE were published without Hugging Face Hub in the same run, you
-can also use the **Sync DOI**/**Sync PID** sections shown here — besides reflecting the DOI/PID into an already-published Hugging
-Face Hub export, they confirm success with a direct link back to it (see
+The button reads **Start publishing** (or **Start practice run**), and it stays disabled until every repository has
+been reviewed. **Back** returns to the choice of repositories and their order.
+
+## 7. Publishing
+
+A live view shows one repository after another, in the order you chose, with the one running now ("Publishing to
+Zenodo (1 of 2)") and which one is next, or that it is the last. Each repository goes through three steps with their
+own progress: *Prepare the files*, *Upload to the repository* and, last, *Publish the repository* on Hugging Face
+Hub or *Get the DOI* on Zenodo and B2SHARE. When Zenodo or B2SHARE go before Hugging Face Hub, their DOI is
+written into its citation file as part of the run. You can leave the page open and come back.
+
+- **Stop** ends the run after the step that is running. What was already published stays published, and the
+  repositories that had not started are not touched.
+- **If one fails**, the error is shown with two buttons: **Back**, and **Retry failed repositories**, which runs
+  again only those that did not finish.
+
+## 8. When it is done
+
+The final screen, **All done!** (or **Practice run complete!** for a practice run), says when it finished and how
+long it took, and lists **Where it is now**: for each repository, its status (*Published*, or *Simulated*), its
+address with **Copy link** and **Open in…** buttons, and its DOI or PID. It also shows **Your copy of the prepared
+package**, with an **Open folder** button.
+
+If Zenodo and/or B2SHARE were published *without* Hugging Face Hub in the same run, a section **Add this DOI to a
+dataset published earlier** lets you put the DOI or PID into an already-published Hugging Face Hub export; it
+confirms success with a direct link back to it (see
 [Zenodo](guide-web-zenodo.md#sync-doi-to-hugging-face-hub)/
-[B2SHARE](guide-web-b2share.md#sync-piddoi-to-hugging-face-hub)). If B2SHARE is still
-pending moderator review, that's shown too — its final PID/DOI won't be known until a
-moderator approves the submission, which happens outside this wizard run.
+[B2SHARE](guide-web-b2share.md#sync-piddoi-to-hugging-face-hub)). It does not need an output folder: it reads the
+DOI or PID from the Zenodo/B2SHARE record itself, from the environment and the record id you give, or from the list of
+what you published there. If B2SHARE is still pending moderator review, that is shown too: its final PID/DOI is not
+known until a moderator approves the submission, which happens outside this wizard run. This section is not available
+for a practice run, because it would perform a real Hugging Face Hub upload.
 
-This screen looks the same as [Camtrap DP's](guide-web-camtrapdp.md#7-when-its-done),
-minus the GBIF entry in the "Published to" list.
+What you published stays listed under **Published** in the top bar, on this computer.
+
+This screen looks the same as [Camtrap DP's](guide-web-camtrapdp.md#7-when-its-done), minus the GBIF entry.
 
 ## References
 
