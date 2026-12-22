@@ -1661,6 +1661,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#hosting-the-archive-in-your-own-bucket" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hosting the archive in your own bucket
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1753,6 +1775,28 @@
     <span class="md-ellipsis">
       
         Fields
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hosting-the-archive-in-your-own-bucket" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hosting the archive in your own bucket
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
       
     </span>
   </a>
@@ -1859,6 +1903,27 @@ automatically synced into Hugging Face Hub's <code>CITATION.cff</code> — no ex
 standalone (without Hugging Face Hub in the same run). See the "When it's done" step of
 the <a href="../guide-web-camtrapdp/#7-when-its-done">walkthrough</a> for where this shows up once
 publishing finishes.</p>
+<h2 id="hosting-the-archive-in-your-own-bucket">Hosting the archive in your own bucket</h2>
+<p>Above <strong>Archive URL</strong> the form can host the zip that GBIF reads in an S3 bucket of your own, instead of leaving it wherever another
+repository puts it. It appears when a Camtrap DP is being published and shows:</p>
+<ul>
+<li><strong>No remote for archives saved:</strong> a note to add one under <strong>Settings → S3</strong> with <strong>Holds → The Camtrap DP zip that GBIF reads</strong>. It has to
+  be a different bucket from the one of the images; the images wizard does not offer it, and the archive is not hosted in an images bucket.</li>
+<li><strong>A remote saved:</strong> pick it and press <strong>Check</strong> to build and check the zip without uploading anything: it says whether that version is
+  hosted already, and what GBIF would refuse. <strong>Host the archive</strong> uploads it to <code>&lt;prefix&gt;/&lt;name&gt;/&lt;version&gt;/camtrapdp-remote.zip</code>, with the
+  <code>name</code> and <code>version</code> of <code>datapackage.json</code>, and puts that address in <strong>Archive URL</strong>.</li>
+</ul>
+<p>Once hosted, the address replaces the one Hugging Face Hub suggested (the field is no longer locked, and the warning that the file does
+not exist yet is gone), and <strong>Choose another address</strong> undoes it. The address of a version never changes and a version is never
+overwritten: if it is hosted already, raise the version of <code>datapackage.json</code>. If the images are not hosted yet (a public file path that
+is not an address), nothing is uploaded and the form says which. In a simulation (dry run) the archive is only checked, and the address
+it would have is used.</p>
+<p>The same thing from the command line is <code>wildintel-publisher s3 publish-archive</code>; see <a href="../publishing-gbif/#hosting-the-archive-in-your-own-s3-bucket">Publishing to GBIF</a>.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://docs.gbif.org/camera-trap-guide/en/">GBIF: Camtrap DP publishing guide</a>: what GBIF reads and the public addresses of the media.</li>
+<li><a href="https://camtrap-dp.tdwg.org/">Camtrap DP</a>: the <code>name</code> and <code>version</code> the folder of the archive takes.</li>
+</ul>
 
 
 
