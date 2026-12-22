@@ -3547,6 +3547,47 @@
         "title": "MissingFolderAnswer",
         "type": "object"
       },
+      "ModelArtifact": {
+        "additionalProperties": false,
+        "description": "What the weights are, beyond what their files say.",
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "flops": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flops"
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precision"
+          }
+        },
+        "title": "ModelArtifact",
+        "type": "object"
+      },
       "ModelCard": {
         "additionalProperties": false,
         "description": "What model.yaml says. All optional here: what publishing needs is asked of the user if missing.\n\nA key it does not know is refused, so that a misspelt one is not silently left out of the publication.",
@@ -3561,6 +3602,16 @@
               }
             ],
             "title": "Architecture"
+          },
+          "artifact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelArtifact"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "authors": {
             "items": {
@@ -3663,6 +3714,16 @@
             },
             "title": "Grants",
             "type": "array"
+          },
+          "inference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelInference"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "input_size": {
             "anyOf": [
@@ -3866,6 +3927,17 @@
         "additionalProperties": false,
         "description": "How it was measured, on data that was not used to train it.",
         "properties": {
+          "comparison": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparison"
+          },
           "dataset": {
             "anyOf": [
               {
@@ -3899,6 +3971,17 @@
             ],
             "title": "Hardware"
           },
+          "images": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Images"
+          },
           "inference_time": {
             "anyOf": [
               {
@@ -3921,6 +4004,17 @@
             ],
             "title": "Notes"
           },
+          "objects": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objects"
+          },
           "per_class": {
             "additionalProperties": {
               "additionalProperties": {
@@ -3930,9 +4024,105 @@
             },
             "title": "Per Class",
             "type": "object"
+          },
+          "thresholds": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thresholds"
           }
         },
         "title": "ModelEvaluation",
+        "type": "object"
+      },
+      "ModelInference": {
+        "additionalProperties": false,
+        "description": "How an image is given to the model and what comes out, which the results depend on.",
+        "properties": {
+          "confidence_threshold": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Threshold"
+          },
+          "iou_threshold": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iou Threshold"
+          },
+          "nms": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nms"
+          },
+          "normalization": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalization"
+          },
+          "output_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Format"
+          },
+          "preprocessing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preprocessing"
+          },
+          "resize": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resize"
+          }
+        },
+        "title": "ModelInference",
         "type": "object"
       },
       "ModelOrigin": {
@@ -3980,6 +4170,50 @@
         "additionalProperties": false,
         "description": "How the model was trained.",
         "properties": {
+          "augmentation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Augmentation"
+          },
+          "checkpoint_criterion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkpoint Criterion"
+          },
+          "code_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Commit"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
           "epochs": {
             "anyOf": [
               {
@@ -4009,6 +4243,13 @@
             "title": "Hyperparameters",
             "type": "object"
           },
+          "library_versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Library Versions",
+            "type": "object"
+          },
           "methodology": {
             "anyOf": [
               {
@@ -4019,6 +4260,50 @@
               }
             ],
             "title": "Methodology"
+          },
+          "optimizer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Optimizer"
+          },
+          "scheduler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduler"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "split_strategy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split Strategy"
           }
         },
         "title": "ModelTraining",
@@ -4028,6 +4313,35 @@
         "additionalProperties": false,
         "description": "What it takes to run it.",
         "properties": {
+          "compatible_frameworks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Compatible Frameworks",
+            "type": "array"
+          },
+          "cpu": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu"
+          },
+          "cuda": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cuda"
+          },
           "dependencies": {
             "items": {
               "type": "string"
@@ -4046,6 +4360,24 @@
             ],
             "title": "Inference Example"
           },
+          "min_gpu": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Gpu"
+          },
+          "operating_systems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Operating Systems",
+            "type": "array"
+          },
           "python": {
             "anyOf": [
               {
@@ -4056,6 +4388,39 @@
               }
             ],
             "title": "Python"
+          },
+          "pytorch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pytorch"
+          },
+          "ram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ram"
+          },
+          "vram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vram"
           }
         },
         "title": "ModelUsage",

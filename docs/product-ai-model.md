@@ -57,21 +57,54 @@ base_model:                    # the model it was trained from
   name: YOLOv8n
   url: https://github.com/ultralytics/ultralytics
   license: AGPL-3.0
+artifact:                      # what the weights files do not say
+  precision: FP32
+  flops: 8.7 GFLOPs
+  date: "2026-12-01"
 training:
   methodology: How it was trained.
   epochs: 100
+  duration: 35 minutes
   hardware: One GPU with 8 GB
+  seed: 42
+  code_commit: 0123456789abcdef0123456789abcdef01234567   # with the dataset, what produced the weights
+  optimizer: SGD
+  scheduler: Cosine decay
+  split_strategy: 80/10/10 by image
+  augmentation: Mosaic, flips
+  checkpoint_criterion: Best fitness on validation
+  library_versions: {ultralytics: 8.3.0, torch: 2.2.1}
   hyperparameters: {batch: 16, lr0: 0.01}
 evaluation:                    # on data that was not used to train it
   dataset: Which data.
   inference_time: 4 ms per image
   hardware: One GPU with 8 GB
   framework_version: ultralytics 8.3
+  images: 120
+  objects: 340
+  thresholds: confidence 0.25, IoU 0.7
+  comparison: The base model reaches an mAP50 of 0.31 on the same split.
   per_class:
     circle: {precision: "0.95", recall: "0.91"}
+inference:                     # what the results depend on
+  preprocessing: RGB image
+  normalization: Pixels divided by 255
+  resize: Letterbox to 320 x 320
+  confidence_threshold: 0.25
+  iou_threshold: 0.7
+  nms: Class-aware, 300 detections at most
+  output_format: A box, a confidence and a class per detection
 usage:
   python: "3.11"
+  pytorch: "2.2"
+  cuda: "12.1"
   dependencies: [ultralytics>=8.3, torch>=2.2]
+  operating_systems: [Linux, Windows]
+  min_gpu: Any with 2 GB
+  ram: 4 GB
+  vram: 1 GB
+  cpu: Yes, about 40 ms per image
+  compatible_frameworks: [ONNX Runtime, OpenVINO]
   inference_example: |
     from ultralytics import YOLO
     results = YOLO("weights/best.pt")("image.png")
@@ -87,7 +120,7 @@ An author may also have a `ror` (the organization of its affiliation). If `base_
 
 ### Documents written from them
 
-`model_card.md` and `model_metadata.json` are always written; `evaluation_report.md` when there are metrics or an `evaluation`; `reproducibility.md` when there is a `training`, a `usage` or a `base_model`. On Zenodo and B2SHARE they go beside the README; on Hugging Face Hub, in `documentation/`. No source code is published: the dependencies and the example of inference are text of `reproducibility.md`. On Zenodo the record also takes the language, the grants, the references and the contact person.
+`model_card.md` and `model_metadata.json` are always written; `evaluation_report.md` when there are metrics or an `evaluation`; `reproducibility.md` when there is a `training`, a `usage` (besides the example) or a `base_model`; `inference.md` when there is an `inference` or an example of inference. `model_metadata.json` also lists each file of `weights/` with its format (by its extension), its size and its SHA-256, computed from the bytes: the weights are never loaded. On Zenodo and B2SHARE they go beside the README; on Hugging Face Hub, in `documentation/`. No source code is published: the dependencies and the example of inference are text of `reproducibility.md`. On Zenodo the record also takes the language, the grants, the references and the contact person.
 
 Each author may also have an `orcid` (the iD, or its address on orcid.org), which is checked. The keywords go to the records, the citation and the tags of the Hugging Face card.
 
