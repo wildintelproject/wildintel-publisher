@@ -7,13 +7,15 @@ from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
 from wildintel_publisher.modules.s3.infrastructure.api_schemas import (
+    S3PublishArchiveRequest,
     S3TestConnectionRequest,
     S3UploadRequest,
 )
 from wildintel_publisher.modules.s3.domain.ports import S3Service
 from wildintel_publisher.shared.answers import TaskAnswer
-from wildintel_publisher.shared.errors import InvalidRequest
+from wildintel_publisher.shared.errors import AlreadyPublished, InvalidProduct, InvalidRequest
 from wildintel_publisher.modules.s3.infrastructure.api_schemas import (
+    S3ArchiveAnswer,
     S3ConfigAnswer,
     S3ConnectionAnswer,
     S3UploadStatusAnswer,
@@ -80,7 +82,7 @@ def start_upload(req: S3UploadRequest, s3: FromDishka[S3Service]) -> dict:
         HTTPException: 400 for an unknown remote, a remote without keys or a folder without media.csv.
     """
     try:
-        connection = s3.remote_upload_config(req.remote_id)
+        connection = s3.remote_upload_config(req.remote_id, "images")
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     media_dir = Path(req.media_dir) if req.media_dir else None
@@ -113,3 +115,27 @@ def upload_status(task_id: str, s3: FromDishka[S3Service]) -> dict:
         raise HTTPException(404, f"Task {task_id!r} not found.")
     return result
 
+
+@router.post("/publish-archive", response_model=S3ArchiveAnswer, response_model_exclude_unset=True)
+def publish_archive(req: S3PublishArchiveRequest, s3: FromDishka[S3Service]) -> dict:
+    """Builds the camtrapdp-remote.zip that GBIF reads from the package in input_dir and hosts it in the saved remote remote_id,
+    which holds archives (not the images). Its address does not change and it is never overwritten.\f
+
+    Args:
+        req: The package and the remote.
+        s3: The module.
+
+    Returns:
+        See ``S3Service.publish_archive``.
+
+    Raises:
+        HTTPException: 400 for an unknown remote, one of another kind, a remote without keys, a package GBIF would refuse or
+            empty, or a missing name or version; 409 if that version is hosted already.
+    """
+    try:
+        connection = s3.remote_upload_config(req.remote_id, "archives")
+        return s3.publish_archive(input_dir=Path(req.input_dir), dry_run=req.dry_run, **connection)
+    except AlreadyPublished as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (ValueError, InvalidProduct) as exc:
+        raise HTTPException(400, str(exc)) from exc

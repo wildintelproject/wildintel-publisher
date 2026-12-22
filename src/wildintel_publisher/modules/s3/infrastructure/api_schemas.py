@@ -46,6 +46,7 @@ class S3RemoteAnswer(ExactAnswer):
     """A saved remote, without its keys."""
     id: str
     name: str
+    kind: Literal["images", "archives"]
     endpoint_url: str | None
     region: str | None
     bucket: str | None
@@ -78,3 +79,24 @@ class S3UploadStatusAnswer(Answer):
     rewritten: int | None = None
     log: list | None = None
     dry_run: bool | None = None
+
+
+class S3PublishArchiveRequest(BaseModel):
+    """Hosts the zip that GBIF reads (see S3Service.publish_archive) in the saved remote remote_id, which must be one of kind
+    "archives": not the bucket of the public images."""
+    input_dir: str
+    remote_id: str
+    # Builds and checks everything and uploads nothing.
+    dry_run: bool = False
+
+
+class S3ArchiveAnswer(ExactAnswer):
+    """Where the zip that GBIF reads is, or would be."""
+    url: str
+    bucket: str
+    key: str
+    name: str
+    version: str
+    uploaded: bool
+    already_there: bool
+    warnings: list[str]

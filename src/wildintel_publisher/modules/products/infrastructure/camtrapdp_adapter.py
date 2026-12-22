@@ -8,6 +8,7 @@ from typing import Callable, Optional
 
 from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.shared.errors import SourceError
+from wildintel_publisher.modules.products.domain.envelope import MEDIA_MANIFEST_FILENAME
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import common, product
 
@@ -129,6 +130,10 @@ class CamtrapDPAdapter(ProductAdapter):
             SourceError: with ``mirror``, some public image could not be got.
         """
         common.copy_core_camtrapdp_files(input_dir, output_dir)
+        # The record of where the images were hosted, if they were: it goes out with the package, so that whoever reads it knows
+        # which file each address is.
+        if (input_dir / MEDIA_MANIFEST_FILENAME).is_file():
+            shutil.copy2(input_dir / MEDIA_MANIFEST_FILENAME, output_dir / MEDIA_MANIFEST_FILENAME)
 
         # The PUBLISHED datapackage.json itself must carry the same
         # attribution its description gets in metadata.json (see

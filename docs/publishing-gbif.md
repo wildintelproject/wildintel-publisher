@@ -130,6 +130,25 @@ For the exact steps — first-time account/organization/installation setup and a
 example — see the [CLI User Guide](guide-cli.md#7-register-it-on-gbif) or the [Web App
 User Guide](guide-web-gbif.md).
 
+### Hosting the archive in your own S3 bucket
+
+GBIF only needs a stable public address for the `camtrapdp-remote.zip`. Instead of leaving it in Hugging Face Hub, it can be hosted in an
+S3-compatible bucket you control, **other than the bucket of the public images**:
+
+1. On the settings page, add an S3 remote of kind **The Camtrap DP zip that GBIF reads** (`archives`), with its own bucket and
+   public base URL. The two kinds cannot be mixed up: the images wizard does not offer an `archives` remote, and the archive command
+   refuses an `images` one.
+2. Host the images first (the **upload images to S3** step), so that every public `filePath` is a public `http(s)` address.
+3. Run `wildintel-publisher s3 publish-archive --input-dir <package> --remote-id <id>` (add `--dry-run` to only check). It builds the
+   zip apart, checks it, and uploads it to `<prefix>/<name>/<version>/camtrapdp-remote.zip`, with the `name` and `version` of
+   `datapackage.json`.
+4. Give the URL it prints to `gbif register --archive-url`.
+
+The address of a version never changes and a version is never overwritten: if it is there already, the command refuses, and the version
+of `datapackage.json` has to be raised. Nothing is uploaded if GBIF would refuse the archive or silently empty it (a `filePath` that
+is not a public address, an identifier given twice, a package that does not pass the schema). Keep the bucket backed up and never remove
+a folder GBIF has registered.
+
 ## 4. What can I publish here?
 
 | Product type | Availability |
@@ -143,3 +162,9 @@ datasets and models are machine-learning artifacts, not occurrence records, so t
 aren't a fit for GBIF (see [Products](products.md#where-products-can-be-published)).
 Unlike Zenodo/B2SHARE, this is the only product type GBIF will ever support, so — unlike
 their per-product-type pages — one page is enough to cover it.
+
+## References
+
+- [GBIF: Camtrap DP publishing guide](https://docs.gbif.org/camera-trap-guide/en/): the archive GBIF reads and the public media addresses.
+- [Camtrap DP](https://camtrap-dp.tdwg.org/): the `name`, `version` and the tables of the package.
+- [Amazon S3 API: HeadObject](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html): how it is found out that a version is hosted already.

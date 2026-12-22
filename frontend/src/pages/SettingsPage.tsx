@@ -147,6 +147,7 @@ const BackIcon = () => (
 interface S3RemoteDraft {
   id: string
   name: string
+  kind: 'images' | 'archives'
   endpointUrl: string
   region: string
   bucket: string
@@ -161,7 +162,7 @@ interface S3RemoteDraft {
 
 function toRemoteDraft(r: S3Remote): S3RemoteDraft {
   return {
-    id: r.id, name: r.name, endpointUrl: r.endpoint_url ?? '', region: r.region ?? '', bucket: r.bucket ?? '',
+    id: r.id, name: r.name, kind: r.kind ?? 'images', endpointUrl: r.endpoint_url ?? '', region: r.region ?? '', bucket: r.bucket ?? '',
     prefix: r.prefix ?? '', publicBaseUrl: r.public_base_url ?? '', verifySsl: r.verify_ssl,
     accessKey: '', secretKey: '', hasAccessKey: r.has_access_key, hasSecretKey: r.has_secret_key,
   }
@@ -456,6 +457,7 @@ function toUpdate(d: Draft): AppSettingsUpdate | null {
       remotes: d.s3Remotes.map((r) => ({
         id: r.id,
         name: r.name.trim(),
+        kind: r.kind,
         endpoint_url: orNull(r.endpointUrl),
         region: orNull(r.region),
         bucket: orNull(r.bucket),
@@ -741,7 +743,7 @@ function ProductRow({ icon, title, subtitle, checked, onChange, editLabel, onEdi
 }
 
 function remoteSubtitle(r: S3RemoteDraft): string {
-  return [r.bucket && `bucket ${r.bucket}`, r.endpointUrl || 'AWS S3'].filter(Boolean).join(' · ')
+  return [r.kind === 'archives' ? 'archives' : 'images', r.bucket && `bucket ${r.bucket}`, r.endpointUrl || 'AWS S3'].filter(Boolean).join(' · ')
 }
 
 function S3RemoteDialog({ remote, onChange, onRemove, onClose }: {
@@ -767,6 +769,15 @@ function S3RemoteDialog({ remote, onChange, onRemove, onClose }: {
     <DialogShell label="S3 remote" title={remote.name.trim() || 'New remote'} onClose={onClose}>
         <Field label="Name" error={remote.name.trim() ? null : 'A name is required.'}>
           <input className={inputClass} value={remote.name} aria-label="Name" onChange={(e) => edit({ name: e.target.value })} />
+        </Field>
+        <Field label="Holds">
+          <select className={inputClass} value={remote.kind} aria-label="Holds" onChange={(e) => edit({ kind: e.target.value as S3RemoteDraft['kind'] })}>
+            <option value="images">The public images of a package</option>
+            <option value="archives">The Camtrap DP zip that GBIF reads</option>
+          </select>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+            Use a different bucket for each: an image is stored by its content, a zip under its dataset and version and never overwritten.
+          </p>
         </Field>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <TextField label="Bucket" value={remote.bucket} onChange={(v) => edit({ bucket: v })} mono />
@@ -814,7 +825,7 @@ function S3RemotesEditor({ items, onChange }: { items: S3RemoteDraft[]; onChange
   function add() {
     const id = newRemoteId()
     onChange([...items, {
-      id, name: 'New remote', endpointUrl: '', region: '', bucket: '', prefix: '', publicBaseUrl: '', verifySsl: true,
+      id, name: 'New remote', kind: 'images', endpointUrl: '', region: '', bucket: '', prefix: '', publicBaseUrl: '', verifySsl: true,
       accessKey: '', secretKey: '', hasAccessKey: false, hasSecretKey: false,
     }])
     setEditingId(id)

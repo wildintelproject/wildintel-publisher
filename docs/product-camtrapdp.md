@@ -192,8 +192,47 @@ itself, just registers wherever you've already published it (see
 [Products](products.md#where-products-can-be-published) for how this compares
 to the other product types.
 
+## 5. Checks before publishing
+
+`product publication-checks --input-dir <package>` (or `GET /api/product/publication-checks` in the web app) reads the
+package and says what must be fixed before it is published. It changes nothing, and exits with an error if something is
+wrong. The package is not checked against the Camtrap DP schema here: that is `frictionless`, which already runs when the
+package is prepared. These are the things the schema does not say, and that make a publication fail later or mislead.
+
+| Check | Severity | Why |
+|---|---|---|
+| An identifier (`deploymentID`, `mediaID`, `observationID`) given to more than one row | Error | GBIF refuses a dataset with repeated identifiers: it is the most usual cause of an ingestion that fails. |
+| A `deploymentID` of media or observations that is not in `deployments.csv`; a `mediaID` of an observation not in `media.csv` | Error | The tables point to what does not exist. |
+| Public media and no license with scope `media` | Error | Nobody is told what they may do with the images. A package with only private media does not need one. |
+| No license with scope `data` | Warning | The same, for the data. |
+| With `--public-urls`: a public media whose `filePath` is not an `http(s)` address, or that has a signature or token (`X-Amz-Signature`, `token`, `Expires`…) | Error | GBIF keeps only that address once it has read the package, and a signed one expires. |
+| A public media without `fileMediatype` | Warning | The type of file it is served as is not known. |
+| An observation by a `machine` without `classificationProbability` or without `classifiedBy` | Warning | An automatic classification must say how sure it was and which model made it. |
+| With `--check-urls`: a sample of the public addresses (`--sample`, 20 by default, spread over the table) that cannot be reached, do not answer `200`, answer something that is not an image or a video (a web page), or are served as another type than `fileMediatype` | Error, or warning for the type | It goes to the network, so it is asked for. A `HEAD` is sent, and the first byte if the server does not answer to it. |
+
+Use `--public-urls` once the images are hosted (see below): before that, the addresses are still the temporary ones of Trapper.
+In the wizard, the same checks are available through the API; they are advice and do not block the publication.
+
+### Where each image went: `media_manifest.json`
+
+When the public images are uploaded to a bucket (see the `s3` module), a `media_manifest.json` is written beside
+`media.csv` and published loose beside the package, with the README. For each public media it keeps:
+
+- `media_id` and `file_name`;
+- `source`: where the image came from, **without the query**, as the token Trapper puts in it is not to be kept in a public record;
+- `public_url`, and the `sha1` (the key of the object in the bucket) and `sha256` of its content;
+- `status`: `uploaded`, `duplicate` (the same bytes as another image, stored once), `failed` (with its `reason`) or `missing`.
+
+It is enough to tell what was already copied, to repeat a publication and to check later that what is hosted is what was
+published. A dry run writes none. The images are hosted by content, so two versions of a package that share an image share
+the object: the address of an image already published does not change.
+
 ## References
 
-- [Camtrap DP](https://camtrap-dp.tdwg.org/): the package, its tables and the schema it is validated with.
+- [Camtrap DP](https://camtrap-dp.tdwg.org/) and its [data model](https://camtrap-dp.tdwg.org/data/): the tables, the `filePublic`, `fileMediatype`, `classificationMethod` and `classificationProbability` fields, and the license scopes.
+- [GBIF: Camtrap DP publishing guide](https://docs.gbif.org/camera-trap-guide/en/): public `http(s)` addresses of the media, and the identifiers that must not repeat.
+- [Frictionless Data: Data Package](https://specs.frictionlessdata.io/data-package/): the schema the package is validated with.
+- [RFC 9110, HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110): `HEAD`, status codes and `Content-Type`, as used to ask an address.
+- [Amazon S3 signed URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html): why an address with `X-Amz-Signature` expires and is not a public one.
+- [Git objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects): the way an image is named by the SHA-1 of its content.
 - [Data Package: the descriptor](https://specs.frictionlessdata.io/data-package/#descriptor): it may carry properties of its own, which is where `wildintelPublisher` lives.
-- [GBIF: camera trap data guide](https://docs.gbif.org/camera-trap-guide/en/): why the precision of coordinates is reduced for sensitive sites, and why it is to be said.

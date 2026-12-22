@@ -159,3 +159,27 @@ def completeness(
             console.print(f"  {'[green]✔[/green]' if finding.present else '[yellow]✘[/yellow]'} {finding.label}")
     if any(f.level is Level.REQUIRED and not f.present for f in findings):
         raise typer.Exit(1)
+
+
+@app.command("publication-checks")
+def publication_checks(
+    input_dir: str = typer.Option(..., "--input-dir", help="Directory with the Camtrap DP."),
+    public_urls: bool = typer.Option(False, "--public-urls", help="Every public media must already have a public http(s) address (for GBIF)."),
+    check_urls: bool = typer.Option(False, "--check-urls", help="Ask for a sample of those addresses (goes to the network)."),
+    sample: int = typer.Option(20, "--sample", help="How many addresses to ask for."),
+) -> None:
+    """Checks a Camtrap DP before it is published: repeated identifiers, references to what does not exist, a license for the
+    images, addresses that are public and not signed, and machine observations that say how sure they were. It changes nothing.
+    Exits with an error if something is wrong."""
+    try:
+        found = service(ProductMetadataService).publication_checks(Path(input_dir), public_urls=public_urls, check_urls=check_urls, sample=sample)
+    except Exception as exc:
+        logging.error("Could not check the package: %s", exc)
+        raise typer.Exit(1) from exc
+    if not found:
+        console.print("[green]✔[/green] Nothing to fix.")
+        return
+    for check in found:
+        console.print(f"{'[red]✘[/red]' if check.severity == 'error' else '[yellow]⚠[/yellow]'} {check.message}")
+    if any(c.severity == "error" for c in found):
+        raise typer.Exit(1)

@@ -196,6 +196,8 @@ export type Mode = 'normal' | 'expert'
 export interface S3Remote {
   id: string
   name: string
+  /** What it holds: the public images of a package, or the camtrapdp-remote.zip that GBIF reads. */
+  kind: 'images' | 'archives'
   endpoint_url: string | null
   region: string | null
   bucket: string | null

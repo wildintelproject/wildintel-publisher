@@ -11,6 +11,7 @@ from wildintel_publisher.modules.settings.domain.ports import SettingsService
 from wildintel_publisher.modules.products.infrastructure.api_schemas import (
     AuthorAnswer,
     CompletenessAnswer,
+    PublicationChecksAnswer,
     OrganizationAnswer,
 )
 from wildintel_publisher.shared.errors import InvalidProduct
@@ -74,4 +75,37 @@ def completeness(path: str, product_type: str, products: FromDishka[ProductMetad
     return {
         "levels": [{"level": level.value, "met": met, "total": total} for level, (met, total) in summarize(findings).items()],
         "findings": [{"level": f.level.value, "key": f.key, "label": f.label, "present": f.present} for f in findings],
+    }
+
+
+@router.get("/publication-checks", response_model=PublicationChecksAnswer, response_model_exclude_unset=True)
+def publication_checks(
+    path: str, products: FromDishka[ProductMetadataService], public_urls: bool = False, check_urls: bool = False, sample: int = 20,
+) -> dict:
+    """What a Camtrap DP must fix before it is published.
+
+    Only an error stops a good publication; a warning is advice. Asking for the addresses goes to the network.
+
+    \f
+
+    Args:
+        path: The package.
+        products: The metadata use cases.
+        public_urls: Whether every public media must already have a public http(s) address.
+        check_urls: Whether to ask for a sample of those addresses.
+        sample: How many to ask for.
+
+    Returns:
+        The count of errors and of warnings, and each.
+
+    Raises:
+        HTTPException: 400, it is not a Camtrap DP that can be read.
+    """
+    try:
+        found = products.publication_checks(Path(path), public_urls=public_urls, check_urls=check_urls, sample=max(0, min(sample, 200)))
+    except (InvalidProduct, OSError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {
+        "errors": sum(c.severity == "error" for c in found), "warnings": sum(c.severity == "warning" for c in found),
+        "checks": [{"severity": c.severity, "code": c.code, "message": c.message} for c in found],
     }
