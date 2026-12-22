@@ -97,3 +97,33 @@ def test_the_metadata_lists_the_weights_with_their_hash_and_the_titles_are_not_t
     assert weights == [{"file": "weights/best.pt", "format": "PyTorch", "size_bytes": 1, "sha256": hashlib.sha256(b"w").hexdigest()}]
     for name in ("model_card.md", "evaluation_report.md", "reproducibility.md", "inference.md"):
         assert "Model" not in "".join(l for l in (folder / name).read_text(encoding="utf-8").splitlines() if l.startswith("#")).replace("Model card", "")
+
+
+def test_the_record_is_derived_from_its_base_model_when_it_has_an_address(tmp_path):
+    from wildintel_publisher.modules.repositories.zenodo.domain.deposit import build_zenodo_metadata
+    base = {"name": "YOLOv8n", "url": "https://huggingface.co/Ultralytics/YOLOv8", "license": "AGPL-3.0"}
+    meta = AIModelAdapter().extract_metadata(_folder(tmp_path, {**FULL, "base_model": base}))
+    assert meta["related_works"] == [{"identifier": base["url"], "relation": "isDerivedFrom", "resource_type": "model"}]
+
+    sent = build_zenodo_metadata(
+        title="T", description="D", authors=[{"name": "Jane"}], license_id="MIT", communities="", related_identifier_url=None,
+        related_works=meta["related_works"],
+    )
+    assert {"identifier": base["url"], "relation": "isDerivedFrom", "resource_type": "model", "scheme": "url"} in sent["related_identifiers"]
+
+
+def test_a_base_model_with_a_doi_is_linked_by_it_and_one_without_an_address_is_not_linked(tmp_path):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    linked = AIModelAdapter().extract_metadata(_folder(tmp_path / "a", {**FULL, "base_model": {"name": "M", "url": "10.5281/zenodo.3908559"}}))
+    assert linked["related_works"][0]["identifier"] == "10.5281/zenodo.3908559"
+    unlinked = AIModelAdapter().extract_metadata(_folder(tmp_path / "b", FULL))
+    assert unlinked["related_works"] == []
+
+
+def test_the_license_of_the_code_is_told_apart_from_that_of_the_weights(tmp_path):
+    folder = _folder(tmp_path, {**FULL, "code_url": "https://github.com/example/detector", "code_license": "Apache-2.0"})
+    AIModelAdapter().write_documentation(folder)
+    card = (folder / "model_card.md").read_text(encoding="utf-8")
+    assert "**License of the weights:** MIT" in card and "**License of the code:** Apache-2.0" in card
+    assert "**License of the base model:** AGPL-3.0" in card

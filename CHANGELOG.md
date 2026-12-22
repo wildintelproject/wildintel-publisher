@@ -52,6 +52,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- AI model: `code_license` says the license of the code apart from that of the weights, and the model card names each (weights, code, base model). The record is related to its base model as `isDerivedFrom` when `base_model.url` is a DOI or a web address. The editor takes the code license (#182).
 - Web: the step to choose repositories shows how complete the description of a software, an AI model or an image gallery is at each level (required, recommended, advanced) and what it lacks, from the new `GET /api/product/completeness`. It is advice: it never blocks (#179).
 - Web: the image gallery editor has four tabs and shows the sections of `gallery.yaml` that it used to only keep: language, keywords, credit, contact, contributors, grants, publications, related works, how the images were obtained, selection, processing, privacy (coordinates and GPS) and ethics (#177).
 - Web: the software editor takes the new keys of `software.yaml`: runtime platform, category, hardware, build instructions, continuous integration, installation, a minimal example, how to contribute and release notes (#175).

@@ -3901,6 +3901,17 @@
             "title": "Classes",
             "type": "array"
           },
+          "code_license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code License"
+          },
           "code_url": {
             "anyOf": [
               {
