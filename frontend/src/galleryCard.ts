@@ -13,10 +13,14 @@ export interface GalleryForm {
   /** Not edited here: kept as gallery.yaml has them. */
   publisher: GalleryCard['publisher']
   copyright_holders: string[]
+  /** Not edited here either: language, grants, acquisition, privacy… Kept so that saving does not erase them. */
+  rest: Omit<GalleryCard, 'title' | 'description' | 'version' | 'license' | 'authors' | 'publisher' | 'copyright_holders'>
 }
 
 export function formOfGallery(card: GalleryCard): GalleryForm {
+  const { title: _t, description: _d, version: _v, license: _l, authors: _a, publisher: _p, copyright_holders: _c, ...rest } = card
   return {
+    rest,
     title: card.title ?? '', description: card.description ?? '', version: card.version ?? '', license: card.license ?? '',
     authors: card.authors?.length ? card.authors.map((a) => ({ name: a.name ?? '', affiliation: a.affiliation ?? '', orcid: a.orcid ?? '' })) : [{ name: '', affiliation: '', orcid: '' }],
     publisher: card.publisher ?? null, copyright_holders: card.copyright_holders ?? [],
@@ -26,6 +30,7 @@ export function formOfGallery(card: GalleryCard): GalleryForm {
 export function galleryOfForm(form: GalleryForm): GalleryCard {
   const text = (value: string) => value.trim() || null
   return {
+    ...form.rest,
     title: text(form.title), description: text(form.description), version: text(form.version), license: text(form.license),
     authors: form.authors.filter((a) => a.name?.trim()).map(withoutBlankOrcid),
     publisher: form.publisher, copyright_holders: form.copyright_holders,

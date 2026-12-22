@@ -1,10 +1,11 @@
 {
   "components": {
     "schemas": {
-      "Acquisition": {
-        "description": "How the data was obtained.",
+      "Acquisition-Output": {
+        "additionalProperties": false,
+        "description": "How and when the images were obtained.",
         "properties": {
-          "description": {
+          "area": {
             "anyOf": [
               {
                 "type": "string"
@@ -13,17 +14,58 @@
                 "type": "null"
               }
             ],
-            "title": "Description"
+            "title": "Area"
           },
-          "period": {
+          "devices": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Devices",
+            "type": "array"
+          },
+          "method": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Period"
+                "type": "string"
               },
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Method"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol"
           }
         },
         "title": "Acquisition",
@@ -2649,6 +2691,16 @@
         "additionalProperties": false,
         "description": "What gallery.yaml says. All optional here: what publishing needs is asked of the user if missing.\n\nA key it does not know is refused, so that a misspelt one is not silently left out of the publication.",
         "properties": {
+          "acquisition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Acquisition-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "authors": {
             "items": {
               "$ref": "#/components/schemas/ProductAuthor"
@@ -2663,6 +2715,17 @@
             "title": "Copyright Holders",
             "type": "array"
           },
+          "credit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit"
+          },
           "description": {
             "anyOf": [
               {
@@ -2673,6 +2736,35 @@
               }
             ],
             "title": "Description"
+          },
+          "ethics": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ethics"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/Grant"
+            },
+            "title": "Grants",
+            "type": "array"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
           },
           "license": {
             "anyOf": [
@@ -2685,6 +2777,38 @@
             ],
             "title": "License"
           },
+          "metadata_license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata License"
+          },
+          "privacy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Privacy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "processing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processing"
+          },
           "publisher": {
             "anyOf": [
               {
@@ -2694,6 +2818,17 @@
                 "type": "null"
               }
             ]
+          },
+          "selection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection"
           },
           "title": {
             "anyOf": [
@@ -4878,6 +5013,41 @@
           "identifier"
         ],
         "title": "PreviousVersionRequest",
+        "type": "object"
+      },
+      "Privacy": {
+        "additionalProperties": false,
+        "description": "What was done about the positions the images and the catalog may hold.",
+        "properties": {
+          "coordinates": {
+            "anyOf": [
+              {
+                "enum": [
+                  "exact",
+                  "generalized",
+                  "omitted"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coordinates"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "title": "Privacy",
         "type": "object"
       },
       "Problem": {
@@ -7635,7 +7805,7 @@
           "acquisition": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Acquisition"
+                "$ref": "#/components/schemas/wildintel_publisher__modules__products__infrastructure__yolo_documentation__Acquisition"
               },
               {
                 "type": "null"
@@ -9184,6 +9354,104 @@
           "current"
         ],
         "title": "VersionAnswer",
+        "type": "object"
+      },
+      "wildintel_publisher__modules__products__infrastructure__image_gallery_documentation__Acquisition": {
+        "additionalProperties": false,
+        "description": "How and when the images were obtained.",
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "devices": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Devices",
+            "type": "array"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol"
+          }
+        },
+        "title": "Acquisition",
+        "type": "object"
+      },
+      "wildintel_publisher__modules__products__infrastructure__yolo_documentation__Acquisition": {
+        "description": "How the data was obtained.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "Acquisition",
         "type": "object"
       },
       "wildintel_publisher__modules__publications__infrastructure__api_schemas__VersionAnswer": {

@@ -18,7 +18,19 @@ Version: `{{ version }}`
 
 {{ description }}
 
-A gallery of {{ image_count }} image{{ "" if image_count == 1 else "s" }}, with no detections, observations or labels.
+A gallery of {{ image_count }} image{{ "" if image_count == 1 else "s" }}, with a catalog that says what each one is. It has no annotations (boxes) and no observation events: for those, publish an AI Dataset or a Camtrap DP.
+{% if documentation_files and (self_contained or documentation_dir) %}
+
+## Documentation
+
+{% if documentation_dir %}In the `{{ documentation_dir }}` folder{% else %}Beside this README{% endif %}, the {{ record_noun }} has:
+
+{% for name in documentation_files %}
+- `{{ documentation_dir }}{{ name }}`
+{% endfor %}
+
+`image_catalog.csv` has one row per image; `data_dictionary.md` explains each column.
+{% endif %}
 
 {% include format_template %}
 

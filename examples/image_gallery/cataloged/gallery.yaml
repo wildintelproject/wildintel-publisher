@@ -1,0 +1,18 @@
+title: Example Shape Gallery with a catalog
+description: Drawn shapes, not photographs, each described in catalog.csv.
+version: '1.0'
+license: CC0-1.0
+language: eng
+credit: WildINTEL Example Institute
+authors:
+- name: Jane Researcher
+  affiliation: WildINTEL Example Institute
+acquisition:
+  method: Drawn with a script, for testing.
+  period_start: '2026-10-01'
+  period_end: '2026-10-14'
+selection: All the shapes the script draws.
+privacy:
+  coordinates: omitted
+  notes: The shapes have no position.
+ethics: No people or animals appear.

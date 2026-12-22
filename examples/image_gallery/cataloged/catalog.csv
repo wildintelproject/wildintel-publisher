@@ -1,0 +1,4 @@
+filename,title,caption,alt_text,species,scientific_name,tags,captured_at,credit
+circle.jpg,Circle,A drawn circle.,A circle on a plain background.,,,round;test,2026-10-14T20:15:32Z,Jane Researcher
+square.jpg,Square,A drawn square.,A square on a plain background.,,,angular;test,2026-10-14T20:16:02Z,Jane Researcher
+triangle.png,Triangle,A drawn triangle.,A triangle on a plain background.,,,angular;test,2026-10-14T20:16:40Z,Jane Researcher

@@ -2142,12 +2142,21 @@ export interface components {
     schemas: {
         /**
          * Acquisition
-         * @description How the data was obtained.
+         * @description How and when the images were obtained.
          */
-        Acquisition: {
-            /** Description */
-            description?: string | null;
-            period?: components["schemas"]["Period"] | null;
+        "Acquisition-Output": {
+            /** Area */
+            area?: string | null;
+            /** Devices */
+            devices?: string[];
+            /** Method */
+            method?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Period Start */
+            period_start?: string | null;
+            /** Protocol */
+            protocol?: string | null;
         };
         /**
          * AddPublishedRequest
@@ -3291,15 +3300,31 @@ export interface components {
          *     A key it does not know is refused, so that a misspelt one is not silently left out of the publication.
          */
         GalleryCard: {
+            acquisition?: components["schemas"]["Acquisition-Output"] | null;
             /** Authors */
             authors?: components["schemas"]["ProductAuthor"][];
             /** Copyright Holders */
             copyright_holders?: string[];
+            /** Credit */
+            credit?: string | null;
             /** Description */
             description?: string | null;
+            /** Ethics */
+            ethics?: string | null;
+            /** Grants */
+            grants?: components["schemas"]["Grant"][];
+            /** Language */
+            language?: string | null;
             /** License */
             license?: string | null;
+            /** Metadata License */
+            metadata_license?: string | null;
+            privacy?: components["schemas"]["Privacy"] | null;
+            /** Processing */
+            processing?: string | null;
             publisher?: components["schemas"]["ProductPublisher"] | null;
+            /** Selection */
+            selection?: string | null;
             /** Title */
             title?: string | null;
             /** Version */
@@ -4037,6 +4062,16 @@ export interface components {
              * @enum {string}
              */
             repo: "hfh" | "zenodo" | "b2share" | "gbif";
+        };
+        /**
+         * Privacy
+         * @description What was done about the positions the images and the catalog may hold.
+         */
+        Privacy: {
+            /** Coordinates */
+            coordinates?: ("exact" | "generalized" | "omitted") | null;
+            /** Notes */
+            notes?: string | null;
         };
         /**
          * Problem
@@ -5117,7 +5152,7 @@ export interface components {
         UpdateDataYamlRequest: {
             /** Acknowledgements */
             acknowledgements?: string | null;
-            acquisition?: components["schemas"]["Acquisition"] | null;
+            acquisition?: components["schemas"]["wildintel_publisher__modules__products__infrastructure__yolo_documentation__Acquisition"] | null;
             annotation?: components["schemas"]["Annotation"] | null;
             /** Authors */
             authors?: components["schemas"]["YoloAuthor"][];
@@ -5569,6 +5604,33 @@ export interface components {
         wildintel_publisher__entrypoints__api__api_schemas__VersionAnswer: {
             /** Current */
             current: string;
+        };
+        /**
+         * Acquisition
+         * @description How and when the images were obtained.
+         */
+        wildintel_publisher__modules__products__infrastructure__image_gallery_documentation__Acquisition: {
+            /** Area */
+            area?: string | null;
+            /** Devices */
+            devices?: string[];
+            /** Method */
+            method?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Period Start */
+            period_start?: string | null;
+            /** Protocol */
+            protocol?: string | null;
+        };
+        /**
+         * Acquisition
+         * @description How the data was obtained.
+         */
+        wildintel_publisher__modules__products__infrastructure__yolo_documentation__Acquisition: {
+            /** Description */
+            description?: string | null;
+            period?: components["schemas"]["Period"] | null;
         };
         /**
          * VersionAnswer
