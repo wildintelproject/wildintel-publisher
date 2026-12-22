@@ -35,7 +35,7 @@ flowchart LR
 
 - **[Hugging Face Hub](publishing-hfh.md)** — the platform the AI/ML community actually
   works with day to day. It's the one repository here that hosts the media itself by
-  default, with no DOI of its own — built for hosting and versioning data, not for
+  default, with no DOI from this app — built for hosting and versioning data, not for
   formal citation.
 - **[Zenodo](publishing-zenodo.md)** — a citable, permanent-DOI record for the scientific
   community, run by CERN. It can either host a full self-contained copy of the media or

@@ -9,9 +9,11 @@ the dataset itself, and the generated documentation — to
 
 ## What gets stored
 
-The record always carries the common description (`metadata.json`), the generated
-documentation (`README.md`, `LICENSE`, `CITATION.cff`, `checksums-sha256.txt`), and,
-once uploaded, a local `b2share_record.json`.
+The record carries the dataset as one zip, the generated documentation (`README.md`, `LICENSE`, `CITATION.cff`,
+`checksums-sha256.txt`) and the documents that describe the dataset (see [the files of the
+export](product-yolo.md#52-the-files-of-the-export)). Two files of the export folder, `metadata.json` and
+`yolo-source.json`, stay there and are not uploaded. Once the upload is done, the folder also gets a local
+`b2share_record.json`, a note of what was published.
 
 B2SHARE only hosts files, not folders, so it gets the same layout as [Zenodo](publishing-zenodo-yolo.md#what-gets-stored):
 the dataset in a single `yolo.zip` and the documents loose beside the README. The zip is also what keeps a dataset

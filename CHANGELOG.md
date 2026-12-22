@@ -40,6 +40,8 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 - The README of an AI Dataset thanks for fieldwork, collection and annotation only if the dataset declares them.
 
 ### Changed
+- AI Dataset: the README shows the `limitations` of the dataset in its limitations section, before the general reminder (#201).
+- Docs and templates of the AI Dataset, after an AI review: the Zenodo and B2SHARE README no longer says that only the archive makes up the record; the guides say what the record carries; Hugging Face Hub is no longer said to have no DOI (it can generate one on request); what `newer` means for a version; the checksums file and the default of each deep check are described; the web guide no longer says the dataset is not fetched (#201).
 - Docs: the web guide of the AI Dataset has a screenshot of every step of the wizard, 17 in all, taken from the real app by `npm run screenshots:yolo` (it starts the backend with a throwaway home folder and made-up tokens; nothing is sent). The old walk of the YOLO product was removed from `generate-screenshots.mjs`, which could no longer follow the wizard.
 - Docs: the web guide of the AI Dataset follows the wizard as it is now: the four steps, the choice and order of repositories, the settings, the practice run, the live view with Stop and Retry, and the final screen.
 - Docs: the AI Dataset page says which three layouts are read (Ultralytics, Roboflow, NDJSON), that the address of a zip can be given, describes `data.yaml` and every key the publisher adds one by one, and details what is published and where each file goes (#197). The introduction and the definition of a product no longer say where products come from.

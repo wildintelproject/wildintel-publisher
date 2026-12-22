@@ -16,8 +16,9 @@ public or private visibility that can be switched at any time.
 In this project's publishing flow, Hugging Face Hub is the repository that actually
 **hosts the media** (images, in mirror mode) — Zenodo and B2SHARE, by default, only
 link back to it rather than duplicating the images themselves. It's also the only
-repository here with no DOI of its own: it's built for hosting and versioning data, not
-for formal citation.
+repository here that gets no DOI from the app: it's built for hosting and versioning data, not
+for formal citation. The Hub can [generate a DOI](https://huggingface.co/docs/hub/doi) for a repository on request, but the app does not ask for it:
+the citation files cite the DOI of Zenodo or B2SHARE instead.
 
 ## 2. Main characteristics
 
@@ -55,3 +56,7 @@ example per product type — see:
 
 Each link details exactly what ends up stored on Hugging Face Hub for that product type,
 and how the choice of [publishing mode](publishing-guide.md#publishing-modes) changes it.
+
+## References
+
+- [Digital Object Identifier (DOI)](https://huggingface.co/docs/hub/doi), Hugging Face Hub documentation.

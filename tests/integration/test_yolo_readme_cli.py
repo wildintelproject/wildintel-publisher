@@ -13,7 +13,7 @@ from wildintel_publisher.entrypoints.cli.app import app
 runner = CliRunner()
 
 
-def _write_yolo_dataset(root: Path) -> Path:
+def _write_yolo_dataset(root: Path, **extra) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     for split in ("train", "val"):
         split_dir = root / "images" / split
@@ -25,6 +25,7 @@ def _write_yolo_dataset(root: Path) -> Path:
         "title": "Test YOLO Dataset", "description": "A test object-detection dataset.",
         "version": "1.0", "license": "MIT",
         "authors": [{"name": "Jane Doe", "affiliation": "Test Org"}],
+        **extra,
     }
     (root / "data.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
     return root
@@ -255,3 +256,35 @@ def test_zenodo_prepare_does_not_build_the_zip_of_a_yolo_dataset_that_cannot_fit
 
     assert result.exit_code != 0
     assert not (output_dir / "yolo.zip").exists()
+
+
+def _prepared_readme(tmp_path: Path, repo: str, **extra) -> str:
+    input_dir = _write_yolo_dataset(tmp_path / "yolo_dataset", **extra)
+    _generate_metadata(input_dir)
+    output_dir = tmp_path / f"{repo}_out"
+    result = runner.invoke(app, [repo, "prepare", "--input-dir", str(input_dir), "--output-dir", str(output_dir)])
+    assert result.exit_code == 0, result.output
+    return (output_dir / "README.md").read_text(encoding="utf-8")
+
+
+def test_the_readme_shows_the_limitations_the_dataset_says_before_the_generic_text(tmp_path):
+    readme = _prepared_readme(tmp_path, "zenodo", limitations="Synthetic data only: do not train a real detector with it.")
+
+    section = readme.split("## Limitations and ethical considerations", 1)[1]
+    assert section.index("Synthetic data only: do not train a real detector with it.") < section.index("Before using this dataset")
+
+
+def test_the_readme_has_no_limitations_text_of_its_own_when_the_dataset_says_none(tmp_path):
+    readme = _prepared_readme(tmp_path, "zenodo")
+
+    section = readme.split("## Limitations and ethical considerations", 1)[1]
+    assert section.lstrip().startswith("Before using this dataset")
+
+
+def test_the_readme_of_a_zenodo_or_b2share_record_does_not_say_only_the_archive_is_published(tmp_path):
+    for repo in ("zenodo", "b2share"):
+        readme = _prepared_readme(tmp_path / repo, repo)
+
+        assert "makes up the record" not in readme
+        assert "documents listed under *Documentation* below" in readme
+

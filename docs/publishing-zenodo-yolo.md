@@ -9,9 +9,11 @@ the dataset itself, and the generated documentation — to
 
 ## What gets stored
 
-The record always carries the common description (`metadata.json`), the generated
-documentation (`README.md`, `LICENSE`, `CITATION.cff`, `checksums-sha256.txt`), and,
-once uploaded, a local `zenodo_record.json`.
+The record carries the dataset as one zip, the generated documentation (`README.md`, `LICENSE`, `CITATION.cff`,
+`checksums-sha256.txt`) and the documents that describe the dataset (see [the files of the
+export](product-yolo.md#52-the-files-of-the-export)). Two files of the export folder, `metadata.json` and
+`yolo-source.json`, stay there and are not uploaded. Once the upload is done, the folder also gets a local
+`zenodo_record.json`, a note of what was published.
 
 Zenodo only hosts files, not folders, so the dataset travels as one zip and the documents are loose beside the
 README. This is the export of the example `ultralytics/extras`:

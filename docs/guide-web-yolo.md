@@ -21,10 +21,11 @@ On the wizard's first screen, pick **AI Dataset**.
 
 ## 2. Select the dataset and check it
 
-The dataset already exists: it is not fetched from anywhere. You can give it as a folder, a zip file or an Ultralytics
-NDJSON file on this computer, or as the address of a zip or an NDJSON (see [the layouts it can come
-in](product-yolo.md#2-raw-dataset-layout)). This step has three parts, like the folder step of wildintel-uploader: select the dataset, choose the checks and read
-their results.
+The dataset already exists: the app does not produce it, it only reads it. You can give it as a folder, a zip file or
+an Ultralytics NDJSON file on this computer, or as the address of a zip or an NDJSON (see [the layouts it can come
+in](product-yolo.md#2-raw-dataset-layout)). A folder on this computer is read where it is; for an address, the app
+downloads the file into a folder of its own. This step has three parts, like the folder step of wildintel-uploader:
+select the dataset, choose the checks and read their results.
 
 ### 2.1 Select the dataset
 
@@ -43,10 +44,14 @@ images, and that the label files are well formed. Anything wrong is shown with i
 Deeper checks over every image and label file, each one set to **Skip**, **Warn** (shows the problems but lets you
 continue) or **Must pass** (blocks you until it passes):
 
-- every image has a label file;
-- every label file has an image (no orphan labels);
-- every declared class appears in the labels;
-- every label uses a declared class.
+| Check | Default | What it means |
+|---|---|---|
+| Every image has a label file | Warn | An image with no label file is read as a background image, which is fine only if that is what it is. |
+| Every label file has an image | Warn | A label file with no image of the same name in its split has nothing to describe, and is published as it is. |
+| Every declared class appears in the labels | Warn | A class listed in `data.yaml` that no label uses has no examples to learn from. It is only a warning because a class such as *Empty* may have no boxes on purpose. |
+| Every label uses a declared class | Must pass | A label with a class id that `data.yaml` does not list cannot be published. |
+
+All four start as in the table; change any of them before running the checks.
 
 ![Choosing the checks](img/web/yolo-source-checks.png)
 
@@ -84,7 +89,7 @@ For a **new version** there is one more part, **Find the previous publication**:
 
     ![The previous publication, found in three repositories](img/web/yolo-previous-found.png)
 
-It then suggests the next version number (and refuses one that isn't newer than the last published one), and
+It then suggests the next version number (and refuses one that isn't newer than the last published one: the numbers are compared as numbers, so `1.10` is newer than `1.9`; see [`version`](product-yolo.md#version)), and
 pre-fills every repository's form: the same Hugging Face Hub repository, and the Zenodo/B2SHARE record to create the
 new version from. Then it goes on to the description of the dataset (see [3.2](#32-fill-in-the-description)).
 
@@ -204,8 +209,8 @@ published until you press the button below*, and it has two more things:
 - **Practice run.** A switch, off by default. When it is on, nothing is uploaded or created, the DOIs are made up and
   no tokens are needed: it goes through the whole process to show you what would happen, and leaves the generated
   files in a folder you can read.
-- **Which DOI to cite.** Hugging Face Hub never has a DOI of its own, so its citation file cites another repository's:
-  Zenodo's, which is mandatory for this product type, with B2SHARE's added as an alternate identifier when it is
+- **Which DOI to cite.** The app does not get a DOI for Hugging Face Hub (the Hub can [generate one](https://huggingface.co/docs/hub/doi) on request), so its citation
+  file cites another repository's: Zenodo's, which is mandatory for this product type, with B2SHARE's added as an alternate identifier when it is
   selected too. Unlike Camtrap DP, there is no question to answer here.
 
 The button reads **Start publishing** (or **Start practice run**), and it stays disabled until every repository has
@@ -255,3 +260,4 @@ This screen looks the same as [Camtrap DP's](guide-web-camtrapdp.md#7-when-its-d
 
 - [AI Dataset](product-yolo.md) — the layouts, the `data.yaml` keys and what is published.
 - Ultralytics, [Object detection datasets](https://docs.ultralytics.com/datasets/detect/) — the YOLO format the wizard reads.
+- Hugging Face, [Digital Object Identifier (DOI)](https://huggingface.co/docs/hub/doi) — the Hub can generate a DOI for a repository on request.
