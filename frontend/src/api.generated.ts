@@ -4077,6 +4077,11 @@ export interface components {
          * @description What was done about the positions the images and the catalog may hold.
          */
         Privacy: {
+            /**
+             * Coordinate Decimals
+             * @default 2
+             */
+            coordinate_decimals: number;
             /** Coordinates */
             coordinates?: ("exact" | "generalized" | "omitted") | null;
             /** Notes */

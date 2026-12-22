@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from wildintel_publisher.modules.products.domain.completeness import Finding, Level, check_completeness
 from wildintel_publisher.modules.products.domain.homepage import hfh_repo_id_of
 from wildintel_publisher.modules.products.domain.ports import Desktop, ProductMetadataService, ProductStore
 
@@ -34,6 +35,10 @@ class MetadataUseCases(ProductMetadataService):
             product_type, input_dir, anonymize_coordinates=anonymize_coordinates, coordinate_decimals=coordinate_decimals,
             randomize_media_ids=randomize_media_ids, media_id_domain=media_id_domain,
         )
+
+    def completeness(self, product_type: str, input_dir: Path) -> list[Finding]:
+        """See ``ProductMetadataService.completeness``."""
+        return check_completeness(product_type, self._store.completeness_data(product_type, input_dir))
 
     def read(self, input_dir: Path) -> dict:
         """See ``ProductMetadataService.read``."""

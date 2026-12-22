@@ -352,6 +352,11 @@ class AIModelAdapter(ProductAdapter):
             written.append(name)
         return written
 
+    def completeness_data(self, input_dir: Path) -> dict:
+        """See ``ProductAdapter.completeness_data``: what the metadata says and the whole model card."""
+        card = read_model_card(input_dir).model_dump(exclude_none=True)
+        return {**self.extract_metadata(input_dir), **{k: v for k, v in card.items() if v not in ("", [], {})}}
+
     def record_summary(self, output_dir: Path) -> str:
         """See ``ProductAdapter.record_summary``: the documents beside the README, as HTML."""
         documents = [n for n in sorted(documentation.DOCUMENTATION_FILENAMES) if (output_dir / n).is_file()]

@@ -5057,6 +5057,13 @@
         "additionalProperties": false,
         "description": "What was done about the positions the images and the catalog may hold.",
         "properties": {
+          "coordinate_decimals": {
+            "default": 2,
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Coordinate Decimals",
+            "type": "integer"
+          },
           "coordinates": {
             "anyOf": [
               {

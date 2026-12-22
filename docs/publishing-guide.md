@@ -90,6 +90,20 @@ Every product/repository combination goes through the same shape:
     already host elsewhere (see [Publishing to GBIF](publishing-gbif.md)); there is no
     `prepare`/`upload` pair for it, and no publishing mode to choose.
 
+## How complete is the description
+
+For a software application, an AI model and an image gallery, `product generate-metadata` ends by saying how much of the
+description is there, at three levels, and `product completeness --input-dir DIR --product-type TYPE` lists every check:
+
+| Level | What it is | Effect |
+|---|---|---|
+| required | title, description, version, license, authors | Without it the product cannot be published |
+| recommended | what a record needs to be found, cited and understood: keywords (three at least), language, an ORCID, a contact, funding, and what is proper to the type | Only reported |
+| advanced | what makes it reproducible and reusable by someone who was not there: install and usage of a software, seed, split and thresholds of a model, acquisition, processing and ethics of a gallery | Only reported |
+
+A field counts when the authors gave it: nothing is guessed. The command exits with an error only if a required field is
+missing. The checks are in `modules/products/domain/completeness.py`.
+
 ## Publishing modes
 
 Every repository's export can be built in one of two modes:
@@ -177,3 +191,10 @@ relying on it being (or not being) reversible:
 
 Each guide has a section per product type, with the exact steps to publish it to every
 repository.
+
+## References
+
+- [FAIR principles](https://www.go-fair.org/fair-principles/): the findable, accessible, interoperable and reusable record the recommended and advanced levels aim at.
+- [Hugging Face model cards](https://huggingface.co/docs/hub/model-cards) and [CodeMeta](https://codemeta.github.io/): the fields that the model and software checks are taken from.
+- [DataCite Metadata Schema](https://schema.datacite.org/): required, recommended and optional properties, the same idea of levels.
+
