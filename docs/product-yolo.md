@@ -272,7 +272,8 @@ fields.
 ### 3.2 The fields
 
 Where each field ends up, in the files of the export and in the record of the repository, is explained in
-[5.2](#52-the-files-of-the-export) and [5.4](#54-what-reaches-the-zenodo-record).
+[5.2](#52-the-files-of-the-export) and, for the record of Zenodo, in
+[its guide](publishing-zenodo-yolo.md#what-reaches-the-zenodo-record).
 
 #### `title`
 
@@ -513,7 +514,7 @@ each folder and file.
 
 ```
 export/                           ← the example ultralytics/extras (14 images, 16 objects, 5 classes), as laid out for
-│                                       Zenodo and B2SHARE; Hugging Face Hub lays it out differently (see 5.3)
+│                                       Zenodo and B2SHARE; Hugging Face Hub lays it out differently (see section 6)
 ├── README.md                     ← generated: the description of the record
 ├── CITATION.cff                  ← generated: the citation
 ├── LICENSE                       ← generated: the text of the license
@@ -645,85 +646,18 @@ statistics, a spreadsheet…) is gathered under `additional_info/`, so it never 
 A dataset's own `additional_info/` is copied as it is. Hidden files and folders, and whatever is in `images/` or
 `labels/` outside the splits, are not published (the second is reported as a warning).
 
-### 5.3 Where each file goes
-
-**Zenodo and B2SHARE** keep loose files, no folders, so the dataset is one zip and the documents are beside the README:
-
-```
-zenodo-out/
-├── yolo.zip                  ← data.yaml, images/, labels/ and additional_info/, with the dataset's own layout
-├── yolo-source.json          ← bookkeeping (where your dataset's folder is); it is not uploaded or listed in the checksums
-├── metadata.json             ← bookkeeping too: the description, which stays in the folder
-├── README.md   CITATION.cff   LICENSE   checksums-sha256.txt
-├── methodology.md   annotation_guidelines.md   data_dictionary.md
-└── quality_report.md   dataset_metadata.json
-```
-
-**Hugging Face Hub** keeps folders, so the dataset is loose and the documents live in `documentation/`:
-
-```
-hfh-out/
-├── data.yaml
-├── images/<split>/…          ← the images, and a metadata.jsonl per split with each image's boxes and classes
-├── labels/<split>/…
-├── additional_info/…
-├── documentation/            ← methodology, annotation_guidelines, data_dictionary, quality_report, dataset_metadata.json
-├── README.md   CITATION.cff   LICENSE   checksums-sha256.txt
-└── hfh-viewer-files.json     ← bookkeeping: names the files added only for the Hub's viewer; it is not uploaded
-```
-
-The `metadata.jsonl` files are what lets the Hub show each image with its boxes (`bbox` and `categories`).
-They are written for the export and are not part of your dataset.
-
 There is no privacy flag per image: every image under `images/` is treated as publishable, so check that you
-are allowed to publish all of them before you start.
-
-!!! note "Mirror and Link are the same for YOLO"
-    For Camtrap DP, mirror mode downloads remote images that otherwise wouldn't exist
-    locally, and link mode points at a copy hosted elsewhere. A YOLO dataset's images are
-    already local and have nowhere else to point at, so every export always includes
-    `data.yaml`, `images/` and `labels/`: loose on Hugging Face Hub, bundled into a single zip
-    on Zenodo and B2SHARE (see below). See [Publishing modes](publishing-guide.md#publishing-modes) in the Publishing Guide for what the
-    modes are.
-
-!!! note "One zip on Zenodo and B2SHARE"
-    Those two repositories only host files, not folders, so the dataset is zipped into a
-    single `yolo.zip` that holds `data.yaml`, `images/`, `labels/` and `additional_info/` with
-    the dataset's own layout. The images and labels are zipped straight from your dataset's folder,
-    never copied first, so the disk needed is about the dataset's own size once more; the
-    repository's size and file-count limits (see the settings) are checked before the zip is
-    written. Zenodo's limit is 50 GB per record (and 100 files), not per file, so a dataset bigger
-    than that cannot be published there however it is zipped.
-
-!!! note "Very large splits on Hugging Face Hub"
-    Hugging Face Hub accepts at most 10,000 files per folder. A split over that limit is
-    spread, on Hugging Face Hub only, over hash-named subfolders
-    (`images/train/3f/img.jpg`, with its label at `labels/train/3f/img.txt`) — still valid
-    YOLO, since trainers look for images recursively. Your own dataset, the zips and
-    the local output folders keep the original layout.
-
-### 5.4 What reaches the Zenodo record
-
-Zenodo takes the metadata of the record as fields, apart from the files. They come from `data.yaml` like this:
-
-| Field of `data.yaml` | In the Zenodo record |
-|---|---|
-| [`title`](#title), [`description`](#description), [`version`](#version), [`license`](#license), [`keywords`](#keywords) | The title, description, version, license and keywords of the record |
-| [`authors`](#authors) | The creators, with their affiliation and ORCID. The ROR is not sent: Zenodo's deposit API has no field for it in the creators |
-| [`language`](#language) | The language of the record (`eng`, `spa`…) |
-| [`collection_period`](#collection_period) | A date of type *Collected* |
-| [`grants`](#grants) | The grants of the record (`funder DOI::code`) |
-| [`related_publications`](#related_publications) | The references of the record; one with a DOI is also a related identifier, *is referenced by* |
-| [`contact`](#contact) | A contributor of type *Contact person*. The email is never sent: the record is public |
+are allowed to publish all of them before you start. Whatever the publishing mode, every export includes `data.yaml`,
+`images/` and `labels/`: a YOLO dataset's images are already local and have nowhere else to point at.
 
 ## 6. Where it can be published
 
-| Repository | Availability |
-|---|---|
-| [Hugging Face Hub](publishing-hfh.md) | ✅ Available |
-| [Zenodo](publishing-zenodo.md) | ✅ Available |
-| [B2SHARE (EUDAT)](publishing-b2share.md) 🇪🇺 | ✅ Available |
-| [GBIF](https://www.gbif.org/) | ❌ Not applicable |
+| Repository | Availability | What is stored there |
+|---|---|---|
+| [Hugging Face Hub](publishing-hfh.md) | ✅ Available | [AI Dataset on Hugging Face Hub](publishing-hfh-yolo.md#what-gets-stored) |
+| [Zenodo](publishing-zenodo.md) | ✅ Available | [AI Dataset on Zenodo](publishing-zenodo-yolo.md#what-gets-stored) |
+| [B2SHARE (EUDAT)](publishing-b2share.md) 🇪🇺 | ✅ Available | [AI Dataset on B2SHARE](publishing-b2share-yolo.md#what-gets-stored) |
+| [GBIF](https://www.gbif.org/) | ❌ Not applicable | — |
 
 YOLO datasets are machine-learning training data rather than biodiversity occurrence
 records, so GBIF isn't a fit for them — see
