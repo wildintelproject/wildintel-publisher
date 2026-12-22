@@ -9,7 +9,9 @@ The record of Zenodo or B2SHARE keeps loose files, no folders, so these live bes
 """
 from __future__ import annotations
 
+import hashlib
 import json
+from pathlib import Path
 from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -19,10 +21,17 @@ from wildintel_publisher.modules.products.infrastructure.yolo_documentation impo
 MODEL_CARD_FILENAME = "model_card.md"
 EVALUATION_REPORT_FILENAME = "evaluation_report.md"
 REPRODUCIBILITY_FILENAME = "reproducibility.md"
+INFERENCE_FILENAME = "inference.md"
 MODEL_METADATA_FILENAME = "model_metadata.json"
 DOCUMENTATION_FILENAMES = frozenset({
-    MODEL_CARD_FILENAME, EVALUATION_REPORT_FILENAME, REPRODUCIBILITY_FILENAME, MODEL_METADATA_FILENAME,
+    MODEL_CARD_FILENAME, EVALUATION_REPORT_FILENAME, REPRODUCIBILITY_FILENAME, INFERENCE_FILENAME, MODEL_METADATA_FILENAME,
 })
+# What the weights are, by the extension of their file; the files are never opened.
+WEIGHTS_FORMATS = {
+    ".pt": "PyTorch", ".pth": "PyTorch", ".onnx": "ONNX", ".engine": "TensorRT", ".trt": "TensorRT",
+    ".tflite": "TensorFlow Lite", ".pb": "TensorFlow", ".h5": "Keras", ".keras": "Keras", ".safetensors": "safetensors",
+    ".mlmodel": "Core ML", ".mlpackage": "Core ML", ".xml": "OpenVINO", ".bin": "binary", ".ckpt": "checkpoint",
+}
 
 
 class ModelOrigin(BaseModel):
@@ -44,6 +53,16 @@ class ModelTraining(BaseModel):
     hyperparameters: dict[str, str] = Field(default_factory=dict)
     epochs: Text = None
     hardware: Text = None
+    seed: Text = None
+    # The commit of the code that trained it, which with the dataset identifies what produced the weights.
+    code_commit: Text = None
+    library_versions: dict[str, str] = Field(default_factory=dict)
+    split_strategy: Text = None
+    augmentation: Text = None
+    checkpoint_criterion: Text = None
+    optimizer: Text = None
+    scheduler: Text = None
+    duration: Text = None
 
 
 class ModelEvaluation(BaseModel):
@@ -57,6 +76,10 @@ class ModelEvaluation(BaseModel):
     inference_time: Text = None
     hardware: Text = None
     framework_version: Text = None
+    images: Text = None
+    objects: Text = None
+    thresholds: Text = None
+    comparison: Text = None
     notes: Text = None
 
 
@@ -68,6 +91,39 @@ class ModelUsage(BaseModel):
     python: Text = None
     dependencies: TextList = Field(default_factory=list)
     inference_example: Text = None
+    # Compatibility
+    operating_systems: TextList = Field(default_factory=list)
+    pytorch: Text = None
+    cuda: Text = None
+    min_gpu: Text = None
+    ram: Text = None
+    vram: Text = None
+    cpu: Text = None
+    compatible_frameworks: TextList = Field(default_factory=list)
+
+
+class ModelArtifact(BaseModel):
+    """What the weights are, beyond what their files say."""
+
+    model_config = ConfigDict(extra="forbid", coerce_numbers_to_str=True)
+
+    precision: Text = None
+    flops: Text = None
+    date: Text = None
+
+
+class ModelInference(BaseModel):
+    """How an image is given to the model and what comes out, which the results depend on."""
+
+    model_config = ConfigDict(extra="forbid", coerce_numbers_to_str=True)
+
+    preprocessing: Text = None
+    normalization: Text = None
+    resize: Text = None
+    confidence_threshold: Text = None
+    iou_threshold: Text = None
+    nms: Text = None
+    output_format: Text = None
 
 
 def _line(label: str, value: Any) -> str:
@@ -139,7 +195,53 @@ def has_reproducibility(card: Any) -> bool:
     Returns:
         Whether it has a training, a usage or a base model with something in it.
     """
-    return any(part is not None and any(part.model_dump().values()) for part in (card.training, card.usage, card.base_model))
+    usage = card.usage.model_dump(exclude={"inference_example"}) if card.usage else {}  # the example goes in the inference document
+    return any(part is not None and any(part.model_dump().values()) for part in (card.training, card.base_model)) or any(usage.values())
+
+
+def has_inference(card: Any) -> bool:
+    """Whether there is something to say of how to run the model.
+
+    Args:
+        card: The ``ModelCard``.
+
+    Returns:
+        Whether it has an ``inference`` section with something in it, or an example of inference.
+    """
+    return (card.inference is not None and any(card.inference.model_dump().values())) or bool(
+        card.usage and card.usage.inference_example
+    )
+
+
+def weights_files(directory: Path) -> list[dict]:
+    """The weights of a model: each file with its format, size and SHA-256.
+
+    The files are read as bytes, never loaded as a model: loading some formats runs the code they carry.
+
+    Args:
+        directory: The folder of the model, with ``weights/``.
+
+    Returns:
+        One entry per file, in order of path; empty if there is no ``weights/``.
+
+    Examples:
+        >>> import tempfile
+        >>> folder = Path(tempfile.mkdtemp()); (folder / "weights").mkdir(); _ = (folder / "weights" / "best.pt").write_bytes(b"abc")
+        >>> weights_files(folder)
+        [{'file': 'weights/best.pt', 'format': 'PyTorch', 'size_bytes': 3, 'sha256': 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'}]
+    """
+    root = directory / "weights"
+    found = []
+    for path in sorted(p for p in root.rglob("*") if p.is_file()) if root.is_dir() else []:
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        found.append({
+            "file": path.relative_to(directory).as_posix(), "format": WEIGHTS_FORMATS.get(path.suffix.lower(), "unknown"),
+            "size_bytes": path.stat().st_size, "sha256": digest.hexdigest(),
+        })
+    return found
 
 
 def filenames(card: Any) -> list[str]:
@@ -156,6 +258,8 @@ def filenames(card: Any) -> list[str]:
         names.append(EVALUATION_REPORT_FILENAME)
     if has_reproducibility(card):
         names.append(REPRODUCIBILITY_FILENAME)
+    if has_inference(card):
+        names.append(INFERENCE_FILENAME)
     return [*names, MODEL_METADATA_FILENAME]
 
 
@@ -211,6 +315,8 @@ def render_model_card(card: Any, authors: str) -> str:
         base = card.base_model
         name = f"[{base.name}]({base.url})" if base.name and base.url else base.name or base.url
         overview += _line("Base model", name) + _line("License of the base model", base.license)
+    if card.artifact:
+        overview += _line("Precision", card.artifact.precision) + _line("FLOPs", card.artifact.flops) + _line("Date", card.artifact.date)
     out += _section("Overview", overview)
     out += _section("Intended use", card.intended_use or "")
     if card.out_of_scope:
@@ -218,10 +324,10 @@ def render_model_card(card: Any, authors: str) -> str:
     if card.classes:
         out += _section("Classes", "".join(f"- `{i}` {name}\n" for i, name in enumerate(card.classes)))
     if card.training_dataset:
-        out += _section("ModelTraining data", card.training_dataset)
+        out += _section("Training data", card.training_dataset)
     training = card.training
     if training and training.methodology:
-        out += _section("ModelTraining methodology", training.methodology)
+        out += _section("Training methodology", training.methodology)
     if card.metrics:
         out += _section("Performance", _table(list(card.metrics.items())))
     out += _section("Limitations", card.limitations or "")
@@ -249,11 +355,12 @@ def render_evaluation_report(card: Any) -> Optional[str]:
     if not has_evaluation(card):
         return None
     evaluation = card.evaluation
-    out = f"# ModelEvaluation report: {card.title or 'the model'}\n\n"
+    out = f"# Evaluation report: {card.title or 'the model'}\n\n"
     if evaluation:
         setup = "".join([
-            _line("ModelEvaluation data", evaluation.dataset), _line("Hardware", evaluation.hardware),
+            _line("Evaluation data", evaluation.dataset), _line("Hardware", evaluation.hardware),
             _line("Framework version", evaluation.framework_version), _line("Inference time", evaluation.inference_time),
+            _line("Images", evaluation.images), _line("Objects", evaluation.objects), _line("Thresholds", evaluation.thresholds),
         ])
         out += _section("Setup", setup)
     if card.metrics:
@@ -264,6 +371,8 @@ def render_evaluation_report(card: Any) -> Optional[str]:
         for name, values in evaluation.per_class.items():
             table += f"| {name} | " + " | ".join(values.get(c, "") for c in columns) + " |\n"
         out += _section("Results by class", table)
+    if evaluation and evaluation.comparison:
+        out += _section("Comparison with the base model", evaluation.comparison)
     if evaluation and evaluation.notes:
         out += _section("Notes", evaluation.notes)
     return out.rstrip() + "\n"
@@ -283,35 +392,80 @@ def render_reproducibility(card: Any) -> Optional[str]:
     out = f"# Reproducibility: {card.title or 'the model'}\n\n"
     training, usage = card.training, card.usage
     if training:
-        out += _section("ModelTraining", _line("Epochs", training.epochs) + _line("Hardware", training.hardware))
+        out += _section("Training", "".join([
+            _line("Epochs", training.epochs), _line("Duration", training.duration), _line("Hardware", training.hardware),
+            _line("Random seed", training.seed), _line("Code commit", training.code_commit),
+            _line("Optimizer", training.optimizer), _line("Learning rate scheduler", training.scheduler),
+            _line("Checkpoint chosen by", training.checkpoint_criterion),
+        ]))
+        out += _section("Data split", training.split_strategy or "")
+        out += _section("Augmentation", training.augmentation or "")
+        if training.library_versions:
+            out += _section("Library versions", _table(list(training.library_versions.items()), ("Library", "Version")))
         if training.hyperparameters:
             out += _section("Hyperparameters", _table(list(training.hyperparameters.items()), ("Name", "Value")))
     if card.training_dataset:
-        out += _section("ModelTraining data", card.training_dataset)
+        out += _section("Training data", card.training_dataset)
     if card.base_model and (card.base_model.name or card.base_model.url):
         out += _section("Base model", _line("Name", card.base_model.name) + _line("Address", card.base_model.url)
                         + _line("License", card.base_model.license))
     if usage:
-        out += _section("Environment", _line("Python", usage.python)
+        out += _section("Environment", _line("Python", usage.python) + _line("PyTorch", usage.pytorch) + _line("CUDA", usage.cuda)
                         + "".join(f"- `{dep}`\n" for dep in usage.dependencies))
-        if usage.inference_example:
-            out += _section("Inference example", f"```python\n{usage.inference_example.strip()}\n```")
+        out += _section("Compatibility", "".join([
+            _line("Operating systems", ", ".join(usage.operating_systems)), _line("Minimum GPU", usage.min_gpu),
+            _line("RAM", usage.ram), _line("VRAM", usage.vram), _line("On CPU", usage.cpu),
+            _line("Compatible frameworks", ", ".join(usage.compatible_frameworks)),
+        ]))
     if card.code_url:
         out += _section("Code", f"The code is not part of the record: {card.code_url}")
     return out.rstrip() + "\n"
 
 
-def build_model_metadata(card: Any, authors: list[dict]) -> str:
+def render_inference(card: Any) -> Optional[str]:
+    """How to run the model: what is done to an image, the thresholds, what comes out, an example.
+
+    Args:
+        card: The ``ModelCard``.
+
+    Returns:
+        The Markdown; None if there is nothing to say.
+    """
+    if not has_inference(card):
+        return None
+    inference = card.inference
+    out = f"# Inference: {card.title or 'the model'}\n\n"
+    if card.input_size:
+        out += _line("Input size", card.input_size) + "\n"
+    if inference:
+        out += _section("Input", "".join([
+            _line("Preprocessing", inference.preprocessing), _line("Normalization", inference.normalization),
+            _line("Resize", inference.resize),
+        ]))
+        out += _section("Detection", "".join([
+            _line("Confidence threshold", inference.confidence_threshold), _line("IoU threshold", inference.iou_threshold),
+            _line("Non-maximum suppression", inference.nms),
+        ]))
+        out += _section("Output", inference.output_format or "")
+    if card.usage and card.usage.inference_example:
+        out += _section("Example", f"```python\n{card.usage.inference_example.strip()}\n```")
+    return out.rstrip() + "\n"
+
+
+def build_model_metadata(card: Any, authors: list[dict], weights: Optional[list[dict]] = None) -> str:
     """The machine-readable summary of the model.
 
     Args:
         card: The ``ModelCard``.
         authors: Who made it.
+        weights: Its weights files with their format, size and SHA-256 (see ``weights_files``).
 
     Returns:
-        JSON, with only what the card says.
+        JSON, with only what the card says and what was computed from the files.
     """
     data = card.model_dump(exclude_none=True)
     data["authors"] = authors
+    if weights:
+        data["weights"] = weights
     data = {key: value for key, value in data.items() if value not in ("", [], {})}
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"

@@ -3631,6 +3631,18 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * ModelArtifact
+         * @description What the weights are, beyond what their files say.
+         */
+        ModelArtifact: {
+            /** Date */
+            date?: string | null;
+            /** Flops */
+            flops?: string | null;
+            /** Precision */
+            precision?: string | null;
+        };
+        /**
          * ModelCard
          * @description What model.yaml says. All optional here: what publishing needs is asked of the user if missing.
          *
@@ -3639,6 +3651,7 @@ export interface components {
         ModelCard: {
             /** Architecture */
             architecture?: string | null;
+            artifact?: components["schemas"]["ModelArtifact"] | null;
             /** Authors */
             authors?: components["schemas"]["ProductAuthor"][];
             base_model?: components["schemas"]["ModelOrigin"] | null;
@@ -3658,6 +3671,7 @@ export interface components {
             framework?: string | null;
             /** Grants */
             grants?: components["schemas"]["Grant"][];
+            inference?: components["schemas"]["ModelInference"] | null;
             /** Input Size */
             input_size?: string | null;
             /** Intended Use */
@@ -3706,22 +3720,50 @@ export interface components {
          * @description How it was measured, on data that was not used to train it.
          */
         ModelEvaluation: {
+            /** Comparison */
+            comparison?: string | null;
             /** Dataset */
             dataset?: string | null;
             /** Framework Version */
             framework_version?: string | null;
             /** Hardware */
             hardware?: string | null;
+            /** Images */
+            images?: string | null;
             /** Inference Time */
             inference_time?: string | null;
             /** Notes */
             notes?: string | null;
+            /** Objects */
+            objects?: string | null;
             /** Per Class */
             per_class?: {
                 [key: string]: {
                     [key: string]: string;
                 };
             };
+            /** Thresholds */
+            thresholds?: string | null;
+        };
+        /**
+         * ModelInference
+         * @description How an image is given to the model and what comes out, which the results depend on.
+         */
+        ModelInference: {
+            /** Confidence Threshold */
+            confidence_threshold?: string | null;
+            /** Iou Threshold */
+            iou_threshold?: string | null;
+            /** Nms */
+            nms?: string | null;
+            /** Normalization */
+            normalization?: string | null;
+            /** Output Format */
+            output_format?: string | null;
+            /** Preprocessing */
+            preprocessing?: string | null;
+            /** Resize */
+            resize?: string | null;
         };
         /**
          * ModelOrigin
@@ -3740,6 +3782,14 @@ export interface components {
          * @description How the model was trained.
          */
         ModelTraining: {
+            /** Augmentation */
+            augmentation?: string | null;
+            /** Checkpoint Criterion */
+            checkpoint_criterion?: string | null;
+            /** Code Commit */
+            code_commit?: string | null;
+            /** Duration */
+            duration?: string | null;
             /** Epochs */
             epochs?: string | null;
             /** Hardware */
@@ -3748,20 +3798,48 @@ export interface components {
             hyperparameters?: {
                 [key: string]: string;
             };
+            /** Library Versions */
+            library_versions?: {
+                [key: string]: string;
+            };
             /** Methodology */
             methodology?: string | null;
+            /** Optimizer */
+            optimizer?: string | null;
+            /** Scheduler */
+            scheduler?: string | null;
+            /** Seed */
+            seed?: string | null;
+            /** Split Strategy */
+            split_strategy?: string | null;
         };
         /**
          * ModelUsage
          * @description What it takes to run it.
          */
         ModelUsage: {
+            /** Compatible Frameworks */
+            compatible_frameworks?: string[];
+            /** Cpu */
+            cpu?: string | null;
+            /** Cuda */
+            cuda?: string | null;
             /** Dependencies */
             dependencies?: string[];
             /** Inference Example */
             inference_example?: string | null;
+            /** Min Gpu */
+            min_gpu?: string | null;
+            /** Operating Systems */
+            operating_systems?: string[];
             /** Python */
             python?: string | null;
+            /** Pytorch */
+            pytorch?: string | null;
+            /** Ram */
+            ram?: string | null;
+            /** Vram */
+            vram?: string | null;
         };
         /**
          * ModelWeightsAnswer

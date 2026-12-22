@@ -70,6 +70,8 @@ class ModelCard(BaseModel):
     training: documentation.ModelTraining | None = None
     evaluation: documentation.ModelEvaluation | None = None
     usage: documentation.ModelUsage | None = None
+    inference: documentation.ModelInference | None = None
+    artifact: documentation.ModelArtifact | None = None
     # Data of the record in the repositories: three letters ISO 639-3, the grants of the funders, related works and who answers.
     language: Text = None
     grants: list[Grant] = Field(default_factory=list)
@@ -337,7 +339,10 @@ class AIModelAdapter(ProductAdapter):
             documentation.MODEL_CARD_FILENAME: documentation.render_model_card(card, names),
             documentation.EVALUATION_REPORT_FILENAME: documentation.render_evaluation_report(card),
             documentation.REPRODUCIBILITY_FILENAME: documentation.render_reproducibility(card),
-            documentation.MODEL_METADATA_FILENAME: documentation.build_model_metadata(card, authors),
+            documentation.INFERENCE_FILENAME: documentation.render_inference(card),
+            documentation.MODEL_METADATA_FILENAME: documentation.build_model_metadata(
+                card, authors, documentation.weights_files(output_dir),
+            ),
         }
         target = output_dir / folder if folder else output_dir
         target.mkdir(parents=True, exist_ok=True)
