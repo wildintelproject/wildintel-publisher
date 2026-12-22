@@ -110,6 +110,51 @@ def test_the_editor_writes_the_sections_and_an_empty_one_removes_its_key(tmp_pat
     assert yolo_adapter.read_editable_fields(root)["related_publications"][0]["doi"] == "10.1/x"
 
 
+def test_the_four_optional_fields_make_a_methodology_and_are_written_in_order(tmp_path):
+    sections = docs.parse({
+        "intended_use": "Train a detector.", "personal_data": "No people.", "known_biases": "Few photos at night.",
+        "split_method": "By camera.",
+    })
+
+    assert "methodology.md" in docs.filenames(sections)
+    text = docs.render_methodology("D", sections)
+    titles = [line for line in text.splitlines() if line.startswith("## ")]
+    assert titles == ["## How the splits were made", "## Intended use", "## Personal data", "## Known biases"]
+    assert "By camera." in text and "No people." in text
+    assert docs.parse({}).has_methodology is False
+
+    root = _copy(tmp_path, "basic")
+    yolo_adapter.update_editable_fields(root, yolo_adapter.YoloEditableMetadata.model_validate({
+        "authors": [{"name": "Jane"}], "license": {"id": "MIT"}, "known_biases": "  Few photos at night. ", "split_method": "",
+    }))
+    data = yaml.safe_load((root / "data.yaml").read_text(encoding="utf-8"))
+    assert data["known_biases"] == "Few photos at night." and "split_method" not in data
+    assert yolo_adapter.read_editable_fields(root)["known_biases"] == "Few photos at night."
+    assert json.loads(docs.build_dataset_metadata({}, sections, {}, []))["split_method"] == "By camera."
+
+
+def test_an_author_with_given_and_family_names_keeps_them_to_the_records(tmp_path):
+    root = _copy(tmp_path, "basic")
+    yolo_adapter.update_editable_fields(root, yolo_adapter.YoloEditableMetadata.model_validate({
+        "authors": [
+            {"given_names": "Ana María", "family_names": "López Pérez", "affiliation": "UHU", "orcid": "0000-0002-1825-0097"},
+            {"name": "Jane Doe"}, {"name": "Only Given", "given_names": "Only"},
+        ],
+        "license": {"id": "MIT"},
+    }))
+    written = yaml.safe_load((root / "data.yaml").read_text(encoding="utf-8"))["authors"]
+    assert written[0] == {
+        "name": "Ana María López Pérez", "given_names": "Ana María", "family_names": "López Pérez", "affiliation": "UHU",
+        "orcid": "0000-0002-1825-0097",
+    }
+    # A name alone stays as it is, and so does a pair that is not complete: it is not split.
+    assert written[1] == {"name": "Jane Doe"} and written[2] == {"name": "Only Given"}
+
+    authors = yolo_adapter.YoloAdapter().extract_metadata(root)["authors"]
+    assert authors[0]["given_names"] == "Ana María" and authors[0]["family_names"] == "López Pérez"
+    assert "given_names" not in authors[1]
+
+
 @pytest.mark.parametrize("fields", [
     {"contact": {"email": "nobody"}},
     {"related_publications": [{"citation": " "}]},

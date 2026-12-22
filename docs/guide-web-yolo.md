@@ -41,7 +41,7 @@ images, and that the label files are well formed. Anything wrong is shown with i
 
 ### 2.2 Choose the checks
 
-Deeper checks over every image and label file, and over the images themselves, each one set to **Skip**, **Warn** (shows the problems but lets you
+Deeper checks over every image and label file, and over the images themselves (their content and their EXIF data), each one set to **Skip**, **Warn** (shows the problems but lets you
 continue) or **Must pass** (blocks you until it passes):
 
 | Check | Default | What it means |
@@ -53,8 +53,9 @@ continue) or **Must pass** (blocks you until it passes):
 | No image is in more than one split | Warn | The same image in `train` and in `val` or `test` means the evaluation sees what the model trained on, so its numbers look better than they are. Images are compared by their content, whatever their names. |
 | No image is repeated inside a split | Warn | The same image twice in a split weighs more in the training and counts twice in the evaluation. |
 | No image has a look-alike in another split | Skip | Photos that look alike without being identical, such as a burst of the same animal shared out between splits, leak as well. It decodes every image, so it takes longer, and it can flag photos that merely look similar. Turn it on when the photos come in bursts. |
+| No image carries GPS coordinates | Must pass | The EXIF data of a photo can say where it was taken, and it is published with the image. An image with a latitude or a longitude in it fails the check; remove that data from the images, or set the check to **Warn** if the position is meant to be public. |
 
-All of them start as in the table; change any of them before running the checks. How the three that read the images work is explained in [Content checks](product-yolo.md#content-checks).
+All of them start as in the table; change any of them before running the checks. How the four that read the images work is explained in [Content checks](product-yolo.md#content-checks).
 
 ![Choosing the checks](img/web/yolo-source-checks.png)
 
@@ -110,7 +111,7 @@ state of each (a green tick when it is ready, *Optional*, or how many fields are
 
     ![Overview & Core](img/web/yolo-describe-overview.png)
 
-2. **Credits & Rights:** the authors (name, organization, the ROR of the organization, ORCID), the
+2. **Credits & Rights:** the authors (given names, family names, organization, the ROR of the organization, ORCID), the
    publisher and the rights holder.
 
     ![Credits & Rights](img/web/yolo-describe-credits.png)
@@ -120,8 +121,9 @@ state of each (a green tick when it is ready, *Optional*, or how many fields are
 
     ![Funding & Notes](img/web/yolo-describe-funding.png)
 
-4. **Documentation:** acquisition, annotation and annotators, technical environment, related
-   publications and contact.
+4. **Documentation:** acquisition (with the period when the images were taken), annotation and annotators, inclusion
+   criteria, preprocessing, how the splits were made, intended use, personal data, known biases and limitations (all of them
+   optional), technical environment, related publications and contact.
 
     ![Documentation](img/web/yolo-describe-documentation.png)
 
@@ -130,8 +132,11 @@ leaves the step, and it waits until what is required is there (title, descriptio
 than the last published one, a license and at least one author). Next to them, a line counts the
 required fields that are ready.
 
-The name of an author, the publisher and the rights holder are text fields that suggest the
-known ones as you type (those saved in the settings), but accept anything. Picking a known
+The given names of an author, the publisher and the rights holder are text fields that suggest the
+known ones as you type (those saved in the settings), but accept anything. Each author has its given names and its
+family names apart, and both are asked for: the name is written from them (`Ana María López Pérez`), and the repositories and
+the citation use the two parts. An author that `data.yaml` gives as a single name is kept as it is until you fill in
+both, and the editor says so; so is one picked from the settings, which saves a single name. Picking a known
 author fills in their organization; picking a known organization fills in its website and
 email. Authors can be reordered by dragging them or with the arrows: they are cited in that
 order.

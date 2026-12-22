@@ -77,10 +77,14 @@ def test_the_command_writes_one_file_or_several(tmp_path):
     assert result.exit_code == 0, result.output
     assert "FILE: wildintel_publisher/wpcli.py" in one.read_text(encoding="utf-8")
 
+    # The size of a part is a little over that of the biggest file, which is never cut: so the parts add up to the same text however big
+    # the files of the package grow.
+    biggest = max(p.stat().st_size for p in Path(source_dump.__file__).parents[2].rglob("*") if p.is_file() and p.suffix in {".py", ".j2", ".md"})
+    max_kb = biggest // 1024 + 2
     parts = tmp_path / "parts" / "src.txt"
-    result = runner.invoke(app, ["dump-source", "-o", str(parts), "--split", "--max-kb", "100"])
+    result = runner.invoke(app, ["dump-source", "-o", str(parts), "--split", "--max-kb", str(max_kb)])
     assert result.exit_code == 0, result.output
     written = sorted(parts.parent.glob("src-*.txt"))
     assert len(written) > 1 and not parts.exists()
-    assert all(p.stat().st_size <= 100 * 1024 for p in written)
+    assert all(p.stat().st_size <= max_kb * 1024 for p in written)
     assert "".join(p.read_text(encoding="utf-8") for p in written) == one.read_text(encoding="utf-8")

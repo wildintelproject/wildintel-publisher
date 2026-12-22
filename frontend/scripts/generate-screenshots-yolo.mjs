@@ -163,6 +163,14 @@ async function walk(browser) {
   await shot(page, 'yolo-describe-overview.png')
   for (const [file, tab] of [['credits', /credits & rights/i], ['funding', /funding & notes/i], ['documentation', /documentation/i]]) {
     await page.getByRole('tab', { name: tab }).click()
+    if (file === 'credits') {
+      // The first author is written with its given and family names apart; the second one stays as data.yaml gives it, a single name.
+      await page.getByLabel('Author 1 given names').fill('Ana María')
+      await page.getByLabel('Author 1 family names').fill('López Pérez')
+    }
+    // The cursor goes to the first field of a section and may open its suggestions: close them for the picture.
+    await page.keyboard.press('Escape')
+    await page.evaluate(() => document.activeElement?.blur())
     await shot(page, `yolo-describe-${file}.png`)
   }
   while (!(await page.getByText('Where do you want to publish it?').first().isVisible())) {

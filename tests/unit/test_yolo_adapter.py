@@ -1115,3 +1115,75 @@ def test_the_three_content_checks_are_known_and_start_as_the_assistant_proposes(
     assert {"split_leakage", "repeated_images", "near_duplicates"} <= set(yolo_adapter.DEEP_CHECKS)
     assert set(DEFAULT_CHECKS) == set(yolo_adapter.DEEP_CHECKS)
     assert [DEFAULT_CHECKS[c] for c in ("split_leakage", "repeated_images", "near_duplicates")] == ["warn", "warn", "skip"]
+
+
+def _with_gps(path, *, latitude: bool = True, longitude: bool = True, suffix: str = ".jpg"):
+    """A real image, with the position where it was taken in its EXIF data."""
+    from PIL import Image
+
+    path = path.with_suffix(suffix)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    picture = Image.new("RGB", (8, 8), (10, 20, 30))
+    exif = picture.getexif()
+    position: dict = {1: "N", 3: "W"}
+    if latitude:
+        position[2] = (40.0, 30.0, 0.0)
+    if longitude:
+        position[4] = (6.0, 0.0, 0.0)
+    exif[0x8825] = position
+    picture.save(path, exif=exif)
+    return path
+
+
+def test_an_image_with_gps_coordinates_is_found(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
+
+    root = _dataset_of_pictures(tmp_path / "yolo", {"train": {"a.png": (1, 0)}, "val": {"b.png": (2, 0)}})
+    _with_gps(root / "images" / "train" / "located")
+    _with_gps(root / "images" / "val" / "located-png", suffix=".png")
+    (result,) = yolo_adapter.run_deep_checks(root, ["gps_images"])
+    assert result["ok"] is False
+    assert result["failures"] == ["images/train/located.jpg", "images/val/located-png.png"]
+    assert "2 of 4 image(s) carry GPS coordinates" in result["message"]
+
+
+def test_images_without_gps_coordinates_pass(tmp_path):
+    from PIL import Image
+
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
+
+    root = _dataset_of_pictures(tmp_path / "yolo", {"train": {"a.png": (1, 0)}, "val": {"b.png": (2, 0)}})
+    # An image with other EXIF data, a camera model for instance, has no position.
+    picture = Image.new("RGB", (8, 8))
+    exif = picture.getexif()
+    exif[0x0110] = "Camera"
+    picture.save(root / "images" / "train" / "camera.jpg", exif=exif)
+    (result,) = yolo_adapter.run_deep_checks(root, ["gps_images"])
+    assert result["ok"] is True
+    assert "No image carries GPS coordinates (3 images read)" in result["message"]
+
+
+def test_a_latitude_or_a_longitude_alone_is_a_position(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
+
+    root = _dataset_of_pictures(tmp_path / "yolo", {"train": {"a.png": (1, 0)}, "val": {"b.png": (2, 0)}})
+    _with_gps(root / "images" / "train" / "lat", longitude=False)
+    _with_gps(root / "images" / "train" / "lon", latitude=False)
+    (result,) = yolo_adapter.run_deep_checks(root, ["gps_images"])
+    assert result["failures"] == ["images/train/lat.jpg", "images/train/lon.jpg"]
+
+
+def test_an_unreadable_image_is_left_out_of_the_gps_check_and_said(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
+
+    root = _dataset_of_pictures(tmp_path / "yolo", {"train": {"a.png": (1, 0)}, "val": {"b.png": (2, 0)}})
+    (root / "images" / "train" / "broken.jpg").write_bytes(b"not an image")
+    (result,) = yolo_adapter.run_deep_checks(root, ["gps_images"])
+    assert result["ok"] is True
+    assert "1 image(s) could not be read and were left out" in result["message"]
+
+
+def test_the_gps_check_must_pass_by_default():
+    from wildintel_publisher.modules.flows.domain.flow import DEFAULT_CHECKS
+
+    assert DEFAULT_CHECKS["gps_images"] == "must"

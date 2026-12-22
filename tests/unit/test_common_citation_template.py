@@ -56,6 +56,14 @@ def test_contact_person_style_uses_given_and_family_names(tmp_path):
     assert citation["contact"] == [{"given-names": "Jane", "family-names": "Doe", "affiliation": "Org"}]
 
 
+def test_a_person_with_given_and_family_names_keeps_the_orcid(tmp_path):
+    citation = _write(tmp_path, contact=[{"given_names": "Jane", "family_names": "Doe", "affiliation": "Org", "orcid": "0000-0002-1825-0097"}])
+
+    assert citation["contact"] == [{
+        "given-names": "Jane", "family-names": "Doe", "affiliation": "Org", "orcid": "https://orcid.org/0000-0002-1825-0097",
+    }]
+
+
 def test_url_and_doi_appear_when_given(tmp_path):
     citation = _write(tmp_path, url="https://huggingface.co/datasets/alice/dataset", doi="10.5281/zenodo.123")
 

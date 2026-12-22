@@ -80,6 +80,8 @@ const DEEP_CHECKS: { id: string; unit: { one: string; many: string }; label: str
     description: 'The same image twice in a split weighs more in the training and counts twice in the evaluation' },
   { id: 'near_duplicates', unit: { one: 'image', many: 'images' }, label: 'No image has a look-alike in another split', defaultStrictness: 'skip',
     description: 'Photos that look alike (a burst of the same animal) shared out between splits leak as well. It decodes every image, so it takes longer, and it can flag photos that merely look similar' },
+  { id: 'gps_images', unit: { one: 'image', many: 'images' }, label: 'No image carries GPS coordinates', defaultStrictness: 'must',
+    description: 'The EXIF data of a photo can say where it was taken, and it is published with the image. Remove it from the images, or choose Warn if you mean to publish the position' },
 ]
 
 interface Props {

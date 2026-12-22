@@ -34,6 +34,9 @@
 {{ indent }}- given-names: {{ item.given_names | tojson }}
 {{ indent }}  family-names: {{ item.family_names | tojson }}
 {{ indent }}  affiliation: {{ item.affiliation | tojson }}
+{% if item.orcid %}
+{{ indent }}  orcid: {{ ("https://orcid.org/" ~ item.orcid) | tojson }}
+{% endif %}
 {% else %}
 {{ indent }}- name: {{ item.name | tojson }}
 {% if item.affiliation %}

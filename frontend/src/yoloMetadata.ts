@@ -4,15 +4,28 @@ import { documentationForSave, documentationIsInvalid } from './yoloDocumentatio
 import { isNewerVersion } from './versions'
 import type { Organization, ProductAuthor, ProductLicense, ProductPublisher, YoloDataYamlMetadata } from './types'
 
+const text = (value: string | null | undefined) => (value ?? '').trim()
+
 /** An author row the user left completely blank is simply dropped on save;
  * one with an affiliation but no name can't be saved (the backend's
- * YoloAuthor requires a name). */
+ * YoloAuthor requires a name, or its given and family names). */
 export function authorIsBlank(author: ProductAuthor): boolean {
-  return !(author.name ?? '').trim() && !(author.affiliation ?? '').trim() && !(author.orcid ?? '').trim() && !(author.ror ?? '').trim()
+  return !text(author.name) && !text(author.given_names) && !text(author.family_names)
+    && !text(author.affiliation) && !text(author.orcid) && !text(author.ror)
 }
 
+/** An author needs both its given names and its family names; one that data.yaml gives as a single name stays valid as it is. */
 export function authorIsInvalid(author: ProductAuthor): boolean {
-  return !authorIsBlank(author) && !(author.name ?? '').trim()
+  if (authorIsBlank(author)) return false
+  const given = text(author.given_names)
+  const family = text(author.family_names)
+  if (!given !== !family) return true
+  return !given && !text(author.name)
+}
+
+/** An author that has a name but not the two parts: the editor says so. */
+export function authorIsNotSplit(author: ProductAuthor): boolean {
+  return !!text(author.name) && !(text(author.given_names) && text(author.family_names))
 }
 
 /** A license is always required (the editor starts with one — see
@@ -26,11 +39,14 @@ export function yoloMetadataValid(metadata: YoloDataYamlMetadata): boolean {
   return !licenseIsInvalid(metadata.license) && !metadata.authors.some(authorIsInvalid) && !documentationIsInvalid(metadata)
 }
 
-/** An author as it is sent: an ORCID or a ROR left blank is not there. */
+/** An author as it is sent: an ORCID or a ROR left blank is not there, and the name is written from the given and the family names. */
 export function withoutBlankOrcid(author: ProductAuthor): ProductAuthor {
-  const { orcid, ror, ...rest } = author
+  const { orcid, ror, given_names, family_names, ...rest } = author
+  const given = text(given_names)
+  const family = text(family_names)
   return {
-    ...rest, ...((orcid ?? '').trim() ? { orcid: orcid!.trim() } : {}), ...((ror ?? '').trim() ? { ror: ror!.trim() } : {}),
+    ...rest, ...(given && family ? { name: `${given} ${family}`, given_names: given, family_names: family } : {}),
+    ...(text(orcid) ? { orcid: orcid!.trim() } : {}), ...(text(ror) ? { ror: ror!.trim() } : {}),
   }
 }
 

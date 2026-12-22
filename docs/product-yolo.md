@@ -40,6 +40,19 @@ in `examples/ai_datasets`.
 | [Roboflow](#roboflow-layout) | `<split>/images` and `<split>/labels`, `valid` for validation | The web app arranges it |
 | [NDJSON](#ndjson) | One file with the annotations and the address of each image | The web app downloads the images |
 
+### Boxes and polygons {#boxes-and-polygons}
+
+In the three formats a label is a line `class cx cy w h` for an object detection box, or `class x1 y1 x2 y2 …` for a
+segmentation polygon (at least three points), all of it normalized. Both are accepted and checked (see [4](#4-validation)),
+and they can be mixed in a dataset.
+
+A polygon is **published as it is**: the label files travel unchanged to every repository, so no contour is lost in
+Zenodo, B2SHARE or in the labels of Hugging Face Hub. The only place where it becomes a box is the `metadata.jsonl`
+that Hugging Face Hub's viewer reads, which has one `bbox` per object: there the polygon is replaced by the smallest box
+that contains all its points, and the contour is not shown. The statistics (objects per class) count a polygon as one
+object. The wizard does not draw or convert polygons, and the formats it does not read, such as COCO, are not
+supported (see [issue 206](https://github.com/wildintelproject/wildintel-publisher/issues/206)).
+
 ### Ultralytics layout
 
 The layout most used with Ultralytics, and the one that is published whatever the format it came in.
@@ -215,7 +228,8 @@ description: A camera-trap object-detection dataset.
 version: "1.0"
 license: CC-BY-4.0                 # a bare string id, or {id, name, url}
 authors:
-  - name: Jane Doe
+  - given_names: Jane              # the given and the family names apart; or a single `name: Jane Doe`
+    family_names: Doe
     affiliation: My Institution
     orcid: 0000-0002-1825-0097       # optional: the iD, or its address on orcid.org
     ror: https://ror.org/03a1kt624   # optional: the ROR of the organization of the affiliation (not of the person)
@@ -243,6 +257,10 @@ annotation:
     - {name: Jane Doe, affiliation: Example University, orcid: 0000-0002-1825-0097}
 inclusion_criteria: Which images and objects were kept, and which were left out.
 preprocessing: Resizing, normalization, removal of duplicates…
+split_method: Split by camera, so that no camera is in two splits.
+intended_use: To train detectors of Mediterranean fauna; not to count individuals.
+personal_data: No person is visible; images with people were removed.
+known_biases: Few photos at night; red deer is the most frequent species.
 limitations: When the dataset should not be used or generalized.
 usage:
   yolo_version: ultralytics >= 8.3
@@ -263,7 +281,8 @@ A complete one, with every key filled in, is `examples/ai_datasets/ultralytics/e
 | About the dataset | [`homepage`](#homepage), [`keywords`](#keywords), [`language`](#language), [`collection_period`](#collection_period) |
 | Credits and rights | [`publisher`](#publisher), [`copyright_holders`](#copyright_holders), [`contact`](#contact) |
 | Funding and thanks | [`grants`](#grants), [`funding`](#funding), [`acknowledgements`](#acknowledgements) |
-| How it was made | [`acquisition`](#acquisition), [`annotation`](#annotation), [`inclusion_criteria`](#inclusion_criteria), [`preprocessing`](#preprocessing), [`limitations`](#limitations) |
+| How it was made | [`acquisition`](#acquisition), [`annotation`](#annotation), [`inclusion_criteria`](#inclusion_criteria), [`preprocessing`](#preprocessing), [`split_method`](#split_method) |
+| Use, people and bias | [`intended_use`](#intended_use), [`personal_data`](#personal_data), [`known_biases`](#known_biases), [`limitations`](#limitations) |
 | How to use it | [`usage`](#usage), [`related_publications`](#related_publications) |
 
 A value that is not valid is left out and does not stop the publication, except in the five required
@@ -314,20 +333,27 @@ license: CC-BY-4.0                 # a bare string id, or {id, name, url}
 
 #### `authors`
 
-**Required**, at least one. A list; each author needs a `name` and can have:
+**Required**, at least one. A list; each author needs a name, written in one of two ways:
+
+- `name`: the whole name, as text (`Jane Doe`).
+- `given_names` and `family_names`, together: `Ana María` and `López Pérez`. The repositories and the citation tell the two apart, which a gestor of references (Zotero, for example) cannot do from a whole name: Zenodo and B2SHARE list the author as `López Pérez, Ana María`, and `CITATION.cff` writes `given-names` and `family-names`. If one of the two is missing, neither is used and the author is read by its `name`. If `name` is missing, it is written from them (`Ana María López Pérez`).
+
+Each author can also have:
 
 - `affiliation`: the organization, as text.
 - `orcid`: the iD (`0000-0002-1825-0097`) or its address on orcid.org. It is checked, with its check digit: a wrong one is left out (the author is not) and the editor says so.
 - `ror`: the [ROR](https://ror.org/) identifier of the organization of the affiliation, not of the person.
 
-The order is the order of citation. An author who has no name is skipped.
+The order is the order of citation. An author who has no name is skipped. The web app asks for the given and the family names apart in two fields; an author that `data.yaml` gives as a single `name` is kept as it is until you fill in both.
 
 ```yaml
 authors:
-  - name: Jane Doe
+  - given_names: Jane
+    family_names: Doe
     affiliation: My Institution
     orcid: 0000-0002-1825-0097       # optional: the iD, or its address on orcid.org
     ror: https://ror.org/03a1kt624   # optional: the ROR of the organization of the affiliation (not of the person)
+  - name: Wildlife Monitoring Team    # a group has no given or family names: only a name
 ```
 
 #### `homepage`
@@ -356,7 +382,7 @@ language: eng
 
 #### `collection_period`
 
-Optional. `start` and `end`, two ISO dates (`2026-01-31`); the end cannot come before the start. If it is missing, the `period` of `acquisition` is used.
+Optional. `start` and `end`, two ISO dates (`2026-01-31`); the end cannot come before the start. If it is missing, the `period` of `acquisition` is used, and that is the one the web app edits (*Acquired from* and *Acquired until*, see [3.2 of the web guide](guide-web-yolo.md#32-fill-in-the-description)), so there is no separate field for it there.
 
 ```yaml
 collection_period:
@@ -459,6 +485,45 @@ Optional. Text: resizing, normalization, removal of duplicates…
 preprocessing: Resizing, normalization, removal of duplicates…
 ```
 
+#### `split_method`
+
+Optional. Text: how the images were divided into `train`, `val` and `test`: at random, by camera, by date… It says whether the
+same place or the same day can be in two splits, which no check can find out. Without it, a reader cannot tell whether
+the evaluation is fair ([Kapoor and Narayanan, 2023](#references)).
+
+```yaml
+split_method: Split by camera, so that no camera is in two splits.
+```
+
+#### `intended_use`
+
+Optional. Text: what the dataset was made for, and what it should not be used for. It is one of the sections that the
+dataset cards of Hugging Face and the Croissant format ask for ([references](#references)).
+
+```yaml
+intended_use: To train detectors of Mediterranean fauna; not to count individuals.
+```
+
+#### `personal_data`
+
+Optional. Text: whether the images show people, vehicles or places that identify someone, and what was done about it
+(removed, blurred, not present). It is the place to say it for a camera-trap dataset, where a person can walk in front of a
+camera. It does not look into the images: the only thing the wizard looks for is the position in the EXIF data, see
+[the checks](#content-checks).
+
+```yaml
+personal_data: No person is visible; images with people were removed.
+```
+
+#### `known_biases`
+
+Optional. Text: what the dataset is skewed by: few photos at night, one species much more frequent than the others, one
+habitat.
+
+```yaml
+known_biases: Few photos at night; red deer is the most frequent species.
+```
+
 #### `limitations`
 
 Optional. Text: when the dataset should not be used or generalized.
@@ -509,10 +574,11 @@ warnings are only logged.
 | Images with no label file (background images) | warning |
 | Label files with no matching image | warning |
 | Non-image files inside `images/<split>` | warning (they're published as-is) |
+| An image carries GPS coordinates in its EXIF data (*No image carries GPS coordinates*, see [content checks](#content-checks)) | error, unless set to *Warn* or *Skip* in the wizard |
 
 ### Content checks {#content-checks}
 
-The wizard can also look at the images themselves, to find the same picture where it should not be. Each one is set to
+The wizard can also look at the images themselves: to find the same picture where it should not be, and to find a position in them. Each one is set to
 *Skip*, *Warn* or *Must pass*, as the checks above:
 
 - **No image is in more than one split.** Two images are the same when their content is the same (their SHA-256), so a
@@ -531,9 +597,17 @@ The wizard can also look at the images themselves, to find the same picture wher
   ([Norouzi et al., 2012](#references)). It decodes every image, so it takes longer and starts as *Skip*, and two
   different photos can be flagged when they look alike.
 
+- **No image carries GPS coordinates.** The EXIF data of a photo can say where it was taken, and it is published with the
+  image, so an image with a latitude or a longitude in it is a position made public. It reads only the header of each file
+  (JPEG, PNG and the other formats that hold EXIF), not the pixels, so it is fast. Unlike the others it starts as *Must pass*:
+  an image that has them fails the check. To go on, remove that data from the images (with a tool such as
+  [ExifTool](https://exiftool.org/), on a copy), or set the check to *Warn* if the position is meant to be public. It does not look at other places
+  where a position can be written, such as XMP or the name of the file, nor remove the data itself: the images you give are
+  never modified.
+
 Each one lists the images it found, up to 1,000, and an image that cannot be read is left out and said.
 
-None of them can know how the splits were made. If photos of the same camera or of the same day were shared out
+None of the checks of the splits can know how the splits were made. If photos of the same camera or of the same day were shared out
 between `train` and `val` at random, there can be a leak that no hash shows; the way to avoid it is to split by camera or
 by date, and to say it in `methodology`.
 
@@ -630,11 +704,12 @@ not uploaded or listed in the checksums.
 
 #### `methodology.md` {#file-methodology}
 
-*Built from:* [`acquisition`](#acquisition), [`inclusion_criteria`](#inclusion_criteria), [`preprocessing`](#preprocessing), [`limitations`](#limitations).
+*Built from:* [`acquisition`](#acquisition), [`inclusion_criteria`](#inclusion_criteria), [`preprocessing`](#preprocessing), [`split_method`](#split_method), [`intended_use`](#intended_use), [`personal_data`](#personal_data), [`known_biases`](#known_biases), [`limitations`](#limitations).
 
-How the dataset was made: *Data acquisition*, *Inclusion and exclusion criteria*, *Preprocessing* and *Limitations*.
-It is written only when there is something for it, that is, when `acquisition`, `inclusion_criteria`,
-`preprocessing` or `limitations` says something.
+How the dataset was made and what to know before using it: *Data acquisition*, *Inclusion and exclusion criteria*,
+*Preprocessing*, *How the splits were made*, *Intended use*, *Personal data*, *Known biases* and *Limitations*, in that order.
+It is written only when there is something for it, that is, when one of those keys says something, and each section only
+when its own key does.
 
 #### `annotation_guidelines.md` {#file-annotation-guidelines}
 
@@ -708,13 +783,17 @@ other product types.
 - Roboflow, [Annotation formats](https://roboflow.com/formats) — the export layout read as *Roboflow*.
 - Hugging Face, [Object detection datasets](https://huggingface.co/docs/datasets/object_detection) — the `metadata.jsonl`
   with `bbox` and `categories` read by the dataset viewer.
-- [Citation File Format](https://citation-file-format.github.io/) — `CITATION.cff`.
+- [Citation File Format](https://citation-file-format.github.io/) — `CITATION.cff`, with the `given-names` and `family-names` of a person.
 - [DataCite Metadata Schema](https://datacite-metadata-schema.readthedocs.io/) — contributor types, dates and related
   identifiers used for the Zenodo record.
 - [Zenodo developers](https://developers.zenodo.org/) — the deposit metadata (creators, grants, related identifiers, language).
 - [ORCID](https://orcid.org/), [ROR](https://ror.org/) and the [Crossref Funder Registry](https://www.crossref.org/services/funder-registry/)
   — the identifiers of people, organizations and funders.
 - [ISO 639-3](https://iso639-3.sil.org/) — language codes; [SPDX License List](https://spdx.org/licenses/) — license ids.
+- Hugging Face, [Dataset cards](https://huggingface.co/docs/hub/datasets-cards) — the sections they suggest (intended
+  uses, personal and sensitive information, biases, limitations) behind `intended_use`, `personal_data` and `known_biases`.
+- MLCommons, [Croissant RAI](https://docs.mlcommons.org/croissant/docs/croissant-rai-spec.html) — the responsible AI
+  extension of the Croissant metadata format, which asks for how the data was collected and split, its biases and its personal information.
 - Kapoor, S. and Narayanan, A. (2023), [Leakage and the reproducibility crisis in machine-learning-based science](https://doi.org/10.1016/j.patter.2023.100804),
   *Patterns* 4(9): 100804 — why a model must not see in training what it is evaluated on.
 - Hoyt, B., [Duplicate image detection with perceptual hashing in Python](https://benhoyt.com/writings/duplicate-image-detection/)
