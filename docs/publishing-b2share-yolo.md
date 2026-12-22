@@ -18,6 +18,18 @@ the dataset in a single `yolo.zip` and the documents loose beside the README. Th
 with more than a handful of images under B2SHARE's 100-files-per-record cap, the same reason it bundles Camtrap DP's
 images too.
 
+This is the export of the example `ultralytics/extras`:
+
+```
+b2share-out/
+├── yolo.zip                  ← data.yaml, images/, labels/ and additional_info/, with the dataset's own layout
+├── yolo-source.json          ← bookkeeping (where your dataset's folder is); it is not uploaded or listed in the checksums
+├── metadata.json             ← bookkeeping too: the description, which stays in the folder
+├── README.md   CITATION.cff   LICENSE   checksums-sha256.txt
+├── methodology.md   annotation_guidelines.md   data_dictionary.md
+└── quality_report.md   dataset_metadata.json
+```
+
 The images are always part of the record, inside `yolo.zip`: a YOLO dataset's images are already local and have
 nowhere else to point at, so there is no mirror or link choice. Each file is described in
 [What gets published](product-yolo.md#52-the-files-of-the-export).
