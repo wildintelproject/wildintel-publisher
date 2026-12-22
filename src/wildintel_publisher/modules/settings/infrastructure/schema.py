@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from wildintel_publisher.modules.settings.domain import rules
 from wildintel_publisher.shared.orcid import normalize_orcid
+from wildintel_publisher.shared.ror import normalize_ror
 
 LogLevel = Literal["ERROR", "WARNING", "INFO", "DEBUG"]
 Mode = Literal["normal", "expert"]
@@ -737,6 +738,10 @@ class Author(BaseModel):
         default=None,
         description="Author's ORCID iD, such as 0000-0002-1825-0097; the address of orcid.org is taken off.",
     )
+    ror: Optional[str] = Field(
+        default=None,
+        description="ROR identifier of the organization of the affiliation, such as 03yxnpp24; the address of ror.org is taken off.",
+    )
 
     @field_validator("orcid")
     @classmethod
@@ -753,6 +758,22 @@ class Author(BaseModel):
             ValueError: it is not an ORCID iD.
         """
         return normalize_orcid(value) if value and value.strip() else None
+
+    @field_validator("ror")
+    @classmethod
+    def _a_ror_id(cls, value: Optional[str]) -> Optional[str]:
+        """Checks the ROR identifier of the organization of the affiliation.
+
+        Args:
+            value: What was written.
+
+        Returns:
+            The identifier without the address of ror.org, or None if blank.
+
+        Raises:
+            ValueError: it is not a ROR identifier.
+        """
+        return normalize_ror(value) if value and value.strip() else None
 
 
 _IOP_PAS = (

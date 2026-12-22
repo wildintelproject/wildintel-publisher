@@ -234,6 +234,7 @@ class AuthorAnswer(Answer):
     name: str
     affiliation: str | None = None
     orcid: str | None = None
+    ror: str | None = None
 
 
 class UpdateModelCardRequest(BaseModel):

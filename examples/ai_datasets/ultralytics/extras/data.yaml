@@ -23,6 +23,12 @@ description: >-
   or B2SHARE) with the lists and statistics that came with it. Not real field data; the images are generated placeholders.
 version: "1.0"
 keywords: [camera-trap, wildlife, object-detection, YOLO]
+language: eng                      # three letters (ISO 639-3); "en" also reads
+grants:                            # Zenodo links the record to these: DOI of the funder and code of the grant
+  - funder_doi: 10.13039/501100000780
+    funder: European Commission
+    code: "101052342"
+    title: WildINTEL
 license:
   id: CC-BY-NC-4.0
   name: Creative Commons Attribution-NonCommercial 4.0 International
@@ -30,6 +36,7 @@ license:
 authors:
   - name: Jane Researcher
     affiliation: Department of Integrated Sciences, University of Huelva, Huelva, Spain
+    ror: https://ror.org/03a1kt624     # the organization of the affiliation, not the person
   - name: John Roe
     affiliation: >-
       Department of Integrated Sciences, University of Huelva, Huelva, Spain;

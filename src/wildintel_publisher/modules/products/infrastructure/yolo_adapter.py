@@ -70,6 +70,7 @@ from pydantic_core import ErrorDetails
 from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.shared.keywords import normalize_keywords
 from wildintel_publisher.shared.orcid import normalize_orcid
+from wildintel_publisher.shared.ror import normalize_ror
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.domain.tables import image_bucket
 from wildintel_publisher.modules.products.infrastructure import common, product
@@ -554,6 +555,23 @@ class YoloAuthor(BaseModel):
     name: Annotated[str, Field(min_length=1)]
     affiliation: YamlText = None
     orcid: YamlText = None
+    ror: YamlText = None
+
+    @field_validator("ror")
+    @classmethod
+    def _a_ror_id(cls, value: str | None) -> str | None:
+        """Checks the ROR identifier and keeps it without the address of ror.org.
+
+        Args:
+            value: What was written.
+
+        Returns:
+            The identifier, or None.
+
+        Raises:
+            ValueError: it is not a ROR identifier.
+        """
+        return normalize_ror(value) if value else None
 
     @field_validator("orcid")
     @classmethod
@@ -705,11 +723,12 @@ def _resolve_authors(value) -> list:
         try:
             author = YoloAuthor.model_validate(entry)
         except ValidationError:
-            try:  # an ORCID that is not one is left out; the author is not (source_conflicts says so)
-                author = YoloAuthor.model_validate({**entry, "orcid": None})
+            try:  # an ORCID or a ROR that is not one is left out; the author is not (source_conflicts says so)
+                author = YoloAuthor.model_validate({**entry, "orcid": None, "ror": None})
             except (ValidationError, TypeError):
                 continue
-        authors.append({"name": author.name, "affiliation": author.affiliation or "", **({"orcid": author.orcid} if author.orcid else {})})
+        authors.append({"name": author.name, "affiliation": author.affiliation or "", **({"orcid": author.orcid} if author.orcid else {}),
+                        **({"ror": author.ror} if author.ror else {})})
     if authors:
         return authors
     raise InvalidProduct("data.yaml has no 'authors' entry with a 'name' — add at least one before publishing.")
@@ -1887,12 +1906,17 @@ class YoloAdapter(ProductAdapter):
             meta = YoloMetadata.model_validate(data)
         except ValidationError:
             meta = YoloMetadata()
+        sections = self.documentation_sections(input_dir)
         return {
             "title": meta.title,
             "description": meta.description,
             "version": meta.version,
             "license": license_info,
             "authors": authors,
+            "contact": [{"name": sections.contact.name}] if sections.contact and sections.contact.name else [],
+            "language": sections.language,
+            "grants": [g.model_dump(exclude_none=True) for g in sections.grants],
+            "references": [p.model_dump(exclude_none=True) for p in sections.related_publications],
             "homepage": meta.homepage,
             "keywords": meta.keywords,
             "publisher": _resolve_publisher(data.get("publisher")),
@@ -2165,6 +2189,7 @@ class YoloAdapter(ProductAdapter):
             "size_category": common.hf_size_category(total_images),
             # What the documentation sections of data.yaml add (see yolo_documentation): the README tells where to find them.
             "documentation_files": self._documentation_names(output_dir, sections),
+            "grants": [grant.model_dump() for grant in sections.grants],
             "acknowledged_work": documentation.acknowledged_work(sections),
             "usage": sections.usage.model_dump() if sections.usage and documentation.has_content(sections.usage.model_dump()) else None,
         }
@@ -2204,6 +2229,8 @@ class YoloEditableMetadata(BaseModel):
     usage: Optional[documentation.Usage] = None
     related_publications: list[documentation.Publication] = Field(default_factory=list)
     contact: Optional[documentation.Contact] = None
+    language: Optional[str] = None
+    grants: list[documentation.Grant] = Field(default_factory=list)
 
 
 def _pruned(value: Any) -> Any:

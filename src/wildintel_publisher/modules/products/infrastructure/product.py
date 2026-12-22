@@ -49,6 +49,7 @@ from wildintel_publisher.modules.products.domain.envelope import (  # noqa: F401
 )
 from wildintel_publisher.shared.keywords import normalize_keywords
 from wildintel_publisher.shared.orcid import normalize_orcid
+from wildintel_publisher.shared.ror import normalize_ror
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.shared.errors import InvalidProduct, InvalidRequest, NotPrepared
 
@@ -72,6 +73,9 @@ class ProductAuthor(BaseModel):
     affiliation: str | None = None
     # The ORCID iD, such as 0000-0002-1825-0097; CITATION.cff and Zenodo get it.
     orcid: str | None = None
+    # The ROR identifier of the organization of the affiliation, such as 03yxnpp24: the README and the documents get it. Zenodo's
+    # deposit API has no field for it in the creators.
+    ror: str | None = None
 
     @field_validator("orcid")
     @classmethod
@@ -88,6 +92,42 @@ class ProductAuthor(BaseModel):
             ValueError: it is not an ORCID iD.
         """
         return normalize_orcid(value) if value and value.strip() else None
+
+    @field_validator("ror")
+    @classmethod
+    def _a_ror_id(cls, value: str | None) -> str | None:
+        """Checks the ROR identifier and keeps it without the address of ror.org.
+
+        Args:
+            value: What was written.
+
+        Returns:
+            The identifier, or None if blank.
+
+        Raises:
+            ValueError: it is not a ROR identifier.
+        """
+        return normalize_ror(value) if value and value.strip() else None
+
+
+class ProductGrant(BaseModel):
+    """A grant of the funding of a record: Zenodo links the record to it by the DOI of the funder and the code of the grant."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    funder_doi: str
+    code: str
+    funder: str | None = None
+    title: str | None = None
+
+
+class ProductReference(BaseModel):
+    """A publication related to a record: its citation and, if it has one, its DOI."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    citation: str
+    doi: str | None = None
 
 
 class ProductPublisher(BaseModel):
@@ -182,6 +222,11 @@ class ProductMetadata(BaseModel):
     # Words that describe it (AI Dataset: data.yaml's `keywords`; AI model: model.yaml's): the keywords of the Zenodo record, of
     # CITATION.cff and the tags of the Hugging Face card.
     keywords: list[str] = Field(default_factory=list)
+    # The language of the documentation and the data, three letters ISO 639-3 (AI Dataset: data.yaml's `language`).
+    language: str | None = None
+    # The grants that funded it and the publications related to it (AI Dataset: data.yaml's `grants` and `related_publications`).
+    grants: list[ProductGrant] = Field(default_factory=list)
+    references: list[ProductReference] = Field(default_factory=list)
     # AI model only, from model.yaml: a DOI or address of what it was trained with, and the address of its code.
     training_dataset: str | None = None
     code_url: str | None = None

@@ -23,4 +23,13 @@ WildINTEL has been co-funded by the [European Commission](https://commission.eur
 
 {{ funding_extra }}
 {% endif %}
+{% if grants %}
+
+Grants of this dataset:
+
+{% for grant in grants %}
+- {{ grant.funder or grant.funder_doi }}{% if grant.title %}, {{ grant.title }}{% endif %} (grant {{ grant.code }}; funder [{{ grant.funder_doi }}](https://doi.org/{{ grant.funder_doi }}))
+{% endfor %}
+
+{% endif %}
 

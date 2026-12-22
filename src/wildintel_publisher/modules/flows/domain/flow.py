@@ -16,7 +16,7 @@ PENDING, RUNNING, OK, WARNING, WAITING, FAILED = "pending", "running", "ok", "wa
 # The keys of data.yaml a flow writes back; the version goes apart.
 DATA_YAML_KEYS = (
     "title", "description", "homepage", "funding", "acknowledgements", "license", "authors", "publisher", "copyright_holders",
-    "acquisition", "annotation", "inclusion_criteria", "preprocessing", "limitations", "usage", "related_publications", "contact",
+    "acquisition", "annotation", "inclusion_criteria", "preprocessing", "limitations", "usage", "related_publications", "contact", "language", "grants",
 )
 # Those that can be read again with nothing to ask: a folder, a zip file and a zip at an address.
 REPEATABLE_SOURCES = ("local", "zip", "archive")

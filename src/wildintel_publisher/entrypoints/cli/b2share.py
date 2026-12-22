@@ -15,6 +15,7 @@ from typing import Optional
 import typer
 from rich.console import Console
 
+from wildintel_publisher.entrypoints.cli.hub_default import hub_repo_to_link
 from wildintel_publisher.entrypoints.cli.services import service
 from wildintel_publisher.entrypoints.cli.config_commands import build_section_config_app
 from wildintel_publisher.entrypoints.config import (
@@ -104,11 +105,11 @@ def prepare(
         ),
     ),
     hfh_repo_id: Optional[str] = typer.Option(
-        settings.HFH.repo_id, "--hfh-repo-id",
+        None, "--hfh-repo-id",
         help=(
             "HuggingFace Hub repository where the images live — linked from README.md, and (unless "
             "--self-contained) used to rewrite media.csv's filePath to the predictable HuggingFace "
-            "Hub URL of each file."
+            "Hub URL of each file. A Camtrap DP defaults to HFH.repo_id of the settings; any other product, to none."
         ),
     ),
     self_contained: Optional[bool] = typer.Option(
@@ -164,7 +165,7 @@ def prepare(
             input_dir=resolved_input_dir,
             output_dir=resolved_output_dir,
             metadata=settings.B2SHARE,
-            hfh_repo_id=hfh_repo_id,
+            hfh_repo_id=hub_repo_to_link(hfh_repo_id, resolved_input_dir, settings.HFH.repo_id),
             self_contained=self_contained,
             version=version,
             image_timeout=timeout,
@@ -196,7 +197,7 @@ def upload(
         help="UUID of the EUDAT B2SHARE community. Defaults to the one saved for the environment. (B2SHARE.sandbox_community_id/production_community_id)",
     ),
     hfh_repo_id: Optional[str] = typer.Option(
-        settings.HFH.repo_id, "--hfh-repo-id",
+        None, "--hfh-repo-id",
         help="HuggingFace Hub repository to link (only relevant if the record was prepared without --self-contained).",
     ),
     existing_record_id: Optional[str] = typer.Option(
@@ -217,7 +218,7 @@ def upload(
     try:
         service(B2ShareService).upload(
             resolved_output_dir, token=token, environment=environment, community_id=community_id,
-            hfh_repo_id=hfh_repo_id, existing_record_id=existing_record_id,
+            hfh_repo_id=hub_repo_to_link(hfh_repo_id, resolved_output_dir, settings.HFH.repo_id), existing_record_id=existing_record_id,
         )
     except Exception as exc:
         logging.error("Could not upload the record to B2SHARE: %s", exc)

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
-  ProductAuthor, YoloAcquisition, YoloAnnotation, YoloContact, YoloDataYamlMetadata, YoloPublication, YoloUsage,
+  ProductAuthor, YoloAcquisition, YoloAnnotation, YoloContact, YoloDataYamlMetadata, YoloGrant, YoloPublication, YoloUsage,
 } from '../types'
 
 const inputClass = 'w-full px-3 py-2.5 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
@@ -31,10 +31,14 @@ export const periodIsInvalid = (acquisition: YoloAcquisition | null | undefined)
 export const annotatorIsBlank = (a: ProductAuthor) => !filled(a.name) && !filled(a.affiliation) && !filled(a.orcid)
 export const annotatorIsInvalid = (a: ProductAuthor) => !annotatorIsBlank(a) && !filled(a.name)
 
+/** A grant row left completely blank is dropped on save; one with only the funder or only the code can't be saved. */
+export const grantIsBlank = (g: YoloGrant) => !filled(g.funder_doi) && !filled(g.code) && !filled(g.funder) && !filled(g.title)
+export const grantIsInvalid = (g: YoloGrant) => !grantIsBlank(g) && (!filled(g.funder_doi) || !filled(g.code))
+
 /** Whether the documentation sections can be sent: no wrong email, no period that ends before it starts, no annotator without a name. */
 export function documentationIsInvalid(value: YoloDataYamlMetadata): boolean {
   return emailIsInvalid(value.contact?.email) || periodIsInvalid(value.acquisition)
-    || (value.annotation?.annotators ?? []).some(annotatorIsInvalid)
+    || (value.annotation?.annotators ?? []).some(annotatorIsInvalid) || (value.grants ?? []).some(grantIsInvalid)
 }
 
 /** What is sent: a publication row left blank is dropped. */
@@ -44,6 +48,7 @@ export function documentationForSave(value: YoloDataYamlMetadata): YoloDataYamlM
   return {
     ...value,
     ...(value.annotation ? { annotation: { ...value.annotation, annotators } } : {}),
+    grants: (value.grants ?? []).filter((g) => !grantIsBlank(g)),
     related_publications: (value.related_publications ?? []).filter((p) => filled(p.citation) || filled(p.doi)),
   }
 }
@@ -72,6 +77,9 @@ export default function YoloDocumentationEditor({ value, onChange }: Props) {
   const usage: YoloUsage = value.usage ?? {}
   const contact: YoloContact = value.contact ?? {}
   const publications: YoloPublication[] = value.related_publications ?? []
+  const grants = value.grants ?? []
+  const setGrant = (index: number, key: keyof YoloGrant, fieldValue: string) =>
+    set('grants', grants.map((g, i) => (i === index ? { ...g, [key]: fieldValue } : g)))
   const annotators = annotation.annotators ?? []
   const setAnnotators = (list: ProductAuthor[]) => set('annotation', { ...annotation, annotators: list })
   const setAnnotator = (index: number, key: keyof ProductAuthor, fieldValue: string) =>
@@ -89,8 +97,8 @@ export default function YoloDocumentationEditor({ value, onChange }: Props) {
   const sections = [
     acquisition.description, acquisition.period?.start, acquisition.period?.end, annotation.tool, annotation.criteria,
     ...annotators.map((a) => a.name), value.inclusion_criteria, value.preprocessing, value.limitations, usage.yolo_version,
-    usage.python, ...(usage.dependencies ?? []), usage.train_example, contact.name, contact.email,
-  ].filter(filled).length + publications.filter((p) => filled(p.citation)).length
+    usage.python, ...(usage.dependencies ?? []), usage.train_example, contact.name, contact.email, value.language,
+  ].filter(filled).length + grants.filter((g) => !grantIsBlank(g)).length + publications.filter((p) => filled(p.citation)).length
 
   return (
     <section className="p-6 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/40">
@@ -257,6 +265,65 @@ export default function YoloDocumentationEditor({ value, onChange }: Props) {
             ))}
             <button type="button" className={btnOutline} onClick={() => set('related_publications', [...publications, { citation: '', doi: '' }])}>
               Add a publication
+            </button>
+          </div>
+          <Field id="yolo-language" label="Language" hint="Of the documentation and the data: three letters (ISO 639-3), such as eng or spa. “en” also works.">
+            <input
+              id="yolo-language" className={`${inputClass} font-mono max-w-40`} placeholder="eng" value={value.language ?? ''}
+              onChange={(e) => set('language', e.target.value)}
+            />
+          </Field>
+          <div>
+            <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">Grants</p>
+            <p className={hintClass}>
+              The grants that funded the dataset. Zenodo links the record to them by the DOI of the funder, such as
+              10.13039/501100000780 for the European Commission, and the code of the grant.
+            </p>
+            <div className="space-y-3 mt-3">
+              {grants.map((grant, i) => (
+                <div key={i} className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900/40">
+                  <div className="flex items-center gap-3 mb-3">
+                    <p className="flex-1 text-sm font-semibold text-zinc-800 dark:text-zinc-200">Grant {i + 1}</p>
+                    <button type="button" className={iconBtn} aria-label={`Remove grant ${i + 1}`} onClick={() => set('grants', grants.filter((_, j) => j !== i))}>✕</button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <span className="block text-sm font-semibold text-zinc-800 dark:text-zinc-200 mb-1.5">DOI of the funder</span>
+                      <input
+                        aria-label={`Grant ${i + 1} funder DOI`} aria-invalid={grantIsInvalid(grant)} placeholder="10.13039/501100000780"
+                        className={`${inputClass} font-mono ${grantIsInvalid(grant) && !filled(grant.funder_doi) ? 'border-red-500 dark:border-red-500' : ''}`}
+                        value={grant.funder_doi ?? ''} onChange={(e) => setGrant(i, 'funder_doi', e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <span className="block text-sm font-semibold text-zinc-800 dark:text-zinc-200 mb-1.5">Code of the grant</span>
+                      <input
+                        aria-label={`Grant ${i + 1} code`} aria-invalid={grantIsInvalid(grant)}
+                        className={`${inputClass} font-mono ${grantIsInvalid(grant) && !filled(grant.code) ? 'border-red-500 dark:border-red-500' : ''}`}
+                        value={grant.code ?? ''} onChange={(e) => setGrant(i, 'code', e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <span className="block text-sm font-semibold text-zinc-800 dark:text-zinc-200 mb-1.5">Funder</span>
+                      <input
+                        aria-label={`Grant ${i + 1} funder`} className={inputClass} placeholder="European Commission"
+                        value={grant.funder ?? ''} onChange={(e) => setGrant(i, 'funder', e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <span className="block text-sm font-semibold text-zinc-800 dark:text-zinc-200 mb-1.5">Project</span>
+                      <input
+                        aria-label={`Grant ${i + 1} project`} className={inputClass}
+                        value={grant.title ?? ''} onChange={(e) => setGrant(i, 'title', e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {grants.some(grantIsInvalid) && <p className="text-xs text-red-600 dark:text-red-400 mt-2">Every grant needs the DOI of its funder and its code.</p>}
+            <button type="button" className={`${btnOutline} font-semibold mt-3`} onClick={() => set('grants', [...grants, { funder_doi: '', code: '' }])}>
+              + Add grant
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

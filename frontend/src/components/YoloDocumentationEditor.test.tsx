@@ -64,6 +64,25 @@ describe('YoloDocumentationEditor', () => {
     expect(documentationIsInvalid(onValue.mock.calls.at(-1)![0])).toBe(true)
   })
 
+  it('takes the language and the grants, drops a blank grant and refuses one without its funder or its code', async () => {
+    const user = userEvent.setup()
+    const onValue = vi.fn()
+    render(<Harness initial={empty} onValue={onValue} />)
+    await user.click(screen.getByRole('button', { name: 'Show documentation' }))
+
+    await user.type(screen.getByLabelText('Language'), 'eng')
+    await user.click(screen.getByRole('button', { name: '+ Add grant' }))
+    await user.type(screen.getByLabelText('Grant 1 funder DOI'), '10.13039/501100000780')
+    expect(documentationIsInvalid(onValue.mock.calls.at(-1)![0])).toBe(true)
+    await user.type(screen.getByLabelText('Grant 1 code'), '101052342')
+    await user.click(screen.getByRole('button', { name: '+ Add grant' }))
+
+    const last = onValue.mock.calls.at(-1)![0] as YoloDataYamlMetadata
+    expect(last.language).toBe('eng')
+    expect(documentationIsInvalid(last)).toBe(false)
+    expect(documentationForSave(last).grants).toEqual([{ funder_doi: '10.13039/501100000780', code: '101052342' }])
+  })
+
   it('adds and removes a related publication', async () => {
     const user = userEvent.setup()
     const onValue = vi.fn()

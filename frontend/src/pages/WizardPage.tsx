@@ -199,7 +199,7 @@ const YOLO_DOCUMENTATION_OBJECTS = ['acquisition', 'annotation', 'usage', 'conta
 function forYoloForm(values: Record<string, unknown>): Partial<YoloDataYamlMetadata> {
   return Object.fromEntries(Object.entries(values).map(([key, value]) => [
     key, value ?? (
-      key === 'authors' || key === 'copyright_holders' || key === 'related_publications' ? []
+      key === 'authors' || key === 'copyright_holders' || key === 'related_publications' || key === 'grants' ? []
         : key === 'publisher' || YOLO_DOCUMENTATION_OBJECTS.includes(key) ? null : ''
     ),
   ]))
@@ -1246,6 +1246,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
           inclusion_criteria: fields.inclusion_criteria ?? '', preprocessing: fields.preprocessing ?? '',
           limitations: fields.limitations ?? '', usage: fields.usage ?? null,
           related_publications: fields.related_publications ?? [], contact: fields.contact ?? null,
+          language: fields.language ?? '', grants: fields.grants ?? [],
         }, organizationOptions)
         setYoloDataset(fields)
         const mine = record ? await changesOfRecord('data_yaml', fields) : {}
