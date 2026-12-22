@@ -71,9 +71,6 @@ an existing dataset* (the existing records are linked to their new versions). **
 
 ![New dataset or new version](img/web/yolo-metadata-kind.png)
 
-For a **new dataset** the next part is the description of the dataset, and the repository forms hide the fields about
-a previous publication. The Hugging Face Hub form warns if the repository you type already exists.
-
 For a **new version** there is one more part, **Find the previous publication**:
 
 1. Choose the repository where it was published (Hugging Face Hub, Zenodo or B2SHARE).
@@ -89,7 +86,11 @@ For a **new version** there is one more part, **Find the previous publication**:
 
 It then suggests the next version number (and refuses one that isn't newer than the last published one), and
 pre-fills every repository's form: the same Hugging Face Hub repository, and the Zenodo/B2SHARE record to create the
-new version from.
+new version from. Then it goes on to the description of the dataset (see [3.2](#32-fill-in-the-description)).
+
+For a **new dataset** there is nothing to look for: it goes straight on to the description of the dataset (see
+[3.2](#32-fill-in-the-description)). The repository forms hide the fields about a previous publication, and the Hugging
+Face Hub form warns if the repository you type already exists.
 
 ### 3.2 Fill in the description
 
