@@ -606,10 +606,43 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#catalogcsv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        catalog.csv
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-images-say-of-themselves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the images say of themselves
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-is-published" class="md-nav__link">
     <span class="md-ellipsis">
       
         What is published
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
       
     </span>
   </a>
@@ -1789,10 +1822,43 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#catalogcsv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        catalog.csv
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-images-say-of-themselves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the images say of themselves
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-is-published" class="md-nav__link">
     <span class="md-ellipsis">
       
         What is published
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
       
     </span>
   </a>
@@ -1820,14 +1886,17 @@
 
 
 <h1 id="image-gallery">Image Gallery</h1>
-<p>Images on their own: like a Camtrap DP without detections or observations. It goes to Hugging Face Hub (as a dataset),
+<p>Images with an optional catalog that says what each one is (title, caption, species, tags, date, place, credit). A gallery
+carries no annotations (boxes) and no observation events: for those, publish an <a href="../product-yolo/">AI Dataset</a> or a
+Camtrap DP. It goes to Hugging Face Hub (as a dataset),
 Zenodo and B2SHARE; the web app always includes Zenodo.</p>
 <p>In the web app, pick <strong>Image Gallery</strong>, give the folder, zip or address, and fill in the editor. Your folder is not
 changed, and what you write there is not saved back to it.</p>
 <h2 id="layout">Layout</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>my-gallery/
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── gallery.yaml        optional in the web app: what the gallery is
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>└── images/             the images, with subfolders if you like
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── catalog.csv         optional: what each image is
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>└── images/             the images, with subfolders if you like
 </code></pre></div>
 <p>A folder without <code>images/</code> is taken too: every image in it and its subfolders is part of the gallery. JPEG, PNG, TIFF,
 WebP, GIF and BMP are taken; anything else is left out. They are published under <code>images/</code>.</p>
@@ -1840,7 +1909,97 @@ WebP, GIF and BMP are taken; anything else is left out. They are published under
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jane Doe</span>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="nt">affiliation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Some university</span>
 </code></pre></div>
-<p><code>publisher</code> and <code>copyright_holders</code> are taken too. A key not listed here is refused.</p>
+<p><code>publisher</code> and <code>copyright_holders</code> are taken too, and these optional sections:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">language</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eng</span><span class="w">                </span><span class="c1"># three letters, ISO 639-3</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">credit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Some university</span><span class="w">      </span><span class="c1"># how to credit the images</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nt">keywords</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">image-gallery</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">wildlife</span><span class="p p-Indicator">]</span><span class="w">   </span><span class="c1"># a list, or words separated by commas</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nt">contact</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Jane Doe</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nt">contributors</span><span class="p">:</span><span class="w">                </span><span class="c1"># with the roles of DataCite</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Jane Doe</span><span class="p p-Indicator">,</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">ProjectLeader</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nt">related_publications</span><span class="p">:</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">citation</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Doe,</span><span class="nv"> </span><span class="s">J.</span><span class="nv"> </span><span class="s">(2026).</span><span class="nv"> </span><span class="s">The</span><span class="nv"> </span><span class="s">paper.&quot;</span><span class="p p-Indicator">,</span><span class="nt"> doi</span><span class="p">:</span><span class="w"> </span><span class="nv">10.1234/abcd</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="nt">related_works</span><span class="p">:</span><span class="w">               </span><span class="c1"># the dataset the photos come from, the software that uses them…</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">identifier</span><span class="p">:</span><span class="w"> </span><span class="nv">10.5281/zenodo.123456</span><span class="p p-Indicator">,</span><span class="nt"> relation</span><span class="p">:</span><span class="w"> </span><span class="nv">isDerivedFrom</span><span class="p p-Indicator">,</span><span class="nt"> resource_type</span><span class="p">:</span><span class="w"> </span><span class="nv">dataset</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="nt">grants</span><span class="p">:</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">funder_doi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.13039/501100000780</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">    </span><span class="nt">code</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;101000000&quot;</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="nt">acquisition</span><span class="p">:</span><span class="w">                 </span><span class="c1"># how the images were obtained</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Camera trapping</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">  </span><span class="nt">devices</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Reconyx HyperFire 2</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">  </span><span class="nt">protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">One image every 30 seconds at night.</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">  </span><span class="nt">period_start</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;2026-01-01&quot;</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">  </span><span class="nt">period_end</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;2026-03-31&quot;</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="w">  </span><span class="nt">area</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Doñana National Park</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="nt">selection</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">How the images were chosen out of all those taken.</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="nt">processing: What was done to them</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cropping, resizing, anonymising.</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="nt">privacy</span><span class="p">:</span>
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="w">  </span><span class="nt">coordinates</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">generalized</span><span class="w">   </span><span class="c1"># exact, generalized or omitted</span>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="w">  </span><span class="nt">strip_gps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">            </span><span class="c1"># removes the GPS position from the copies in the publication</span>
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="w">  </span><span class="nt">notes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Positions rounded to 0.1 degrees.</span>
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="nt">ethics</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Who was asked, what permits there were, what was left out.</span>
+</code></pre></div>
+<p>A key not listed here is refused.</p>
+<h2 id="catalogcsv">catalog.csv</h2>
+<p>One row per image, UTF-8, with a header. Only <code>filename</code> is required: it is the path of the image under <code>images/</code> or, if
+no other image has that name, the name alone. The other columns are all optional and a column you do not give is not
+written:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>image_id</code></td>
+<td>A stable identifier. If missing, <code>image_000001</code>, <code>image_000002</code>… in the order of the paths</td>
+</tr>
+<tr>
+<td><code>title</code>, <code>caption</code>, <code>alt_text</code></td>
+<td>A short title, what it shows, and a text for those who cannot see it</td>
+</tr>
+<tr>
+<td><code>species</code>, <code>scientific_name</code>, <code>tags</code></td>
+<td>What it shows; the tags are separated by semicolons</td>
+</tr>
+<tr>
+<td><code>captured_at</code>, <code>timezone</code></td>
+<td>When it was taken, ISO 8601</td>
+</tr>
+<tr>
+<td><code>location</code>, <code>location_id</code>, <code>deployment_id</code>, <code>camera_id</code></td>
+<td>Where and with what; use the identifiers of Camtrap DP if the images come from camera traps</td>
+</tr>
+<tr>
+<td><code>latitude</code>, <code>longitude</code></td>
+<td>Decimal degrees. Say in <code>privacy.coordinates</code> what was done to them</td>
+</tr>
+<tr>
+<td><code>creator</code>, <code>source</code></td>
+<td>Who made it, and where it comes from (an address, or the name of the collection or the person who gave it)</td>
+</tr>
+<tr>
+<td><code>credit</code>, <code>copyright_holder</code>, <code>license</code></td>
+<td>How to credit it, who holds the rights, and its license (SPDX) if it is not the one of the gallery. They are different things: a credit does not say who holds the rights</td>
+</tr>
+<tr>
+<td><code>taxon_id</code>, <code>camera_make</code>, <code>camera_model</code></td>
+<td>A scientific name or an identifier of the taxon, and the camera, if you want to say them</td>
+</tr>
+</tbody>
+</table>
+<p>The species and the tags are descriptive: there is no confidence, no method of classification and no box. A row that
+matches no image, a file named twice, a date that is not ISO 8601 or a latitude out of range is refused, saying which.</p>
+<h2 id="what-the-images-say-of-themselves">What the images say of themselves</h2>
+<p>Whatever you write, the publication computes from the files, and never from anywhere else, the format, the size, the
+width and height, the media type (<code>image/jpeg</code>), whether the EXIF data holds a GPS position, and the SHA-256 of each image.</p>
+<p><code>privacy.strip_gps: true</code> removes the GPS position from the EXIF data of the copies that are published (the rest of the EXIF
+data stays, and your own files are not changed). Without it the images are published as they are, and the quality report
+counts how many carry a position.</p>
+<p>A publication also gets <code>preview_contact_sheet.jpg</code>, a picture of the first twelve images, which Zenodo shows first in place
+of the README. The quality report says how many images have a creator, a source, a license, a copyright holder and an
+alternative text, and the images without a license take the one of the gallery.</p>
 <div class="admonition warning">
 <p class="admonition-title">Positions and people</p>
 <p>The images are published as they are, with their EXIF data. The editor says how many carry a GPS position: remove
@@ -1849,7 +2008,55 @@ them first if it must not be public, for instance with sensitive species. Nothin
 <h2 id="what-is-published">What is published</h2>
 <p>On Hugging Face Hub, a dataset with the files as they are; a folder with more than 10,000 images is spread over
 subfolders, which the Hub requires. On Zenodo and B2SHARE, a record with <code>image_gallery.zip</code>, <code>README.md</code>,
-<code>CITATION.cff</code>, <code>LICENSE</code> and the checksums.</p>
+<code>CITATION.cff</code>, <code>LICENSE</code>, the checksums and these documents, loose beside the README (in <code>documentation/</code> on Hugging Face
+Hub):</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>image_catalog.csv</code></td>
+<td>One row per image: what it says of itself, what you wrote, and its hash</td>
+</tr>
+<tr>
+<td><code>gallery_metadata.json</code></td>
+<td>The gallery in a machine-readable form: counts, formats, resolutions, dates and species</td>
+</tr>
+<tr>
+<td><code>data_dictionary.md</code></td>
+<td>What each column of the catalog means, and in how many images it is filled</td>
+</tr>
+<tr>
+<td><code>preview_contact_sheet.jpg</code></td>
+<td>The first twelve images side by side, which Zenodo previews first</td>
+</tr>
+<tr>
+<td><code>quality_report.md</code></td>
+<td>Formats, resolutions, identical files, files that cannot be read, positions, rows without image</td>
+</tr>
+<tr>
+<td><code>methodology.md</code></td>
+<td>Only if <code>gallery.yaml</code> has acquisition, selection, processing, privacy or ethics</td>
+</tr>
+</tbody>
+</table>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://datacite-metadata-schema.readthedocs.io/en/4.5/">DataCite Metadata Schema 4.5</a>, on which the record of Zenodo is built.</li>
+<li><a href="https://camtrap-dp.tdwg.org/">Camtrap DP</a>, for the identifiers of deployments and locations and for the observations a gallery does not carry.</li>
+<li><a href="https://schema.org/ImageObject">schema.org ImageObject</a>, for the properties of an image: caption, alternative text, creator, date, license.</li>
+<li><a href="https://www.w3.org/TR/WCAG22/#text-alternatives">W3C WCAG 2.2, text alternatives</a>, for what <code>alt_text</code> is for.</li>
+<li><a href="https://www.cipa.jp/std/documents/e/DC-008-Translation-2023-E.pdf">Exif Version 3.0</a>, the standard of the GPS data the images may hold.</li>
+<li><a href="https://www.iso.org/iso-8601-date-and-time-format.html">ISO 8601</a> for <code>captured_at</code>, <a href="https://iso639-3.sil.org/">ISO 639-3</a> for <code>language</code> and <a href="https://spdx.org/licenses/">SPDX</a> for the licenses.</li>
+<li><a href="https://www.go-fair.org/fair-principles/">FAIR principles</a>, which the stable identifiers and the data dictionary follow.</li>
+<li><a href="https://schema.org/CreativeWork">Schema.org CreativeWork</a>: <code>creator</code>, <code>copyrightHolder</code>, <code>license</code>, <code>isBasedOn</code> and <code>acquireLicensePage</code>, from which the rights columns of the catalog take their names.</li>
+<li><a href="https://camtrap-dp.tdwg.org/data/#deployments">Camtrap DP</a>: <code>deploymentID</code>, <code>locationID</code> and <code>scientificName</code>, the camera-trap identifiers the optional columns are compatible with.</li>
+<li><a href="https://www.iana.org/assignments/media-types/media-types.xhtml#image">IANA media types</a> for <code>mime_type</code>.</li>
+</ul>
 
 
 
