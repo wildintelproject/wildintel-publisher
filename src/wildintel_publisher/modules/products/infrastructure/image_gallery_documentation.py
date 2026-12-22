@@ -20,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal, Optional
 
-from PIL import Image
+from PIL import Image, ImageOps
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from wildintel_publisher.modules.products.infrastructure.yolo_documentation import Text, TextList
@@ -113,6 +113,71 @@ class Privacy(BaseModel):
     # How many decimals the coordinates of the catalog keep when they are ``generalized`` (2 is about a kilometre).
     coordinate_decimals: int = Field(default=2, ge=0, le=6)
     notes: Text = None
+
+
+class Thumbnails(BaseModel):
+    """A small copy of each image, under ``thumbnails/``, so that a viewer need not download the images to see them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # The longest side, in pixels.
+    size: int = Field(default=256, ge=32, le=1024)
+
+
+THUMBNAILS_DIRNAME = "thumbnails"
+
+
+def thumbnail_names(relatives: list[str]) -> dict[str, str]:
+    """The name of the thumbnail of each image under ``thumbnails/``.
+
+    It is the path of the image with ``.jpg``; two images that would share it (``a.png`` and ``a.jpg``) keep their own extension in it.
+
+    Args:
+        relatives: The paths of the images under ``images/``.
+
+    Returns:
+        The name of each, under ``thumbnails/``.
+
+    Examples:
+        >>> thumbnail_names(["night/b.png", "a.png", "a.jpg", "c.jpeg"])
+        {'night/b.png': 'night/b.jpg', 'a.png': 'a.png.jpg', 'a.jpg': 'a.jpg.jpg', 'c.jpeg': 'c.jpg'}
+    """
+    stems = Counter(str(Path(p).with_suffix("")) for p in relatives)
+    return {
+        p: (str(Path(p).with_suffix(".jpg")) if stems[str(Path(p).with_suffix(""))] == 1 else f"{p}.jpg").replace("\\", "/")
+        for p in relatives
+    }
+
+
+def make_thumbnail(source: Path, target: Path, size: int) -> bool:
+    """Writes a JPEG of an image whose longest side is at most ``size``.
+
+    A thumbnail carries no EXIF data, so it has no GPS position, and the orientation of the image is applied to it.
+
+    Args:
+        source: The image.
+        target: The JPEG to write.
+        size: The longest side, in pixels.
+
+    Returns:
+        Whether it was made; False if the image cannot be read.
+    """
+    try:
+        with Image.open(source) as image:
+            image.draft("RGB", (size * 2, size * 2))
+            ImageOps.exif_transpose(image, in_place=True)
+            if image.mode in ("RGBA", "LA", "P"):
+                rgba = image.convert("RGBA")
+                flat = Image.new("RGB", rgba.size, (255, 255, 255))
+                flat.paste(rgba, mask=rgba.getchannel("A"))
+            else:
+                flat = image.convert("RGB")
+            flat.thumbnail((size, size))
+            target.parent.mkdir(parents=True, exist_ok=True)
+            flat.save(target, "JPEG", quality=82, optimize=True)
+    except Exception:  # noqa: BLE001 — what Pillow cannot read has no thumbnail, and is in the quality report
+        return False
+    return True
 
 
 def has_gps(path: Path) -> bool:

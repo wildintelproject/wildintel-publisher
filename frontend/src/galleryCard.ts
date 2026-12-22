@@ -53,10 +53,12 @@ export interface GalleryForm {
   stripGps: boolean
   privacyNotes: string
   ethics: string
+  /** The longest side of a thumbnail in pixels; empty for none. */
+  thumbnailSize: string
   /** What the form does not show (metadata_license…), kept so that saving does not erase it. */
   rest: Omit<GalleryCard,
     'title' | 'description' | 'version' | 'license' | 'authors' | 'publisher' | 'copyright_holders' | 'language' | 'keywords' | 'credit'
-    | 'contact' | 'contributors' | 'grants' | 'related_publications' | 'related_works' | 'acquisition' | 'selection' | 'processing' | 'privacy' | 'ethics'>
+    | 'contact' | 'contributors' | 'grants' | 'related_publications' | 'related_works' | 'acquisition' | 'selection' | 'processing' | 'privacy' | 'ethics' | 'thumbnails'>
 }
 
 const words = (text: string) => text.split(',').map((word) => word.trim()).filter(Boolean)
@@ -66,7 +68,7 @@ export function formOfGallery(card: GalleryCard): GalleryForm {
   const {
     title: _t, description: _d, version: _v, license: _l, authors: _a, publisher: _p, copyright_holders: _c, language: _lg, keywords: _k,
     credit: _cr, contact: _ct, contributors: _co, grants: _g, related_publications: _rp, related_works: _rw, acquisition: _ac,
-    selection: _s, processing: _pr, privacy: _pv, ethics: _e, ...rest
+    selection: _s, processing: _pr, privacy: _pv, ethics: _e, thumbnails: _th, ...rest
   } = card
   const acquisition = card.acquisition
   const privacy = card.privacy
@@ -86,6 +88,7 @@ export function formOfGallery(card: GalleryCard): GalleryForm {
     selection: card.selection ?? '', processing: card.processing ?? '',
     coordinates: (privacy?.coordinates as CoordinatePolicy | null | undefined) ?? '', coordinateDecimals: privacy?.coordinate_decimals != null ? String(privacy.coordinate_decimals) : '',
     stripGps: privacy?.strip_gps ?? false, privacyNotes: privacy?.notes ?? '', ethics: card.ethics ?? '',
+    thumbnailSize: card.thumbnails ? String(card.thumbnails.size) : '',
   }
 }
 
@@ -97,6 +100,7 @@ export function galleryOfForm(form: GalleryForm): GalleryCard {
   }
   const hasAcquisition = Object.values(acquisition).some((value) => (Array.isArray(value) ? value.length > 0 : value !== null))
   const decimals = Number.parseInt(form.coordinateDecimals, 10)
+  const thumbnails = Number.parseInt(form.thumbnailSize, 10)
   const hasPrivacy = form.coordinates !== '' || form.stripGps || form.privacyNotes.trim() !== '' || Number.isFinite(decimals)
   return {
     ...form.rest,
@@ -120,14 +124,22 @@ export function galleryOfForm(form: GalleryForm): GalleryCard {
       coordinate_decimals: Number.isFinite(decimals) ? decimals : DEFAULT_COORDINATE_DECIMALS,
     } : null,
     ethics: text(form.ethics),
+    thumbnails: Number.isFinite(thumbnails) && thumbnails > 0 ? { size: thumbnails } : null,
   }
+}
+
+/** Whether the size of the thumbnails is empty (none) or a whole number the back end takes. */
+export function thumbnailSizeIsValid(text: string): boolean {
+  if (!text.trim()) return true
+  const size = Number(text)
+  return Number.isInteger(size) && size >= 32 && size <= 1024
 }
 
 /** Whether everything publishing needs is there. */
 export function galleryFormComplete(form: GalleryForm): boolean {
   return [form.title, form.description, form.version, form.license].every((value) => value.trim())
     && form.authors.some((a) => a.name?.trim())
-    && !form.grants.some(grantIsInvalid)
+    && !form.grants.some(grantIsInvalid) && thumbnailSizeIsValid(form.thumbnailSize)
 }
 
 /** How many fields of a section have something written. */
@@ -137,5 +149,5 @@ export function gallerySectionFilled(form: GalleryForm, section: number): number
   if (section === 1) return count(form.contactName, form.contactEmail) + form.contributors.length
   if (section === 2) return form.grants.length + form.related_publications.length + form.related_works.length
   return count(form.area, form.method, form.periodStart, form.periodEnd, form.protocol, form.devices, form.selection, form.processing, form.privacyNotes, form.ethics)
-    + (form.coordinates ? 1 : 0) + (form.stripGps ? 1 : 0)
+    + (form.coordinates ? 1 : 0) + (form.stripGps ? 1 : 0) + (form.thumbnailSize.trim() ? 1 : 0)
 }
