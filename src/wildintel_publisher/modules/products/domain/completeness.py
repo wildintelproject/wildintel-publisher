@@ -165,6 +165,7 @@ CHECKS: dict[str, list[Check]] = {
         Check(Level.ADVANCED, "out_of_scope", "what it must not be used for"),
         Check(Level.ADVANCED, "ethics", "ethical considerations"),
         Check(Level.ADVANCED, "code_url", "address of its code"),
+        Check(Level.ADVANCED, "code_license", "license of its code"),
         Check(Level.ADVANCED, "training.methodology", "training methodology"),
         Check(Level.ADVANCED, "training.hyperparameters", "hyperparameters"),
         Check(Level.ADVANCED, "training.seed", "random seed"),
