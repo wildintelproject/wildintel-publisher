@@ -1984,9 +1984,10 @@ authors, and homepage.</p>
 the git tag matching <code>CITATION.cff</code>'s own <code>version</code> (<code>1.2.0</code>, then <code>v1.2.0</code>) — so what
 ends up published matches the cited release rather than whatever commit happened to be on
 the repository's default branch. The outcome is shown right here, below the summary
-card: a green confirmation naming the tag if one matched, or an amber warning if none did
-(publishing from the default branch's latest commit instead) — either way, nothing here
-blocks you from continuing.</p>
+card: a green confirmation naming the tag if one matched, or a red message if none did. A
+software application is published <strong>only at the tag of its version</strong>, so without one the
+<strong>Next</strong> button stays disabled: tag the release in the repository, change the version of
+<code>CITATION.cff</code> if it is wrong, and read the repository again.</p>
 <h3 id="describing-the-software">Describing the software</h3>
 <p>Below the summary, <strong>Describe the software</strong> is an editor in three tabs. The open tab is joined to its panel and says where you
 are; each tab shows a tick when what it requires is there, or how many fields are filled.</p>

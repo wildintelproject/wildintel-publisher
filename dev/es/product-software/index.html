@@ -2068,17 +2068,17 @@ installation and what the zip holds, for the page that shows it when the README 
 (<code>.../tree/v1.0.0/docs</code>), so that it shows what that version had. Any other address is left as it is: use one that does not
 change.</p>
 <h3 id="which-commit-gets-published">Which commit gets published</h3>
-<p>The initial <code>git clone</code> just fetches the default branch's current tip — but once
-<code>CITATION.cff</code>'s <code>version</code> is known, a second step tries to switch to the matching git
-tag (<code>1.2.0</code> or <code>v1.2.0</code>, whichever exists) before anything gets packaged, so what's
-published actually matches the version being cited rather than whatever unreleased
-commits happen to sit on the default branch. If neither tag exists (or the repository
-doesn't tag releases at all), the default branch's latest commit is used, same as
-before — this is entirely best-effort and never fails the flow.</p>
-<p>Either way, the outcome is visible: the CLI's <code>product generate-metadata</code> prints which
-tag was checked out (or that none matched), and the web wizard shows the same as a note
-right on the package confirmation screen — a green confirmation when the tag matched, or
-an amber warning when it didn't, so a version/commit mismatch is never silent.</p>
+<p>A software application is published <strong>only at the git tag of its version</strong>. The initial <code>git clone</code> fetches the
+default branch's tip, but once the <code>version</code> of <code>CITATION.cff</code> is known the clone is switched to the tag with that name
+(<code>1.2.0</code> or <code>v1.2.0</code>, whichever exists; a tag the repository itself has counts as well as one on its remote) before anything
+is packaged. The tag is what makes the record say which code it is: the Zenodo record is related to the repository at that
+tag, the link to its documentation is fixed to it and the archive holds that version.</p>
+<p>If neither tag exists, publishing is refused, in the command line (<code>zenodo prepare</code>, <code>b2share prepare</code>) and in the web app
+(the <strong>Next</strong> button stays disabled), with a message that says what was looked for. Tag the release and read the
+repository again. <code>product generate-metadata</code> still writes the metadata and says that no tag matched, so that the problem can
+be seen before publishing; in <code>product completeness</code> the tag is a <em>required</em> check.</p>
+<p>The outcome is visible in the CLI (<code>product generate-metadata</code> prints which tag was checked out, or that none matched) and
+in the web wizard, on the package confirmation screen: a green note when the tag matched, a red one when it did not.</p>
 <h2 id="3-what-gets-published">3. What gets published</h2>
 <p>Before a software application can be published anywhere, it's given a common
 description — the same envelope every product type carries, regardless of its own
