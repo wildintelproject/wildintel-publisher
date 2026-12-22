@@ -1991,7 +1991,7 @@ describe('WizardPage publish order', () => {
   it('uploads the images from Continue to the chosen S3 remote, showing its progress', async () => {
     mockedApi.s3GetConfig.mockResolvedValue({
       remotes: [{
-        id: 'r1', name: 'WildINTEL', endpoint_url: null, region: null, bucket: 'my-bucket', prefix: null,
+        id: 'r1', name: 'WildINTEL', kind: 'images', endpoint_url: null, region: null, bucket: 'my-bucket', prefix: null,
         public_base_url: null, verify_ssl: true, has_access_key: true, has_secret_key: true,
       }],
     })

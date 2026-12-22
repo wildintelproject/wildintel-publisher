@@ -45,7 +45,7 @@ const APP_SETTINGS: AppSettings = {
   },
   S3: {
     remotes: [{
-      id: 'r1', name: 'WildINTEL', endpoint_url: 'https://s3.example.org', region: 'garage', bucket: 'public', prefix: null,
+      id: 'r1', name: 'WildINTEL', kind: 'images', endpoint_url: 'https://s3.example.org', region: 'garage', bucket: 'public', prefix: null,
       public_base_url: null, verify_ssl: true, has_access_key: false, has_secret_key: false,
     }],
     retry_attempts: 3, retry_wait_seconds: 2,

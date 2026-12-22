@@ -7,6 +7,7 @@ from wildintel_publisher.shared import logging_setup
 from wildintel_publisher.entrypoints.cli import b2share as b2share_cmd
 from wildintel_publisher.entrypoints.cli import camtrapdp as camtrapdp_cmd
 from wildintel_publisher.entrypoints.cli import gbif as gbif_cmd
+from wildintel_publisher.entrypoints.cli import s3 as s3_cmd
 from wildintel_publisher.entrypoints.cli import general as general_cmd
 from wildintel_publisher.entrypoints.cli import hfh as hfh_cmd
 from wildintel_publisher.entrypoints.cli import product as product_cmd
@@ -22,6 +23,7 @@ app.add_typer(hfh_cmd.app, name="hfh")
 app.add_typer(zenodo_cmd.app, name="zenodo")
 app.add_typer(b2share_cmd.app, name="b2share")
 app.add_typer(gbif_cmd.app, name="gbif")
+app.add_typer(s3_cmd.app, name="s3")
 
 
 @app.callback()

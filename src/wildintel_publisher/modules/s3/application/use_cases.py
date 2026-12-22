@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import threading
 import logging
+import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,10 +17,10 @@ from typing import Any
 
 from wildintel_publisher.modules.products.domain.ports import PackageMedia
 from wildintel_publisher.modules.s3.domain.objects import (
-    Connection, Remote, content_key, media_manifest, public_url, resolve_credentials,
+    Connection, Remote, archive_key, content_key, media_manifest, object_url, public_url, resolve_credentials,
 )
 from wildintel_publisher.modules.s3.domain.ports import ObjectStore, Progress, S3Config, S3Service
-from wildintel_publisher.shared.errors import InvalidRequest, InvalidValue
+from wildintel_publisher.shared.errors import AlreadyPublished, InvalidRequest, InvalidValue
 from wildintel_publisher.shared import background
 
 logger = logging.getLogger(__name__)
@@ -65,7 +66,7 @@ class S3UseCases(S3Service):
         access, secret = self._config.environment_credentials()
         return [
             {
-                "id": r.id, "name": r.name, "endpoint_url": r.endpoint_url, "region": r.region, "bucket": r.bucket,
+                "id": r.id, "name": r.name, "kind": r.kind, "endpoint_url": r.endpoint_url, "region": r.region, "bucket": r.bucket,
                 "prefix": r.prefix, "public_base_url": r.public_base_url, "verify_ssl": r.verify_ssl,
                 "has_access_key": bool(r.access_key or access), "has_secret_key": bool(r.secret_key or secret),
             }
@@ -101,9 +102,13 @@ class S3UseCases(S3Service):
         ))
         return {"ok": True}
 
-    def remote_upload_config(self, remote_id: str) -> dict[str, Any]:
+    def remote_upload_config(self, remote_id: str, kind: str | None = None) -> dict[str, Any]:
         """See ``S3Service.remote_upload_config``."""
         remote = self.get_remote(remote_id)
+        if kind is not None and remote.kind != kind:
+            raise InvalidValue(
+                f"The S3 remote {remote.name!r} holds {remote.kind}, not {kind}: use another, or change its kind on the settings page."
+            )
         access, secret = resolve_credentials(None, None, remote, self._config.environment_credentials())
         return {
             "endpoint_url": remote.endpoint_url, "region": remote.region, "bucket": remote.bucket,
@@ -206,6 +211,44 @@ class S3UseCases(S3Service):
                 failures={e["file"]: e["key"] for e in failures}, created=datetime.now(timezone.utc).isoformat(timespec="seconds"),
             ))
         return {"downloaded_images": len(files), "uploaded": uploaded, "rewritten": rewritten}
+
+    def publish_archive(
+        self, *, input_dir: Path, dry_run: bool = False,
+        endpoint_url: str | None = None, region: str | None = None, bucket: str | None = None,
+        prefix: str | None = None, public_base_url: str | None = None,
+        access_key: str | None = None, secret_key: str | None = None, verify_ssl: bool | None = None,
+    ) -> dict[str, Any]:
+        """See ``S3Service.publish_archive``. The zip is built apart, so the package is left as it is."""
+        if not bucket:
+            raise InvalidValue("Missing S3 bucket name.")
+        access, secret = resolve_credentials(access_key, secret_key, None, self._config.environment_credentials())
+        with tempfile.TemporaryDirectory(prefix="camtrapdp-archive-") as work:
+            built = self._media.build_remote_zip(input_dir, Path(work))
+            if built["errors"]:
+                shown = "\n".join(f"- {message}" for message in built["errors"][:5])
+                raise InvalidValue(f"The archive would be refused or emptied by GBIF, so it is not hosted:\n{shown}")
+            name, version = built["name"], built["version"]
+            if not name or not version:
+                raise InvalidValue("datapackage.json needs a name and a version: they are the folder of the archive in the bucket.")
+            zip_path = Path(built["zip"])
+            key = archive_key(prefix or "", str(name), str(version), zip_path.name)
+            url = object_url(key, bucket=bucket, endpoint_url=endpoint_url, region=region, public_base_url=public_base_url)
+            connection = Connection(
+                bucket=bucket, access_key=access, secret_key=secret, endpoint_url=endpoint_url, region=region,
+                verify_ssl=True if verify_ssl is None else verify_ssl,
+            )
+            already_there = self._store.exists(connection, key)
+            if already_there and not dry_run:
+                raise AlreadyPublished(
+                    f"{url} is already there. A version is never overwritten, as GBIF has it registered: bump the version "
+                    "of datapackage.json to publish another."
+                )
+            if not dry_run:
+                self._store.uploader(connection, self._config.retries())(zip_path, key)
+        return {
+            "url": url, "bucket": bucket, "key": key, "name": str(name), "version": str(version),
+            "uploaded": not dry_run, "already_there": already_there, "warnings": built["warnings"],
+        }
 
     async def _run(self, task_id: str, *, input_dir: Path, media_dir: Path | None, config: dict[str, Any]) -> None:
         """Runs an upload in a thread and leaves how it ends in its status; it raises nothing.

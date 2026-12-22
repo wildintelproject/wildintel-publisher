@@ -8,7 +8,7 @@ where to publish, so every repository later treats the images as already hosted.
 
 | Contract | What it is | Operations |
 |---|---|---|
-| `S3Service` | The saved remotes, and the upload of the public images of a package to one | `list_remotes`, `get_remote`, `test_connection`, `remote_upload_config`, `run_upload`, `start_upload`, `upload_status` |
+| `S3Service` | The saved remotes, and the upload of the public images of a package to one | `list_remotes`, `get_remote`, `test_connection`, `remote_upload_config`, `run_upload`, `publish_archive`, `start_upload`, `upload_status` |
 
 Each operation says what it takes, what it gives and what it refuses, with an example, in `domain/ports.py`.
 
@@ -42,12 +42,29 @@ again is harmless. Its public URL is on `public_base_url` if there is one, else 
 
 The keys of a bucket are looked for in what is given, then in the saved remote, then in `S3_ACCESS_KEY` and `S3_SECRET_KEY`.
 
+## Where the zip that GBIF reads goes
+
+`publish_archive` builds the `camtrapdp-remote.zip` from the package, in a folder of its own, and uploads it to a remote of kind `archives`: a
+bucket other than the one of the images. Its key is `<prefix>/<name>/<version>/camtrapdp-remote.zip`, with the `name` and `version` of
+`datapackage.json`, so the address of a version does not change once GBIF has it registered.
+
+- A version is **never overwritten**: if the key is there, it is refused (`AlreadyPublished`, 409 on the API) and the version of
+  `datapackage.json` has to be raised.
+- Nothing is uploaded if GBIF would refuse the zip or silently empty it: a `filePath` that is not a public `http(s)` address (the
+  images must be hosted first), an identifier given twice, a package that does not pass the Camtrap DP schema.
+- A dry run builds and checks everything and says whether the key is already there.
+- The package is not changed.
+
+From the command line: `wildintel-publisher s3 publish-archive --input-dir <package> --remote-id <id>`; from the web API, `POST /api/s3/publish-archive`.
+The URL it gives is what `gbif register --archive-url` takes.
+
 ## What it refuses
 
 | Error | When |
 |---|---|
 | `MissingCredentials` | No access or secret key anywhere. |
-| `InvalidValue` | No such remote, no bucket name, a bucket that does not exist, or no public image could be fetched. |
+| `InvalidValue` | No such remote, a remote of the other kind, no bucket name, a bucket that does not exist, no public image could be fetched, or an archive GBIF would refuse. |
+| `AlreadyPublished` | The archive of that dataset and version is in the bucket. |
 | `InvalidRequest` | The folder has no `media.csv`. |
 | `BadCredentials` | Access to the bucket is denied. |
 | `RepositoryError` | The endpoint cannot be reached or answers something unexpected. |
