@@ -23,32 +23,39 @@ On the wizard's first screen, pick **AI Dataset**.
 
 The dataset already exists: it is not fetched from anywhere. You can give it as a folder, a zip file or an Ultralytics
 NDJSON file on this computer, or as the address of a zip or an NDJSON (see [the layouts it can come
-in](product-yolo.md#2-raw-dataset-layout)). This step has three parts, like the folder step of wildintel-uploader.
+in](product-yolo.md#2-raw-dataset-layout)). This step has three parts, like the folder step of wildintel-uploader: select the dataset, choose the checks and read
+their results.
 
-1. **Select the dataset.** Type the path or the address in the *Folder, zip file or URL* field, or use
-   **Browse…** (a folder) or **ZIP / NDJSON…** (a file). Your original files are never
-   modified: the app works on a copy of `data.yaml`, and the images and labels stay where they
-   are. The app then reads the structure and lists each requirement: that `data.yaml` is there
-   and valid, that the splits point to `images/<split>` and the classes are listed, that `nc`
-   matches the declared classes, that the splits have images, and that the label files are well
-   formed. Anything wrong is shown with its reason.
+### 2.1 Select the dataset
 
-    ![Selecting the dataset and reading its structure](img/web/yolo-source-folder.png)
+Type the path or the address in the *Folder, zip file or URL* field, or use **Browse…** (a folder) or
+**ZIP / NDJSON…** (a file). Your original files are never modified: the app works on a copy of `data.yaml`, and the
+images and labels stay where they are.
 
-2. **Choose the checks.** Deeper checks over every image and label file, each one set to
-   **Skip**, **Warn** (shows the problems but lets you continue) or **Must pass** (blocks you
-   until it passes):
-    - every image has a label file;
-    - every label file has an image (no orphan labels);
-    - every declared class appears in the labels;
-    - every label uses a declared class.
+The app then reads the structure and lists each requirement: that `data.yaml` is there and valid, that the splits
+point to `images/<split>` and the classes are listed, that `nc` matches the declared classes, that the splits have
+images, and that the label files are well formed. Anything wrong is shown with its reason.
 
-    ![Choosing the checks](img/web/yolo-source-checks.png)
+![Selecting the dataset and reading its structure](img/web/yolo-source-folder.png)
 
-3. **Results.** How each check went, with the list of what failed it, and a link to download
-   the report. **Continue** goes on to the description of the dataset.
+### 2.2 Choose the checks
 
-    ![The results of the checks](img/web/yolo-source-results.png)
+Deeper checks over every image and label file, each one set to **Skip**, **Warn** (shows the problems but lets you
+continue) or **Must pass** (blocks you until it passes):
+
+- every image has a label file;
+- every label file has an image (no orphan labels);
+- every declared class appears in the labels;
+- every label uses a declared class.
+
+![Choosing the checks](img/web/yolo-source-checks.png)
+
+### 2.3 Results
+
+How each check went, with the list of what failed it, and a link to download the report. **Continue** goes on to the
+description of the dataset.
+
+![The results of the checks](img/web/yolo-source-results.png)
 
 ## 3. Describe the dataset
 
