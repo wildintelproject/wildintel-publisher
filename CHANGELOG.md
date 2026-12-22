@@ -33,6 +33,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Zenodo: the works a record cites are `References` (they were `IsReferencedBy`, the reverse); the Hugging Face copy of a model is `IsIdenticalTo` and of type model; the summary added to the description starts after a blank line.
 - Zenodo and B2SHARE: `--hfh-repo-id` no longer defaults to the repository of the settings for a product that is not a Camtrap DP: an AI dataset record linked to a Hugging Face dataset that does not hold it (#149).
 - A Zenodo sandbox record shows its own DOI prefix (`10.5072`), not the one of production that the sandbox reserves.
 - The README of an AI Dataset thanks for fieldwork, collection and annotation only if the dataset declares them.
@@ -47,9 +48,6 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   wildintel-uploader: every error is answered as `application/problem+json` with its kind (`type`, an entry of the new
   page *API errors*), a `title`, the `status`, the same `detail` as before and the address asked. A request that does
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
-
-### Fixed
-- Zenodo: the works a record cites are `References` (they were `IsReferencedBy`, the reverse); the Hugging Face copy of a model is `IsIdenticalTo` and of type model; the summary added to the description starts after a blank line.
 
 ### Added
 - AI model: the Zenodo record is of type "Model"; optional sections of `model.yaml` (intended use, base model, training, evaluation, usage, language, grants, related publications, contact) from which `model_card.md`, `evaluation_report.md`, `reproducibility.md` and `model_metadata.json` are written, beside the README (in `documentation/` on Hugging Face Hub); a warning when the license differs from the one of the base model; Zenodo gets the language, grants, references and contact person (#153).
