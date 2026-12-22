@@ -2611,8 +2611,11 @@ describe('WizardPage AI model', () => {
     await type(/^Description/, 'Finds lynxes.')
     await type(/^Version/, '1.0')
     await type(/^License/, 'AGPL-3.0')
-    await type('Name of author 1', 'Ana')
     await type(/^Metrics/, 'F1: 0.9')
+    await userEvent.click(screen.getByRole('tab', { name: /Credits & Rights/ }))
+    await type('Name of author 1', 'Ana')
+    await type('ROR of the affiliation of author 1', 'https://ror.org/03a1kt624')
+    await userEvent.click(screen.getByRole('tab', { name: /Funding & Notes/ }))
     await type('Link to the code', 'github.com/x')
     expect(go).toBeDisabled() // not a web address
     await userEvent.clear(screen.getByLabelText('Link to the code'))
@@ -2620,12 +2623,61 @@ describe('WizardPage AI model', () => {
 
     await waitFor(() => expect(mockedApi.updateModelCard).toHaveBeenCalledWith('/work/model', expect.objectContaining({
       title: 'My detector', version: '1.0', license: 'AGPL-3.0', metrics: { F1: '0.9' }, code_url: null,
-      authors: [{ name: 'Ana', affiliation: '' }],
+      authors: [{ name: 'Ana', affiliation: '', ror: 'https://ror.org/03a1kt624' }],
     })))
     expect(await screen.findByText('Where do you want to publish it?')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /zenodo/i })).toHaveTextContent(/required/i)
     expect(screen.getByRole('button', { name: /hugging face/i })).toBeEnabled()
     expect(screen.queryByRole('button', { name: /gbif/i })?.hasAttribute('disabled') ?? true).toBe(true)
+  })
+
+  it('shows the sections of the model, keeps what model.yaml already says and writes what is added', async () => {
+    mockedApi.modelResolveSource.mockResolvedValue({ status: 'valid', workingDir: '/work/model', sourceDir: '/data/model', taskId: 't-m', error: null })
+    mockedApi.modelCard.mockResolvedValue({
+      card: {
+        title: 'M', description: 'D', version: '1.0', license: 'MIT', authors: [{ name: 'Ana' }],
+        base_model: { name: 'YOLOv8n', license: 'AGPL-3.0' },
+        training: { seed: '42', hyperparameters: { batch: '16' }, library_versions: { torch: '2.2' } },
+        evaluation: { images: '120', per_class: { circle: { precision: '0.9', recall: '0.8' } } },
+        usage: { dependencies: ['torch'], operating_systems: ['Linux'], inference_example: 'print(1)' },
+        grants: [{ funder_doi: '10.13039/501100000780', code: '101052342' }], language: 'eng',
+        related_publications: [{ citation: 'Paper.', doi: '10.1/x' }], contact: { name: 'Ana', email: 'a@x.org' },
+      },
+      weights: [{ name: 'best.pt', size: 2_000_000 }],
+    })
+    mockedApi.updateModelCard.mockResolvedValue({ ok: true })
+    render(<WizardPage />)
+    await chooseProduct(/ai model/i)
+    await userEvent.type(screen.getByLabelText('Folder, zip file or URL'), '/data/model')
+    await userEvent.click(screen.getByRole('button', { name: 'Read' }))
+    await screen.findByText(/Model read/)
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await answerNewDataset()
+    await screen.findByLabelText(/^Title/)
+
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      expect.stringContaining('Overview & Core'), expect.stringContaining('Credits & Rights'),
+      expect.stringContaining('Funding & Notes'), expect.stringContaining('Documentation'),
+    ])
+    expect(screen.getByLabelText('Name')).toHaveValue('YOLOv8n')
+    await userEvent.click(screen.getByRole('tab', { name: /Documentation/ }))
+    expect(screen.getByLabelText('Random seed')).toHaveValue('42')
+    expect(screen.getByLabelText('Hyperparameters')).toHaveValue('batch: 16')
+    expect(screen.getByLabelText('Results by class')).toHaveValue('circle: precision=0.9, recall=0.8')
+    await userEvent.type(screen.getByLabelText('Confidence threshold'), '0.25')
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+    await waitFor(() => expect(mockedApi.updateModelCard).toHaveBeenCalledWith('/work/model', expect.objectContaining({
+      language: 'eng', contact: { name: 'Ana', email: 'a@x.org' },
+      base_model: { name: 'YOLOv8n', license: 'AGPL-3.0' },
+      training: { seed: '42', hyperparameters: { batch: '16' }, library_versions: { torch: '2.2' } },
+      evaluation: { images: '120', per_class: { circle: { precision: '0.9', recall: '0.8' } } },
+      inference: { confidence_threshold: '0.25' },
+      usage: { dependencies: ['torch'], operating_systems: ['Linux'], inference_example: 'print(1)' },
+      grants: [{ funder_doi: '10.13039/501100000780', code: '101052342' }],
+      related_publications: [{ citation: 'Paper.', doi: '10.1/x' }],
+      artifact: null,
+    })))
   })
 })
 

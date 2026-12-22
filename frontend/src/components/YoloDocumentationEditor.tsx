@@ -31,7 +31,11 @@ const groupClass = 'space-y-5 pt-6 mt-6 border-t border-zinc-200 dark:border-zin
 const labelClass = 'block text-sm font-semibold text-zinc-800 dark:text-zinc-200 mb-1.5'
 
 /** The language of the record: three letters, or one of the usual two. */
-export function YoloLanguageField({ value, onChange }: Props) {
+/** What the record-level fields of any editor hold: a dataset's data.yaml and a model's model.yaml alike. */
+interface RecordFields { language?: string | null; grants?: YoloGrant[] | null }
+interface RecordProps<T extends RecordFields> { value: T; onChange: (value: T) => void }
+
+export function YoloLanguageField<T extends RecordFields>({ value, onChange }: RecordProps<T>) {
   return (
     <Field id="yolo-language" label="Language" hint="Of the documentation and the data: three letters (ISO 639-3), such as eng or spa. “en” also works.">
       <input
@@ -42,8 +46,8 @@ export function YoloLanguageField({ value, onChange }: Props) {
   )
 }
 
-/** The grants that funded the dataset. */
-export function YoloGrantsEditor({ value, onChange }: Props) {
+/** The grants that funded the work. */
+export function YoloGrantsEditor<T extends RecordFields>({ value, onChange }: RecordProps<T>) {
   const grants = value.grants ?? []
   const setGrants = (list: YoloGrant[]) => onChange({ ...value, grants: list })
   const setGrant = (index: number, key: keyof YoloGrant, fieldValue: string) =>
@@ -53,7 +57,7 @@ export function YoloGrantsEditor({ value, onChange }: Props) {
     <div>
       <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">Grants</p>
       <p className={hintClass}>
-        The grants that funded the dataset. Zenodo links the record to them by the DOI of the funder, such as
+        The grants that funded the work. Zenodo links the record to them by the DOI of the funder, such as
         10.13039/501100000780 for the European Commission, and the code of the grant.
       </p>
       <div className="space-y-3 mt-3">

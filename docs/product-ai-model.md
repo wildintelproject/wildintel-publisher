@@ -5,7 +5,7 @@ to it.
 
 It goes to Hugging Face Hub, Zenodo and B2SHARE; the web app always includes Zenodo.
 
-In the web app, pick **AI Model**, give the folder, zip or address, and fill in the editor. A folder with only
+In the web app, pick **AI Model**, give the folder, zip or address, and fill in the editor, which has four sections (Overview & Core, Credits & Rights, Funding & Notes, Documentation) with every field described below. A folder with only
 `weights/` is enough: the editor writes `model.yaml` in a working copy, and your folder is not changed. What you
 write there is not saved back to your folder.
 
