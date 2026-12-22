@@ -82,6 +82,21 @@ class BotoStore(ObjectStore):
         except (EndpointConnectionError, NoCredentialsError) as exc:
             raise RepositoryError(f"Could not reach the S3 endpoint: {exc}") from exc
 
+    def exists(self, connection: Connection, key: str) -> bool:
+        """See ``ObjectStore.exists``. One HeadObject, not retried."""
+        try:
+            _client(connection).head_object(Bucket=connection.bucket, Key=key)
+        except ClientError as exc:
+            status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+            if status == 404 or exc.response.get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
+                return False
+            if status in (401, 403):
+                raise BadCredentials(f"Access denied to bucket {connection.bucket!r} — check the access key/secret key.") from exc
+            raise RepositoryError(f"Could not look for {key!r} in bucket {connection.bucket!r}: {exc}") from exc
+        except (EndpointConnectionError, NoCredentialsError) as exc:
+            raise RepositoryError(f"Could not reach the S3 endpoint: {exc}") from exc
+        return True
+
     def uploader(self, connection: Connection, retries: Retries) -> Callable[[Path, str], None]:
         """See ``ObjectStore.uploader``. The type of each object comes from the name of its file, as its key has no extension."""
         client = _client(connection)

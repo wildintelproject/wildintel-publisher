@@ -97,23 +97,24 @@ class S3Service(ABC):
         """
 
     @abstractmethod
-    def remote_upload_config(self, remote_id: str) -> Document:
-        """What ``run_upload`` needs to reach a saved remote, keys included: for the server side only.
+    def remote_upload_config(self, remote_id: str, kind: str | None = None) -> Document:
+        """What ``run_upload`` or ``publish_archive`` needs to reach a saved remote, keys included: for the server side only.
 
         Args:
             remote_id: The id of the remote.
+            kind: The kind the remote must be, ``images`` or ``archives``: the bucket of the images is never the one of the archives.
 
         Returns:
             ``endpoint_url``, ``region``, ``bucket``, ``prefix``, ``public_base_url``, ``access_key``, ``secret_key`` and
             ``verify_ssl``.
 
         Raises:
-            InvalidValue: No saved remote has that id.
+            InvalidValue: No saved remote has that id, or it is not of that kind.
             MissingCredentials: The remote has no keys, nor has the environment.
 
         Example::
 
-            s3.run_upload(input_dir=package, **s3.remote_upload_config("r1"))
+            s3.run_upload(input_dir=package, **s3.remote_upload_config("r1", "images"))
         """
 
     @abstractmethod
@@ -151,6 +152,46 @@ class S3Service(ABC):
         Example::
 
             s3.run_upload(input_dir=package, bucket="public", access_key=key, secret_key=secret, dry_run=True)
+        """
+
+    @abstractmethod
+    def publish_archive(
+        self, *, input_dir: Path, dry_run: bool = False,
+        endpoint_url: str | None = None, region: str | None = None, bucket: str | None = None,
+        prefix: str | None = None, public_base_url: str | None = None,
+        access_key: str | None = None, secret_key: str | None = None, verify_ssl: bool | None = None,
+    ) -> Document:
+        """Hosts the zip that GBIF reads: builds it from the package and puts it in a bucket, where it is never overwritten.
+
+        The key is ``<prefix>/<name>/<version>/camtrapdp-remote.zip``, with the name and the version of ``datapackage.json``, so
+        the address of a version does not change once it is registered. The package must already have its images hosted:
+        every public ``filePath`` must be a public ``http(s)`` address, or nothing is uploaded.
+
+        Args:
+            input_dir: The folder of the package.
+            dry_run: Build and check everything, upload nothing.
+            endpoint_url: The address of the service; None for AWS S3.
+            region: The region.
+            bucket: The name of the bucket.
+            prefix: The folder of the bucket.
+            public_base_url: Where the objects are read from, if not the bucket itself.
+            access_key: The access key; that of the environment if None.
+            secret_key: The secret key; that of the environment if None.
+            verify_ssl: Whether the certificate is checked; True if None.
+
+        Returns:
+            ``url`` (what to give GBIF as the archive), ``bucket``, ``key``, ``name``, ``version``, ``uploaded``, ``already_there``
+            and ``warnings``.
+
+        Raises:
+            InvalidValue: There is no bucket, the package has no name or version, or the zip would be refused or dropped by GBIF
+                (what is wrong is said).
+            MissingCredentials: A key is missing (checked in a dry run too).
+            AlreadyPublished: That version is in the bucket already.
+
+        Example::
+
+            s3.publish_archive(input_dir=package, **s3.remote_upload_config("archives"))["url"]
         """
 
     @abstractmethod
@@ -249,6 +290,26 @@ class ObjectStore(ABC):
         Example::
 
             store.check_bucket(Connection(bucket="public", access_key=key, secret_key=secret))
+        """
+
+    @abstractmethod
+    def exists(self, connection: Connection, key: str) -> bool:
+        """Whether an object is in a bucket already.
+
+        Args:
+            connection: The bucket and its keys.
+            key: The key of the object.
+
+        Returns:
+            True when it is.
+
+        Raises:
+            BadCredentials: Access is denied.
+            RepositoryError: The endpoint cannot be reached or answers something unexpected.
+
+        Example::
+
+            store.exists(connection, "dona-24/1.0.0/camtrapdp-remote.zip")
         """
 
     @abstractmethod

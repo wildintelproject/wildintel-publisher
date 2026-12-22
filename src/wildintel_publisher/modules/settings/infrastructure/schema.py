@@ -586,6 +586,14 @@ class S3Remote(BaseModel):
         default="WildINTEL",
         description="Name this remote is listed under on the settings page and in the wizard. (S3.remotes.name)",
     )
+    kind: Literal["images", "archives"] = Field(
+        default="images",
+        description=(
+            "What this remote holds: the public images of a package (\"images\"), or the camtrapdp-remote.zip that GBIF reads "
+            "(\"archives\"). The two must be different buckets: an image is stored by the SHA-1 of its content, an archive "
+            "under <prefix>/<name>/<version>/ and never overwritten. (S3.remotes.kind)"
+        ),
+    )
     endpoint_url: Optional[str] = Field(
         default="https://s3.wildintel.uhu.es:9443",
         description=(

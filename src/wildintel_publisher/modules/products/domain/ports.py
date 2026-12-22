@@ -64,6 +64,25 @@ class PackageMedia(ABC):
         """
 
     @abstractmethod
+    def build_remote_zip(self, package_dir: Path, work_dir: Path) -> Document:
+        """Builds the zip that GBIF reads from the package, in a folder of its own: the package is not changed.
+
+        Only the public media and their observations remain, the package is checked against the Camtrap DP schema, and what GBIF
+        would silently drop is looked for: a ``filePath`` that is not a public ``http(s)`` address, a repeated identifier…
+
+        Args:
+            package_dir: The folder of the package, with its images already hosted.
+            work_dir: An empty folder to build it in.
+
+        Returns:
+            ``zip`` (its path), ``name`` and ``version`` (of ``datapackage.json``), ``errors`` (what GBIF would refuse or silently
+            drop) and ``warnings``.
+
+        Raises:
+            InvalidProduct: There is no datapackage.json, or it does not pass the schema.
+        """
+
+    @abstractmethod
     def public_rows(self, package_dir: Path) -> list[dict[str, str]]:
         """The public rows of media.csv.
 

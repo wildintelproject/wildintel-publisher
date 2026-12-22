@@ -11,7 +11,7 @@ vi.mock('../api', () => ({ api: { s3GetConfig: vi.fn(), s3TestConnection: vi.fn(
 const mockedApi = vi.mocked(api)
 
 const remote = (id: string, name: string, bucket: string): S3Remote => ({
-  id, name, endpoint_url: 'https://s3.example.org', region: 'garage', bucket, prefix: null, public_base_url: null,
+  id, name, kind: 'images', endpoint_url: 'https://s3.example.org', region: 'garage', bucket, prefix: null, public_base_url: null,
   verify_ssl: true, has_access_key: true, has_secret_key: true,
 })
 
@@ -34,6 +34,16 @@ describe('S3ImageUploadPicker', () => {
     render(<Harness />)
     await waitFor(() => expect(screen.getByLabelText('Remote')).toHaveValue('r1'))
     expect(lastConfig.remoteId).toBe('r1')
+  })
+
+  it('does not offer the bucket of the archives for the images', async () => {
+    mockedApi.s3GetConfig.mockResolvedValue({
+      remotes: [remote('r1', 'WildINTEL', 'public'), { ...remote('r2', 'Archives', 'data'), kind: 'archives' }],
+    })
+    render(<Harness />)
+    // With the archives out there is a single remote left, so it is the one chosen.
+    await waitFor(() => expect(screen.getByLabelText('Remote')).toHaveValue('r1'))
+    expect(screen.queryByRole('option', { name: /Archives/ })).not.toBeInTheDocument()
   })
 
   it('makes the user choose among several remotes, and tests the chosen one', async () => {

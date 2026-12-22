@@ -6898,6 +6898,59 @@
         "title": "ResumePublishRequest",
         "type": "object"
       },
+      "S3ArchiveAnswer": {
+        "additionalProperties": false,
+        "description": "Where the zip that GBIF reads is, or would be.",
+        "properties": {
+          "already_there": {
+            "title": "Already There",
+            "type": "boolean"
+          },
+          "bucket": {
+            "title": "Bucket",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "uploaded": {
+            "title": "Uploaded",
+            "type": "boolean"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "url",
+          "bucket",
+          "key",
+          "name",
+          "version",
+          "uploaded",
+          "already_there",
+          "warnings"
+        ],
+        "title": "S3ArchiveAnswer",
+        "type": "object"
+      },
       "S3ConfigAnswer": {
         "additionalProperties": false,
         "description": "The saved remotes.",
@@ -6929,6 +6982,30 @@
           "ok"
         ],
         "title": "S3ConnectionAnswer",
+        "type": "object"
+      },
+      "S3PublishArchiveRequest": {
+        "description": "Hosts the zip that GBIF reads (see S3Service.publish_archive) in the saved remote remote_id, which must be one of kind\n\"archives\": not the bucket of the public images.",
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "input_dir": {
+            "title": "Input Dir",
+            "type": "string"
+          },
+          "remote_id": {
+            "title": "Remote Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "input_dir",
+          "remote_id"
+        ],
+        "title": "S3PublishArchiveRequest",
         "type": "object"
       },
       "S3Remote": {
@@ -6976,6 +7053,16 @@
           "id": {
             "description": "Stable identifier the web app refers to this remote by — survives renaming it. (S3.remotes.id)",
             "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "default": "images",
+            "description": "What this remote holds: the public images of a package (\"images\"), or the camtrapdp-remote.zip that GBIF reads (\"archives\"). The two must be different buckets: an image is stored by the SHA-1 of its content, an archive under <prefix>/<name>/<version>/ and never overwritten. (S3.remotes.kind)",
+            "enum": [
+              "images",
+              "archives"
+            ],
+            "title": "Kind",
             "type": "string"
           },
           "name": {
@@ -7083,6 +7170,14 @@
             "title": "Id",
             "type": "string"
           },
+          "kind": {
+            "enum": [
+              "images",
+              "archives"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -7128,6 +7223,7 @@
         "required": [
           "id",
           "name",
+          "kind",
           "endpoint_url",
           "region",
           "bucket",
@@ -14543,6 +14639,68 @@
           }
         },
         "summary": "Get Config",
+        "tags": [
+          "s3"
+        ]
+      }
+    },
+    "/api/s3/publish-archive": {
+      "post": {
+        "description": "Builds the camtrapdp-remote.zip that GBIF reads from the package in input_dir and hosts it in the saved remote remote_id,\nwhich holds archives (not the images). Its address does not change and it is never overwritten.",
+        "operationId": "publish_archive_api_s3_publish_archive_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/S3PublishArchiveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S3ArchiveAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
+          }
+        },
+        "summary": "Publish Archive",
         "tags": [
           "s3"
         ]

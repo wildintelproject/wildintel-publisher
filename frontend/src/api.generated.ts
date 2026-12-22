@@ -1513,6 +1513,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/s3/publish-archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish Archive
+         * @description Builds the camtrapdp-remote.zip that GBIF reads from the package in input_dir and hosts it in the saved remote remote_id,
+         *     which holds archives (not the images). Its address does not change and it is never overwritten.
+         */
+        post: operations["publish_archive_api_s3_publish_archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/s3/test-connection": {
         parameters: {
             query?: never;
@@ -4841,6 +4862,28 @@ export interface components {
             version?: string | null;
         };
         /**
+         * S3ArchiveAnswer
+         * @description Where the zip that GBIF reads is, or would be.
+         */
+        S3ArchiveAnswer: {
+            /** Already There */
+            already_there: boolean;
+            /** Bucket */
+            bucket: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Uploaded */
+            uploaded: boolean;
+            /** Url */
+            url: string;
+            /** Version */
+            version: string;
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
          * S3ConfigAnswer
          * @description The saved remotes.
          */
@@ -4855,6 +4898,22 @@ export interface components {
         S3ConnectionAnswer: {
             /** Ok */
             ok: boolean;
+        };
+        /**
+         * S3PublishArchiveRequest
+         * @description Hosts the zip that GBIF reads (see S3Service.publish_archive) in the saved remote remote_id, which must be one of kind
+         *     "archives": not the bucket of the public images.
+         */
+        S3PublishArchiveRequest: {
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /** Input Dir */
+            input_dir: string;
+            /** Remote Id */
+            remote_id: string;
         };
         /**
          * S3Remote
@@ -4883,6 +4942,13 @@ export interface components {
              * @description Stable identifier the web app refers to this remote by — survives renaming it. (S3.remotes.id)
              */
             id?: string;
+            /**
+             * Kind
+             * @description What this remote holds: the public images of a package ("images"), or the camtrapdp-remote.zip that GBIF reads ("archives"). The two must be different buckets: an image is stored by the SHA-1 of its content, an archive under <prefix>/<name>/<version>/ and never overwritten. (S3.remotes.kind)
+             * @default images
+             * @enum {string}
+             */
+            kind: "images" | "archives";
             /**
              * Name
              * @description Name this remote is listed under on the settings page and in the wizard. (S3.remotes.name)
@@ -4933,6 +4999,11 @@ export interface components {
             has_secret_key: boolean;
             /** Id */
             id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "images" | "archives";
             /** Name */
             name: string;
             /** Prefix */
@@ -9589,6 +9660,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["S3ConfigAnswer"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    publish_archive_api_s3_publish_archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["S3PublishArchiveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["S3ArchiveAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */

@@ -54,7 +54,9 @@ export default function S3ImageUploadPicker({ wanted, onWantedChange, config, on
   // previous choice, or the only one there is.
   useEffect(() => {
     if (wanted !== true) return
-    api.s3GetConfig().then(({ remotes: saved }) => {
+    api.s3GetConfig().then(({ remotes: all }) => {
+      // The bucket of the archives is never the one of the images.
+      const saved = all.filter((r) => (r.kind ?? 'images') === 'images')
       setRemotes(saved)
       if (!saved.some((r) => r.id === config.remoteId)) {
         onConfigChange({ ...config, remoteId: saved.length === 1 ? saved[0].id : '' })

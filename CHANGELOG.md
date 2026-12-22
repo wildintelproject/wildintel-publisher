@@ -53,6 +53,8 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- Camtrap DP: `s3 publish-archive` (and `POST /api/s3/publish-archive`) hosts the `camtrapdp-remote.zip` that GBIF reads in an S3 bucket other than the one of the images, at `<prefix>/<name>/<version>/camtrapdp-remote.zip`: it is built apart, checked (nothing is uploaded if GBIF would refuse or empty it) and never overwritten.
+- S3 remotes have a kind, `images` or `archives`: the wizard offers only the first for the images, and the archive is refused in an `images` bucket.
 - Camtrap DP: `product publication-checks` (and `GET /api/product/publication-checks`) checks a package before it is published: identifiers given to more than one row, references to what does not exist, a license for the images, addresses that are not public or are signed, machine observations that do not say how sure they were and, if asked, whether a sample of the public addresses answers with an image.
 - S3: uploading the images writes `media_manifest.json` (where each image came from, without its token, its public address, its SHA-1 and SHA-256 and what was done) and it is published beside the package.
 - Web: the image gallery editor has a **Catalog** tab to edit `catalog.csv` as a table, with import and export of the CSV, what each image still lacks and the rows that match no image. New `GET /api/image-gallery/catalog` and `POST /api/image-gallery/update-catalog` (#184).
