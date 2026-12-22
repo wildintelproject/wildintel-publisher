@@ -8,18 +8,21 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import Optional
 
 import yaml
-from PIL import Image
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from wildintel_publisher.shared import output
 from wildintel_publisher.modules.products.domain.hub import hub_license
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
-from wildintel_publisher.modules.products.infrastructure import product
+from wildintel_publisher.modules.products.infrastructure import image_gallery_documentation as documentation, product
+from wildintel_publisher.modules.products.infrastructure.image_gallery_documentation import Acquisition, Privacy, has_gps
+from wildintel_publisher.modules.products.infrastructure.yolo_documentation import Contact, Grant, Publication, Text
+from wildintel_publisher.shared.keywords import normalize_keywords
 from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.shared.errors import InvalidProduct
 
@@ -29,7 +32,6 @@ IMAGES_DIRNAME = "images"
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp", ".gif", ".bmp"}
 # Most files Hugging Face Hub takes in one folder.
 MAX_FILES_PER_FOLDER = 10_000
-_GPS_IFD = 0x8825
 
 
 class GalleryCard(BaseModel):
@@ -47,6 +49,29 @@ class GalleryCard(BaseModel):
     authors: list[product.ProductAuthor] = Field(default_factory=list)
     publisher: product.ProductPublisher | None = None
     copyright_holders: list[str] = Field(default_factory=list)
+    # Data of the record in the repositories: three letters ISO 639-3, the grants of the funders and who is to be credited.
+    language: Text = None
+    metadata_license: Text = None
+    credit: Text = None
+    grants: list[Grant] = Field(default_factory=list)
+    # What Zenodo shows beyond the above: words to find it by, who answers, who else took part and the works it is related to.
+    keywords: list[str] = Field(default_factory=list)
+    contact: Contact | None = None
+    contributors: list[product.ProductContributor] = Field(default_factory=list)
+    related_publications: list[Publication] = Field(default_factory=list)
+    related_works: list[product.ProductRelatedWork] = Field(default_factory=list)
+    # How the images were obtained, chosen and treated; all optional, and written to methodology.md only if given.
+    acquisition: Acquisition | None = None
+    selection: Text = None
+    processing: Text = None
+    privacy: Privacy | None = None
+    ethics: Text = None
+
+    @field_validator("keywords", mode="before")
+    @classmethod
+    def _keywords_as_a_list(cls, value: object) -> list[str]:
+        """Takes a list, or words separated by commas."""
+        return normalize_keywords(value)
 
 
 def read_gallery_card(directory: Path) -> GalleryCard:
@@ -100,22 +125,6 @@ def gallery_images(directory: Path) -> list[Path]:
     )
 
 
-def has_gps(path: Path) -> bool:
-    """Whether an image says where it was taken.
-
-    Args:
-        path: The image.
-
-    Returns:
-        True if its EXIF holds a position; False too if it cannot be read.
-    """
-    try:
-        with Image.open(path) as image:
-            return bool(image.getexif().get_ifd(_GPS_IFD))
-    except Exception:  # not an image Pillow reads: nothing can be said of it
-        return False
-
-
 def shard_large_folders(export_dir: Path, *, max_files: int = MAX_FILES_PER_FOLDER) -> list[str]:
     """Spreads, for the Hub, the images of a folder with too many of them over folders named by a hash.
 
@@ -149,11 +158,13 @@ def _published_files(directory: Path) -> list[tuple[Path, str]]:
         directory: The folder of the gallery.
 
     Returns:
-        gallery.yaml and the images, under ``images/``.
+        gallery.yaml, catalog.csv if there is one, and the images, under ``images/``.
     """
-    card = directory / GALLERY_YAML_FILENAME
     root = images_root(directory)
-    found = [(card, GALLERY_YAML_FILENAME)] if card.is_file() else []
+    found = [
+        (path, name) for name in (GALLERY_YAML_FILENAME, documentation.CATALOG_INPUT_FILENAME)
+        if (path := directory / name).is_file()
+    ]
     return found + [(p, f"{IMAGES_DIRNAME}/{p.relative_to(root).as_posix()}") for p in gallery_images(directory)]
 
 
@@ -162,9 +173,23 @@ class ImageGalleryAdapter(ProductAdapter):
     product_type = product.IMAGE_GALLERY
     always_mirror = True
 
+    @staticmethod
+    def _read_catalog(directory: Path) -> list[dict[str, str]]:
+        """The rows of catalog.csv, if there is one.
+
+        Args:
+            directory: The folder of the gallery.
+
+        Returns:
+            The rows; none without a catalog.
+        """
+        path = directory / documentation.CATALOG_INPUT_FILENAME
+        return documentation.read_catalog(path) if path.is_file() else []
+
     def validate(self, input_dir: Path) -> None:
         """See ``ProductAdapter.validate``."""
         read_gallery_card(input_dir)
+        self._read_catalog(input_dir)
         if not gallery_images(input_dir):
             raise InvalidProduct(f"{input_dir} has no images.")
 
@@ -184,6 +209,13 @@ class ImageGalleryAdapter(ProductAdapter):
             "authors": [author.model_dump(exclude_none=True) for author in card.authors],
             "publisher": card.publisher.model_dump(exclude_none=True) if card.publisher else None,
             "copyright_holders": card.copyright_holders,
+            "language": card.language,
+            "grants": [g.model_dump(exclude_none=True) for g in card.grants],
+            "keywords": card.keywords,
+            "contact": [{"name": card.contact.name}] if card.contact and card.contact.name else [],
+            "contributors": [c.model_dump(exclude_none=True) for c in card.contributors],
+            "references": [p.model_dump(exclude_none=True) for p in card.related_publications],
+            "related_works": [w.model_dump(exclude_none=True) for w in card.related_works],
             "homepage": None,
         }
 
@@ -197,14 +229,20 @@ class ImageGalleryAdapter(ProductAdapter):
     ) -> None:
         """See ``ProductAdapter.prepare``.
 
-        Only gallery.yaml and the images are taken.
+        Only gallery.yaml, catalog.csv and the images are taken.
         """
         self.validate(input_dir)
+        self._read_catalog(input_dir)
         for source, name in _published_files(input_dir):
             destination = output_dir / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, destination)
-        located = sum(has_gps(p) for p in gallery_images(input_dir))
+        card = read_gallery_card(input_dir) if (input_dir / GALLERY_YAML_FILENAME).is_file() else GalleryCard()
+        if card.privacy and card.privacy.strip_gps:
+            # On the copies in the publication: the images of the author are not changed.
+            removed = sum(documentation.strip_gps(p) for p in gallery_images(output_dir))
+            output.say(f"  Removed the GPS position of {removed} image(s).")
+        located = sum(has_gps(p) for p in gallery_images(output_dir if (output_dir / IMAGES_DIRNAME).is_dir() else input_dir))
         if located:
             output.say(f"[yellow]⚠[/yellow] {located} image(s) say where they were taken (GPS in their EXIF).")
 
@@ -244,9 +282,55 @@ class ImageGalleryAdapter(ProductAdapter):
 
     def bundle_local_zip(self, input_dir: Path, output_dir: Path, zip_path: Path, *, embed_images: bool) -> None:
         """See ``ProductAdapter.bundle_local_zip``."""
-        with zipfile.ZipFile(zip_path, "w") as zf:
+        card = read_gallery_card(input_dir) if (input_dir / GALLERY_YAML_FILENAME).is_file() else GalleryCard()
+        strip = bool(card.privacy and card.privacy.strip_gps)
+        with zipfile.ZipFile(zip_path, "w") as zf, tempfile.TemporaryDirectory() as scratch:
             for source, name in _published_files(input_dir):
+                if strip and source.suffix.lower() in IMAGE_SUFFIXES:
+                    # The zip holds copies without the position; the images of the author are not changed.
+                    copy = Path(scratch) / source.name
+                    shutil.copy2(source, copy)
+                    documentation.strip_gps(copy)
+                    source = copy
                 zf.write(source, name)
+
+    def write_documentation(self, output_dir: Path, folder: str = "") -> list[str]:
+        """See ``ProductAdapter.write_documentation``: the catalog, the metadata, the dictionary, the quality report and the methodology.
+
+        They are written from the images, gallery.yaml and catalog.csv, and the images are only read. Without a catalog the files
+        still say what the images say of themselves; the methodology is made only if gallery.yaml has something for it.
+        """
+        card = read_gallery_card(output_dir) if (output_dir / GALLERY_YAML_FILENAME).is_file() else GalleryCard()
+        root = images_root(output_dir)
+        images = [(p.relative_to(root).as_posix(), p) for p in gallery_images(output_dir)]
+        entries, used, lost = documentation.build_catalog(images, self._read_catalog(output_dir))
+        filled = {c: sum(1 for e in entries if e.get(c)) for c in used}
+        authors = [a.model_dump(exclude_none=True) for a in card.authors]
+        texts = {
+            documentation.IMAGE_CATALOG_FILENAME: documentation.catalog_csv(entries, used),
+            documentation.GALLERY_METADATA_FILENAME: documentation.build_gallery_metadata(card, authors, entries, used),
+            documentation.DATA_DICTIONARY_FILENAME: documentation.render_data_dictionary(used, filled, len(entries)),
+            documentation.QUALITY_REPORT_FILENAME: documentation.render_quality_report(card, entries, used, lost),
+            documentation.METHODOLOGY_FILENAME: documentation.render_methodology(card),
+        }
+        target = output_dir / folder if folder else output_dir
+        target.mkdir(parents=True, exist_ok=True)
+        written = []
+        for name in documentation.filenames(card):
+            if name == documentation.CONTACT_SHEET_FILENAME:
+                if not documentation.contact_sheet([p for _, p in images], target / name):
+                    continue
+            else:
+                (target / name).write_text(texts[name] or "", encoding="utf-8")
+            written.append(name)
+        return written
+
+    def record_summary(self, output_dir: Path) -> str:
+        """See ``ProductAdapter.record_summary``: the documents beside the README, as HTML."""
+        documents = [n for n in sorted(documentation.DOCUMENTATION_FILENAMES) if (output_dir / n).is_file()]
+        if not documents:
+            return ""
+        return "<h3>Documentation</h3><p>Beside the README: " + ", ".join(f"<code>{n}</code>" for n in documents) + ".</p>"
 
     def readme_context(self, output_dir: Path) -> dict:
         """See ``ProductAdapter.readme_context``.
@@ -263,4 +347,6 @@ class ImageGalleryAdapter(ProductAdapter):
         return {
             "image_count": count, "hub_license": hub_license(card.license or ""),
             "size_category": next((name for limit, name in sizes if count < limit), "n>1M"),
+            "documentation_files": documentation.filenames(card),
+            "has_catalog": (output_dir / documentation.CATALOG_INPUT_FILENAME).is_file(),
         }

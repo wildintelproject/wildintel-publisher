@@ -1,6 +1,7 @@
 """Publishing a product on Zenodo, which gives it a permanent DOI: prepare, upload, release."""
 from __future__ import annotations
 
+from html import escape
 import asyncio
 import threading
 import uuid
@@ -26,6 +27,7 @@ from wildintel_publisher.modules.repositories.zenodo.domain.deposit import (
     DEFAULT_MAX_ZIP_BYTES,
     DEFAULT_MIN_IMAGE_EDGE,
     DEFAULT_PREVIEW_FILENAME,
+    PREVIEW_PICTURE_FILENAME,
     DEFAULT_VERSION,
     ENVIRONMENTS,
     PLACEHOLDER_CITATION_URL,
@@ -335,7 +337,10 @@ class ZenodoUseCases(ZenodoService):
         # What the page shows if the README does not render: the classes, the files, how to cite.
         summary = self._export.record_summary(output_dir, meta.get("product_type") or "")
         if summary:
-            zenodo_metadata["description"] = f"{zenodo_metadata.get('description') or ''}\n\n{summary}"
+            # HTML, so that the text before it is a paragraph and the headings that follow are not run into it.
+            zenodo_metadata["description"] = "".join(
+                f"<p>{escape(paragraph.strip())}</p>" for paragraph in (zenodo_metadata.get("description") or "").split("\n\n") if paragraph.strip()
+            ) + f"\n{summary}"
         deposition = api.update_metadata(environment, token, deposition_id, zenodo_metadata)
         bucket_url = deposition.get("links", {}).get("bucket")
         if not bucket_url:
@@ -363,7 +368,8 @@ class ZenodoUseCases(ZenodoService):
             api.upload_file(bucket_url, token, path)
             self._say(f"  [green]✓[/green] {path.name}")
 
-        preview = DEFAULT_PREVIEW_FILENAME if any(p.name == DEFAULT_PREVIEW_FILENAME for p in files) else None
+        names = {p.name for p in files}
+        preview = next((n for n in (PREVIEW_PICTURE_FILENAME, DEFAULT_PREVIEW_FILENAME) if n in names), None)
         copyright_text = format_copyright(meta.get("copyright_holders") or [], datetime.now().year)
         if preview or copyright_text:
             # Only how the record's page looks: never worth failing the upload.

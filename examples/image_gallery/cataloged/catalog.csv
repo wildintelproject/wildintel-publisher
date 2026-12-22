@@ -1,0 +1,4 @@
+filename,title,caption,alt_text,tags,captured_at,creator,source,credit,copyright_holder,license
+circle.jpg,Circle,A drawn circle.,A circle on a plain background.,round;test,2026-10-14T20:15:32Z,Jane Researcher,https://github.com/wildintelproject/wildintel-publisher/tree/development/examples,Jane Researcher,WildINTEL Example Institute,
+square.jpg,Square,A drawn square.,A square on a plain background.,angular;test,2026-10-14T20:16:02Z,Jane Researcher,https://github.com/wildintelproject/wildintel-publisher/tree/development/examples,Jane Researcher,WildINTEL Example Institute,
+triangle.png,Triangle,A drawn triangle.,A triangle on a plain background.,angular;test,2026-10-14T20:16:40Z,Jane Researcher,https://github.com/wildintelproject/wildintel-publisher/tree/development/examples,Jane Researcher,WildINTEL Example Institute,CC-BY-4.0
