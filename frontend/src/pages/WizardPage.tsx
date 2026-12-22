@@ -83,12 +83,12 @@ const EDITABLE_CONTRIBUTOR_ROLES = CAMTRAPDP_CONTRIBUTOR_ROLES.filter(
 // its own yet — flip to true once one exists (see developer-guide.md's
 // "Adding a new product type").
 const PRODUCT_OPTIONS: ProductChoice[] = [
-  { value: 'camtrapdp', title: 'Camtrap DP', description: 'A camera-trap data package fetched from TRAPPER.', available: true, source: 'TRAPPER' },
   { value: 'yolo', title: 'AI Dataset', description: 'An image dataset in YOLO training format (images/train, val, test + data.yaml).', available: true, source: 'YOLO folder, zip or URL' },
-  { value: 'software', title: 'Software Application', description: 'A software application published from its own git repository.', available: true, source: 'Git repository' },
   { value: 'ai_model', title: 'AI Model', description: 'A trained AI model: its weights and what it does.', available: true, source: 'Folder, zip or URL' },
-  { value: 'ebv', title: 'EBV', description: 'Essential Biodiversity Variables derived from the project data.', available: false },
+  { value: 'software', title: 'Software Application', description: 'A software application published from its own git repository.', available: true, source: 'Git repository' },
+  { value: 'camtrapdp', title: 'Camtrap DP', description: 'A camera-trap data package fetched from TRAPPER.', available: true, source: 'TRAPPER' },
   { value: 'image_gallery', title: 'Image Gallery', description: 'A curated gallery of camera-trap images.', available: true, source: 'Folder, zip or URL' },
+  { value: 'ebv', title: 'EBV', description: 'Essential Biodiversity Variables derived from the project data.', available: false },
 ]
 
 type SourceType = 'local' | 'trapper' | 'agouti' | 'git' | 'archive'

@@ -35,7 +35,7 @@ export default function ProductCards({ options, value, onChoose }: { options: Pr
   const soon = options.filter((o) => !o.available)
   return (
     <div className="space-y-4">
-      <div role="radiogroup" aria-label="Product type" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div role="radiogroup" aria-label="Product type" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {available.map((option) => {
           const chosen = value === option.value
           return (
@@ -49,19 +49,19 @@ export default function ProductCards({ options, value, onChoose }: { options: Pr
               ].join(' ')}
             >
               <input type="radio" name="product-type" className="sr-only" checked={chosen} onChange={() => onChoose(option.value)} />
-              <span className="relative flex flex-1 flex-col items-center gap-3 px-6 pb-6 pt-8">
+              <span className="relative flex flex-1 flex-col items-center gap-2 px-4 pb-4 pt-6">
                 <span
                   aria-hidden="true"
-                  className={`absolute right-4 top-4 flex h-6 w-6 items-center justify-center rounded-full border-2 ${chosen ? 'border-blue-500 bg-blue-500' : 'border-zinc-400 dark:border-zinc-600'}`}
+                  className={`absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full border-2 ${chosen ? 'border-blue-500 bg-blue-500' : 'border-zinc-400 dark:border-zinc-600'}`}
                 >
-                  {chosen && <span className="h-2 w-2 rounded-full bg-white" />}
+                  {chosen && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
                 </span>
-                <Icon product={option.value} className={`h-12 w-12 ${chosen ? 'text-blue-500' : 'text-zinc-500 dark:text-zinc-400'}`} />
-                <strong className="text-lg text-zinc-900 dark:text-zinc-100">{option.title}</strong>
-                <span className="text-sm text-zinc-500 dark:text-zinc-400">{option.description}</span>
+                <Icon product={option.value} className={`h-9 w-9 ${chosen ? 'text-blue-500' : 'text-zinc-500 dark:text-zinc-400'}`} />
+                <strong className="text-base text-zinc-900 dark:text-zinc-100">{option.title}</strong>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400">{option.description}</span>
               </span>
               {option.source && (
-                <span className={`border-t px-4 py-3 text-xs font-semibold ${chosen ? 'border-blue-500/40 text-blue-600 dark:text-blue-400' : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'}`}>
+                <span className={`border-t px-3 py-2 text-xs font-semibold ${chosen ? 'border-blue-500/40 text-blue-600 dark:text-blue-400' : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'}`}>
                   Source: {option.source}
                 </span>
               )}
@@ -70,7 +70,7 @@ export default function ProductCards({ options, value, onChoose }: { options: Pr
         })}
       </div>
       {soon.length > 0 && (
-        <ul aria-label="Coming soon" className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-3">
+        <ul aria-label="Coming soon" className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
           {soon.map((option) => (
             <li key={option.value} className="relative rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/30 p-5 opacity-60">
               <span className="absolute right-4 top-4 rounded-md bg-zinc-200 dark:bg-zinc-800 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Coming soon</span>
