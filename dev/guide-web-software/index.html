@@ -1514,6 +1514,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. Confirm the package and its description">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#describing-the-software" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Describing the software
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1845,6 +1862,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. Confirm the package and its description">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#describing-the-software" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Describing the software
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1953,6 +1987,20 @@ the repository's default branch. The outcome is shown right here, below the summ
 card: a green confirmation naming the tag if one matched, or an amber warning if none did
 (publishing from the default branch's latest commit instead) — either way, nothing here
 blocks you from continuing.</p>
+<h3 id="describing-the-software">Describing the software</h3>
+<p>Below the summary, <strong>Describe the software</strong> is an editor in three tabs. The open tab is joined to its panel and says where you
+are; each tab shows a tick when what it requires is there, or how many fields are filled.</p>
+<ol>
+<li><strong>Overview &amp; Core:</strong> title, description and license (required), the repository, home page, documentation and issue tracker
+   addresses, language and keywords. <em>Technical details</em> holds programming languages, operating systems, requirements, runtime
+   platform, category, hardware, build instructions and continuous integration. <em>Install, use and contribute</em> holds the
+   installation, a minimal example, how to contribute and report errors, and the release notes.</li>
+<li><strong>Credits &amp; Rights:</strong> authors (with ROR and ORCID), the contact and the contributors with their DataCite role.</li>
+<li><strong>Funding &amp; Related works:</strong> grants, references and related works with their DataCite relation.</li>
+</ol>
+<p>What you write is saved in the metadata of this publication, not in the repository. The version is not edited here: it comes
+from <code>CITATION.cff</code> and is tied to the git tag. To keep what you wrote, add a <code>software.yaml</code> to the repository (see
+<a href="../product-software/">the software product</a>).</p>
 <h2 id="4-choose-repositories">4. Choose repositories</h2>
 <p>Hugging Face Hub and GBIF are shown greyed out — a software application has no
 media/biodiversity content, so neither is a fit for it (see <a href="../product-software/#4-where-it-can-be-published">Software
