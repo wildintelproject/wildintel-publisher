@@ -19,7 +19,7 @@ On the wizard's first screen, pick **AI Dataset**.
 
 ![Choosing the AI Dataset product type](img/web/yolo-product-type.png)
 
-## 2. Select the folder and check the dataset
+## 2. Select the dataset and check it
 
 The dataset already exists: it is not fetched from anywhere. You can give it as a folder, a zip file or an Ultralytics
 NDJSON file on this computer, or as the address of a zip or an NDJSON (see [the layouts it can come
