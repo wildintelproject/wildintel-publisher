@@ -85,9 +85,9 @@ describe('YoloFolderSteps', () => {
     expect(screen.getAllByText('Skipped').length).toBeGreaterThan(0)  // a check with no result is shown as skipped
     // The one that decodes every image (look-alikes) starts skipped, and so is not run.
     expect(mockedApi.yoloDeepChecks).toHaveBeenCalledWith(
-      '/work', ['orphan_labels', 'class_use', 'class_ids', 'split_leakage', 'repeated_images'], 't1', {
+      '/work', ['orphan_labels', 'class_use', 'class_ids', 'split_leakage', 'repeated_images', 'gps_images'], 't1', {
         image_labels: 'skip', orphan_labels: 'warn', class_use: 'warn', class_ids: 'must',
-        split_leakage: 'warn', repeated_images: 'warn', near_duplicates: 'skip',
+        split_leakage: 'warn', repeated_images: 'warn', near_duplicates: 'skip', gps_images: 'must',
       },
     )
     expect(screen.getByRole('link', { name: 'Download report' })).toHaveAttribute('href', '/api/reports/r1/download?format=csv')

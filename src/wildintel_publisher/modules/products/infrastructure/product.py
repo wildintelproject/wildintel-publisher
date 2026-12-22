@@ -70,6 +70,9 @@ class ProductAuthor(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str | None = None
+    # A person's names apart (both or none, and ``name`` is then both together): the records and CITATION.cff tell them apart.
+    given_names: str | None = None
+    family_names: str | None = None
     affiliation: str | None = None
     # The ORCID iD, such as 0000-0002-1825-0097; CITATION.cff and Zenodo get it.
     orcid: str | None = None

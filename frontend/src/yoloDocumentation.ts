@@ -54,7 +54,8 @@ export function documentationFilled(value: YoloDataYamlMetadata): number {
   const contact = value.contact ?? {}
   return [
     acquisition.description, acquisition.period?.start, acquisition.period?.end, annotation.tool, annotation.criteria,
-    ...(annotation.annotators ?? []).map((a) => a.name), value.inclusion_criteria, value.preprocessing, value.limitations,
+    ...(annotation.annotators ?? []).map((a) => a.name), value.inclusion_criteria, value.preprocessing, value.limitations, value.intended_use, value.personal_data,
+    value.known_biases, value.split_method,
     usage.yolo_version, usage.python, ...(usage.dependencies ?? []), usage.train_example, contact.name, contact.email,
   ].filter(filled).length + (value.related_publications ?? []).filter((p) => filled(p.citation)).length
 }

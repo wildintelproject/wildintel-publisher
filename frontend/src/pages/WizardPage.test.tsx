@@ -643,9 +643,9 @@ describe('WizardPage YOLO metadata editor', () => {
     expect(screen.getByRole('status')).toHaveTextContent('4 of 5 required fields ready')
     await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
     expect(screen.getByRole('tab', { name: /Credits/ })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByLabelText('Author 1 name')).toBeInTheDocument()
+    expect(screen.getByLabelText('Author 1 given names')).toBeInTheDocument()
     // The cursor is in the first field of the section chosen
-    expect(screen.getByLabelText('Author 1 name')).toHaveFocus()
+    expect(screen.getByLabelText('Author 1 given names')).toHaveFocus()
     await userEvent.click(within(screen.getByRole('status').parentElement!).getByRole('button', { name: /^back$/i }))
     expect(screen.getByRole('tab', { name: /Overview/ })).toHaveAttribute('aria-selected', 'true')
 
@@ -696,10 +696,10 @@ describe('WizardPage YOLO metadata editor', () => {
     expect(screen.getByLabelText('License')).toHaveValue('MIT')
   })
 
-  it('suggests the saved authors in the name field and fills in the affiliation of the one picked', async () => {
+  it('suggests the saved authors in the given names field and fills in the affiliation of the one picked', async () => {
     await reachYoloMetadataStep()
     await openYoloSection('Credits')
-    const name = screen.getByLabelText('Author 1 name')
+    const name = screen.getByLabelText('Author 1 given names')
     await userEvent.clear(name)
     await userEvent.type(name, 'ana')
 
@@ -707,14 +707,16 @@ describe('WizardPage YOLO metadata editor', () => {
     expect(within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Ana LopezUniversity of Huelva'])
     await userEvent.click(screen.getByRole('option', { name: /Ana Lopez/ }))
 
-    expect(name).toHaveValue('Ana Lopez')
+    // A saved author has one name: it is kept as it is, and the editor asks to split it
+    expect(name).toHaveValue('')
+    expect(screen.getByText(/Saved as “Ana Lopez”/)).toBeInTheDocument()
     expect(screen.getByLabelText('Author 1 affiliation')).toHaveValue('University of Huelva')
   })
 
-  it('lets the author name be anything, not only a saved author', async () => {
+  it('lets the given names be anything, not only a saved author', async () => {
     await reachYoloMetadataStep()
     await openYoloSection('Credits')
-    const name = screen.getByLabelText('Author 1 name')
+    const name = screen.getByLabelText('Author 1 given names')
     await userEvent.clear(name)
     await userEvent.type(name, 'Someone New')
 
@@ -744,8 +746,8 @@ describe('WizardPage YOLO metadata editor', () => {
       publisher: { name: 'Institute of Nature Conservation PAS', website: 'https://www.iop.krakow.pl/' },
       copyright_holders: ['University of Huelva'],
       // the optional documentation sections travel back too, empty: saving without them would remove them from data.yaml
-      acquisition: null, annotation: null, inclusion_criteria: '', preprocessing: '', limitations: '', usage: null,
-      related_publications: [], contact: null, language: '', grants: [],
+      acquisition: null, annotation: null, inclusion_criteria: '', preprocessing: '', limitations: '', intended_use: '', personal_data: '', known_biases: '', split_method: '',
+      usage: null, related_publications: [], contact: null, language: '', grants: [],
     }, 'yolo-session')
     expect(mockedApi.updateYoloDataYaml.mock.invocationCallOrder[0])
       .toBeLessThan(mockedApi.generateProductMetadata.mock.invocationCallOrder.at(-1)!)
@@ -828,12 +830,26 @@ describe('WizardPage YOLO metadata editor', () => {
     expect(screen.getByLabelText('License ID')).toHaveValue('LicenseRef-Custom')
   })
 
+  it('writes the name of an author from its given and family names, and asks for both', async () => {
+    await reachYoloMetadataStep()
+    await openYoloSection('Credits')
+    await userEvent.click(screen.getByRole('button', { name: /add author/i }))
+    await userEvent.type(screen.getByLabelText('Author 2 given names'), 'Ana María')
+    expect(screen.getByText('Every author needs both its given names and its family names.')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Author 2 family names'), 'López Pérez')
+    await userEvent.click(await atTheEndOfTheYoloEditor())
+
+    await waitFor(() => expect(mockedApi.updateYoloDataYaml).toHaveBeenCalled())
+    expect(mockedApi.updateYoloDataYaml.mock.calls[0][1].authors[1])
+      .toEqual({ name: 'Ana María López Pérez', given_names: 'Ana María', family_names: 'López Pérez', affiliation: '' })
+  })
+
   it('disables Continue while an author has an affiliation but no name', async () => {
     await reachYoloMetadataStep()
     await openYoloSection('Credits')
     await userEvent.click(screen.getByRole('button', { name: /add author/i }))
     await userEvent.type(screen.getByLabelText('Author 2 affiliation'), 'Somewhere')
-    expect(screen.getByText('Every author needs a name.')).toBeInTheDocument()
+    expect(screen.getByText('Every author needs both its given names and its family names.')).toBeInTheDocument()
     expect(await atTheEndOfTheYoloEditor()).toBeDisabled()
   })
 })

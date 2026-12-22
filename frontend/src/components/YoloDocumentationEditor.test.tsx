@@ -32,6 +32,22 @@ describe('YoloDocumentationEditor', () => {
     expect(onValue).toHaveBeenLastCalledWith(expect.objectContaining({ limitations: 'Synthetic.' }))
   })
 
+  it('has the four optional fields about the splits, the use, the personal data and the biases', async () => {
+    const user = userEvent.setup()
+    const onValue = vi.fn()
+    render(<Harness initial={empty} onValue={onValue} />)
+
+    await user.type(screen.getByLabelText('How the splits were made'), 'By camera.')
+    await user.type(screen.getByLabelText('Intended use'), 'Detect deer.')
+    await user.type(screen.getByLabelText('Personal data'), 'No people.')
+    await user.type(screen.getByLabelText('Known biases'), 'Few night photos.')
+
+    expect(onValue).toHaveBeenLastCalledWith(expect.objectContaining({
+      split_method: 'By camera.', intended_use: 'Detect deer.', personal_data: 'No people.', known_biases: 'Few night photos.',
+    }))
+    expect(documentationFilled({ ...empty, split_method: 'x', intended_use: 'x', personal_data: 'x', known_biases: 'x' })).toBe(4)
+  })
+
   it('counts what says something in the documentation and in the funding notes, for the state of each section', () => {
     expect(documentationFilled(empty)).toBe(0)
     expect(documentationFilled({ ...empty, limitations: 'x', annotation: { annotators: [{ name: 'Jane' }, { name: '' }] }, related_publications: [{ citation: 'Doe' }] })).toBe(3)

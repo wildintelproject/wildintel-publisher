@@ -1254,7 +1254,8 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
           // The documentation sections travel with the rest: saving without them would remove them from data.yaml.
           acquisition: fields.acquisition ?? null, annotation: fields.annotation ?? null,
           inclusion_criteria: fields.inclusion_criteria ?? '', preprocessing: fields.preprocessing ?? '',
-          limitations: fields.limitations ?? '', usage: fields.usage ?? null,
+          limitations: fields.limitations ?? '', intended_use: fields.intended_use ?? '', personal_data: fields.personal_data ?? '',
+          known_biases: fields.known_biases ?? '', split_method: fields.split_method ?? '', usage: fields.usage ?? null,
           related_publications: fields.related_publications ?? [], contact: fields.contact ?? null,
           language: fields.language ?? '', grants: fields.grants ?? [],
         }, organizationOptions)

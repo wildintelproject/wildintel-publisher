@@ -4285,6 +4285,10 @@ export interface components {
         ProductAuthor: {
             /** Affiliation */
             affiliation?: string | null;
+            /** Family Names */
+            family_names?: string | null;
+            /** Given Names */
+            given_names?: string | null;
             /** Name */
             name?: string | null;
             /** Orcid */
@@ -5444,13 +5448,19 @@ export interface components {
             inclusion_criteria?: string | null;
             /** Input Dir */
             input_dir: string;
+            /** Intended Use */
+            intended_use?: string | null;
             /** Keywords */
             keywords?: string[];
+            /** Known Biases */
+            known_biases?: string | null;
             /** Language */
             language?: string | null;
             license?: components["schemas"]["YoloLicense"] | null;
             /** Limitations */
             limitations?: string | null;
+            /** Personal Data */
+            personal_data?: string | null;
             /** Preprocessing */
             preprocessing?: string | null;
             publisher?: components["schemas"]["YoloPublisher"] | null;
@@ -5458,6 +5468,8 @@ export interface components {
             related_publications?: components["schemas"]["Publication"][];
             /** Session Task Id */
             session_task_id?: string | null;
+            /** Split Method */
+            split_method?: string | null;
             /** Title */
             title?: string | null;
             usage?: components["schemas"]["Usage"] | null;
@@ -5619,13 +5631,25 @@ export interface components {
         };
         /**
          * YoloAuthor
-         * @description An author of data.yaml.
+         * @description An author of data.yaml: a ``name``, or the ``given_names`` and the ``family_names`` apart (both).
+         *
+         *     Examples:
+         *         >>> YoloAuthor.model_validate({"given_names": "Ana María", "family_names": "López Pérez"}).name
+         *         'Ana María López Pérez'
+         *         >>> YoloAuthor.model_validate({"name": "Jane Doe"}).given_names is None
+         *         True
+         *         >>> YoloAuthor.model_validate({"name": "Jane Doe", "family_names": "Doe"}).family_names is None
+         *         True
          */
         YoloAuthor: {
             /** Affiliation */
             affiliation?: string | null;
+            /** Family Names */
+            family_names?: string | null;
+            /** Given Names */
+            given_names?: string | null;
             /** Name */
-            name: string;
+            name?: string | null;
             /** Orcid */
             orcid?: string | null;
             /** Ror */

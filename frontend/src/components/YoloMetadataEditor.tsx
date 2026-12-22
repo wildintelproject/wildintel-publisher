@@ -10,7 +10,7 @@ import YoloDocumentationEditor, { YoloGrantsEditor, YoloLanguageField } from './
 import { documentationFilled, notesFilled } from '../yoloDocumentation'
 import SectionTabs from './SectionTabs'
 import { tabId, tabPanelClass } from '../sectionTabs'
-import { authorIsBlank, authorIsInvalid, licenseIsInvalid, organizationPublisher, YOLO_SECTIONS, yoloRequirements } from '../yoloMetadata'
+import { authorIsBlank, authorIsInvalid, authorIsNotSplit, licenseIsInvalid, organizationPublisher, YOLO_SECTIONS, yoloRequirements } from '../yoloMetadata'
 
 const inputClass = 'w-full px-3 py-2.5 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
 const invalidInputClass = 'w-full px-3 py-2.5 text-sm rounded-lg border border-red-500 dark:border-red-500 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
@@ -288,17 +288,33 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
                   onClick={() => set('authors', value.authors.filter((_, j) => j !== i))}
                 >✕</button>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                 <div>
-                  <FieldLabel label="Name" required />
+                  <FieldLabel label="Given names" required />
                   <SuggestInput
-                    ariaLabel={`Author ${i + 1} name`}
+                    ariaLabel={`Author ${i + 1} given names`}
                     className={authorIsInvalid(author) ? invalidInputClass : inputClass}
-                    value={author.name ?? ''} onChange={(text) => setAuthor(i, 'name', text)}
+                    value={author.given_names ?? ''} onChange={(text) => setAuthor(i, 'given_names', text)}
                     options={availableAuthors.map((a) => ({ value: a.name ?? '', detail: a.affiliation ?? undefined, affiliation: a.affiliation ?? '', ror: a.ror ?? '' }))}
-                    onPick={(picked) => set('authors', value.authors.map((a, j) => (j === i ? { ...a, name: picked.value, affiliation: picked.affiliation, ror: picked.ror } : a)))}
+                    onPick={(picked) => set('authors', value.authors.map((a, j) => (
+                      j === i ? { ...a, name: picked.value, given_names: '', family_names: '', affiliation: picked.affiliation, ror: picked.ror } : a
+                    )))}
                   />
                 </div>
+                <div>
+                  <FieldLabel label="Family names" required />
+                  <input
+                    aria-label={`Author ${i + 1} family names`} className={authorIsInvalid(author) ? invalidInputClass : inputClass}
+                    value={author.family_names ?? ''} onChange={(e) => setAuthor(i, 'family_names', e.target.value)}
+                  />
+                </div>
+                {authorIsNotSplit(author) && (
+                  <p className={`${hintClass} sm:col-span-2`}>
+                    Saved as “{author.name}”. Fill in both fields so the repositories and the citation can tell the given names from the family names.
+                  </p>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <FieldLabel label="Organization" required={false} />
                   <input
@@ -325,7 +341,7 @@ export default function YoloMetadataEditor({ dataset, value, onChange, organizat
           ))}
         </div>
         {value.authors.some(authorIsInvalid) && (
-          <p className="text-xs text-red-600 dark:text-red-400 -mt-3">Every author needs a name.</p>
+          <p className="text-xs text-red-600 dark:text-red-400 -mt-3">Every author needs both its given names and its family names.</p>
         )}
         <div className="flex items-center gap-3 flex-wrap">
           <button

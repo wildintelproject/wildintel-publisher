@@ -5325,6 +5325,28 @@
             ],
             "title": "Affiliation"
           },
+          "family_names": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family Names"
+          },
+          "given_names": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given Names"
+          },
           "name": {
             "anyOf": [
               {
@@ -8269,12 +8291,34 @@
             "title": "Input Dir",
             "type": "string"
           },
+          "intended_use": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intended Use"
+          },
           "keywords": {
             "items": {
               "type": "string"
             },
             "title": "Keywords",
             "type": "array"
+          },
+          "known_biases": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Known Biases"
           },
           "language": {
             "anyOf": [
@@ -8307,6 +8351,17 @@
               }
             ],
             "title": "Limitations"
+          },
+          "personal_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Personal Data"
           },
           "preprocessing": {
             "anyOf": [
@@ -8346,6 +8401,17 @@
               }
             ],
             "title": "Session Task Id"
+          },
+          "split_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split Method"
           },
           "title": {
             "anyOf": [
@@ -9037,7 +9103,7 @@
         "type": "object"
       },
       "YoloAuthor": {
-        "description": "An author of data.yaml.",
+        "description": "An author of data.yaml: a ``name``, or the ``given_names`` and the ``family_names`` apart (both).\n\nExamples:\n    >>> YoloAuthor.model_validate({\"given_names\": \"Ana María\", \"family_names\": \"López Pérez\"}).name\n    'Ana María López Pérez'\n    >>> YoloAuthor.model_validate({\"name\": \"Jane Doe\"}).given_names is None\n    True\n    >>> YoloAuthor.model_validate({\"name\": \"Jane Doe\", \"family_names\": \"Doe\"}).family_names is None\n    True",
         "properties": {
           "affiliation": {
             "anyOf": [
@@ -9050,10 +9116,38 @@
             ],
             "title": "Affiliation"
           },
+          "family_names": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family Names"
+          },
+          "given_names": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given Names"
+          },
           "name": {
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           },
           "orcid": {
             "anyOf": [
@@ -9078,9 +9172,6 @@
             "title": "Ror"
           }
         },
-        "required": [
-          "name"
-        ],
         "title": "YoloAuthor",
         "type": "object"
       },

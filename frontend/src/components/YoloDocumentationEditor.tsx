@@ -177,6 +177,30 @@ export default function YoloDocumentationEditor({ value, onChange }: Props) {
             onChange={(e) => set('preprocessing', e.target.value)}
           />
         </Field>
+        <Field id="yolo-split-method" label="How the splits were made" hint="At random, by camera, by date…: whether the same place or the same day can be in two splits.">
+          <textarea
+            id="yolo-split-method" rows={3} className={inputClass} value={value.split_method ?? ''}
+            onChange={(e) => set('split_method', e.target.value)}
+          />
+        </Field>
+        <Field id="yolo-intended-use" label="Intended use" hint="What the dataset was made for, and what it should not be used for.">
+          <textarea
+            id="yolo-intended-use" rows={3} className={inputClass} value={value.intended_use ?? ''}
+            onChange={(e) => set('intended_use', e.target.value)}
+          />
+        </Field>
+        <Field id="yolo-personal-data" label="Personal data" hint="Whether the images show people, vehicles or places that identify someone, and what was done about it.">
+          <textarea
+            id="yolo-personal-data" rows={3} className={inputClass} value={value.personal_data ?? ''}
+            onChange={(e) => set('personal_data', e.target.value)}
+          />
+        </Field>
+        <Field id="yolo-known-biases" label="Known biases" hint="What the dataset is skewed by: few night photos, one dominant species, one habitat…">
+          <textarea
+            id="yolo-known-biases" rows={3} className={inputClass} value={value.known_biases ?? ''}
+            onChange={(e) => set('known_biases', e.target.value)}
+          />
+        </Field>
         <Field id="yolo-limitations" label="Limitations" hint="When the dataset should not be used or generalized.">
           <textarea
             id="yolo-limitations" rows={3} className={inputClass} value={value.limitations ?? ''}

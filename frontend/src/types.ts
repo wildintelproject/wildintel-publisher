@@ -67,6 +67,9 @@ export interface ConfigInfo {
 
 export interface ProductAuthor {
   name?: string
+  /** A person's given names, with `family_names`: both or neither. `name` is then "given family". */
+  given_names?: string | null
+  family_names?: string | null
   affiliation?: string | null
   /** The ORCID iD, such as 0000-0002-1825-0097. */
   orcid?: string | null
@@ -400,6 +403,10 @@ export interface YoloDataYamlMetadata {
   inclusion_criteria?: string | null
   preprocessing?: string | null
   limitations?: string | null
+  intended_use?: string | null
+  personal_data?: string | null
+  known_biases?: string | null
+  split_method?: string | null
   usage?: YoloUsage | null
   related_publications?: YoloPublication[]
   contact?: YoloContact | null

@@ -272,6 +272,12 @@ class Documentation(BaseModel):
     inclusion_criteria: Text = None
     preprocessing: Text = None
     limitations: Text = None
+    # What the datasets cards ask besides the limitations (Hugging Face, Croissant): for what it was made, whether it shows people,
+    # what it is known to be skewed by, and how it was divided into splits.
+    intended_use: Text = None
+    personal_data: Text = None
+    known_biases: Text = None
+    split_method: Text = None
     usage: Optional[Usage] = None
     related_publications: list[Publication] = Field(default_factory=list)
     contact: Optional[Contact] = None
@@ -295,7 +301,7 @@ class Documentation(BaseModel):
         """Whether there is something for the methodology: how it was acquired, chosen, processed, or what it cannot be used for."""
         return any(has_content(v) for v in (
             self.acquisition.model_dump() if self.acquisition else None, self.inclusion_criteria, self.preprocessing,
-            self.limitations,
+            self.limitations, self.intended_use, self.personal_data, self.known_biases, self.split_method,
         ))
 
     @property
@@ -431,7 +437,7 @@ def _section(title: str, body: Optional[str]) -> str:
 
 
 def render_methodology(title: str, documentation: Documentation) -> Optional[str]:
-    """The methodology: acquisition, inclusion, preprocessing and limitations.
+    """The methodology: acquisition, inclusion, preprocessing, the splits, the intended use, personal data, biases and limitations.
 
     Args:
         title: The title of the dataset.
@@ -461,6 +467,10 @@ def render_methodology(title: str, documentation: Documentation) -> Optional[str
     text += _section("Data acquisition", "\n\n".join(p for p in (acquisition.description if acquisition else None, when) if p))
     text += _section("Inclusion and exclusion criteria", documentation.inclusion_criteria)
     text += _section("Preprocessing", documentation.preprocessing)
+    text += _section("How the splits were made", documentation.split_method)
+    text += _section("Intended use", documentation.intended_use)
+    text += _section("Personal data", documentation.personal_data)
+    text += _section("Known biases", documentation.known_biases)
     text += _section("Limitations", documentation.limitations)
     return text
 

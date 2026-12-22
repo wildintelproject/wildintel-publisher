@@ -55,6 +55,7 @@ import json
 import logging
 import os
 import shutil
+import struct
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, NamedTuple, Optional
@@ -549,13 +550,39 @@ class YoloLicense(BaseModel):
 
 
 class YoloAuthor(BaseModel):
-    """An author of data.yaml."""
+    """An author of data.yaml: a ``name``, or the ``given_names`` and the ``family_names`` apart (both).
+
+    Examples:
+        >>> YoloAuthor.model_validate({"given_names": "Ana María", "family_names": "López Pérez"}).name
+        'Ana María López Pérez'
+        >>> YoloAuthor.model_validate({"name": "Jane Doe"}).given_names is None
+        True
+        >>> YoloAuthor.model_validate({"name": "Jane Doe", "family_names": "Doe"}).family_names is None
+        True
+    """
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    name: Annotated[str, Field(min_length=1)]
+    name: YamlText = None
+    given_names: YamlText = None
+    family_names: YamlText = None
     affiliation: YamlText = None
     orcid: YamlText = None
     ror: YamlText = None
+
+    @model_validator(mode="after")
+    def _a_name(self) -> "YoloAuthor":
+        """The names apart count only when both are there; a person has a name, written or made from them.
+
+        Raises:
+            ValueError: no name and no pair of names.
+        """
+        if not (self.given_names and self.family_names):
+            self.given_names = self.family_names = None
+        if not self.name and self.given_names:
+            self.name = f"{self.given_names} {self.family_names}"
+        if not self.name:
+            raise ValueError("an author needs a name, or its given and family names")
+        return self
 
     @field_validator("ror")
     @classmethod
@@ -727,11 +754,14 @@ def _resolve_authors(value) -> list:
                 author = YoloAuthor.model_validate({**entry, "orcid": None, "ror": None})
             except (ValidationError, TypeError):
                 continue
-        authors.append({"name": author.name, "affiliation": author.affiliation or "", **({"orcid": author.orcid} if author.orcid else {}),
-                        **({"ror": author.ror} if author.ror else {})})
+        authors.append({
+            "name": author.name, "affiliation": author.affiliation or "",
+            **({"given_names": author.given_names, "family_names": author.family_names} if author.given_names else {}),
+            **({"orcid": author.orcid} if author.orcid else {}), **({"ror": author.ror} if author.ror else {}),
+        })
     if authors:
         return authors
-    raise InvalidProduct("data.yaml has no 'authors' entry with a 'name' — add at least one before publishing.")
+    raise InvalidProduct("data.yaml has no 'authors' entry with a 'name' (or its 'given_names' and 'family_names') — add at least one before publishing.")
 
 
 NormalizedCoord = Annotated[float, Field(ge=0.0, le=1.0)]
@@ -1270,11 +1300,15 @@ DEEP_CHECKS = {
     "split_leakage": "No image is in more than one split",
     "repeated_images": "No image is repeated inside a split",
     "near_duplicates": "No image has a look-alike in another split",
+    "gps_images": "No image carries GPS coordinates",
 }
 MAX_LISTED_FAILURES = 1000
 # Two images are look-alikes when their 64-bit difference hashes differ in at most this many bits.
 NEAR_DUPLICATE_DISTANCE = 4
 _HASH_BITS = 64
+# The EXIF block of the position, and the tags of the latitude and the longitude in it.
+_EXIF_GPS_IFD = 0x8825
+_GPS_LATITUDE, _GPS_LONGITUDE = 2, 4
 
 
 def _scan_class_use(root: Path, config: YoloDataYaml, splits: list[str]) -> tuple[list[int], list[str], int]:
@@ -1345,6 +1379,54 @@ def _difference_hash(path: Path) -> Optional[int]:
         for column in range(8):
             value = (value << 1) | (pixels[row * 9 + column] > pixels[row * 9 + column + 1])
     return value
+
+
+def _has_gps(path: Path) -> Optional[bool]:
+    """Whether the EXIF data of an image says where it was taken, with a latitude or a longitude.
+
+    Only the header of the file is read, not the pixels.
+
+    Args:
+        path: The image.
+
+    Returns:
+        True or False, or None if the image cannot be read.
+    """
+    try:
+        with Image.open(path) as picture:
+            position = picture.getexif().get_ifd(_EXIF_GPS_IFD)
+    except (OSError, ValueError, SyntaxError, KeyError, struct.error, Image.DecompressionBombError):
+        return None
+    return _GPS_LATITUDE in position or _GPS_LONGITUDE in position
+
+
+def _run_gps_check(root: Path, splits: list[str]) -> dict:
+    """The check that no image has the position where it was taken in its EXIF data.
+
+    Args:
+        root: The root of the dataset.
+        splits: The splits.
+
+    Returns:
+        The record of the check.
+    """
+    images = _split_images(root, splits)
+    located = []
+    unreadable = 0
+    for _, relative, image in images:
+        found = _has_gps(image)
+        if found is None:
+            unreadable += 1
+        elif found:
+            located.append(relative)
+    left_out = f" {unreadable:,} image(s) could not be read and were left out." if unreadable else ""
+    return _deep_result(
+        "gps_images", not located,
+        f"No image carries GPS coordinates ({len(images):,} images read).{left_out}" if not located
+        else f"{len(located):,} of {len(images):,} image(s) carry GPS coordinates in their EXIF data, which tell where the photo was taken "
+             f"and would be published with it.{left_out}",
+        located, "Has a GPS latitude or longitude in its EXIF data.",
+    )
 
 
 def _near_twins(images: list[tuple[str, str, str, int]], distance: int = NEAR_DUPLICATE_DISTANCE) -> dict[str, tuple[str, int]]:
@@ -1480,6 +1562,8 @@ def run_deep_checks(directory: Path, checks: list[str]) -> list[dict]:
             ))
     if {"split_leakage", "repeated_images", "near_duplicates"} & set(checks):
         results += _run_content_checks(root, splits, checks)
+    if "gps_images" in checks:
+        results.append(_run_gps_check(root, splits))
     return results
 
 
@@ -2388,6 +2472,10 @@ class YoloEditableMetadata(BaseModel):
     inclusion_criteria: Optional[str] = None
     preprocessing: Optional[str] = None
     limitations: Optional[str] = None
+    intended_use: Optional[str] = None
+    personal_data: Optional[str] = None
+    known_biases: Optional[str] = None
+    split_method: Optional[str] = None
     usage: Optional[documentation.Usage] = None
     related_publications: list[documentation.Publication] = Field(default_factory=list)
     contact: Optional[documentation.Contact] = None

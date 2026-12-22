@@ -288,3 +288,29 @@ def test_the_readme_of_a_zenodo_or_b2share_record_does_not_say_only_the_archive_
         assert "makes up the record" not in readme
         assert "documents listed under *Documentation* below" in readme
 
+
+
+def test_an_author_with_given_and_family_names_goes_through_metadata_and_the_zenodo_export(tmp_path):
+    """The names apart travel from data.yaml to metadata.json, to the creators of Zenodo and to CITATION.cff, with the ORCID."""
+    import json
+
+    input_dir = _write_yolo_dataset(tmp_path / "yolo_dataset", authors=[
+        {"given_names": "Ana María", "family_names": "López Pérez", "affiliation": "UHU", "orcid": "0000-0002-1825-0097"},
+        {"name": "Wildlife Team"},
+    ])
+    output_dir = tmp_path / "zenodo_out"
+    _generate_metadata(input_dir)
+
+    authors = json.loads((input_dir / "metadata.json").read_text(encoding="utf-8"))["authors"]
+    assert authors[0]["given_names"] == "Ana María" and authors[0]["family_names"] == "López Pérez"
+    assert authors[0]["name"] == "Ana María López Pérez" and "given_names" not in authors[1]
+
+    result = runner.invoke(app, [
+        "zenodo", "prepare", "--input-dir", str(input_dir), "--output-dir", str(output_dir), "--self-contained",
+    ])
+    assert result.exit_code == 0, result.output
+    citation = yaml.safe_load((output_dir / "CITATION.cff").read_text(encoding="utf-8"))
+    assert citation["authors"][0] == {
+        "given-names": "Ana María", "family-names": "López Pérez", "affiliation": "UHU", "orcid": "https://orcid.org/0000-0002-1825-0097",
+    }
+    assert citation["authors"][1] == {"name": "Wildlife Team"}

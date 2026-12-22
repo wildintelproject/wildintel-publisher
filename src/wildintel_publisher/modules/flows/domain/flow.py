@@ -23,7 +23,7 @@ REPEATABLE_SOURCES = ("local", "zip", "archive")
 # As the assistant proposes them, for records that did not keep theirs.
 DEFAULT_CHECKS = {
     "image_labels": "warn", "orphan_labels": "warn", "class_use": "warn", "class_ids": "must",
-    "split_leakage": "warn", "repeated_images": "warn", "near_duplicates": "skip",
+    "split_leakage": "warn", "repeated_images": "warn", "near_duplicates": "skip", "gps_images": "must",
 }
 # What a configuration has when the recipe does not say.
 REPO_DEFAULTS = {"mirror_images": True, "output_mode": "prepared", "private": True}
