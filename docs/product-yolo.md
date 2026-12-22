@@ -21,10 +21,12 @@ be given to `wildintel-publisher` as a folder or a zip file on this computer, or
 
 Also, a dataset written as a single NDJSON file — or the address of one — is read; see [NDJSON](#ndjson) below.
 
-In every case, your own files are never modified: the app works on a copy of `data.yaml` and, where it
-has to arrange or download something, in a folder of its own. The command line reads a dataset in place,
-so it asks for a folder already in the layout below; the zip, the address and the NDJSON file are
-handled by the web app.
+!!! note "The source is never modified"
+    Whichever way a dataset is given, your own files are never modified: the app works on a copy of
+    `data.yaml` and, where it has to arrange or download something, in a folder of its own.
+
+The command line reads a dataset in place, so it asks for a folder already in the layout below; the zip, the
+address and the NDJSON file are handled by the web app.
 
 ## 2. Raw dataset layout
 
