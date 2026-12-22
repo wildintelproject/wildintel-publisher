@@ -4,6 +4,7 @@ import B2SharePublishForm, { SyncPidSection } from '../components/B2SharePublish
 import type { B2SharePublishConfig } from '../components/B2SharePublishForm'
 import CamtrapDPArchiveForm from '../components/CamtrapDPArchiveForm'
 import CompleteMetadataForm from '../components/CompleteMetadataForm'
+import SoftwareMetadataEditor from '../components/SoftwareMetadataEditor'
 import GBIFPublishForm, { GBIFSyncDoiSection } from '../components/GBIFPublishForm'
 import type { GBIFPublishConfig } from '../components/GBIFPublishForm'
 import GitCloneForm from '../components/GitCloneForm'
@@ -2406,6 +2407,13 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                 )
               )}
             </div>
+          )}
+
+          {summary && metadataComplete && productType === 'software' && (
+            <SoftwareMetadataEditor
+              key={download.path ?? ''} inputDir={download.path ?? ''} summary={summary} onSaved={setSummary}
+              sessionTaskId={sessionTaskId ?? undefined}
+            />
           )}
         </div>
       )}

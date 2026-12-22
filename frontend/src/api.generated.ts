@@ -4073,6 +4073,38 @@ export interface components {
             ror?: string | null;
         };
         /**
+         * ProductContributor
+         * @description Someone who took part, with the DataCite role Zenodo shows: a project leader, a rights holder, a contact person…
+         */
+        ProductContributor: {
+            /** Affiliation */
+            affiliation?: string | null;
+            /** Name */
+            name: string;
+            /** Orcid */
+            orcid?: string | null;
+            /**
+             * Type
+             * @default Other
+             * @enum {string}
+             */
+            type: "ContactPerson" | "DataCollector" | "DataCurator" | "DataManager" | "Distributor" | "Editor" | "HostingInstitution" | "Producer" | "ProjectLeader" | "ProjectManager" | "ProjectMember" | "RegistrationAgency" | "RegistrationAuthority" | "RelatedPerson" | "Researcher" | "ResearchGroup" | "RightsHolder" | "Sponsor" | "Supervisor" | "WorkPackageLeader" | "Other";
+        };
+        /**
+         * ProductGrant
+         * @description A grant of the funding of a record: Zenodo links the record to it by the DOI of the funder and the code of the grant.
+         */
+        ProductGrant: {
+            /** Code */
+            code: string;
+            /** Funder */
+            funder?: string | null;
+            /** Funder Doi */
+            funder_doi: string;
+            /** Title */
+            title?: string | null;
+        };
+        /**
          * ProductLicense
          * @description The ``license`` of metadata.json.
          */
@@ -4095,6 +4127,35 @@ export interface components {
             name: string;
             /** Website */
             website?: string | null;
+        };
+        /**
+         * ProductReference
+         * @description A publication related to a record: its citation and, if it has one, its DOI.
+         */
+        ProductReference: {
+            /** Citation */
+            citation: string;
+            /** Doi */
+            doi?: string | null;
+        };
+        /**
+         * ProductRelatedWork
+         * @description Another work of the ecosystem a record is related to: a dataset or a model it handles, its paper, its documentation.
+         */
+        ProductRelatedWork: {
+            /** Identifier */
+            identifier: string;
+            /**
+             * Relation
+             * @enum {string}
+             */
+            relation: "isCitedBy" | "cites" | "isSupplementTo" | "isSupplementedBy" | "isContinuedBy" | "continues" | "isDescribedBy" | "describes" | "hasVersion" | "isVersionOf" | "isNewVersionOf" | "isPreviousVersionOf" | "isPartOf" | "hasPart" | "isReferencedBy" | "references" | "isDocumentedBy" | "documents" | "isCompiledBy" | "compiles" | "isVariantFormOf" | "isOriginalFormOf" | "isIdenticalTo" | "isAlternateIdentifier" | "isReviewedBy" | "reviews" | "isDerivedFrom" | "isSourceOf" | "requires" | "isRequiredBy" | "isObsoletedBy" | "obsoletes";
+            /**
+             * Resource Type
+             * @default other
+             * @enum {string}
+             */
+            resource_type: "publication" | "dataset" | "software" | "model" | "image" | "video" | "poster" | "presentation" | "lesson" | "physicalobject" | "other";
         };
         /**
          * ProductSettings
@@ -5135,13 +5196,41 @@ export interface components {
         UpdateMetadataRequest: {
             /** Authors */
             authors?: components["schemas"]["ProductAuthor"][] | null;
+            /** Contact */
+            contact?: components["schemas"]["ProductAuthor"][] | null;
+            /** Contributors */
+            contributors?: components["schemas"]["ProductContributor"][] | null;
             /** Description */
             description?: string | null;
+            /** Development Status */
+            development_status?: string | null;
+            /** Documentation Url */
+            documentation_url?: string | null;
+            /** Grants */
+            grants?: components["schemas"]["ProductGrant"][] | null;
             /** Homepage */
             homepage?: string | null;
             /** Input Dir */
             input_dir: string;
+            /** Issue Tracker */
+            issue_tracker?: string | null;
+            /** Keywords */
+            keywords?: string[] | null;
+            /** Language */
+            language?: string | null;
             license?: components["schemas"]["ProductLicense"] | null;
+            /** Operating Systems */
+            operating_systems?: string[] | null;
+            /** Programming Languages */
+            programming_languages?: string[] | null;
+            /** References */
+            references?: components["schemas"]["ProductReference"][] | null;
+            /** Related Works */
+            related_works?: components["schemas"]["ProductRelatedWork"][] | null;
+            /** Repository Code */
+            repository_code?: string | null;
+            /** Requirements */
+            requirements?: string[] | null;
             /** Session Task Id */
             session_task_id?: string | null;
             /** Title */
