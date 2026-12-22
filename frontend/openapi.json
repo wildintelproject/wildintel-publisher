@@ -1395,6 +1395,97 @@
         "title": "ComparisonAnswer",
         "type": "object"
       },
+      "CompletenessAnswer": {
+        "additionalProperties": false,
+        "description": "How complete the description of a product is at each level, and what it lacks.",
+        "properties": {
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/CompletenessFindingAnswer"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/CompletenessLevelAnswer"
+            },
+            "title": "Levels",
+            "type": "array"
+          }
+        },
+        "required": [
+          "levels",
+          "findings"
+        ],
+        "title": "CompletenessAnswer",
+        "type": "object"
+      },
+      "CompletenessFindingAnswer": {
+        "additionalProperties": false,
+        "description": "What one check found.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "required",
+              "recommended",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "present": {
+            "title": "Present",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "level",
+          "key",
+          "label",
+          "present"
+        ],
+        "title": "CompletenessFindingAnswer",
+        "type": "object"
+      },
+      "CompletenessLevelAnswer": {
+        "additionalProperties": false,
+        "description": "How many checks of a level the product meets.",
+        "properties": {
+          "level": {
+            "enum": [
+              "required",
+              "recommended",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "met": {
+            "title": "Met",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "met",
+          "total"
+        ],
+        "title": "CompletenessLevelAnswer",
+        "type": "object"
+      },
       "ConfigFileAnswer": {
         "additionalProperties": false,
         "description": "A config the user can switch to.",
@@ -12880,6 +12971,78 @@
           }
         },
         "summary": "Authors",
+        "tags": [
+          "product"
+        ]
+      }
+    },
+    "/api/product/completeness": {
+      "get": {
+        "description": "How complete the description of a product is at the three levels, and what it lacks.\n\nOnly the required level has to be met to publish; the others are advice. A type without checks answers none.",
+        "operationId": "completeness_api_product_completeness_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "product_type",
+            "required": true,
+            "schema": {
+              "title": "Product Type",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletenessAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
+          }
+        },
+        "summary": "Completeness",
         "tags": [
           "product"
         ]

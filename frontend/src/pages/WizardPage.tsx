@@ -17,6 +17,7 @@ import type { HfhPublishConfig } from '../components/HFHPublishForm'
 import LocalDirectoryForm from '../components/LocalDirectoryForm'
 import YoloFolderSteps from '../components/YoloFolderSteps'
 import CardSourceStep from '../components/CardSourceStep'
+import CompletenessPanel from '../components/CompletenessPanel'
 import GalleryCardEditor from '../components/GalleryCardEditor'
 import { formOfGallery, galleryFormComplete, galleryOfForm, type GalleryForm } from '../galleryCard'
 import ModelCardEditor from '../components/ModelCardEditor'
@@ -2428,6 +2429,9 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
       {step === 4 && !publishStarted && (
         <div>
           {comparison && <div className="mb-4"><ComparisonNotice comparison={comparison} /></div>}
+          {download.path && (productType === 'software' || productType === 'ai_model' || productType === 'image_gallery') && (
+            <CompletenessPanel path={download.path} productType={productType} />
+          )}
           <StepChips chips={[
             { key: 'product', label: productLabel },
             ...((productType === 'yolo' ? yoloMetadata.title : summary?.title) ? [{ key: 'title', label: productType === 'yolo' ? yoloMetadata.title : summary?.title }] : []),

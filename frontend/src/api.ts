@@ -2,7 +2,7 @@ import type {
   AgoutiProject,
   AppSettings, AppSettingsUpdate,
   BrowseResult, Organization, ClassificationProject, DatapackageFields, DatapackageSummary, Deployment,
-  YoloDataYamlFields, YoloDataYamlMetadata, PreviousVersion, ProductAuthor, ModelCard, GalleryCard, ProductType,
+  YoloDataYamlFields, YoloDataYamlMetadata, PreviousVersion, ProductAuthor, ModelCard, GalleryCard, Completeness, ProductType,
   AppliedChanges, PublicationComparison, PublicationRecord, BackupContents, Restoration,
   Flow, FlowDecisions,
   ConfigInfo, VersionCheck, Report, ReportSummary, StructureCheck, DeepCheckResult, GBIFInstallation, OutputMode, PublishRepoConfig, ResearchProject, S3Remote, SessionSummary,
@@ -308,6 +308,8 @@ export const api = {
     post<{ status: 'valid' | 'invalid'; workingDir: string | null; sourceDir: string; datasetDir?: string | null; taskId: string; error: string | null }>(
       '/api/image-gallery/resolve-source', { path, session_task_id: sessionTaskId },
     ),
+  completeness: (path: string, productType: string) =>
+    req<Completeness>(`/api/product/completeness?path=${encodeURIComponent(path)}&product_type=${encodeURIComponent(productType)}`),
   galleryCard: (path: string) =>
     req<{ card: GalleryCard; images: { count: number; size: number; with_gps: number } }>(`/api/image-gallery/card?path=${encodeURIComponent(path)}`),
   updateGalleryCard: (inputDir: string, card: GalleryCard) =>

@@ -305,3 +305,27 @@ class GalleryCardAnswer(ExactAnswer):
 
     card: GalleryCard
     images: GalleryImagesAnswer
+
+
+class CompletenessFindingAnswer(ExactAnswer):
+    """What one check found."""
+
+    level: Literal["required", "recommended", "advanced"]
+    key: str
+    label: str
+    present: bool
+
+
+class CompletenessLevelAnswer(ExactAnswer):
+    """How many checks of a level the product meets."""
+
+    level: Literal["required", "recommended", "advanced"]
+    met: int
+    total: int
+
+
+class CompletenessAnswer(ExactAnswer):
+    """How complete the description of a product is at each level, and what it lacks."""
+
+    levels: list[CompletenessLevelAnswer]
+    findings: list[CompletenessFindingAnswer]

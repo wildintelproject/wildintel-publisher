@@ -104,6 +104,11 @@ description is there, at three levels, and `product completeness --input-dir DIR
 A field counts when the authors gave it: nothing is guessed. The command exits with an error only if a required field is
 missing. The checks are in `modules/products/domain/completeness.py`.
 
+In the web app, the step **Where do you want to publish it?** opens with a folded panel, *How complete the description is*,
+with the number of suggestions. Opened, it lists each level with what it has (✓) and what it lacks (✗). It reads what was
+saved in the working copy, so it reflects the editor after **Continue** or **Save the metadata**. It is advice only: it never
+blocks the step. The same answer is at `GET /api/product/completeness?path=…&product_type=…`.
+
 ## Publishing modes
 
 Every repository's export can be built in one of two modes:

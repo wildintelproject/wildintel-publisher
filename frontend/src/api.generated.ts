@@ -1085,6 +1085,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/product/completeness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Completeness
+         * @description How complete the description of a product is at the three levels, and what it lacks.
+         *
+         *     Only the required level has to be met to publish; the others are advice. A type without checks answers none.
+         */
+        get: operations["completeness_api_product_completeness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/product/organizations": {
         parameters: {
             query?: never;
@@ -2719,6 +2741,48 @@ export interface components {
             };
             /** Previous Version */
             previous_version: string | null;
+        };
+        /**
+         * CompletenessAnswer
+         * @description How complete the description of a product is at each level, and what it lacks.
+         */
+        CompletenessAnswer: {
+            /** Findings */
+            findings: components["schemas"]["CompletenessFindingAnswer"][];
+            /** Levels */
+            levels: components["schemas"]["CompletenessLevelAnswer"][];
+        };
+        /**
+         * CompletenessFindingAnswer
+         * @description What one check found.
+         */
+        CompletenessFindingAnswer: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "required" | "recommended" | "advanced";
+            /** Present */
+            present: boolean;
+        };
+        /**
+         * CompletenessLevelAnswer
+         * @description How many checks of a level the product meets.
+         */
+        CompletenessLevelAnswer: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "required" | "recommended" | "advanced";
+            /** Met */
+            met: number;
+            /** Total */
+            total: number;
         };
         /**
          * ConfigFileAnswer
@@ -8299,6 +8363,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthorAnswer"][];
+                };
+            };
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    completeness_api_product_completeness_get: {
+        parameters: {
+            query: {
+                path: string;
+                product_type: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletenessAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
