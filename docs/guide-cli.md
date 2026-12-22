@@ -490,3 +490,89 @@ Uploading <hfh-export-dir> to <your-user>/<dataset-slug> ...
 ```
 
 </div>
+
+## AI Model
+
+Identical shape to the AI Dataset — just a different `--product-type`. An AI Model (its weights and a `model.yaml`) is already
+a local directory, with the layout of [the AI Model page](product-ai-model.md#2-raw-model-layout).
+
+!!! note "`prepare` sends nothing"
+    `prepare` writes the whole export into its output folder and sends nothing, so you can read it before
+    running `upload`. What is in that folder is described in
+    [What gets published](product-ai-model.md#5-what-gets-published).
+
+### 1. Generate its common description
+
+<div class="termy">
+
+```console
+$ wildintel-publisher product generate-metadata --input-dir <model-dir> --product-type ai_model
+✔  metadata.json written to <model-dir> (ai_model):
+   title: <model title>
+   license: AGPL-3.0
+   authors: <author 1>
+   completeness: required 5/5, recommended 12/13, advanced 18/19
+   recommended still missing: at least 3 keywords
+   advanced still missing: license of its code
+```
+
+</div>
+
+The last lines say how complete the description is, and what is missing (see [How complete is the
+description](publishing-guide.md#how-complete-is-the-description)).
+
+### 2. Publish to Hugging Face Hub
+
+<div class="termy">
+
+```console
+$ export HF_TOKEN='hf_xxxxxxxxxxxxxxxxxxxxxxxxx'
+$ wildintel-publisher hfh prepare --input-dir <model-dir> --output-dir <hfh-export-dir>
+✔  HuggingFace Hub export prepared in <hfh-export-dir>
+$ wildintel-publisher hfh upload --output-dir <hfh-export-dir> --repo-id <your-user>/<model-slug>
+Uploading <hfh-export-dir> to <your-user>/<model-slug> ...
+✔  Uploaded to https://huggingface.co/<your-user>/<model-slug> (not tagged yet — see 'hfh release').
+$ wildintel-publisher hfh release --output-dir <hfh-export-dir> --repo-id <your-user>/<model-slug>
+```
+
+</div>
+
+It is a *model* repository: its address has no `datasets/` in it.
+
+### 3. Publish to Zenodo
+
+<div class="termy">
+
+```console
+$ export ZENODO_TOKEN='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+$ wildintel-publisher zenodo prepare --input-dir <model-dir> --output-dir <zenodo-export-dir>
+✔  Zenodo record prepared in <zenodo-export-dir>
+$ wildintel-publisher zenodo upload --output-dir <zenodo-export-dir>
+$ wildintel-publisher zenodo release --output-dir <zenodo-export-dir>   # irreversible
+```
+
+</div>
+
+The weights have nowhere else to link to, so a model is always published with them inside `ai_model.zip`: `--self-contained` is not
+needed. What reaches the record is in [Zenodo — AI Model](publishing-zenodo-ai-model.md).
+
+### 4. Publish to B2SHARE
+
+<div class="termy">
+
+```console
+$ export B2SHARE_TOKEN='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+$ wildintel-publisher b2share prepare --input-dir <model-dir> --output-dir <b2share-export-dir>
+✔  B2SHARE record prepared in <b2share-export-dir> (self-contained (with images, exactly like zenodo)).
+$ wildintel-publisher b2share upload --output-dir <b2share-export-dir> --community-id <community-uuid>
+$ wildintel-publisher b2share release --output-dir <b2share-export-dir>   # submits for review, not immediate
+```
+
+</div>
+
+What reaches the record is in [B2SHARE — AI Model](publishing-b2share-ai-model.md).
+
+### 5. Cross-reference the DOIs back into Hugging Face Hub
+
+The same two commands as for the AI Dataset: `zenodo sync-doi` and `b2share sync-pid`, each with `--hfh-output-dir
+<hfh-export-dir>`, followed by `hfh upload`, as in the last step of the AI Dataset above.

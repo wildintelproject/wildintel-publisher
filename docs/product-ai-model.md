@@ -641,7 +641,7 @@ size, base model and number of classes) with the classes, and then the intended 
 data, the code, the limitations and the list of the documents that go beside it. It ends with how the record is laid out, how
 to verify the files, the funding of the project and the grants of the model, the license and how to cite it. On Hugging Face Hub it starts with a
 header with the license, the name and the keywords of the model, which the Hub reads; in the export for Zenodo and B2SHARE it does not, so that
-the description of the record starts with the title. A section whose key is missing is not written.
+it starts with the title. A section whose key is missing is not written.
 
 ### 5.2 The files of the export
 
@@ -672,7 +672,8 @@ documents can be read without downloading the weights. A document with nothing t
 [`task`](#task), [`architecture`](#architecture), [`classes`](#classes), [`intended_use`](#intended_use), [`metrics`](#metrics),
 [`training_dataset`](#training_dataset), [`code_url`](#code_url), [`limitations`](#limitations) and [`grants`](#grants).
 
-The description of the record, see [5.1](#51-the-description).
+The main document of the record, see [5.1](#51-the-description). The `description` field of the records of Zenodo and B2SHARE is the
+[`description`](#description) key, not this file.
 
 #### `CITATION.cff` {#file-citation}
 
@@ -741,9 +742,9 @@ files, not the contents of the zip.
 
 | Repository | What is stored there | Guide |
 |---|---|---|
-| **Hugging Face Hub** | A **model** repository (not a dataset one): the files as they are (`model.yaml`, `weights/`, `additional_info/`) and a `documentation/` folder with the documents, plus the README as its model card | [Publishing to Hugging Face Hub](publishing-hfh.md) |
-| **Zenodo** | A record of the type *Model* with the files of the export above. The record links to the training dataset (*isDerivedFrom*), to the code (*isSupplementedBy*) and to its base model (*isDerivedFrom*), if `model.yaml` names them | [Publishing to Zenodo](publishing-zenodo.md) |
-| **B2SHARE** | The same files as Zenodo, in a record of EUDAT | [Publishing to B2SHARE](publishing-b2share.md) |
+| **Hugging Face Hub** | A **model** repository (not a dataset one): the files as they are (`model.yaml`, `weights/`, `additional_info/`) and a `documentation/` folder with the documents, plus the README as its model card | [What gets stored on Hugging Face Hub](publishing-hfh-ai-model.md) |
+| **Zenodo** | A record of the type *Model* with the files of the export above. The record links to the training dataset (*isDerivedFrom*), to the code (*isSupplementedBy*) and to its base model (*isDerivedFrom*), if `model.yaml` names them | [What gets stored in Zenodo](publishing-zenodo-ai-model.md) |
+| **B2SHARE** | The same files as Zenodo, in a record of EUDAT | [What gets stored in B2SHARE](publishing-b2share-ai-model.md) |
 | **GBIF** | — | — |
 
 ---

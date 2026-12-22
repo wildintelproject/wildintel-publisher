@@ -58,7 +58,7 @@ example per product type — see:
 |---|---|
 | [Camtrap DP](publishing-zenodo-camtrapdp.md) | ✅ Available |
 | [AI Dataset](publishing-zenodo-yolo.md) | ✅ Available |
-| [AI Model](product-ai-model.md) | ✅ Available |
+| [AI Model](publishing-zenodo-ai-model.md) | ✅ Available |
 | [Image Gallery](product-image-gallery.md) | ✅ Available |
 
 Each link details exactly what ends up stored in the Zenodo record for that product

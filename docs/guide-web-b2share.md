@@ -41,8 +41,9 @@ you to fill in the following fields:
 
 Unlike Zenodo, B2SHARE only *submits* the record for moderator review — its PID/DOI may
 not be known yet once the wizard finishes (see the "When it's done" step of the
-[Software Application](guide-web-software.md#7-when-its-done) or
-[AI Dataset](guide-web-yolo.md#8-when-it-is-done) walkthrough).
+[Software Application](guide-web-software.md#7-when-its-done),
+[AI Dataset](guide-web-yolo.md#8-when-it-is-done) or
+[AI Model](guide-web-ai-model.md#8-when-it-is-done) walkthrough).
 
 ## Sync PID/DOI to Hugging Face Hub
 
