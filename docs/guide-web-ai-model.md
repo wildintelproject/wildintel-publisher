@@ -1,0 +1,215 @@
+# Web App User Guide — AI Model
+
+The `wildintel-publisher` web app makes it easy to publish an AI Model (its weights and the description of what it does) —
+a step-by-step wizard, screen by screen, with no commands involved. See the [Publishing Guide](publishing-guide.md) for the
+concepts referenced along the way (locking, the generic pipeline). Before starting, make sure every repository account you
+plan to use is ready — see [Before you start](guide-web.md#before-you-start).
+
+The wizard has four steps, shown in a bar at the top: **Product Type**, **Source**, **Metadata** and **Publish**. Nothing is
+published until the very last button of the last step.
+
+---
+
+## 1. Choose what to publish
+
+On the wizard's first screen, pick **AI Model**.
+
+![Choosing the AI Model product type](img/web/model-product-type.png)
+
+## 2. Select the model
+
+The model already exists: the app does not train it, it only reads it. You can give it as a folder or a zip file on this
+computer, or as the address of a zip (see [the layout it must have](product-ai-model.md#2-raw-model-layout)). A folder on
+this computer is read where it is; for an address, the app downloads the zip into a folder of its own, and refuses an
+address that carries a user and a password.
+
+Type the path or the address in the *Folder, zip file or URL* field, or use **Folder…** or **ZIP…** to choose it, and press
+**Read**. The app looks for the weights in `weights/`; `model.yaml` and `additional_info/` are optional, and nothing else is
+published. If the folder does not hold a model, the reason is shown in red under the field. When it is read, the message
+*Model read. Go on to describe it.* appears and **Next** is enabled.
+
+!!! note "The source is never modified"
+    Your original files are never modified: the app works on a copy of `model.yaml` and links the weights from where they
+    are. What you write in the next step is saved to that copy, not to your folder.
+
+![Selecting the model](img/web/model-source.png)
+
+Unlike an AI Dataset, there are no checks to choose or run: the weights are never opened, so there is nothing in them to
+check. What is checked in `model.yaml` (see [Validation](product-ai-model.md#4-validation)) is checked as you fill in the
+form and when you leave it.
+
+## 3. Describe the model
+
+The metadata step has two parts, one after the other: **1. What are you publishing?** and **Describe your model**. For a new
+version of a model there is one more in between, **Find the previous publication**. Each part stays locked until the one
+before it is done; once it is, it shows a summary of what you answered and a pencil to change it. A row of chips above the
+heading recalls what was chosen in the steps before.
+
+### 3.1 Is it new or a new version?
+
+The first part asks it with two cards: *New dataset* (a new record is created in each repository) and *New version of an
+existing dataset* (the existing records are linked to their new versions). The cards say *dataset* because they are the same
+for every product type; for a model they mean a new model or a new version of a model.
+
+![New or new version](img/web/model-metadata-kind.png)
+
+For a **new version** there is one more part, **Find the previous publication**:
+
+1. Choose the repository where it was published (Hugging Face Hub, Zenodo or B2SHARE).
+2. Type its identifier, or pick it from what you already published there (**List what I published here**, using the saved
+   credentials).
+
+    ![Listing what was published in a repository](img/web/model-previous-list.png)
+
+3. Press **Find previous publication**. The wizard finds the rest through the links the earlier publish left between the
+   repositories, always picking each record's latest version, and lists what it found with a *Found* badge.
+
+    ![The previous publication, found in three repositories](img/web/model-previous-found.png)
+
+It then suggests the next version number, and refuses one that is not newer than the last published one (the numbers are
+compared as numbers, so `1.10` is newer than `1.9`; see [`version`](product-ai-model.md#version)). Every repository's form
+is pre-filled: the same Hugging Face Hub repository, and the Zenodo or B2SHARE record to create the new version from.
+
+For a **new model** there is nothing to look for: it goes straight on to the description. The repository forms hide the
+fields about a previous publication, and the Hugging Face Hub form warns if the repository you type already exists.
+
+### 3.2 Fill in the description
+
+The last part, **Describe your model**, is a form in four sections, one shown at a time. Above it a note says that *your
+changes are saved to a working copy* and the original folder is never changed. The list at the top says the state of each
+section: a green tick when what it requires is there, *Required* while it is not, and *Optional* or the number of fields
+filled in for the rest. Each field is explained, with its example, in [the fields of `model.yaml`](product-ai-model.md#32-the-fields).
+
+1. **Overview & Core:** the weights found (their names and sizes, listed above the form and not editable), and then the
+   [title](product-ai-model.md#title), [description](product-ai-model.md#description),
+   [version](product-ai-model.md#version) and [license](product-ai-model.md#license) (an SPDX identifier, with suggestions as
+   you type), the [task](product-ai-model.md#task), [architecture](product-ai-model.md#architecture),
+   [framework](product-ai-model.md#framework), [input size](product-ai-model.md#input_size) and
+   [parameters](product-ai-model.md#parameters), the [classes](product-ai-model.md#classes) (one per line, in the order of
+   their numbers), the [metrics](product-ai-model.md#metrics) (one per line, as `name: value`), the
+   [language](product-ai-model.md#language), the [keywords](product-ai-model.md#keywords), the
+   [base model](product-ai-model.md#base_model) (name, address and license) and, under *The weights*, what their files do not
+   say: the numerical precision, the FLOPs and the date they were generated.
+
+    ![Overview & Core](img/web/model-describe-overview.png)
+
+2. **Credits & Rights:** the [authors](product-ai-model.md#authors), each with a name, an affiliation, an ORCID and the ROR
+   of the affiliation (**+ Add an author** adds a row and **Remove** takes one out), and the
+   [contact](product-ai-model.md#contact) (name and email).
+
+    ![Credits & Rights](img/web/model-describe-credits.png)
+
+3. **Funding & Notes:** the [grants](product-ai-model.md#grants) (the DOI of the funder, the code of the grant, and the funder
+   and the project, which are optional), the [training dataset](product-ai-model.md#training_dataset), the
+   [link to the code](product-ai-model.md#code_url) and the [license of the code](product-ai-model.md#code_license), the
+   [related publications](product-ai-model.md#related_publications) (a citation and a DOI each) and, under *Use and limits*, the
+   [intended use](product-ai-model.md#intended_use), the [out-of-scope use](product-ai-model.md#out_of_scope), the
+   [limitations](product-ai-model.md#limitations) and the [ethical considerations](product-ai-model.md#ethics).
+
+    ![Funding & Notes](img/web/model-describe-funding.png)
+
+4. **Documentation:** how it was trained ([`training`](product-ai-model.md#training)), how it was measured
+   ([`evaluation`](product-ai-model.md#evaluation), with the results by class, one class per line), how an image goes in and
+   what comes out ([`inference`](product-ai-model.md#inference), with an example of use) and what it takes to run it
+   ([`usage`](product-ai-model.md#usage), with the dependencies one per line).
+
+    ![Documentation](img/web/model-describe-documentation.png)
+
+A field that is wrong is marked, with what is expected: a metric must be written as `name: value`, the training dataset must be
+a DOI or a web address, the link to the code and the address of the base model must be web addresses, the contact email must
+be an email, and each grant needs the DOI of its funder and its code.
+
+The **Continue** button, at the bottom, leaves the step: it waits until what is required is there (a title, a description, a
+version newer than the last published one, a license and at least one author with a name) and nothing is marked as wrong. It saves
+the description to the working copy and goes straight on to choosing the repositories. **Back** returns to the part before it.
+
+The editor does not show the publisher and the rights holder. If your `model.yaml` has them, they are kept as they are; to
+add or change them, edit the file ([`publisher`](product-ai-model.md#publisher),
+[`copyright_holders`](product-ai-model.md#copyright_holders)).
+
+## 4. Choose where to publish and in what order
+
+The last step, **Publish**, starts with two parts, one after the other.
+
+**1. Where do you want to publish it?** One card per repository. **Zenodo** is mandatory here: it is selected from the start
+and cannot be deselected, because its DOI is always the one used to cite the model. **Hugging Face Hub** and **B2SHARE
+(EUDAT)** are optional alongside it. GBIF is not offered, because it is not a fit for this product type (see
+[Publishing to GBIF](publishing-gbif.md#4-what-can-i-publish-here)). **Continue** goes on to the publish order.
+
+![Choosing the repositories](img/web/model-publish-repos.png)
+
+**2. In what order?** The first repository publishes your model as it is; each next one continues from what the one before it
+produced, for example with the DOI that Zenodo has just created. Reorder them by dragging or with the arrows. With one
+repository selected there is nothing to order. Publishing to Zenodo *before* Hugging Face Hub puts Zenodo's DOI in the Hugging
+Face citation; publishing to Hugging Face Hub before Zenodo lets Zenodo's record link back to it.
+
+![Choosing the order](img/web/model-publish-order.png)
+
+The weights always travel together with `model.yaml`: there is no external repository for them to link to, so the forms do not
+offer a Mirror/Link choice. Hugging Face Hub gets `model.yaml`, `weights/` and `additional_info/` as loose files, with the
+documents in a `documentation/` folder; Zenodo and B2SHARE get them bundled in a single `ai_model.zip`, with the documents
+beside it (see [what each stores](product-ai-model.md#6-where-it-can-be-published)).
+
+## 5. Check the settings
+
+The screen **Check the settings** has one numbered panel per repository, in the order you chose. The usual choices are already
+filled in: change only what you need. Each panel shows a one-line summary of what it will do, or *Not reviewed yet*; open it,
+review its form and confirm. **Back** returns to the panel before it, or to the publish order from the first one. A panel
+says what gets uploaded (for Zenodo: *The whole model, in one zip. model.yaml, the weights and any additional information.
+No source code.*) and what you get back when it finishes, which the next repository starts from. Each repository has its own
+form, described field by field, with a screenshot, in its own page: [Hugging Face Hub](guide-web-hfh.md),
+[Zenodo](guide-web-zenodo.md), [B2SHARE](guide-web-b2share.md).
+
+![Checking the settings of each repository](img/web/model-publish-settings.png)
+
+## 6. Ready to publish
+
+Below the panels, **Ready to publish** lists the repositories in order, each with its summary. It says *Nothing is published
+until you press the button below*, and it has one more thing:
+
+- **Practice run.** A switch, off by default. When it is on, nothing is uploaded or created, the DOIs are made up and no tokens
+  are needed: it goes through the whole process to show you what would happen, and leaves the generated files in a folder you
+  can read.
+
+The button reads **Start publishing** (or **Start practice run**), and it stays disabled until every repository has been
+reviewed. **Back** returns to the choice of repositories and their order.
+
+![Ready to publish](img/web/model-publish-ready.png)
+
+## 7. Publishing
+
+A live view shows one repository after another, in the order you chose, with the one running now ("Publishing to Zenodo (1 of
+3)") and which one is next, or that it is the last. Each repository goes through three steps with their own progress:
+*Prepare the files*, *Upload to the repository* and, last, *Publish the repository* on Hugging Face Hub or *Get the DOI* on
+Zenodo and B2SHARE. When Zenodo or B2SHARE go before Hugging Face Hub, their DOI is written into its citation file as part of the
+run. You can leave the page open and come back.
+
+- **Stop** ends the run after the step that is running. What was already published stays published, and the repositories that
+  had not started are not touched.
+- **If one fails**, the error is shown with two buttons: **Back**, and **Retry failed repositories**, which runs again only
+  those that did not finish.
+
+![Publishing, repository by repository](img/web/model-publishing.png)
+
+## 8. When it is done
+
+The final screen, **All done!** (or **Practice run complete!** for a practice run), says when it finished and how long it
+took, and lists **Where it is now**: for each repository, its status (*Published*, or *Simulated*), its address with **Copy
+link** and **Open in…** buttons, and its DOI or PID. It also shows **Your copy of the prepared package**, with an **Open
+folder** button.
+
+![All done](img/web/model-done.png)
+
+If Zenodo and/or B2SHARE were published *without* Hugging Face Hub in the same run, a section **Add this DOI to a dataset
+published earlier** (it says *dataset* for every product type) lets you put the DOI or PID into an already-published Hugging Face Hub export (see
+[Zenodo](guide-web-zenodo.md#sync-doi-to-hugging-face-hub) and
+[B2SHARE](guide-web-b2share.md#sync-piddoi-to-hugging-face-hub)). It is not available for a practice run, because it would
+perform a real Hugging Face Hub upload.
+
+What you published stays listed under **Published** in the top bar, on this computer.
+
+## References
+
+- [AI Model](product-ai-model.md) — the layout, the `model.yaml` keys and what is published.
+- Hugging Face, [Model cards](https://huggingface.co/docs/hub/model-cards) — the description the wizard writes for the Hub.
+- Hugging Face, [Digital Object Identifier (DOI)](https://huggingface.co/docs/hub/doi) — the Hub can generate a DOI for a repository on request.

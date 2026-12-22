@@ -24,7 +24,7 @@ inside the only folder it holds.
     weights, in a folder of its own. What you write in the editor is not saved back to your folder.
 
 It can be published to Hugging Face Hub, Zenodo and B2SHARE; the web app always includes Zenodo (see
-[6](#6-where-it-can-be-published)).
+[6](#6-where-it-can-be-published)). The [web guide](guide-web-ai-model.md) goes through the app step by step.
 
 ---
 
@@ -38,7 +38,7 @@ my-model/
 │   └── shapes.pt
 ├── additional_info/    optional: curves, confusion matrix, profiles…
 │   └── results.csv
-└── train.py            anything else is left out of the publication, and named in a warning
+└── train.py            anything else is left out of the publication
 ```
 
 `model.yaml` is explained in [3](#3-metadata); a complete one, and the folder above, are in `examples/ai_model/full`.
@@ -74,7 +74,7 @@ training curves (`results.csv`), a confusion matrix or a profile.
 ### What is left out
 
 Only `model.yaml`, `weights/` and `additional_info/` are published. Anything else in the folder, such as the code that
-trained the model, is left out, and the tool says which entries were not published.
+trained the model, is left out. When the export is built, the command line prints which entries were not published; the web app writes it in its log and does not show it on screen.
 
 ---
 
