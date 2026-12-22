@@ -3464,7 +3464,9 @@ statistics of the dataset (<code>classes</code>, <code>statistics</code> and <co
 nothing is written in its place.</p>
 <p><strong>Extra files.</strong> Anything in your dataset's root that is not <code>data.yaml</code>, <code>images/</code> or <code>labels/</code> (lists,
 statistics, a spreadsheet…) is gathered under <code>additional_info/</code>, so it never collides with a generated file.
-A dataset's own <code>additional_info/</code> is copied as it is. Hidden files and folders, and whatever is in <code>images/</code> or
+A dataset's own <code>additional_info/</code> is copied as it is when nothing else is loose in the root; if there are loose
+files too, they are gathered under <code>additional_info/</code> and the dataset's own folder goes one level down, as
+<code>additional_info/additional_info/</code>, so that nothing is overwritten. Hidden files and folders, and whatever is in <code>images/</code> or
 <code>labels/</code> outside the splits, are not published (the second is reported as a warning).</p>
 <p>There is no privacy flag per image: every image under <code>images/</code> is treated as publishable, so check that you
 are allowed to publish all of them before you start. Whatever the publishing mode, every export includes <code>data.yaml</code>,
