@@ -688,6 +688,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-complete-is-the-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How complete is the description
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#publishing-modes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -725,6 +736,17 @@
     <span class="md-ellipsis">
       
         Two ways to publish
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
       
     </span>
   </a>
@@ -1822,6 +1844,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-complete-is-the-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How complete is the description
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#publishing-modes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1859,6 +1892,17 @@
     <span class="md-ellipsis">
       
         Two ways to publish
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
       
     </span>
   </a>
@@ -1971,6 +2015,37 @@ description to registering a dataset in the GBIF Registry that points at a URL y
 already host elsewhere (see <a href="../publishing-gbif/">Publishing to GBIF</a>); there is no
 <code>prepare</code>/<code>upload</code> pair for it, and no publishing mode to choose.</p>
 </div>
+<h2 id="how-complete-is-the-description">How complete is the description</h2>
+<p>For a software application, an AI model and an image gallery, <code>product generate-metadata</code> ends by saying how much of the
+description is there, at three levels, and <code>product completeness --input-dir DIR --product-type TYPE</code> lists every check:</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>What it is</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>required</td>
+<td>title, description, version, license, authors</td>
+<td>Without it the product cannot be published</td>
+</tr>
+<tr>
+<td>recommended</td>
+<td>what a record needs to be found, cited and understood: keywords (three at least), language, an ORCID, a contact, funding, and what is proper to the type</td>
+<td>Only reported</td>
+</tr>
+<tr>
+<td>advanced</td>
+<td>what makes it reproducible and reusable by someone who was not there: install and usage of a software, seed, split and thresholds of a model, acquisition, processing and ethics of a gallery</td>
+<td>Only reported</td>
+</tr>
+</tbody>
+</table>
+<p>A field counts when the authors gave it: nothing is guessed. The command exits with an error only if a required field is
+missing. The checks are in <code>modules/products/domain/completeness.py</code>.</p>
 <h2 id="publishing-modes">Publishing modes</h2>
 <p>Every repository's export can be built in one of two modes:</p>
 <ul>
@@ -2055,6 +2130,12 @@ relying on it being (or not being) reversible:</p>
 </ul>
 <p>Each guide has a section per product type, with the exact steps to publish it to every
 repository.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://www.go-fair.org/fair-principles/">FAIR principles</a>: the findable, accessible, interoperable and reusable record the recommended and advanced levels aim at.</li>
+<li><a href="https://huggingface.co/docs/hub/model-cards">Hugging Face model cards</a> and <a href="https://codemeta.github.io/">CodeMeta</a>: the fields that the model and software checks are taken from.</li>
+<li><a href="https://schema.datacite.org/">DataCite Metadata Schema</a>: required, recommended and optional properties, the same idea of levels.</li>
+</ul>
 
 
 

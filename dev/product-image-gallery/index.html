@@ -614,6 +614,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="catalog.csv">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-privacycoordinates-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What privacy.coordinates does
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1830,6 +1847,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="catalog.csv">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-privacycoordinates-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What privacy.coordinates does
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1934,9 +1968,10 @@ WebP, GIF and BMP are taken; anything else is left out. They are published under
 <a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="nt">processing: What was done to them</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cropping, resizing, anonymising.</span>
 <a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="nt">privacy</span><span class="p">:</span>
 <a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="w">  </span><span class="nt">coordinates</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">generalized</span><span class="w">   </span><span class="c1"># exact, generalized or omitted</span>
-<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="w">  </span><span class="nt">strip_gps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">            </span><span class="c1"># removes the GPS position from the copies in the publication</span>
-<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="w">  </span><span class="nt">notes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Positions rounded to 0.1 degrees.</span>
-<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="nt">ethics</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Who was asked, what permits there were, what was left out.</span>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="w">  </span><span class="nt">coordinate_decimals</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span><span class="w">     </span><span class="c1"># decimals the catalog keeps if it is generalized (2 is about a kilometre)</span>
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="w">  </span><span class="nt">strip_gps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">            </span><span class="c1"># removes the GPS position from the copies in the publication</span>
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="w">  </span><span class="nt">notes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Positions rounded to 0.1 degrees.</span>
+<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a><span class="nt">ethics</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Who was asked, what permits there were, what was left out.</span>
 </code></pre></div>
 <p>A key not listed here is refused.</p>
 <h2 id="catalogcsv">catalog.csv</h2>
@@ -1991,6 +2026,33 @@ written:</p>
 </table>
 <p>The species and the tags are descriptive: there is no confidence, no method of classification and no box. A row that
 matches no image, a file named twice, a date that is not ISO 8601 or a latitude out of range is refused, saying which.</p>
+<h3 id="what-privacycoordinates-does">What <code>privacy.coordinates</code> does</h3>
+<p>It is not only a statement: it is applied to the <code>catalog.csv</code> that is published (the file in the zip, <code>image_catalog.csv</code>
+and the quality report), and your own file is not changed.</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>The published catalog</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exact</code>, or nothing</td>
+<td><code>latitude</code> and <code>longitude</code> as you wrote them</td>
+</tr>
+<tr>
+<td><code>generalized</code></td>
+<td>rounded to <code>coordinate_decimals</code> places (2 by default)</td>
+</tr>
+<tr>
+<td><code>omitted</code></td>
+<td>without the two columns</td>
+</tr>
+</tbody>
+</table>
+<p>The GPS in the EXIF data of the images is separate: use <code>strip_gps</code> for it. If you say <code>generalized</code> or <code>omitted</code> and
+the images still carry a position, the command says so.</p>
 <h2 id="what-the-images-say-of-themselves">What the images say of themselves</h2>
 <p>Whatever you write, the publication computes from the files, and never from anywhere else, the format, the size, the
 width and height, the media type (<code>image/jpeg</code>), whether the EXIF data holds a GPS position, and the SHA-256 of each image.</p>
