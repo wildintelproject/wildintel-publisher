@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { groupFilled, MODEL_LICENSES, MODEL_SECTIONS, modelFormProblems, type Group, type GroupName, type ModelForm } from '../modelCard'
 import type { ProductAuthor } from '../types'
 import { isNewerVersion } from '../versions'
+import SectionTabs from './SectionTabs'
+import { tabId, tabPanelClass } from '../sectionTabs'
 import Notice, { StatusIcon } from './Notice'
 import { YoloGrantsEditor, YoloLanguageField } from './YoloDocumentationEditor'
 
@@ -122,29 +124,17 @@ export default function ModelCardEditor({ value, onChange, weights, previousVers
 
   return (
     <div className="space-y-5">
-      <div className="space-y-1" role="tablist" aria-label="Sections of the model">
-        {MODEL_SECTIONS.map((item, index) => (
-          <button
-            key={item.id} type="button" role="tab" aria-selected={section === index} onClick={() => setSection(index)}
-            className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-xl border text-left transition-colors ${section === index
-              ? 'border-blue-500/60 bg-blue-500/10' : 'border-transparent hover:bg-zinc-100 dark:hover:bg-zinc-800/60'}`}
-          >
-            <span className="font-mono text-xs text-blue-600 dark:text-blue-400">{String(index + 1).padStart(2, '0')}</span>
-            <span className="flex-1 text-base font-semibold text-zinc-900 dark:text-zinc-100">{item.title}</span>
-            {status(index)}
-          </button>
-        ))}
-      </div>
       <Notice kind="info">Your changes are saved to a working copy. The original folder is never changed.</Notice>
 
-      <div key={section} ref={contentRef} className="section-enter space-y-5">
-        <div>
-          <span className="inline-flex items-center gap-2 px-3 py-1 text-xs font-mono rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
-            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-blue-500" />
-            {String(section + 1).padStart(2, '0')} / {String(MODEL_SECTIONS.length).padStart(2, '0')} · {MODEL_SECTIONS[section].title}
-          </span>
-          <h3 className="mt-2 text-2xl font-bold text-zinc-900 dark:text-zinc-100">{MODEL_SECTIONS[section].title}</h3>
-        </div>
+      <div>
+        <SectionTabs
+          ariaLabel="Sections of the model" section={section} onChange={setSection}
+          tabs={MODEL_SECTIONS.map((item, index) => ({ id: item.id, title: item.title, status: status(index) }))}
+        />
+        <div
+          key={section} ref={contentRef} id="section-tab-panel" role="tabpanel" aria-labelledby={tabId(MODEL_SECTIONS[section].id)}
+          className={`section-enter space-y-5 ${tabPanelClass}`}
+        >
 
         {section === 0 && (
           <div className="space-y-5">
@@ -316,6 +306,7 @@ export default function ModelCardEditor({ value, onChange, weights, previousVers
             ))}
           </div>
         )}
+        </div>
       </div>
     </div>
   )
@@ -323,7 +314,7 @@ export default function ModelCardEditor({ value, onChange, weights, previousVers
 
 /** The green tick of a section that is ready. */
 function Tick() {
-  return <span role="img" aria-label="Complete" className="text-emerald-500"><StatusIcon kind="success" className="h-6 w-6" /></span>
+  return <span role="img" aria-label="Complete" className="text-emerald-500"><StatusIcon kind="success" className="h-5 w-5" /></span>
 }
 
 /** What a section still lacks. */

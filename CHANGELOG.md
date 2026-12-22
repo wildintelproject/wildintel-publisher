@@ -40,6 +40,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 
 ### Changed
 - Software: a git tag for the version is required to publish. Without it `zenodo prepare` and `b2share prepare` refuse, saying which tags were looked for, the web app keeps **Next** disabled, and `release_tag` is a required check of `product completeness`. A tag the repository itself has now counts, not only one on its remote (#173).
+- Web: the sections of the AI dataset, AI model and software metadata editors are tabs, the open one joined to its panel, instead of a list of rows (#171).
 - The examples of AI Datasets are in `examples/ai_datasets`, one folder per format: `ultralytics` (what was `examples/yolo`), `roboflow`, and `ndjson` (an illustration: reading it is #130).
 - **Settings** groups Trapper and Agouti under **Sources**, and organizations and authors under **Entities** (#119).
 - Web: no route is a coroutine, as in the other WildINTEL apps; publications and downloads run on threads of their own.
@@ -51,6 +52,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- Web: the software editor takes the new keys of `software.yaml`: runtime platform, category, hardware, build instructions, continuous integration, installation, a minimal example, how to contribute and release notes (#175).
 - Image Gallery: `privacy.coordinates` is applied: `generalized` rounds the coordinates of the published catalog to `privacy.coordinate_decimals` places and `omitted` removes their columns, in the zip, in `image_catalog.csv` and in the report; a warning if the images still carry a GPS position (#169).
 - Software, AI model and image gallery: `product completeness` and the end of `product generate-metadata` say how complete the description is at three levels (required, recommended, advanced); only the required level matters to publish (#169).
 - Software: the record archives the code also from the command line; it is cited as software (`type: software` in CITATION.cff, `[Computer software]` in the citation; the same for an AI model); the link to documentation on a branch is fixed to the tag of the version; new optional keys in `software.yaml` (runtime platform, category, release notes, build instructions, continuous integration, installation, usage, contributing, hardware, copyright holders), `readme` in `codemeta.json`, and a description of the record with the requirements, the installation and what it holds (#167).

@@ -34,6 +34,17 @@ export interface SoftwareForm {
   operating_systems: string
   /** One per line. */
   requirements: string
+  /** Words separated by commas. */
+  runtime_platform: string
+  application_category: string
+  /** One per line. */
+  hardware: string
+  build_instructions: string
+  continuous_integration: string
+  installation: string
+  usage: string
+  contributing: string
+  release_notes: string
   authors: ProductAuthor[]
   contact: string
   contributors: ProductContributor[]
@@ -60,6 +71,10 @@ export function formOfSummary(summary: DatapackageSummary): SoftwareForm {
     issue_tracker: summary.issue_tracker ?? '', development_status: summary.development_status ?? '', language: summary.language ?? '',
     keywords: (summary.keywords ?? []).join(', '), programming_languages: (summary.programming_languages ?? []).join(', '),
     operating_systems: (summary.operating_systems ?? []).join(', '), requirements: (summary.requirements ?? []).join('\n'),
+    runtime_platform: (summary.runtime_platform ?? []).join(', '), application_category: summary.application_category ?? '',
+    hardware: (summary.hardware ?? []).join('\n'), build_instructions: summary.build_instructions ?? '',
+    continuous_integration: summary.continuous_integration ?? '', installation: summary.installation ?? '', usage: summary.usage ?? '',
+    contributing: summary.contributing ?? '', release_notes: summary.release_notes ?? '',
     authors: (summary.authors?.length ? summary.authors : [{ name: '' }]).map((a) => ({ name: a.name ?? '', affiliation: a.affiliation ?? '', orcid: a.orcid ?? '', ror: a.ror ?? '' })),
     contact: summary.contact?.[0]?.name ?? '',
     contributors: (summary.contributors ?? []).map((c) => ({ name: c.name, type: c.type, affiliation: c.affiliation ?? '', orcid: c.orcid ?? '' })),
@@ -79,6 +94,9 @@ export function updatesOfForm(form: SoftwareForm) {
     issue_tracker: text(form.issue_tracker), development_status: text(form.development_status), language: text(form.language),
     keywords: words(form.keywords), programming_languages: words(form.programming_languages), operating_systems: words(form.operating_systems),
     requirements: lines(form.requirements),
+    runtime_platform: words(form.runtime_platform), application_category: text(form.application_category), hardware: lines(form.hardware),
+    build_instructions: text(form.build_instructions), continuous_integration: text(form.continuous_integration),
+    installation: text(form.installation), usage: text(form.usage), contributing: text(form.contributing), release_notes: text(form.release_notes),
     authors: form.authors.filter((a) => (a.name ?? '').trim()).map(withoutBlankOrcid),
     contact: text(form.contact) ? [{ name: text(form.contact) }] : [],
     contributors: form.contributors.filter((c) => c.name.trim()).map((c) => ({
@@ -107,7 +125,9 @@ export function softwareFormProblems(form: SoftwareForm): Partial<Record<Problem
 /** How many fields of a section have something written (the first section is the one that is always there). */
 export function softwareSectionFilled(form: SoftwareForm, section: number): number {
   const count = (...values: string[]) => values.filter((v) => v.trim()).length
-  if (section === 0) return count(form.keywords, form.language, form.programming_languages, form.operating_systems, form.requirements, form.documentation_url, form.issue_tracker, form.development_status)
+  if (section === 0) return count(form.keywords, form.language, form.programming_languages, form.operating_systems, form.requirements, form.documentation_url, form.issue_tracker, form.development_status,
+    form.runtime_platform, form.application_category, form.hardware, form.build_instructions, form.continuous_integration,
+    form.installation, form.usage, form.contributing, form.release_notes)
   if (section === 1) return count(form.contact) + form.contributors.length
   return form.grants.length + form.references.length + form.related_works.length
 }

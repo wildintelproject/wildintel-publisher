@@ -55,6 +55,22 @@ software application is published **only at the tag of its version**, so without
 **Next** button stays disabled: tag the release in the repository, change the version of
 `CITATION.cff` if it is wrong, and read the repository again.
 
+### Describing the software
+
+Below the summary, **Describe the software** is an editor in three tabs. The open tab is joined to its panel and says where you
+are; each tab shows a tick when what it requires is there, or how many fields are filled.
+
+1. **Overview & Core:** title, description and license (required), the repository, home page, documentation and issue tracker
+   addresses, language and keywords. *Technical details* holds programming languages, operating systems, requirements, runtime
+   platform, category, hardware, build instructions and continuous integration. *Install, use and contribute* holds the
+   installation, a minimal example, how to contribute and report errors, and the release notes.
+2. **Credits & Rights:** authors (with ROR and ORCID), the contact and the contributors with their DataCite role.
+3. **Funding & Related works:** grants, references and related works with their DataCite relation.
+
+What you write is saved in the metadata of this publication, not in the repository. The version is not edited here: it comes
+from `CITATION.cff` and is tied to the git tag. To keep what you wrote, add a `software.yaml` to the repository (see
+[the software product](product-software.md)).
+
 ## 4. Choose repositories
 
 Hugging Face Hub and GBIF are shown greyed out — a software application has no
