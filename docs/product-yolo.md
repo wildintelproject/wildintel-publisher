@@ -271,11 +271,19 @@ fields.
 **Required.** Text. The name of the dataset. It is the title of the record in every repository, the
 heading of the README, the `title` of `CITATION.cff` and of `dataset_metadata.json`.
 
+```yaml
+title: My YOLO Dataset
+```
+
 #### `description`
 
 **Required.** Text (Markdown is fine, and `>-` keeps a long one on several lines). What the dataset is
 and what it is for. It is the description of the record, and appears in the README and
 `dataset_metadata.json`.
+
+```yaml
+description: A camera-trap object-detection dataset.
+```
 
 #### `version`
 
@@ -283,12 +291,20 @@ and what it is for. It is the description of the record, and appears in the READ
 of the record, the `version` of `CITATION.cff` and of `dataset_metadata.json`. When you publish a new
 version of a dataset already published, the wizard refuses a version that is not newer than the last one.
 
+```yaml
+version: "1.0"
+```
+
 #### `license`
 
 **Required.** Either a bare id (`CC-BY-4.0`) or a mapping `{id, name, url}`; one of `id` or `name` is
 needed. It is the license of the record, the content of the `LICENSE` file, the `license` of `CITATION.cff`
 and the `license:` of the README header. In the wizard it is chosen from a list of common ones, which fills in
 the three parts; `CC-BY-NC-4.0` is proposed when the file has none (see *Settings* below).
+
+```yaml
+license: CC-BY-4.0                 # a bare string id, or {id, name, url}
+```
 
 #### `authors`
 
@@ -303,15 +319,31 @@ the three parts; `CC-BY-NC-4.0` is proposed when the file has none (see *Setting
 
 The order is the order of citation. An author who has no name is skipped.
 
+```yaml
+authors:
+  - name: Jane Doe
+    affiliation: My Institution
+    orcid: 0000-0002-1825-0097       # optional: the iD, or its address on orcid.org
+    ror: https://ror.org/03a1kt624   # optional: the ROR of the organization of the affiliation (not of the person)
+```
+
 #### `homepage`
 
 Optional. Text: the address of a page about the dataset. It is kept in `metadata.json` and
 `dataset_metadata.json`.
 
+```yaml
+homepage: https://example.org
+```
+
 #### `keywords`
 
 Optional. A list, or words separated by commas. They are cleaned (trimmed, a repeated one taken once) and
 become the keywords of the Zenodo record, those of `CITATION.cff` and the tags of the README header.
+
+```yaml
+keywords: [camera-trap, wildlife]   # a list, or words separated by commas
+```
 
 #### `language`
 
@@ -319,10 +351,20 @@ Optional. The language of the text of the record, as three letters ([ISO 639-3](
 `eng`, `spa`…); `en`, `es`… are read and converted. It is the language of the Zenodo record and a key of
 `dataset_metadata.json`.
 
+```yaml
+language: eng
+```
+
 #### `collection_period`
 
 Optional. `start` and `end`, two ISO dates (`2026-01-31`); the end cannot come before the start. It is the
 date "Collected" of the Zenodo record. If it is missing, the `period` of `acquisition` is used.
+
+```yaml
+collection_period:
+  start: 2020-10-19
+  end: 2023-03-17
+```
 
 #### `publisher`
 
@@ -330,16 +372,31 @@ Optional. `name` (needed), `website` and `email`: the organization that publishe
 credited in the `preferred-citation` of `CITATION.cff`. In the wizard it is chosen from the organizations of
 `settings.toml`, the same list Camtrap DP uses.
 
+```yaml
+publisher:
+  name: University of Huelva
+  website: https://www.uhu.es/
+```
+
 #### `copyright_holders`
 
 Optional. A list of names. They are written as `© <year> <names>` in the citation (for example
 `© 2026 University of Huelva`). In the wizard it is chosen from the same list of organizations.
+
+```yaml
+copyright_holders:
+  - Spanish National Research Council
+```
 
 #### `contact`
 
 Optional. `name` and `email`: who answers about the dataset. The name becomes a contributor of type *Contact
 person* in Zenodo and the `contact` of `CITATION.cff`. **The email is never sent anywhere**, because the
 record is public; it must have one `@` between two parts, or it is refused.
+
+```yaml
+contact: {name: Jane Doe, email: jane.doe@example.org}
+```
 
 #### `grants`
 
@@ -354,21 +411,39 @@ Zenodo links the record to the grant by `funder DOI::code`, and shows it in the 
 and in `dataset_metadata.json`. Zenodo only accepts a funder and a grant it knows: if it refuses one, the
 upload says so.
 
+```yaml
+grants:
+  - {funder_doi: 10.13039/501100000780, code: "101052342", funder: European Commission, title: WildINTEL}
+```
+
 #### `funding`
 
 Optional. Text (Markdown) that is appended to the README's *Funding* section, after the standard WildINTEL
 text. In the wizard it is the *Additional funding text* field.
+
+```yaml
+funding: Additional support by the Example Foundation.
+```
 
 #### `acknowledgements`
 
 Optional. Text (Markdown) that is appended to the README's *Acknowledgements* section, after the standard
 thanks, which are always included. In the wizard it is the *Additional acknowledgements text* field.
 
+```yaml
+acknowledgements: Thanks to the park rangers.
+```
+
 #### `acquisition`
 
 Optional. How the images were obtained: `description` (cameras, sensors, external sources…) and `period`
 (`start` and `end`, ISO dates). It is the *Data acquisition* section of `methodology.md` and a key of
 `dataset_metadata.json`.
+
+```yaml
+acquisition:
+  description: How the images were obtained (cameras, sensors, external sources…).
+```
 
 #### `annotation`
 
@@ -377,15 +452,31 @@ drawn) and `annotators`, a list of people (a bare name works; or `name`, `affili
 in `authors`). It is `annotation_guidelines.md`, with the sections *Tool*, *Criteria*, *Annotators* and
 *Format of the labels*.
 
+```yaml
+annotation:
+  tool: CVAT
+  criteria: What counts as an object and how a box is drawn.
+  annotators:
+    - {name: Jane Doe, affiliation: Example University, orcid: 0000-0002-1825-0097}
+```
+
 #### `inclusion_criteria`
 
 Optional. Text: which images and objects were kept, and which were left out. It is the *Inclusion and
 exclusion criteria* section of `methodology.md`.
 
+```yaml
+inclusion_criteria: Which images and objects were kept, and which were left out.
+```
+
 #### `preprocessing`
 
 Optional. Text: resizing, normalization, removal of duplicates… It is the *Preprocessing* section of
 `methodology.md`.
+
+```yaml
+preprocessing: Resizing, normalization, removal of duplicates…
+```
 
 #### `limitations`
 
@@ -393,15 +484,33 @@ Optional. Text: when the dataset should not be used or generalized. It is the *L
 `methodology.md`. The README has its own standard *Limitations and ethical considerations* section, which
 this does not replace.
 
+```yaml
+limitations: When the dataset should not be used or generalized.
+```
+
 #### `usage`
 
 Optional. What it takes to use the dataset: `yolo_version`, `python`, `dependencies` (a list) and
 `train_example` (the command to train). It is the README's *Reproducibility and usage* section.
 
+```yaml
+usage:
+  yolo_version: ultralytics >= 8.3
+  python: ">=3.10"
+  dependencies: [ultralytics]
+  train_example: yolo detect train data=data.yaml model=yolo11n.pt epochs=50 imgsz=640
+```
+
 #### `related_publications`
 
 Optional. A list of works related to the dataset; each one needs its `citation` and can have a `doi`. They
 are the references of the Zenodo record, and one with a DOI is also a related identifier, *is referenced by*.
+
+```yaml
+related_publications:
+  - citation: Doe, J. (2026). A paper about this dataset.
+    doi: 10.1234/example
+```
 
 `methodology.md` is written only when at least one of `acquisition`, `inclusion_criteria`, `preprocessing` or
 `limitations` says something, and `annotation_guidelines.md` only when there is an `annotation`.
