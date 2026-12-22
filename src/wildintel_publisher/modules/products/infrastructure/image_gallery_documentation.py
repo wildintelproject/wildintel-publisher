@@ -20,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal, Optional
 
-from PIL import Image
+from PIL import Image, ImageOps
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from wildintel_publisher.modules.products.infrastructure.yolo_documentation import Text, TextList
@@ -113,6 +113,71 @@ class Privacy(BaseModel):
     # How many decimals the coordinates of the catalog keep when they are ``generalized`` (2 is about a kilometre).
     coordinate_decimals: int = Field(default=2, ge=0, le=6)
     notes: Text = None
+
+
+class Thumbnails(BaseModel):
+    """A small copy of each image, under ``thumbnails/``, so that a viewer need not download the images to see them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # The longest side, in pixels.
+    size: int = Field(default=256, ge=32, le=1024)
+
+
+THUMBNAILS_DIRNAME = "thumbnails"
+
+
+def thumbnail_names(relatives: list[str]) -> dict[str, str]:
+    """The name of the thumbnail of each image under ``thumbnails/``.
+
+    It is the path of the image with ``.jpg``; two images that would share it (``a.png`` and ``a.jpg``) keep their own extension in it.
+
+    Args:
+        relatives: The paths of the images under ``images/``.
+
+    Returns:
+        The name of each, under ``thumbnails/``.
+
+    Examples:
+        >>> thumbnail_names(["night/b.png", "a.png", "a.jpg", "c.jpeg"])
+        {'night/b.png': 'night/b.jpg', 'a.png': 'a.png.jpg', 'a.jpg': 'a.jpg.jpg', 'c.jpeg': 'c.jpg'}
+    """
+    stems = Counter(str(Path(p).with_suffix("")) for p in relatives)
+    return {
+        p: (str(Path(p).with_suffix(".jpg")) if stems[str(Path(p).with_suffix(""))] == 1 else f"{p}.jpg").replace("\\", "/")
+        for p in relatives
+    }
+
+
+def make_thumbnail(source: Path, target: Path, size: int) -> bool:
+    """Writes a JPEG of an image whose longest side is at most ``size``.
+
+    A thumbnail carries no EXIF data, so it has no GPS position, and the orientation of the image is applied to it.
+
+    Args:
+        source: The image.
+        target: The JPEG to write.
+        size: The longest side, in pixels.
+
+    Returns:
+        Whether it was made; False if the image cannot be read.
+    """
+    try:
+        with Image.open(source) as image:
+            image.draft("RGB", (size * 2, size * 2))
+            ImageOps.exif_transpose(image, in_place=True)
+            if image.mode in ("RGBA", "LA", "P"):
+                rgba = image.convert("RGBA")
+                flat = Image.new("RGB", rgba.size, (255, 255, 255))
+                flat.paste(rgba, mask=rgba.getchannel("A"))
+            else:
+                flat = image.convert("RGB")
+            flat.thumbnail((size, size))
+            target.parent.mkdir(parents=True, exist_ok=True)
+            flat.save(target, "JPEG", quality=82, optimize=True)
+    except Exception:  # noqa: BLE001 — what Pillow cannot read has no thumbnail, and is in the quality report
+        return False
+    return True
 
 
 def has_gps(path: Path) -> bool:
@@ -568,6 +633,80 @@ def render_data_dictionary(used: list[str], filled: dict[str, int], total: int) 
     return out + _table(rows, ("Column", "Description"))
 
 
+def coherence_problems(card: Any, entries: list[dict[str, Any]], used: list[str], lost: list[str]) -> list[str]:
+    """What does not agree between the images, the catalog and the card.
+
+    They are warnings: the gallery can be published, but the author is told. Only what is wrong in itself stops it, and that is
+    checked when the files are read (a column that is not known, a file named twice, a value that is not a date).
+
+    Args:
+        card: The ``GalleryCard``.
+        entries: What ``build_catalog`` gave.
+        used: The columns of the authors in use.
+        lost: The rows of the catalog that match no image.
+
+    Returns:
+        One sentence for each problem; none if all agrees.
+
+    Examples:
+        >>> from types import SimpleNamespace as N
+        >>> card = N(license="CC0-1.0", privacy=None, acquisition=N(period_start="2024-03-01", period_end="2024-09-30"))
+        >>> e = {"filename": "images/a.jpg", "image_id": "i1", "checksum_sha256": "x", "has_gps": False, "_in_catalog": True,
+        ...      "captured_at": "2025-01-02T10:00:00Z", "license": "CC-BY-4.0", "width": 4}
+        >>> coherence_problems(card, [e], ["captured_at", "license"], ["gone.jpg"])  # doctest: +NORMALIZE_WHITESPACE
+        ['1 row(s) of catalog.csv match no image: gone.jpg.',
+         '1 image(s) were taken outside the period of acquisition (2024-03-01 to 2024-09-30): images/a.jpg.',
+         "1 image(s) have a license other than the gallery's (CC0-1.0): the record carries only the one of the gallery."]
+    """
+    problems: list[str] = []
+
+    def names(items: list[str]) -> str:
+        return ", ".join(items[:MAX_EXAMPLES]) + (" …" if len(items) > MAX_EXAMPLES else "")
+
+    if lost:
+        problems.append(f"{len(lost)} row(s) of catalog.csv match no image: {names(lost)}.")
+    if any(e["_in_catalog"] for e in entries):
+        bare = [e["filename"] for e in entries if not e["_in_catalog"]]
+        if bare:
+            problems.append(f"{len(bare)} image(s) have no row in catalog.csv: {names(bare)}.")
+    ids: dict[str, list[str]] = {}
+    for e in entries:
+        ids.setdefault(e["image_id"], []).append(e["filename"])
+    repeated = [f"{i} ({', '.join(f)})" for i, f in ids.items() if len(f) > 1]
+    if repeated:
+        problems.append(f"{len(repeated)} image_id(s) are given to more than one image: {names(repeated)}.")
+    by_hash: dict[str, list[str]] = {}
+    for e in entries:
+        by_hash.setdefault(e["checksum_sha256"], []).append(e["filename"])
+    same = [f for f in by_hash.values() if len(f) > 1]
+    if same:
+        problems.append(f"{len(same)} group(s) of images have the same content: {names([', '.join(f[:3]) for f in same])}.")
+    broken = [e["filename"] for e in entries if e.get("error")]
+    if broken:
+        problems.append(f"{len(broken)} file(s) cannot be read as images: {names(broken)}.")
+    period = card.acquisition
+    if period and period.period_start and period.period_end:
+        start, end = period.period_start[:10], period.period_end[:10]
+        outside = [e["filename"] for e in entries if e.get("captured_at") and not start <= e["captured_at"][:10] <= end]
+        if outside:
+            problems.append(f"{len(outside)} image(s) were taken outside the period of acquisition ({start} to {end}): {names(outside)}.")
+    policy = card.privacy.coordinates if card.privacy else None
+    if policy in ("omitted", "generalized") and not card.privacy.strip_gps:
+        located = [e["filename"] for e in entries if e["has_gps"]]
+        if located:
+            problems.append(
+                f"The catalog says coordinates are {policy}, but {len(located)} image(s) still carry their exact GPS position in the EXIF "
+                f"data: set privacy.strip_gps to remove it ({names(located)})."
+            )
+    if "license" in used:
+        other = [e["filename"] for e in entries if e.get("license") and e["license"] != card.license]
+        if other:
+            problems.append(
+                f"{len(other)} image(s) have a license other than the gallery's ({card.license or 'none'}): the record carries only the one of the gallery."
+            )
+    return problems
+
+
 def render_quality_report(card: Any, entries: list[dict[str, Any]], used: list[str], lost: list[str]) -> str:
     """What was found in the images: counts, formats, resolutions, duplicates, files that cannot be read and positions.
 
@@ -584,6 +723,8 @@ def render_quality_report(card: Any, entries: list[dict[str, Any]], used: list[s
     total = len(entries)
     sizes = [e["file_size_bytes"] for e in entries]
     out += _section("Images", _line("Images", total) + _line("Total size", f"{sum(sizes)} bytes"))
+    problems = coherence_problems(card, entries, used, lost)
+    out += _section("Checks", "".join(f"- {p}\n" for p in problems) if problems else "The images, the catalog and gallery.yaml agree.")
     formats = Counter(e["file_format"] or "unreadable" for e in entries)
     out += _section("Formats", _table([(k, str(v)) for k, v in sorted(formats.items())], ("Format", "Images")))
     readable = [e for e in entries if e["width"]]

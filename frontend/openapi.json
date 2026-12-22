@@ -2959,6 +2959,16 @@
             ],
             "title": "Selection"
           },
+          "thumbnails": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Thumbnails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "title": {
             "anyOf": [
               {
@@ -3937,6 +3947,17 @@
             },
             "title": "Classes",
             "type": "array"
+          },
+          "code_license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code License"
           },
           "code_url": {
             "anyOf": [
@@ -7781,6 +7802,21 @@
           "status"
         ],
         "title": "TaskStatusAnswer",
+        "type": "object"
+      },
+      "Thumbnails": {
+        "additionalProperties": false,
+        "description": "A small copy of each image, under ``thumbnails/``, so that a viewer need not download the images to see them.",
+        "properties": {
+          "size": {
+            "default": 256,
+            "maximum": 1024.0,
+            "minimum": 32.0,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "title": "Thumbnails",
         "type": "object"
       },
       "TrapperConfigAnswer": {

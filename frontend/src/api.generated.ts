@@ -3438,6 +3438,7 @@ export interface components {
             related_works?: components["schemas"]["ProductRelatedWork"][];
             /** Selection */
             selection?: string | null;
+            thumbnails?: components["schemas"]["Thumbnails"] | null;
             /** Title */
             title?: string | null;
             /** Version */
@@ -3811,6 +3812,8 @@ export interface components {
             base_model?: components["schemas"]["ModelOrigin"] | null;
             /** Classes */
             classes?: string[];
+            /** Code License */
+            code_license?: string | null;
             /** Code Url */
             code_url?: string | null;
             contact?: components["schemas"]["Contact"] | null;
@@ -5196,6 +5199,17 @@ export interface components {
             status: "running" | "done" | "error";
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * Thumbnails
+         * @description A small copy of each image, under ``thumbnails/``, so that a viewer need not download the images to see them.
+         */
+        Thumbnails: {
+            /**
+             * Size
+             * @default 256
+             */
+            size: number;
         };
         /**
          * TrapperConfigAnswer

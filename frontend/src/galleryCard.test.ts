@@ -22,7 +22,7 @@ describe('galleryCard', () => {
       related_publications: [{ citation: 'A paper', doi: '10.1234/x' }],
       related_works: [{ identifier: '10.5281/zenodo.1', relation: 'isDerivedFrom', resource_type: 'dataset' }],
       acquisition: { area: 'Doñana', method: 'camera traps', period_start: '2024-03-01', period_end: '2024-09-30', protocol: 'P1', devices: ['Reconyx', 'Browning'] },
-      selection: 'One per event', processing: 'Resized', ethics: 'No people.',
+      selection: 'One per event', processing: 'Resized', ethics: 'No people.', thumbnails: { size: 128 },
       privacy: { coordinates: 'generalized' as const, coordinate_decimals: 3, strip_gps: true, notes: 'Sensitive species' },
     }
     expect(galleryOfForm(formOfGallery(card as never))).toMatchObject(card)
@@ -38,5 +38,8 @@ describe('galleryCard', () => {
     expect(galleryFormComplete(form)).toBe(true)
     expect(galleryFormComplete({ ...form, grants: [{ funder_doi: '', code: '9', funder: '', title: '' }] })).toBe(false)
     expect(gallerySectionFilled({ ...form, area: 'x', stripGps: true }, 3)).toBe(2)
+    expect(galleryFormComplete({ ...form, thumbnailSize: '5' })).toBe(false)
+    expect(galleryFormComplete({ ...form, thumbnailSize: '256' })).toBe(true)
+    expect(galleryOfForm({ ...form, thumbnailSize: '' }).thumbnails).toBeNull()
   })
 })

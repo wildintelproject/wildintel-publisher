@@ -41,6 +41,7 @@ metrics:
 limitations: Where it should not be trusted.
 training_dataset: 10.5281/zenodo.123456     # a DOI or a web address
 code_url: https://github.com/user/repo
+code_license: Apache-2.0          # only if the code is not under the license of the weights
 keywords: [camera-trap, detector]            # a list, or words separated by commas
 ```
 
@@ -116,6 +117,24 @@ related_publications:
 contact: {name: Jane Doe, email: jane@example.org}
 ```
 
+### Three licenses
+
+A model can carry up to three licenses, and they are often different, so the card says each:
+
+| Key | Of what | Where it goes |
+|---|---|---|
+| `license` | the weights, which are what the record publishes | the license of the record, the CITATION.cff and the model card (*License of the weights*) |
+| `code_license` | the code at `code_url`, which is not published | the model card (*License of the code*) |
+| `base_model.license` | the model this one was trained from | the model card (*License of the base model*) |
+
+Zenodo takes a single license for a record, so only `license` is the one of the record. If `base_model.license` differs from it,
+preparing warns you.
+
+### Derived from its base model
+
+If `base_model.url` is a DOI or a web address, the record is related to it as **isDerivedFrom** (a model), the relation of the
+DataCite schema for a work that comes from another one. A `base_model` with only a name cannot be linked, so it is not.
+
 An author may also have a `ror` (the organization of its affiliation). If `base_model.license` differs from `license`, preparing the record warns you: check that the base model allows publishing the weights under yours.
 
 ### Documents written from them
@@ -137,7 +156,7 @@ The weights are never opened: loading some formats runs the code they carry. Eve
 On Hugging Face Hub, a **model** repository (not a dataset one) with the files as they are and a model card.
 
 On Zenodo and B2SHARE, a record with `ai_model.zip` (the three entries above), `README.md`, `CITATION.cff`, `LICENSE` and the checksums. On
-Zenodo the record also links to the training dataset and to the code, if `model.yaml` names them.
+Zenodo the record also links to the training dataset and to the code, if `model.yaml` names them, and to its base model as *isDerivedFrom* if that has an address.
 
 ## References
 

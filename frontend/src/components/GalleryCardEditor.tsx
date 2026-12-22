@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
-  COORDINATE_POLICIES, DEFAULT_COORDINATE_DECIMALS, GALLERY_LICENSES, GALLERY_SECTIONS, gallerySectionFilled, type GalleryForm,
+  COORDINATE_POLICIES, DEFAULT_COORDINATE_DECIMALS, GALLERY_LICENSES, GALLERY_SECTIONS, gallerySectionFilled, thumbnailSizeIsValid, type GalleryForm,
 } from '../galleryCard'
 import { api } from '../api'
 import { csvOfRows, matchRows, rowsToSave, type CatalogRow, type KnownColumns } from '../galleryCatalog'
@@ -24,7 +24,7 @@ const btnOutline = 'px-3 py-2 text-sm border border-zinc-300 dark:border-zinc-60
 const required = <span className="font-normal text-zinc-500"> · Required</span>
 
 type TextKey = 'title' | 'description' | 'version' | 'license' | 'keywords' | 'credit' | 'contactName' | 'contactEmail' | 'area' | 'method'
-  | 'periodStart' | 'periodEnd' | 'protocol' | 'devices' | 'selection' | 'processing' | 'privacyNotes' | 'ethics' | 'coordinateDecimals'
+  | 'periodStart' | 'periodEnd' | 'protocol' | 'devices' | 'selection' | 'processing' | 'privacyNotes' | 'ethics' | 'coordinateDecimals' | 'thumbnailSize'
 
 interface Props {
   value: GalleryForm
@@ -290,6 +290,12 @@ export default function GalleryCardEditor({ value, onChange, images, previousVer
                   {field('processing', 'What was done to them', { rows: 2, hint: 'Cropping, resizing, blurring…' })}
                 </div>
               ))}
+              {group('Thumbnails', (
+                <div>
+                  {field('thumbnailSize', 'Longest side, in pixels', { placeholder: '256', hint: 'Empty for none. A small JPEG of each image goes under thumbnails/, without its EXIF data. Between 32 and 1024.' })}
+                  {!thumbnailSizeIsValid(value.thumbnailSize) && <p role="alert" className="text-xs text-red-600 dark:text-red-400 mt-1">A whole number between 32 and 1024, or empty.</p>}
+                </div>
+              ), 'So that a viewer need not download the images to see them.')}
               {group('Privacy', (
                 <div className="space-y-4">
                   {grid(<>

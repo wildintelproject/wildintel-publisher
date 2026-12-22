@@ -17,7 +17,7 @@ const groupClass = 'space-y-4 pt-6 mt-6 border-t border-zinc-200 dark:border-zin
 const btnOutline = 'px-3 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors'
 
 type TextKey = 'title' | 'description' | 'version' | 'license' | 'task' | 'architecture' | 'framework' | 'input_size'
-  | 'classes' | 'metrics' | 'limitations' | 'training_dataset' | 'code_url' | 'keywords'
+  | 'classes' | 'metrics' | 'limitations' | 'training_dataset' | 'code_url' | 'code_license' | 'keywords'
   | 'parameters' | 'intended_use' | 'out_of_scope' | 'ethics'
 
 interface Props {
@@ -35,7 +35,7 @@ function size(bytes: number) {
 function filledOf(value: ModelForm, section: number): number {
   const text = (...values: string[]) => values.filter((v) => v.trim()).length
   if (section === 2) {
-    return text(value.training_dataset, value.code_url, value.intended_use, value.out_of_scope, value.limitations, value.ethics)
+    return text(value.training_dataset, value.code_url, value.code_license, value.intended_use, value.out_of_scope, value.limitations, value.ethics)
       + value.grants.length + value.related_publications.length
   }
   if (section === 3) return groupFilled(value.training) + groupFilled(value.evaluation) + groupFilled(value.inference) + groupFilled(value.usage)
@@ -211,7 +211,10 @@ export default function ModelCardEditor({ value, onChange, weights, previousVers
             <YoloGrantsEditor value={value} onChange={onChange} />
             {problems.grants && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{problems.grants}</p>}
             {field('training_dataset', 'Training dataset', { hint: 'Its DOI or its web address.' })}
-            {field('code_url', 'Link to the code', { hint: 'Only the link: the code is not published.' })}
+            {grid(<>
+              {field('code_url', 'Link to the code', { hint: 'Only the link: the code is not published.' })}
+              {field('code_license', 'License of the code', { list: 'model-licenses', hint: 'If it is not the one of the weights. An SPDX identifier.' })}
+            </>)}
             {group('Related publications', (
               <div>
                 {publications.map((publication, index) => (

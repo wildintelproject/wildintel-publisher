@@ -20,7 +20,7 @@ from wildintel_publisher.shared import output
 from wildintel_publisher.modules.products.domain.hub import hub_license
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import image_gallery_documentation as documentation, product
-from wildintel_publisher.modules.products.infrastructure.image_gallery_documentation import Acquisition, Privacy, has_gps
+from wildintel_publisher.modules.products.infrastructure.image_gallery_documentation import Acquisition, Privacy, Thumbnails, has_gps
 from wildintel_publisher.modules.products.infrastructure.yolo_documentation import Contact, Grant, Publication, Text
 from wildintel_publisher.shared.keywords import normalize_keywords
 from wildintel_publisher.shared.archives import member_path
@@ -66,6 +66,8 @@ class GalleryCard(BaseModel):
     processing: Text = None
     privacy: Privacy | None = None
     ethics: Text = None
+    # A small copy of each image under thumbnails/, if asked for.
+    thumbnails: Thumbnails | None = None
 
     @field_validator("keywords", mode="before")
     @classmethod
@@ -255,6 +257,10 @@ class ImageGalleryAdapter(ProductAdapter):
             # On the copies in the publication: the images of the author are not changed.
             removed = sum(documentation.strip_gps(p) for p in gallery_images(output_dir))
             output.say(f"  Removed the GPS position of {removed} image(s).")
+        if card.thumbnails:
+            root = images_root(output_dir)
+            made = self._write_thumbnails([(p.relative_to(root).as_posix(), p) for p in gallery_images(output_dir)], output_dir / documentation.THUMBNAILS_DIRNAME, card.thumbnails.size)
+            output.say(f"  Made {made} thumbnail(s) of at most {card.thumbnails.size} pixels.")
         located = sum(has_gps(p) for p in gallery_images(output_dir if (output_dir / IMAGES_DIRNAME).is_dir() else input_dir))
         if located:
             output.say(f"[yellow]⚠[/yellow] {located} image(s) say where they were taken (GPS in their EXIF).")
@@ -298,6 +304,21 @@ class ImageGalleryAdapter(ProductAdapter):
         """See ``ProductAdapter.link_media_to_hfh``."""
         return 0  # a gallery has no table pointing to its images
 
+    @staticmethod
+    def _write_thumbnails(images: list[tuple[str, Path]], folder: Path, size: int) -> int:
+        """Writes the thumbnails of the images.
+
+        Args:
+            images: Each image's path under ``images/`` and its file.
+            folder: Where they go.
+            size: The longest side.
+
+        Returns:
+            How many were made.
+        """
+        names = documentation.thumbnail_names([relative for relative, _ in images])
+        return sum(documentation.make_thumbnail(path, folder / names[relative], size) for relative, path in images)
+
     def bundle_local_zip(self, input_dir: Path, output_dir: Path, zip_path: Path, *, embed_images: bool) -> None:
         """See ``ProductAdapter.bundle_local_zip``."""
         card = read_gallery_card(input_dir) if (input_dir / GALLERY_YAML_FILENAME).is_file() else GalleryCard()
@@ -315,6 +336,13 @@ class ImageGalleryAdapter(ProductAdapter):
                     _write_published(source, copy, card)
                     source = copy
                 zf.write(source, name)
+            if card.thumbnails:
+                root = images_root(input_dir)
+                images = [(p.relative_to(root).as_posix(), p) for p in gallery_images(input_dir)]
+                folder = Path(scratch) / documentation.THUMBNAILS_DIRNAME
+                self._write_thumbnails(images, folder, card.thumbnails.size)
+                for path in sorted(p for p in folder.rglob("*") if p.is_file()):
+                    zf.write(path, f"{documentation.THUMBNAILS_DIRNAME}/{path.relative_to(folder).as_posix()}")
 
     def write_documentation(self, output_dir: Path, folder: str = "") -> list[str]:
         """See ``ProductAdapter.write_documentation``: the catalog, the metadata, the dictionary, the quality report and the methodology.
@@ -335,6 +363,8 @@ class ImageGalleryAdapter(ProductAdapter):
                 rows = documentation.read_catalog(safe)
         entries, used, lost = documentation.build_catalog(images, rows)
         filled = {c: sum(1 for e in entries if e.get(c)) for c in used}
+        for problem in documentation.coherence_problems(card, entries, used, lost):
+            output.say(f"[yellow]⚠[/yellow] {problem}")
         authors = [a.model_dump(exclude_none=True) for a in card.authors]
         texts = {
             documentation.IMAGE_CATALOG_FILENAME: documentation.catalog_csv(entries, used),

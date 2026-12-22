@@ -74,9 +74,20 @@ privacy:
   strip_gps: true            # removes the GPS position from the copies in the publication
   notes: Positions rounded to 0.1 degrees.
 ethics: Who was asked, what permits there were, what was left out.
+thumbnails:
+  size: 256                  # longest side in pixels (32 to 1024); leave the key out for none
 ```
 
 A key not listed here is refused.
+
+### Thumbnails
+
+With `thumbnails`, the zip of the record also holds `thumbnails/`, a small JPEG of each image, so that a viewer can show the
+gallery without downloading the images. A thumbnail has the path of its image with `.jpg` (`images/night/b.png` has
+`thumbnails/night/b.jpg`; if two images would share a name, as `a.png` and `a.jpg`, each keeps its extension in it:
+`thumbnails/a.png.jpg`). It is made from the copy in the publication, has no EXIF data (so no GPS position) and the orientation
+of the image is already applied. A file that cannot be read as an image has none. The images of the author are not changed.
+Thumbnails are not listed in `image_catalog.csv`.
 
 ## catalog.csv
 
@@ -143,8 +154,25 @@ Hub):
 | `gallery_metadata.json` | The gallery in a machine-readable form: counts, formats, resolutions, dates and species |
 | `data_dictionary.md` | What each column of the catalog means, and in how many images it is filled |
 | `preview_contact_sheet.jpg` | The first twelve images side by side, which Zenodo previews first |
-| `quality_report.md` | Formats, resolutions, identical files, files that cannot be read, positions, rows without image |
+| `quality_report.md` | Checks, formats, resolutions, identical files, files that cannot be read, positions, rows without image |
 | `methodology.md` | Only if `gallery.yaml` has acquisition, selection, processing, privacy or ethics |
+
+## Checks between the parts
+
+The images, `catalog.csv` and `gallery.yaml` are compared when the documents are written. What does not agree is listed
+under **Checks** at the top of `quality_report.md`, and said when preparing. They are warnings: the gallery is still
+published, and what is wrong in itself (a column that is not known, a file named twice, a date that is not ISO 8601) is
+refused earlier, when the catalog is read.
+
+| It says | Because |
+|---|---|
+| rows of `catalog.csv` that match no image | a typo or an image that was removed |
+| images without a row | when there is a catalog, one is not described |
+| an `image_id` given to more than one image | the identifier is not stable |
+| identical files, files that cannot be read | a copy, or a file that is not an image |
+| images taken outside `acquisition.period_start` to `period_end` | the card and the catalog contradict each other |
+| coordinates `omitted` or `generalized` but the EXIF still carries the exact GPS | the catalog hides what the files give away: set `privacy.strip_gps` |
+| images with a license other than the gallery's | Zenodo takes one license for the record, so only the gallery's is carried |
 
 ## References
 
