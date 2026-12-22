@@ -40,6 +40,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 - The README of an AI Dataset thanks for fieldwork, collection and annotation only if the dataset declares them.
 
 ### Changed
+- Docs: the AI Dataset page says which three layouts are read (Ultralytics, Roboflow, NDJSON), that the address of a zip can be given, describes `data.yaml` and every key the publisher adds one by one, and details what is published and where each file goes (#197). The introduction and the definition of a product no longer say where products come from.
 - Software: a git tag for the version is required to publish. Without it `zenodo prepare` and `b2share prepare` refuse, saying which tags were looked for, the web app keeps **Next** disabled, and `release_tag` is a required check of `product completeness`. A tag the repository itself has now counts, not only one on its remote (#173).
 - Web: the sections of the AI dataset, AI model and software metadata editors are tabs, the open one joined to its panel, instead of a list of rows (#171).
 - The examples of AI Datasets are in `examples/ai_datasets`, one folder per format: `ultralytics` (what was `examples/yolo`), `roboflow`, and `ndjson` (an illustration: reading it is #130).

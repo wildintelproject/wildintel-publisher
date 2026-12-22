@@ -1,9 +1,8 @@
 # AI Dataset
 
-This guide describes the **AI Dataset** product type — a dataset in YOLO training
-format — what it is, how it's obtained, and what gets published. See the
-[Products](products.md) page for an index of every product type, and the [Publishing
-Guide](publishing-guide.md) (plus the per-repository guides it links to) for how the
+This guide describes the **AI Dataset** product type — a dataset in YOLO training format — what
+it is, which layouts it can come in, the metadata that describes it, and what gets published. See
+the [Publishing Guide](publishing-guide.md) (plus the per-repository guides it links to) for how the
 publishing process itself works.
 
 ---
@@ -16,59 +15,183 @@ organised into `train`/`val`/`test` splits, each image paired with a `.txt` labe
 of normalised bounding boxes — has become a de-facto standard beyond YOLO itself, read
 directly by most modern object-detection training frameworks.
 
-Unlike Camtrap DP, this project doesn't fetch YOLO datasets from any external service —
-a YOLO dataset is expected to already exist as a local directory (produced by whatever
-annotation/export tool you use) and is published directly from there.
+A YOLO dataset is expected to already exist, produced by whatever annotation or export tool you
+use. It can be given to `wildintel-publisher` as:
+
+- **a folder** on this computer;
+- **a zip file** on this computer;
+- **the address of a zip**, a direct link (`https://…/dataset.zip`) that the web app downloads and
+  extracts into a folder of its own. The link must serve the zip itself, not a web page, and it
+  cannot carry a user or a password (`https://user:secret@…` is refused, because the address would
+  end up written down). The size the server announces is checked against the free disk space before
+  anything is downloaded, and the zip must hold `data.yaml` at its root or inside the only folder it
+  contains;
+- **an NDJSON file**, or the address of one (see [NDJSON](#ndjson) below).
+
+In every case, your own files are never modified: the app works on a copy of `data.yaml` and, where it
+has to arrange or download something, in a folder of its own. The command line reads a dataset in place,
+so it asks for a folder already in the layout below; the zip, the address and the NDJSON file are
+handled by the web app.
 
 ## 2. Raw dataset layout
 
+Three formats are supported today. The first is read as it is; the other two are rearranged into it by
+the web app, so that what is published is always the same layout. Examples of each, ready to try, are
+in `examples/ai_datasets`.
+
+| Format | How the files are laid out | Support |
+|---|---|---|
+| [Ultralytics](#ultralytics-layout) | `images/<split>` and `labels/<split>` | Read in place (web app and command line) |
+| [Roboflow](#roboflow-layout) | `<split>/images` and `<split>/labels`, `valid` for validation | The web app arranges it |
+| [NDJSON](#ndjson) | One file with the annotations and the address of each image | The web app downloads the images |
+
+### Ultralytics layout
+
+The layout most used with Ultralytics, and the one that is published whatever the format it came in.
+
 ```
 .
+├── data.yaml
 ├── images/
 │   ├── train/         ← training images (required, at least one image)
 │   ├── val/           ← validation images (required, at least one image)
 │   └── test/          ← test images (optional)
-├── labels/            ← optional, one .txt per image, same split layout as images/
-│   ├── train/
-│   ├── val/
-│   └── test/
-└── data.yaml           ← standard Ultralytics/YOLO config
+└── labels/            ← optional, one .txt per image, same split layout as images/
+    ├── train/
+    ├── val/
+    └── test/
 ```
 
-This `images/<split>` layout is the one read in place. Images can be nested in subfolders inside each split.
+A complete example, `examples/ai_datasets/ultralytics/basic`, with 3 classes (deer, fox, bird) and 8 images:
 
-**Roboflow layout.** A dataset written as `<split>/images` and `<split>/labels` (`train/`, `valid/` or `val/`,
-`test/`) is taken too, in the web app: it makes its working copy in the `images/<split>` layout above, `valid` becoming
-`val`, with the files linked (no second copy of the images) and the split paths of its `data.yaml` rewritten. Your folder
-is not changed, and what is published is in the layout above. A split in two folders (`val/` and `valid/`) is refused.
-The command line reads a dataset in place, so it asks for the `images/<split>` layout.
-
-**NDJSON.** The single-file format of Ultralytics, with the address of each image, is read too, in the web app: give the
-`.ndjson` file (or its address) where a folder or a zip goes. The images are downloaded, and the labels and a `data.yaml` are
-written beside them as `images/<split>` and `labels/<split>`, in a folder of the app (your file is not changed). Only object
-detection is read, and every image needs its `url`. The addresses of an export from the Ultralytics Platform are signed and
-expire: if one has, the error names the image and asks you to export the dataset again. The command line reads folders, so it
-needs the dataset already converted.
-
-Examples of each are in `examples/ai_datasets`. A folder with no `data.yaml` and a single `.ndjson` file is read through that file; the "ZIP / NDJSON…" button lists such files.
-
-A label file shares its image's relative
-path (`images/train/site-a/0001.jpg` ↔ `labels/train/site-a/0001.txt`).
-
-Hidden files and folders (`.env`, `.DS_Store`, `.git`…) and `__MACOSX` are never published, wherever they are.
-
-`data.yaml` is the standard YOLO training config (split paths, number of classes, class
-id → name mapping). It can additionally carry a handful of optional descriptive keys —
-harmless to any YOLO trainer, which simply ignores keys it doesn't recognise:
+```
+basic/
+├── data.yaml
+├── images/
+│   ├── train/   img_bird_001.jpg  img_deer_001.jpg  img_deer_002.jpg  img_fox_001.jpg
+│   ├── val/     img_deer_001.jpg  img_fox_001.jpg
+│   └── test/    img_bird_001.jpg  img_deer_001.jpg
+└── labels/
+    ├── train/   img_bird_001.txt  img_deer_001.txt  img_deer_002.txt  img_fox_001.txt
+    ├── val/     img_deer_001.txt  img_fox_001.txt
+    └── test/    img_bird_001.txt  img_deer_001.txt
+```
 
 ```yaml
+# data.yaml
+train: images/train
+val: images/val
+test: images/test
+nc: 3
+names: [deer, fox, bird]
+title: Example Wildlife Detection Dataset
+version: "1.0"
+license: CC-BY-4.0
+authors:
+  - name: Jane Researcher
+    affiliation: WildINTEL Example Institute
+```
+
+```text
+# labels/train/img_deer_002.txt  — one object per line: class x_center y_center width height
+0 0.539 0.573 0.266 0.229
+```
+
+Images can be nested in subfolders inside each split. A label file shares its image's relative path
+(`images/train/site-a/0001.jpg` ↔ `labels/train/site-a/0001.txt`). A zip of this folder, with
+`data.yaml` at its root or inside its only folder, works the same:
+`examples/ai_datasets/ultralytics/zip/example-dataset.zip`.
+
+### Roboflow layout
+
+A dataset exported by Roboflow, written as `<split>/images` and `<split>/labels` (`train/`, `valid/` or
+`val/`, `test/`). In the web app it makes its working copy in the layout above, `valid` becoming `val`,
+with the files linked (no second copy of the images) and the split paths of its `data.yaml` rewritten. Your
+folder is not changed. A split in two folders (`val/` and `valid/`) is refused.
+
+```
+roboflow/basic/
+├── data.yaml
+├── train/
+│   ├── images/   img_bird_001.jpg  img_deer_001.jpg  img_deer_002.jpg  img_fox_001.jpg
+│   └── labels/   img_bird_001.txt  img_deer_001.txt  img_deer_002.txt  img_fox_001.txt
+├── valid/
+│   ├── images/   img_deer_001.jpg  img_fox_001.jpg
+│   └── labels/   img_deer_001.txt  img_fox_001.txt
+└── test/
+    ├── images/   img_bird_001.jpg  img_deer_001.jpg
+    └── labels/   img_bird_001.txt  img_deer_001.txt
+```
+
+```yaml
+# data.yaml, as Roboflow writes it
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+nc: 3
+names: ['deer', 'fox', 'bird']
+roboflow:
+  workspace: wildintel-example
+  project: example-wildlife-detection
+  version: 1
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/wildintel-example/example-wildlife-detection/dataset/1
+```
+
+The `roboflow:` block is Roboflow's own, and it is not read as metadata: the title, version, license and
+authors are still to be given (the wizard asks for them). The command line reads a dataset in place, so it
+asks for the `images/<split>` layout. A zip of this folder is in `examples/ai_datasets/roboflow/zip`.
+
+### NDJSON
+
+The single-file format of Ultralytics. Give the `.ndjson` file (or its address) where a folder or a zip
+goes: the web app downloads the images and writes the labels and a `data.yaml` beside them, as
+`images/<split>` and `labels/<split>`, in a folder of its own. Only object detection is read, and every image
+needs its `url`.
+
+```
+{"type": "dataset", "task": "detect", "name": "Example Wildlife Detection Dataset", "class_names": {"0": "deer", "1": "fox", "2": "bird"}, "version": 1, ...}
+{"type": "image", "file": "img_bird_001.jpg", "url": "https://example.org/images/train/img_bird_001.jpg", "width": 640, "height": 480, "split": "train", "annotations": {"boxes": [[2, 0.52, 0.573, 0.102, 0.063]]}}
+{"type": "image", "file": "img_deer_001.jpg", "url": "https://example.org/images/train/img_deer_001.jpg", "width": 640, "height": 480, "split": "train", "annotations": {"boxes": [[0, 0.539, 0.573, 0.266, 0.229]]}}
+…
+```
+
+The first line describes the dataset (task, name, class names); each following line is one image, with its
+split, its size, its boxes (`[class_id, x_center, y_center, width, height]`) and the address it is downloaded
+from. The addresses of an export from the Ultralytics Platform are signed and expire: if one has, the error
+names the image and asks you to export the dataset again. A folder with no `data.yaml` and a single `.ndjson`
+file is read through that file; the "ZIP / NDJSON…" button lists such files. The files of the example are in
+`examples/ai_datasets/ndjson/basic` (its README explains how to serve the images locally to try it for real).
+
+## 3. Metadata
+
+A YOLO dataset says nothing about who made it, under which license or how it was labelled. That is
+what the metadata is for: the same description every product type carries, so that whichever you publish
+ends up equally documented and citable. It is written in `data.yaml`.
+
+### 3.1 The `data.yaml` file
+
+`data.yaml` is the standard YOLO training config. Originally it holds only what a trainer needs:
+
+| Key | Meaning |
+|---|---|
+| `train`, `val`, `test` | Where the images of each split are (`test` is optional) |
+| `nc` | The number of classes (optional; if present, it must equal the number of `names`) |
+| `names` | The classes: a list, or a mapping from id to name, with consecutive ids starting at 0 |
+
+`wildintel-publisher` adds a set of optional keys. A YOLO trainer ignores any key it does not recognise,
+so the same file keeps working for training. Nothing is invented: a key you leave out is not written
+anywhere, and the only ones that must be there before publishing are the five marked **required** below.
+
+```yaml
+# What YOLO reads
 train: images/train
 val: images/val
 test: images/test
 nc: 8
 names: [red_deer, fallow_deer, wild_boar, iberian_lynx, red_fox, mongoose, rabbit, badger]
 
-# Optional, read by wildintel-publisher only:
+# Read by wildintel-publisher only
 title: My YOLO Dataset
 description: A camera-trap object-detection dataset.
 version: "1.0"
@@ -77,40 +200,33 @@ authors:
   - name: Jane Doe
     affiliation: My Institution
     orcid: 0000-0002-1825-0097       # optional: the iD, or its address on orcid.org
-    ror: https://ror.org/03a1kt624   # optional: the ROR of the organization of the affiliation (not of the person), or its identifier
+    ror: https://ror.org/03a1kt624   # optional: the ROR of the organization of the affiliation (not of the person)
 homepage: https://example.org
 keywords: [camera-trap, wildlife]   # a list, or words separated by commas
-funding: Additional support by the Example Foundation.   # appended to "Funding"
-acknowledgements: Thanks to the park rangers.            # appended to "Acknowledgements"
-publisher:                         # credited in CITATION.cff's preferred-citation
+language: eng
+funding: Additional support by the Example Foundation.
+acknowledgements: Thanks to the park rangers.
+publisher:
   name: University of Huelva
   website: https://www.uhu.es/
-copyright_holders:                 # "© <year> <names>" in the citation
+copyright_holders:
   - Spanish National Research Council
-collection_period:                 # first/last day the images were taken (optional)
+collection_period:
   start: 2020-10-19
   end: 2023-03-17
-```
-
-### Optional documentation sections
-
-Besides the descriptive keys, `data.yaml` can carry sections that document the dataset
-scientifically. Every one is optional, and nothing is invented: what you leave out is not
-written.
-
-```yaml
+grants:
+  - {funder_doi: 10.13039/501100000780, code: "101052342", funder: European Commission, title: WildINTEL}
 acquisition:
   description: How the images were obtained (cameras, sensors, external sources…).
-  period: {start: 2026-01-01, end: 2026-01-31}
 annotation:
   tool: CVAT
   criteria: What counts as an object and how a box is drawn.
-  annotators:                      # like authors: name, affiliation, orcid (a bare name also works)
+  annotators:
     - {name: Jane Doe, affiliation: Example University, orcid: 0000-0002-1825-0097}
 inclusion_criteria: Which images and objects were kept, and which were left out.
 preprocessing: Resizing, normalization, removal of duplicates…
 limitations: When the dataset should not be used or generalized.
-usage:                             # "Reproducibility and usage" in the README
+usage:
   yolo_version: ultralytics >= 8.3
   python: ">=3.10"
   dependencies: [ultralytics]
@@ -119,41 +235,167 @@ related_publications:
   - citation: Doe, J. (2026). A paper about this dataset.
     doi: 10.1234/example
 contact: {name: Jane Doe, email: jane.doe@example.org}
-language: eng                      # three letters (ISO 639-3); "en", "es"… also read
-grants:                            # the grants that funded it
-  - {funder_doi: 10.13039/501100000780, code: "101052342", funder: European Commission, title: WildINTEL}
 ```
 
-What reaches a Zenodo record besides the documents:
+A complete one, with every key filled in, is `examples/ai_datasets/ultralytics/extras/data.yaml`.
 
-| `data.yaml` | In the record |
+| Group | Fields |
 |---|---|
-| `language` | the language of the record (`eng`, `spa`…), and `dataset_metadata.json` |
-| `grants` | the grants of the record (`funder DOI::code`), the *Funding* section of the README and `dataset_metadata.json`. Zenodo only accepts a funder and a grant it knows: if it refuses one, the upload says so |
-| `related_publications` | the references of the record; one with a DOI is also a related identifier, "is referenced by" |
-| `contact.name` | a contributor of type *Contact person*, and the `contact` of CITATION.cff. The email is never sent: the record is public |
-| `ror` of an author | `metadata.json` and `dataset_metadata.json`. Zenodo's deposit API has no field for it in the creators, so it is not sent there |
+| Description (all five **required**) | [`title`](#title), [`description`](#description), [`version`](#version), [`license`](#license), [`authors`](#authors) |
+| About the dataset | [`homepage`](#homepage), [`keywords`](#keywords), [`language`](#language), [`collection_period`](#collection_period) |
+| Credits and rights | [`publisher`](#publisher), [`copyright_holders`](#copyright_holders), [`contact`](#contact) |
+| Funding and thanks | [`grants`](#grants), [`funding`](#funding), [`acknowledgements`](#acknowledgements) |
+| How it was made | [`acquisition`](#acquisition), [`annotation`](#annotation), [`inclusion_criteria`](#inclusion_criteria), [`preprocessing`](#preprocessing), [`limitations`](#limitations) |
+| How to use it | [`usage`](#usage), [`related_publications`](#related_publications) |
 
-A Zenodo or B2SHARE record keeps loose files, no folders, so the documents are written beside
-the README (not in a `documentation/` folder). Hugging Face Hub does keep folders, so there the same
-documents are written in `documentation/` and the README lists them with that path:
+A value that is not valid is left out and does not stop the publication, except in the five required
+fields.
 
-| File | When |
-|---|---|
-| `methodology.md` | there is an `acquisition`, `inclusion_criteria`, `preprocessing` or `limitations` |
-| `annotation_guidelines.md` | there is an `annotation` |
-| `data_dictionary.md` | always: the classes, the files and how to read a label |
-| `quality_report.md` | always: totals, objects per image, empty images, resolutions, shares per split and class, duplicates between splits and the result of the structure checks |
-| `dataset_metadata.json` | always: the metadata of the dataset, the sections and the statistics |
+### 3.2 The fields
 
-If your dataset has `documentation/<name>.md` with one of those names, it is copied as it is
-and nothing is written in its place. The checksums manifest covers them all, and the README
-lists them. The *quality report* reads every image once (for its size and to find
-duplicates), so it takes as long as reading the dataset. In the README's *Acknowledgements*,
-the standard text thanks for the data collection and the annotation only if the dataset
-declares `acquisition` or `annotation`.
+#### `title`
 
-In the web app, the metadata step edits these descriptive keys on a copy of
+**Required.** Text. The name of the dataset. It is the title of the record in every repository, the
+heading of the README, the `title` of `CITATION.cff` and of `dataset_metadata.json`.
+
+#### `description`
+
+**Required.** Text (Markdown is fine, and `>-` keeps a long one on several lines). What the dataset is
+and what it is for. It is the description of the record, and appears in the README and
+`dataset_metadata.json`.
+
+#### `version`
+
+**Required.** Text: write it between quotes (`"1.0"`) so YAML does not read it as a number. It is the version
+of the record, the `version` of `CITATION.cff` and of `dataset_metadata.json`. When you publish a new
+version of a dataset already published, the wizard refuses a version that is not newer than the last one.
+
+#### `license`
+
+**Required.** Either a bare id (`CC-BY-4.0`) or a mapping `{id, name, url}`; one of `id` or `name` is
+needed. It is the license of the record, the content of the `LICENSE` file, the `license` of `CITATION.cff`
+and the `license:` of the README header. In the wizard it is chosen from a list of common ones, which fills in
+the three parts; `CC-BY-NC-4.0` is proposed when the file has none (see *Settings* below).
+
+#### `authors`
+
+**Required**, at least one. A list; each author needs a `name` and can have:
+
+- `affiliation`: the organization, as text.
+- `orcid`: the iD (`0000-0002-1825-0097`) or its address on orcid.org. It is checked, with its check digit:
+  a wrong one is left out (the author is not) and the editor says so. It reaches `CITATION.cff` and Zenodo.
+- `ror`: the [ROR](https://ror.org/) identifier of the organization of the affiliation, not of the person. It
+  is written in `metadata.json` and `dataset_metadata.json`; Zenodo's deposit API has no field for it in the
+  creators, so it is not sent there.
+
+The order is the order of citation. An author who has no name is skipped.
+
+#### `homepage`
+
+Optional. Text: the address of a page about the dataset. It is kept in `metadata.json` and
+`dataset_metadata.json`.
+
+#### `keywords`
+
+Optional. A list, or words separated by commas. They are cleaned (trimmed, a repeated one taken once) and
+become the keywords of the Zenodo record, those of `CITATION.cff` and the tags of the README header.
+
+#### `language`
+
+Optional. The language of the text of the record, as three letters ([ISO 639-3](https://iso639-3.sil.org/):
+`eng`, `spa`…); `en`, `es`… are read and converted. It is the language of the Zenodo record and a key of
+`dataset_metadata.json`.
+
+#### `collection_period`
+
+Optional. `start` and `end`, two ISO dates (`2026-01-31`); the end cannot come before the start. It is the
+date "Collected" of the Zenodo record. If it is missing, the `period` of `acquisition` is used.
+
+#### `publisher`
+
+Optional. `name` (needed), `website` and `email`: the organization that publishes the dataset. It is
+credited in the `preferred-citation` of `CITATION.cff`. In the wizard it is chosen from the organizations of
+`settings.toml`, the same list Camtrap DP uses.
+
+#### `copyright_holders`
+
+Optional. A list of names. They are written as `© <year> <names>` in the citation (for example
+`© 2026 University of Huelva`). In the wizard it is chosen from the same list of organizations.
+
+#### `contact`
+
+Optional. `name` and `email`: who answers about the dataset. The name becomes a contributor of type *Contact
+person* in Zenodo and the `contact` of `CITATION.cff`. **The email is never sent anywhere**, because the
+record is public; it must have one `@` between two parts, or it is refused.
+
+#### `grants`
+
+Optional. A list of the grants that funded the dataset; each one needs:
+
+- `funder_doi`: the DOI of the funder in the Crossref Funder Registry (`10.13039/501100000780`); the address
+  `https://doi.org/…` is accepted and removed.
+- `code`: the number of the grant.
+- `funder` and `title`: only to read them in the README.
+
+Zenodo links the record to the grant by `funder DOI::code`, and shows it in the README's *Funding* section
+and in `dataset_metadata.json`. Zenodo only accepts a funder and a grant it knows: if it refuses one, the
+upload says so.
+
+#### `funding`
+
+Optional. Text (Markdown) that is appended to the README's *Funding* section, after the standard WildINTEL
+text. In the wizard it is the *Additional funding text* field.
+
+#### `acknowledgements`
+
+Optional. Text (Markdown) that is appended to the README's *Acknowledgements* section, after the standard
+thanks, which are always included. In the wizard it is the *Additional acknowledgements text* field.
+
+#### `acquisition`
+
+Optional. How the images were obtained: `description` (cameras, sensors, external sources…) and `period`
+(`start` and `end`, ISO dates). It is the *Data acquisition* section of `methodology.md` and a key of
+`dataset_metadata.json`.
+
+#### `annotation`
+
+Optional. How the dataset was labelled: `tool`, `criteria` (what counts as an object and how a box is
+drawn) and `annotators`, a list of people (a bare name works; or `name`, `affiliation` and `orcid`, checked as
+in `authors`). It is `annotation_guidelines.md`, with the sections *Tool*, *Criteria*, *Annotators* and
+*Format of the labels*.
+
+#### `inclusion_criteria`
+
+Optional. Text: which images and objects were kept, and which were left out. It is the *Inclusion and
+exclusion criteria* section of `methodology.md`.
+
+#### `preprocessing`
+
+Optional. Text: resizing, normalization, removal of duplicates… It is the *Preprocessing* section of
+`methodology.md`.
+
+#### `limitations`
+
+Optional. Text: when the dataset should not be used or generalized. It is the *Limitations* section of
+`methodology.md`. The README has its own standard *Limitations and ethical considerations* section, which
+this does not replace.
+
+#### `usage`
+
+Optional. What it takes to use the dataset: `yolo_version`, `python`, `dependencies` (a list) and
+`train_example` (the command to train). It is the README's *Reproducibility and usage* section.
+
+#### `related_publications`
+
+Optional. A list of works related to the dataset; each one needs its `citation` and can have a `doi`. They
+are the references of the Zenodo record, and one with a DOI is also a related identifier, *is referenced by*.
+
+`methodology.md` is written only when at least one of `acquisition`, `inclusion_criteria`, `preprocessing` or
+`limitations` says something, and `annotation_guidelines.md` only when there is an `annotation`.
+
+### 3.3 Editing the metadata
+
+In the web app, the metadata step edits these keys on a copy of
 `data.yaml` kept inside the session — your own dataset directory is never modified.
 The publisher and rights holder are picked from the organizations configured in
 `settings.toml` (`[[PRODUCT.organizations]]`), the same list Camtrap DP uses. The license
@@ -174,13 +416,13 @@ text* field works the same way for the README's *Acknowledgements* section (save
 `acknowledgements`): the standard thanks are always included, and your text is
 appended after them.
 
-Unlike Camtrap DP, there is no `filePublic`/privacy concept — every image under
+There is no `filePublic`/privacy concept: every image under
 `images/` is treated as publishable, and no media-reference URL needs rewriting: the
 images themselves either travel with the export (mirror mode) or are simply left out
 of that particular publish (link mode) — see
 [Publishing modes](publishing-guide.md#publishing-modes) in the Publishing Guide.
 
-## 3. Validation
+## 4. Validation
 
 The dataset is validated before anything is published. Errors stop the process;
 warnings are only logged.
@@ -198,29 +440,87 @@ warnings are only logged.
 | Label files with no matching image | warning |
 | Non-image files inside `images/<split>` | warning (they're published as-is) |
 
-## 4. What gets published
+## 5. What gets published
 
-Before a YOLO dataset can be published anywhere, it's given a common description — the
-same envelope every product type carries, regardless of its own underlying format:
+Between validating the dataset and sending it to a repository there is a step in which the export is
+built. It can be run on its own (`wildintel-publisher zenodo prepare`, `hfh prepare` or `b2share prepare`),
+writes everything into a folder and sends nothing, so you can read it before anything leaves your computer.
+The sections below describe that folder, built from `examples/ai_datasets/ultralytics/extras` (14 images,
+16 objects, 5 classes).
+
+### 5.1 The description
+
+Before a YOLO dataset can be published anywhere, it is given a common description — the same envelope every
+product type carries, regardless of its own underlying format — and saved as `metadata.json`:
 
 | Description field | Derived from `data.yaml` |
 |---|---|
 | Title, description, version, homepage | same-named top-level keys |
 | License (id, name, URL) | the license key — a bare string id, or an id/name/URL mapping |
-| Authors (name, affiliation, ORCID) | the authors list. An ORCID is checked, with its check digit; a wrong one is left out and the editor says so |
+| Authors (name, affiliation, ORCID, ROR) | the authors list. An ORCID is checked, with its check digit; a wrong one is left out and the editor says so |
 | Keywords | the keywords list, or words separated by commas; repeated ones are taken once |
 | Publisher, rights holders | the publisher mapping and copyright_holders list (optional) |
 | Collection period | the collection_period mapping, start and end as YYYY-MM-DD (optional) |
+| Contact, language, grants, references | `contact`, `language`, `grants` and `related_publications` |
 
-Title, description, version, license, and authors are **required** — if `data.yaml`
-didn't provide one of them, it needs to be added by hand (or via the web app's wizard,
-which prompts for whatever's missing) before publishing can proceed.
+Title, description, version, license, and authors are **required** — if `data.yaml` didn't provide one of them,
+it needs to be added by hand (or via the web app's wizard, which prompts for whatever's missing) before
+publishing can proceed.
 
-From there, publishing a YOLO dataset copies `data.yaml` (and, in mirror mode, the whole
-`images/` tree), and generates a `README.md`, a machine-readable `CITATION.cff`, a
-`LICENSE` file, and a checksums manifest covering everything — the README's dataset
-format section is rendered specifically for YOLO (split layout, class count and names),
-distinct from Camtrap DP's own wording.
+### 5.2 The files of the export
+
+Whatever the repository, the export has these files, which are generated and never read from your dataset:
+
+| File | What it is |
+|---|---|
+| `README.md` | The description of the record. It starts with a header (`license`, `pretty_name`, `task_categories`, `size_categories`, `tags`) and has the sections *About this record*, *Dataset statistics* (images and objects per split and per class), *Documentation*, *Reproducibility and usage*, *Integrity verification*, *Source*, *Contributing*, *Funding*, *Acknowledgements*, *License*, *Citation* and *Limitations and ethical considerations*. The part about the format is written specifically for YOLO: split layout, number of classes and their names |
+| `CITATION.cff` | The citation, machine-readable ([CITATION.cff](https://citation-file-format.github.io/)): title, authors, contact, version, date released, license, keywords and a `preferred-citation` with the publisher and the copyright |
+| `LICENSE` | The text of the license |
+| `metadata.json` | The description above |
+| `methodology.md` | Acquisition, inclusion and exclusion criteria, preprocessing and limitations. Only when there is something for it |
+| `annotation_guidelines.md` | Tool, criteria, annotators and format of the labels. Only when there is an `annotation` |
+| `data_dictionary.md` | Always: the classes with their number of objects, the files, and how to read a label (`class cx cy w h`, normalized, or a polygon) |
+| `quality_report.md` | Always: *Totals*, *Splits*, *Classes*, *Duplicates* and *Checks*: objects per image, empty images, resolutions, shares per split and class, duplicate images between splits and the result of the structure checks |
+| `dataset_metadata.json` | Always: the whole metadata, the sections, and the statistics (`classes`, `statistics`, `format`) |
+| `checksums-sha256.txt` | The SHA-256 of every file of the record, to verify nothing was corrupted or truncated after downloading |
+
+The *quality report* reads every image once (for its size and to find duplicates), so it takes as long as
+reading the dataset. If your dataset has `documentation/<name>.md` with one of those names, it is copied as it is
+and nothing is written in its place.
+
+**Extra files.** Anything in your dataset's root that is not `data.yaml`, `images/` or `labels/` (lists,
+statistics, a spreadsheet…) is gathered under `additional_info/`, so it never collides with a generated file.
+A dataset's own `additional_info/` is copied as it is. Hidden files and folders, and whatever is in `images/` or
+`labels/` outside the splits, are not published (the second is reported as a warning).
+
+### 5.3 Where each file goes
+
+**Zenodo and B2SHARE** keep loose files, no folders, so the dataset is one zip and the documents are beside the README:
+
+```
+zenodo-out/
+├── yolo.zip                  ← data.yaml, images/, labels/ and additional_info/, with the dataset's own layout
+├── yolo-source.json          ← bookkeeping (where your dataset's folder is); it is not uploaded or listed in the checksums
+├── README.md   CITATION.cff   LICENSE   metadata.json   checksums-sha256.txt
+├── methodology.md   annotation_guidelines.md   data_dictionary.md
+└── quality_report.md   dataset_metadata.json
+```
+
+**Hugging Face Hub** keeps folders, so the dataset is loose and the documents live in `documentation/`:
+
+```
+hfh-out/
+├── data.yaml
+├── images/<split>/…          ← the images, and a metadata.jsonl per split with each image's boxes and classes
+├── labels/<split>/…
+├── additional_info/…
+├── documentation/            ← methodology, annotation_guidelines, data_dictionary, quality_report, dataset_metadata.json
+├── README.md   CITATION.cff   LICENSE   checksums-sha256.txt
+└── hfh-viewer-files.json     ← bookkeeping: names the files added only for the Hub's viewer; it is not uploaded
+```
+
+The `metadata.jsonl` files are what lets the Hub show each image with its boxes (`bbox` and `categories`).
+They are written for the export and are not part of your dataset.
 
 !!! note "Mirror and Link are the same for YOLO"
     For Camtrap DP, mirror mode downloads remote images that otherwise wouldn't exist
@@ -245,7 +545,7 @@ distinct from Camtrap DP's own wording.
     YOLO, since trainers look for images recursively. Your own dataset, the zips and
     the local output folders keep the original layout.
 
-## 5. Where it can be published
+## 6. Where it can be published
 
 | Repository | Availability |
 |---|---|
@@ -258,3 +558,18 @@ YOLO datasets are machine-learning training data rather than biodiversity occurr
 records, so GBIF isn't a fit for them — see
 [Products](products.md#where-products-can-be-published) for how this compares to the
 other product types.
+
+## References
+
+- Ultralytics, [Object detection datasets](https://docs.ultralytics.com/datasets/detect/) — the YOLO layout, `data.yaml`
+  and label format, and its [NDJSON format](https://docs.ultralytics.com/datasets/detect/#ultralytics-ndjson-format).
+- Roboflow, [Annotation formats](https://roboflow.com/formats) — the export layout read as *Roboflow*.
+- Hugging Face, [Object detection datasets](https://huggingface.co/docs/datasets/object_detection) — the `metadata.jsonl`
+  with `bbox` and `categories` read by the dataset viewer.
+- [Citation File Format](https://citation-file-format.github.io/) — `CITATION.cff`.
+- [DataCite Metadata Schema](https://datacite-metadata-schema.readthedocs.io/) — contributor types, dates and related
+  identifiers used for the Zenodo record.
+- [Zenodo developers](https://developers.zenodo.org/) — the deposit metadata (creators, grants, related identifiers, language).
+- [ORCID](https://orcid.org/), [ROR](https://ror.org/) and the [Crossref Funder Registry](https://www.crossref.org/services/funder-registry/)
+  — the identifiers of people, organizations and funders.
+- [ISO 639-3](https://iso639-3.sil.org/) — language codes; [SPDX License List](https://spdx.org/licenses/) — license ids.
