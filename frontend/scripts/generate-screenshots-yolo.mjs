@@ -68,6 +68,7 @@ async function shot(page, name) {
   console.log(`  ✔ ${name}`)
 }
 
+const earlier_title = () => 'Example Wildlife Detection Dataset with Additional Information'
 const click = (page, name) => page.getByRole('button', { name }).first().click()
 
 /** A repository card of "Where do you want to publish it?" */
@@ -85,6 +86,15 @@ async function installMocks(page) {
   const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
   // A token cannot be tested without an account.
   await page.route('**/api/*/test-token', (route) => json(route, { ok: true, username: 'wildintel', version_conflict: false }))
+  // What an earlier publication of the dataset would answer when a new version is published.
+  const earlier = { id: '8241234', title: 'Example Wildlife Detection Dataset with Additional Information', version: '0.9', published: '2026-09-14' }
+  await page.route('**/api/zenodo/depositions', (route) => json(route, [earlier]))
+  await page.route('**/api/publish/previous-version', (route) => json(route, {
+    title: earlier.title, version: earlier.version, warnings: [],
+    hfh: { repo_id: 'wildintel/cazorla-detections', url: 'https://huggingface.co/datasets/wildintel/cazorla-detections', version: '0.9' },
+    zenodo: { record_id: earlier.id, environment: 'sandbox', url: 'https://sandbox.zenodo.org/records/8241234', doi: '10.5072/zenodo.8241234', title: earlier.title, version: '0.9' },
+    b2share: { record_id: '8f1a2b3c4d5e', environment: 'sandbox', url: 'https://trng-b2share.eudat.eu/records/8f1a2b3c4d5e', title: earlier.title, version: '0.9' },
+  }))
   // The live view and the final screen of a real publication.
   let polls = 0
   await page.route('**/api/publish/start', (route) => json(route, { task_id: 'docs-demo' }))
@@ -133,6 +143,21 @@ async function walk(browser) {
   // 3. Metadata: new dataset, then the form in four sections
   await page.getByText('New dataset', { exact: true }).click()
   await shot(page, 'yolo-metadata-kind.png')
+
+  // A new version first, for the two screenshots of "Find the previous publication" ...
+  await page.getByText('New version of an existing dataset', { exact: true }).click()
+  await click(page, /continue to find the previous publication/i)
+  await page.getByLabel('Previous version identifier').waitFor()
+  await page.getByText('Zenodo', { exact: true }).first().click()
+  await click(page, /list what i published here/i)
+  await page.getByText(earlier_title()).first().waitFor()
+  await shot(page, 'yolo-previous-list.png')
+  await page.getByText(earlier_title()).first().click()
+  await page.getByText('Previous publication found').waitFor()
+  await shot(page, 'yolo-previous-found.png')
+  // ... and then, the path of this walk: a new dataset.
+  await page.getByRole('button', { name: /edit what are you publishing/i }).click()
+  await page.getByText('New dataset', { exact: true }).click()
   await click(page, /continue to review the metadata/i)
   await page.getByRole('tab', { name: /overview & core/i }).waitFor()
   await shot(page, 'yolo-describe-overview.png')

@@ -79,8 +79,13 @@ For a **new version** there is one more part, **Find the previous publication**:
 1. Choose the repository where it was published (Hugging Face Hub, Zenodo or B2SHARE).
 2. Type its identifier, or pick it from what you already published there (**List what I published here**, using the
    saved credentials).
+
+    ![Listing what was published in a repository](img/web/yolo-previous-list.png)
+
 3. Press **Find previous publication**. The wizard finds the rest through the links the earlier publish left between
    the repositories, always picking each record's latest version, and lists what it found with a *Found* badge.
+
+    ![The previous publication, found in three repositories](img/web/yolo-previous-found.png)
 
 It then suggests the next version number (and refuses one that isn't newer than the last published one), and
 pre-fills every repository's form: the same Hugging Face Hub repository, and the Zenodo/B2SHARE record to create the
