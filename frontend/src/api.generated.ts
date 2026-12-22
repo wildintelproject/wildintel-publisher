@@ -1167,6 +1167,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/product/publication-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Publication Checks
+         * @description What a Camtrap DP must fix before it is published.
+         *
+         *     Only an error stops a good publication; a warning is advice. Asking for the addresses goes to the network.
+         */
+        get: operations["publication_checks_api_product_publication_checks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/publications": {
         parameters: {
             query?: never;
@@ -4368,6 +4390,33 @@ export interface components {
             citation: string;
             /** Doi */
             doi?: string | null;
+        };
+        /**
+         * PublicationCheckAnswer
+         * @description One thing a Camtrap DP must fix, or should, before it is published.
+         */
+        PublicationCheckAnswer: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning";
+        };
+        /**
+         * PublicationChecksAnswer
+         * @description What the checks before publishing a Camtrap DP found.
+         */
+        PublicationChecksAnswer: {
+            /** Checks */
+            checks: components["schemas"]["PublicationCheckAnswer"][];
+            /** Errors */
+            errors: number;
+            /** Warnings */
+            warnings: number;
         };
         /**
          * PublicationStateAnswer
@@ -8642,6 +8691,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationAnswer"][];
+                };
+            };
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    publication_checks_api_product_publication_checks_get: {
+        parameters: {
+            query: {
+                path: string;
+                public_urls?: boolean;
+                check_urls?: boolean;
+                sample?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationChecksAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */

@@ -344,3 +344,19 @@ class UpdateGalleryCatalogRequest(BaseModel):
 
     input_dir: str
     rows: list[dict[str, str]]
+
+
+class PublicationCheckAnswer(ExactAnswer):
+    """One thing a Camtrap DP must fix, or should, before it is published."""
+
+    severity: Literal["error", "warning"]
+    code: str
+    message: str
+
+
+class PublicationChecksAnswer(ExactAnswer):
+    """What the checks before publishing a Camtrap DP found."""
+
+    errors: int
+    warnings: int
+    checks: list[PublicationCheckAnswer]

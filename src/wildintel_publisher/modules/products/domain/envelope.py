@@ -6,6 +6,8 @@ from typing import Literal
 from wildintel_publisher.shared.errors import InvalidProduct
 
 METADATA_FILENAME = "metadata.json"
+# Where each public image of a Camtrap DP went when it was uploaded to a bucket (see modules/s3): published beside the package.
+MEDIA_MANIFEST_FILENAME = "media_manifest.json"
 CHECKSUM_FILENAME = "checksums-sha256.txt"
 # Seconds to fetch one image.
 DEFAULT_IMAGE_TIMEOUT = 60
@@ -35,6 +37,8 @@ GENERATED_FILENAMES = {
     "model_card.md", "evaluation_report.md", "reproducibility.md", "inference.md", "model_metadata.json",
     # The same for an image gallery (see image_gallery_documentation); its methodology.md and data_dictionary.md are above.
     "image_catalog.csv", "gallery_metadata.json", "preview_contact_sheet.jpg",
+    # The record of where each image of a Camtrap DP was hosted (see modules/s3).
+    MEDIA_MANIFEST_FILENAME,
 }
 
 # A YOLO export built "in place" (see YoloAdapter.prepare) leaves this file in its build directory:

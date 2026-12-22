@@ -16,6 +16,7 @@ from wildintel_publisher.modules.products.domain.ports import GalleryService, Mo
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter import CamtrapDPAdapter
 from wildintel_publisher.modules.products.infrastructure.desktop import SystemDesktop
+from wildintel_publisher.modules.products.infrastructure.media_probe import HttpMediaProbe
 from wildintel_publisher.modules.products.infrastructure.product_store import DiskProductStore
 from wildintel_publisher.modules.products.infrastructure.ai_model_adapter import AIModelAdapter
 from wildintel_publisher.modules.products.infrastructure.ai_model_folders import DiskModelFolders
@@ -53,7 +54,7 @@ def build_product_metadata() -> ProductMetadataService:
     Returns:
         Them.
     """
-    return MetadataUseCases(DiskProductStore(), SystemDesktop())
+    return MetadataUseCases(DiskProductStore(), SystemDesktop(), HttpMediaProbe())
 
 
 def build_yolo() -> YoloService:

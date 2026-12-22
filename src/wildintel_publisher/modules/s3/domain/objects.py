@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import Any, Optional
+from urllib.parse import urlsplit
 
 from wildintel_publisher.shared.errors import MissingCredentials
 
@@ -151,3 +152,75 @@ def public_url(
     if endpoint_url:
         return f"{endpoint_url.rstrip('/')}/{bucket}/{key}"
     return f"https://{bucket}.s3.{region or 'us-east-1'}.amazonaws.com/{key}"
+
+
+def source_without_token(address: str) -> str:
+    """Where an image came from, without what made the address work once.
+
+    Trapper gives each image an address with a token in its query that expires, and that is not to be kept in a record that is
+    public. A path within the package has nothing to remove.
+
+    Args:
+        address: The ``filePath`` it had.
+
+    Returns:
+        The address without its query and fragment; a path is returned as it is.
+
+    Examples:
+        >>> source_without_token("https://trapper.example/media/a.jpg?rt=secret#x")
+        'https://trapper.example/media/a.jpg'
+        >>> source_without_token("images/a.jpg")
+        'images/a.jpg'
+    """
+    parts = urlsplit(address.strip())
+    if parts.scheme not in ("http", "https"):
+        return address.strip()
+    return f"{parts.scheme}://{parts.netloc}{parts.path}"
+
+
+def media_manifest(
+    rows: list[dict[str, str]], *, sha1: dict[str, str], sha256: dict[str, str], urls: dict[str, str], actions: dict[str, str],
+    failures: dict[str, str], created: str,
+) -> dict[str, Any]:
+    """The record of where each public image went, to repeat a publication, tell what was already copied and check it later.
+
+    Args:
+        rows: The public rows of media.csv as they were before the addresses were changed: ``mediaID``, ``fileName`` and
+            ``filePath``.
+        sha1: The SHA-1 of each file, by name.
+        sha256: The SHA-256 of each file, by name.
+        urls: The public address of each file, by name.
+        actions: What the upload did with each file, by name: ``uploaded``, ``duplicate`` or ``would-upload``.
+        failures: The reason each file that could not be got was not, by name.
+        created: When it is made, ISO 8601.
+
+    Returns:
+        The manifest: its ``media``, each with ``media_id``, ``file_name``, ``source`` (without token), ``public_url``, ``sha1``,
+        ``sha256`` and ``status`` (``uploaded``, ``duplicate``, ``failed`` or ``missing``, with ``reason`` when it failed), and a
+        ``summary`` of how many there are of each status.
+
+    Examples:
+        >>> m = media_manifest(
+        ...     [{"mediaID": "m1", "fileName": "a.jpg", "filePath": "https://t.org/a.jpg?rt=x"}, {"mediaID": "m2", "fileName": "b.jpg", "filePath": "b"}],
+        ...     sha1={"a.jpg": "aa"}, sha256={"a.jpg": "AA"}, urls={"a.jpg": "https://m.org/aa"}, actions={"a.jpg": "uploaded"},
+        ...     failures={"b.jpg": "404"}, created="2026-12-22T10:00:00+00:00")
+        >>> [(e["media_id"], e["status"], e["source"]) for e in m["media"]], m["summary"]
+        ([('m1', 'uploaded', 'https://t.org/a.jpg'), ('m2', 'failed', 'b')], {'uploaded': 1, 'failed': 1})
+    """
+    entries: list[dict[str, Any]] = []
+    for row in rows:
+        name = row.get("fileName") or row.get("mediaID", "")
+        entry: dict[str, Any] = {
+            "media_id": row.get("mediaID", ""), "file_name": name, "source": source_without_token(row.get("filePath", "")),
+        }
+        if name in actions:
+            entry.update(public_url=urls[name], sha1=sha1[name], sha256=sha256[name], status=actions[name])
+        elif name in failures:
+            entry.update(public_url=None, sha1=None, sha256=None, status="failed", reason=failures[name])
+        else:
+            entry.update(public_url=None, sha1=None, sha256=None, status="missing")
+        entries.append(entry)
+    summary: dict[str, int] = {}
+    for entry in entries:
+        summary[entry["status"]] = summary.get(entry["status"], 0) + 1
+    return {"version": 1, "created": created, "hashes": ["sha1", "sha256"], "summary": summary, "media": entries}
