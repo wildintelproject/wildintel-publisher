@@ -180,8 +180,21 @@ ends up equally documented and citable. It is written in `data.yaml`.
 | `names` | The classes: a list, or a mapping from id to name, with consecutive ids starting at 0 |
 
 `wildintel-publisher` adds a set of optional keys. A YOLO trainer ignores any key it does not recognise,
-so the same file keeps working for training. Nothing is invented: a key you leave out is not written
-anywhere, and the only ones that must be there before publishing are the five marked **required** below.
+so the same file keeps working for training.
+
+The information asked for is not particular to this tool: it is based on the standards and references that
+the repositories and the research community already use, listed in the [References](#references) below.
+
+| What is described | Based on |
+|---|---|
+| The classes, the splits and the labels | The YOLO dataset format of [Ultralytics](https://docs.ultralytics.com/datasets/detect/) |
+| The citation: title, authors, version, license, keywords, publisher and copyright | [Citation File Format](https://citation-file-format.github.io/) (`CITATION.cff`) |
+| The record: creators, contributors (such as the contact person), dates (such as *Collected*), related identifiers, language and grants | [DataCite Metadata Schema](https://datacite-metadata-schema.readthedocs.io/), which [Zenodo](https://developers.zenodo.org/) takes as it is |
+| People, organizations and funders | [ORCID](https://orcid.org/), [ROR](https://ror.org/) and the [Crossref Funder Registry](https://www.crossref.org/services/funder-registry/) |
+| The language and the license | [ISO 639-3](https://iso639-3.sil.org/) codes and [SPDX](https://spdx.org/licenses/) license identifiers |
+
+Nothing is invented: a key you leave out is not written anywhere, and the only ones that must be there before
+publishing are the five marked **required** below.
 
 ```yaml
 # What YOLO reads
