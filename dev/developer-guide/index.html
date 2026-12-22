@@ -2434,6 +2434,10 @@ each piece individually, useful when you only need one side running:</p>
 <td>These docs: serve them, build the site or a single PDF, regenerate the web manual's screenshots.</td>
 </tr>
 <tr>
+<td><code>npm run screenshots:yolo</code> (in <code>frontend/</code>)</td>
+<td>Regenerate the screenshots of the AI Dataset walkthrough. Unlike the one above, it starts the real backend with a throwaway home folder (made-up tokens, nothing is sent) and drives the real wizard; it needs the built frontend (<code>npm run build</code>), Playwright and Chrome.</td>
+</tr>
+<tr>
 <td><code>uv run wpcli dump-source [-o source.txt] [--split] [--max-kb 500]</code></td>
 <td>The app's source (<code>src/wildintel_publisher</code>) in a text file; with <code>--split</code>, in parts of at most <code>--max-kb</code> named <code>source-001.txt</code>, <code>source-002.txt</code>…</td>
 </tr>

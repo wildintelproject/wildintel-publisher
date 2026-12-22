@@ -1087,6 +1087,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1757,6 +1768,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1779,7 +1801,7 @@
 
 <h1 id="b2share-eudat-ai-dataset">B2SHARE (EUDAT) — AI Dataset</h1>
 <p>This publishes what's described in AI Dataset's
-<a href="../product-yolo/#4-what-gets-published">What gets published</a> — its common description,
+<a href="../product-yolo/#5-what-gets-published">What gets published</a> — its common description,
 the dataset itself, and the generated documentation — to
 <a href="../publishing-b2share/">B2SHARE</a>. Here's exactly what ends up stored there.</p>
 <hr />
@@ -1787,16 +1809,31 @@ the dataset itself, and the generated documentation — to
 <p>The record always carries the common description (<code>metadata.json</code>), the generated
 documentation (<code>README.md</code>, <code>LICENSE</code>, <code>CITATION.cff</code>, <code>checksums-sha256.txt</code>), and,
 once uploaded, a local <code>b2share_record.json</code>.</p>
+<p>B2SHARE only hosts files, not folders, so it gets the same layout as <a href="../publishing-zenodo-yolo/#what-gets-stored">Zenodo</a>:
+the dataset in a single <code>yolo.zip</code> and the documents loose beside the README. The zip is also what keeps a dataset
+with more than a handful of images under B2SHARE's 100-files-per-record cap, the same reason it bundles Camtrap DP's
+images too.</p>
+<p>This is the export of the example <code>ultralytics/extras</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>b2share-out/
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── yolo.zip                  ← data.yaml, images/, labels/ and additional_info/, with the dataset&#39;s own layout
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── yolo-source.json          ← bookkeeping (where your dataset&#39;s folder is); it is not uploaded or listed in the checksums
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── metadata.json             ← bookkeeping too: the description, which stays in the folder
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── README.md
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>├── CITATION.cff
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>├── LICENSE
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>├── checksums-sha256.txt
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>├── methodology.md            ← only if there is something for it
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>├── annotation_guidelines.md  ← only if there is an annotation
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>├── data_dictionary.md
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>├── quality_report.md
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>└── dataset_metadata.json
+</code></pre></div>
+<p>The images are always part of the record, inside <code>yolo.zip</code>: a YOLO dataset's images are already local and have
+nowhere else to point at, so there is no mirror or link choice. Each file is described in
+<a href="../product-yolo/#52-the-files-of-the-export">What gets published</a>.</p>
+<h2 id="references">References</h2>
 <ul>
-<li><strong>Self-contained</strong> — <code>data.yaml</code> and the whole <code>images/</code> tree are bundled together
-  into a single self-contained zip archive — the same approach <a href="../publishing-zenodo-yolo/">Zenodo</a>
-  uses, and for the same reason B2SHARE bundles Camtrap DP's images too: B2SHARE's
-  100-files-per-record cap would otherwise be hit by any dataset with more than a
-  handful of images.</li>
-<li><strong>Link/plain</strong> — only <code>data.yaml</code> and the documentation travel; the images aren't part
-  of this particular publish at all. Unlike Camtrap DP, there's no external URL a YOLO
-  dataset's images can point to instead — the <code>--hfh-repo-id</code> link option only affects
-  Camtrap DP's <code>media.csv</code>, not YOLO.</li>
+<li><a href="https://b2share.eudat.eu/">B2SHARE (EUDAT)</a> — the service and its record limits.</li>
 </ul>
 
 

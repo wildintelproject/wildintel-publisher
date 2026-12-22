@@ -809,6 +809,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1757,6 +1768,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1779,24 +1801,43 @@
 
 <h1 id="hugging-face-hub-ai-dataset">Hugging Face Hub — AI Dataset</h1>
 <p>This publishes what's described in AI Dataset's
-<a href="../product-yolo/#4-what-gets-published">What gets published</a> — its common description,
+<a href="../product-yolo/#5-what-gets-published">What gets published</a> — its common description,
 the dataset itself, and the generated documentation — to
 <a href="../publishing-hfh/">Hugging Face Hub</a>. Here's exactly what ends up stored there.</p>
 <hr />
 <h2 id="what-gets-stored">What gets stored</h2>
-<p>Regardless of publishing mode, the repository always ends up with <code>data.yaml</code>, the common
-description (<code>metadata.json</code>), and the generated documentation (<code>README.md</code>, <code>LICENSE</code>,
-<code>CITATION.cff</code>, <code>checksums-sha256.txt</code>).</p>
+<p>Regardless of publishing mode, the repository ends up with <code>data.yaml</code>, the whole <code>images/</code> and <code>labels/</code> tree as
+individual files (preserving the split folders), <code>additional_info/</code>, and the generated documentation. A YOLO
+dataset has no media-reference column pointing anywhere — the images are simply part of the repository itself, and
+there is no mirror or link choice. Hugging Face Hub keeps folders, so the dataset is loose and the documents live in
+<code>documentation/</code>. This is the export of the example <code>ultralytics/extras</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>hfh-out/
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── data.yaml
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── images/&lt;split&gt;/…          ← the images, and a metadata.jsonl per split with each image&#39;s boxes and classes
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── labels/&lt;split&gt;/…
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── additional_info/…
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>├── documentation/            ← methodology, annotation_guidelines, data_dictionary, quality_report, dataset_metadata.json
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>├── README.md
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>├── CITATION.cff
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>├── LICENSE
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>├── checksums-sha256.txt
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>└── hfh-viewer-files.json     ← bookkeeping: names the files added only for the Hub&#39;s viewer; it is not uploaded
+</code></pre></div>
+<p>The <code>metadata.jsonl</code> files are what lets the Hub show each image with its boxes (<code>bbox</code> and <code>categories</code>). They are
+written for the export and are not part of your dataset. Each file is described in
+<a href="../product-yolo/#52-the-files-of-the-export">What gets published</a>.</p>
+<div class="admonition note">
+<p class="admonition-title">Very large splits</p>
+<p>Hugging Face Hub accepts at most 10,000 files per folder. A split over that limit is spread, on Hugging Face Hub
+only, over hash-named subfolders (<code>images/train/3f/img.jpg</code>, with its label at <code>labels/train/3f/img.txt</code>) — still
+valid YOLO, since trainers look for images recursively. Your own dataset, the zips and the local output folders
+keep the original layout.</p>
+</div>
+<h2 id="references">References</h2>
 <ul>
-<li><strong>Mirror mode (the default)</strong> — the whole <code>images/train</code>/<code>images/val</code>/<code>images/test</code>
-  tree is uploaded to the repository as individual files, preserving the split folders.
-  No rewriting is needed here (unlike Camtrap DP), since a YOLO dataset has no
-  media-reference column pointing anywhere — the images are simply part of the
-  repository itself.</li>
-<li><strong>Link mode</strong> — only <code>data.yaml</code> and the documentation are uploaded; the images aren't
-  part of this particular publish at all. Unlike Camtrap DP, there's no external URL for
-  YOLO images to point to instead — "link" mode here just means leaving the images out,
-  not pointing at somewhere else they already live.</li>
+<li>Hugging Face, <a href="https://huggingface.co/docs/datasets/object_detection">Object detection datasets</a> — the <code>metadata.jsonl</code>
+  with <code>bbox</code> and <code>categories</code> read by the dataset viewer.</li>
+<li>Hugging Face, <a href="https://huggingface.co/docs/hub/repositories-recommendations">Repository limits and recommendations</a> — files per folder.</li>
 </ul>
 
 

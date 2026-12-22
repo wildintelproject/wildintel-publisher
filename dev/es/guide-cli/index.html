@@ -2510,6 +2510,12 @@ dataset and replaces its <code>CAMTRAP_DP</code> endpoint, rather than creating 
 <h2 id="ai-dataset">AI Dataset</h2>
 <p>Identical shape to Camtrap DP — just a different <code>--product-type</code>, and no Trapper step
 (an AI Dataset, in YOLO training format, is already a local directory).</p>
+<div class="admonition note">
+<p class="admonition-title"><code>prepare</code> sends nothing</p>
+<p><code>prepare</code> writes the whole export into its output folder and sends nothing, so you can read it before
+running <code>upload</code>. What is in that folder is described in
+<a href="../product-yolo/#5-what-gets-published">What gets published</a>.</p>
+</div>
 <h3 id="1-generate-its-common-description">1. Generate its common description</h3>
 <div class="termy">
 
