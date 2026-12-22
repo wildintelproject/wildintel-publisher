@@ -80,6 +80,33 @@ class ProductAuthor(BaseModel):
     # deposit API has no field for it in the creators.
     ror: str | None = None
 
+    @model_validator(mode="after")
+    def _names_apart(self) -> "ProductAuthor":
+        """The names apart count only when both are there, and give the ``name`` if it is missing.
+
+        Returns:
+            The author.
+
+        Examples:
+            >>> ProductAuthor(given_names="Ana María", family_names="López").name
+            'Ana María López'
+            >>> ProductAuthor(name="Ana López", given_names="Ana").given_names is None
+            True
+        """
+        given = (self.given_names or "").strip()
+        family = (self.family_names or "").strip()
+        if given and family:
+            self.given_names, self.family_names = given, family
+        else:
+            # Only what was written is touched: a key that was not given stays unset, and is not in what the API answers.
+            if self.given_names is not None:
+                self.given_names = None
+            if self.family_names is not None:
+                self.family_names = None
+        if not (self.name or "").strip() and self.given_names:
+            self.name = f"{self.given_names} {self.family_names}"
+        return self
+
     @field_validator("orcid")
     @classmethod
     def _an_orcid_id(cls, value: str | None) -> str | None:

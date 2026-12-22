@@ -7,11 +7,13 @@
    and no "Privacy"/"Limitations" sections — not applicable to source code,
    unlike Camtrap DP/YOLO. record_noun is "record" (Zenodo/B2SHARE's own
    vocabulary for what gets published — software has no HFH export). #}
+{% if location_template %}
 ---
 license: {{ license_id | lower }}
 pretty_name: {{ dataset_name | tojson }}
 ---
 
+{% endif %}
 # {{ dataset_name }}
 
 ![License](https://img.shields.io/badge/license-{{ license_id | replace("-", "--") }}-blue.svg)

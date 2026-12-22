@@ -127,3 +127,19 @@ def test_the_license_of_the_code_is_told_apart_from_that_of_the_weights(tmp_path
     card = (folder / "model_card.md").read_text(encoding="utf-8")
     assert "**License of the weights:** MIT" in card and "**License of the code:** Apache-2.0" in card
     assert "**License of the base model:** AGPL-3.0" in card
+
+
+def test_an_author_with_given_and_family_names_has_the_name_made_from_them(tmp_path):
+    folder = _folder(tmp_path, {**FULL, "authors": [
+        {"given_names": "Ana María", "family_names": "López Pérez", "orcid": "0000-0002-1825-0097"},
+        {"name": "Jane Doe", "family_names": "Doe"},
+    ]})
+
+    authors = AIModelAdapter().extract_metadata(folder)["authors"]
+
+    assert authors[0] == {
+        "name": "Ana María López Pérez", "given_names": "Ana María", "family_names": "López Pérez", "orcid": "0000-0002-1825-0097",
+    }
+    # a pair that is not complete is not used: the name stays as it is
+    assert authors[1] == {"name": "Jane Doe"}
+    assert "Ana María López Pérez" in documentation.render_model_card(read_model_card(folder), "Ana María López Pérez")

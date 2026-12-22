@@ -8,6 +8,7 @@
    "Contributing" section points at the dataset's own homepage from
    data.yaml (contributing_url — see YoloAdapter.readme_context), and is
    left out without one. #}
+{% if location_template %}
 ---
 license: {{ license_id | lower }}
 pretty_name: {{ dataset_name | tojson }}
@@ -23,6 +24,7 @@ tags:
 {% endfor %}
 ---
 
+{% endif %}
 # {{ dataset_name }}
 
 ![License](https://img.shields.io/badge/license-{{ license_id | replace("-", "--") }}-blue.svg)

@@ -22,7 +22,7 @@ from wildintel_publisher.modules.repositories.hfh.domain.repository import (
     check_repo_id,
     with_new_hashes,
 )
-from wildintel_publisher.modules.products.domain.citation import format_apa_citation
+from wildintel_publisher.modules.products.domain.citation import citation_message, format_apa_citation
 from wildintel_publisher.modules.products.domain.envelope import AI_MODEL, CAMTRAPDP, DEFAULT_IMAGE_TIMEOUT, DOCUMENTATION_DIRNAME, HUB_VIEWER_FILENAME, IMAGE_GALLERY, METADATA_FILENAME, YOLO
 from wildintel_publisher.modules.products.domain.hub import DATASET, MODEL, hub_kind, hub_url
 from wildintel_publisher.modules.products.domain.ports import CitationTexts, ProductExport
@@ -152,7 +152,7 @@ class HFHUseCases(HFHService):
         )
         export.write_license(output_dir, product_type, license_)
         export.write_citation(
-            output_dir, title=meta["title"], message=metadata.message, authors=authors, contact=meta.get("contact") or [],
+            output_dir, title=meta["title"], message=citation_message(product_type, metadata.message), authors=authors, contact=meta.get("contact") or [],
             version=version, date_released=released, license_id=license_["id"], repository_code=metadata.repository_code,
             publisher=publisher, copyright_holders=holders, keywords=meta.get("keywords"), product_type=product_type,
         )

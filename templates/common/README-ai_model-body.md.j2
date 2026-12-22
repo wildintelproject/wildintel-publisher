@@ -1,5 +1,6 @@
 {# Shared by Zenodo's and B2SHARE's README for AI models. `model` is what model.yaml says (see
    AIModelAdapter.readme_context); only the layout of the record is repository specific. #}
+{% if location_template %}
 ---
 license: {{ hub_license }}
 pretty_name: {{ dataset_name | tojson }}
@@ -11,6 +12,7 @@ tags:
 {% endif %}
 ---
 
+{% endif %}
 # {{ dataset_name }}
 
 ![License](https://img.shields.io/badge/license-{{ license_id | replace("-", "--") }}-blue.svg)

@@ -14,7 +14,6 @@ README_FILENAME = "README.md"
 CITATION_FILENAME = "CITATION.cff"
 RECORD_FILENAME = "b2share_record.json"
 PID_DESCRIPTION = "B2SHARE (EUDAT) dataset record PID/DOI"
-CITATION_MESSAGE = "If you use this dataset, please cite it as below."
 REPOSITORY_CODE = "https://github.com/wildintelproject/wildintel-publisher"
 
 # The zip of a self-contained record holds the images too: a record takes at most 100 files, so they cannot go one by one.
