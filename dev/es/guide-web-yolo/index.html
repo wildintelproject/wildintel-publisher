@@ -1984,12 +1984,23 @@ the last published one), and pre-fills every repository's form: the same Hugging
 repository, and the Zenodo/B2SHARE record to create the new version from. For a new dataset,
 those fields are hidden instead, and the Hugging Face Hub form warns if the repository you type
 already exists.</p>
-<p>The last step, <strong>Describe your dataset</strong>, is a form in cards. <em>What we found in your dataset</em>
-is read from your files (classes and images per split) and can't be changed. The rest is
-yours: <em>About the dataset</em> (title, description, version, homepage), <em>License</em>, <em>Authors</em>,
-<em>Publisher and rights holder</em> and, optionally, <em>Funding and acknowledgements</em>. Each card gets
-a green tick once it is complete. Title and description are required to continue, together with
-a license, a version and at least one author.</p>
+<p>The last step, <strong>Describe your dataset</strong>, is a form in four sections, one shown at a time; the list at
+the top says the state of each (a green tick when it is ready, <em>Optional</em>, or how many fields are
+filled in):</p>
+<ol>
+<li><strong>Overview &amp; Core:</strong> title, version, description, homepage, keywords, language and license. The
+   classes and the images per split, read from your files, are shown above them and can't be changed.</li>
+<li><strong>Credits &amp; Rights:</strong> the authors (name, organization, the ROR of the organization, ORCID), the
+   publisher and the rights holder.</li>
+<li><strong>Funding &amp; Notes:</strong> an additional funding text, the grants (funder DOI and grant code) and the
+   acknowledgements.</li>
+<li><strong>Documentation:</strong> acquisition, annotation and annotators, technical environment, related
+   publications and contact.</li>
+</ol>
+<p><strong>Back</strong> and <strong>Continue</strong> move between the sections and are never blocked; the last <strong>Continue</strong>
+leaves the step, and it waits until what is required is there (title, description, a version newer
+than the last published one, a license and at least one author). Next to them, a line counts the
+required fields that are ready.</p>
 <p>The name of an author, the publisher and the rights holder are text fields that suggest the
 known ones as you type (those saved in the settings), but accept anything. Picking a known
 author fills in their organization; picking a known organization fills in its website and
