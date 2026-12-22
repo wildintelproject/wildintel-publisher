@@ -554,10 +554,6 @@ product type carries, regardless of its own underlying format — and saved as [
 | Collection period | the collection_period mapping, start and end as YYYY-MM-DD (optional) |
 | Contact, language, grants, references | `contact`, `language`, `grants` and `related_publications` |
 
-Title, description, version, license, and authors are **required** — if `data.yaml` didn't provide one of them,
-it needs to be added by hand (or via the web app's wizard, which prompts for whatever's missing) before
-publishing can proceed.
-
 ### 5.2 The files of the export
 
 Whatever the repository, the export has these files. They are generated from the metadata and the files of your
