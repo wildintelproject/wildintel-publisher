@@ -15,18 +15,11 @@ organised into `train`/`val`/`test` splits, each image paired with a `.txt` labe
 of normalised bounding boxes — has become a de-facto standard beyond YOLO itself, read
 directly by most modern object-detection training frameworks.
 
-A YOLO dataset is expected to already exist, produced by whatever annotation or export tool you
-use. It can be given to `wildintel-publisher` as:
+A YOLO dataset is expected to already exist, produced by whatever annotation or export tool you use. It can
+be given to `wildintel-publisher` as a folder or a zip file on this computer, or as the address of a zip file
+(a direct link that serves the zip itself, not a web page, with no user or password in it).
 
-- **a folder** on this computer;
-- **a zip file** on this computer;
-- **the address of a zip**, a direct link (`https://…/dataset.zip`) that the web app downloads and
-  extracts into a folder of its own. The link must serve the zip itself, not a web page, and it
-  cannot carry a user or a password (`https://user:secret@…` is refused, because the address would
-  end up written down). The size the server announces is checked against the free disk space before
-  anything is downloaded, and the zip must hold `data.yaml` at its root or inside the only folder it
-  contains;
-- **an NDJSON file**, or the address of one (see [NDJSON](#ndjson) below).
+Also, a dataset written as a single NDJSON file — or the address of one — is read; see [NDJSON](#ndjson) below.
 
 In every case, your own files are never modified: the app works on a copy of `data.yaml` and, where it
 has to arrange or download something, in a folder of its own. The command line reads a dataset in place,
@@ -100,7 +93,7 @@ authors:
 Images can be nested in subfolders inside each split. A label file shares its image's relative path
 (`images/train/site-a/0001.jpg` ↔ `labels/train/site-a/0001.txt`). A zip of this folder, with
 `data.yaml` at its root or inside its only folder, works the same:
-`examples/ai_datasets/ultralytics/zip/example-dataset.zip`.
+`examples/ai_datasets/ultralytics/zip/example-dataset.zip`. The address of a zip is downloaded and extracted into a folder of the app, after checking that the size the server announces fits in the free disk space; an address with a user or a password (`https://user:secret@…`) is refused, because it would end up written down.
 
 ### Roboflow layout
 
