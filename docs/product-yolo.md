@@ -507,12 +507,13 @@ warnings are only logged.
 ## 5. What gets published
 
 Between validating the dataset and sending it to a repository, the export is built: everything that is going
-to be published is written into a folder, and nothing is sent yet. The sections below describe that folder, built from
-`examples/ai_datasets/ultralytics/extras` (14 images, 16 objects, 5 classes). This is what it contains, as it is
-laid out for Zenodo and B2SHARE (Hugging Face Hub lays the same files out differently, see [5.3](#53-where-each-file-goes)):
+to be published is written into a folder, and nothing is sent yet. Next is a summary of the structure that is
+generated, made of the files indicated in [5.2](#52-the-files-of-the-export); the following sections detail
+each folder and file.
 
 ```
-export/
+export/                           ← the example ultralytics/extras (14 images, 16 objects, 5 classes), as laid out for
+│                                       Zenodo and B2SHARE; Hugging Face Hub lays it out differently (see 5.3)
 ├── README.md                     ← generated: the description of the record
 ├── CITATION.cff                  ← generated: the citation
 ├── LICENSE                       ← generated: the text of the license
@@ -537,8 +538,6 @@ export/
         ├── lists/annotations.csv
         └── statistics/statistics.csv
 ```
-
-Each generated file is described in [5.2](#52-the-files-of-the-export).
 
 ### 5.1 The description
 
