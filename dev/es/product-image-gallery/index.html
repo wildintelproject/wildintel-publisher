@@ -1926,6 +1926,11 @@ Camtrap DP. It goes to Hugging Face Hub (as a dataset),
 Zenodo and B2SHARE; the web app always includes Zenodo.</p>
 <p>In the web app, pick <strong>Image Gallery</strong>, give the folder, zip or address, and fill in the editor. Your folder is not
 changed, and what you write there is not saved back to it.</p>
+<p>The editor has four tabs, with their state on each: <strong>Overview &amp; Core</strong> (title, description, version, license, language,
+keywords and credit), <strong>Credits &amp; Rights</strong> (authors with ORCID and ROR, the contact and the contributors with their DataCite
+role), <strong>Funding &amp; Related works</strong> (grants, publications and related works) and <strong>Method &amp; Privacy</strong> (how the images were
+obtained, chosen and processed, what is done with the coordinates and the GPS of the EXIF, and the ethics). They are the
+sections of <code>gallery.yaml</code> below. The catalog, <code>catalog.csv</code>, is not edited in the web app: it is read from your folder.</p>
 <h2 id="layout">Layout</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>my-gallery/
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── gallery.yaml        optional in the web app: what the gallery is
