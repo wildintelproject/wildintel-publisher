@@ -39,7 +39,7 @@ def test_the_metadata_of_the_record_has_the_grants_references_contact_and_langua
     assert metadata["grants"] == [{"id": "10.13039/501100000780::101052342"}]
     assert metadata["references"] == ["Doe 2026. https://doi.org/10.1000/x", "Roe 2025."]
     assert metadata["related_identifiers"] == [
-        {"identifier": "10.1000/x", "relation": "isReferencedBy", "resource_type": "publication", "scheme": "doi"},
+        {"identifier": "10.1000/x", "relation": "references", "resource_type": "publication", "scheme": "doi"},
     ]
     assert metadata["contributors"] == [{"name": "Jane Doe", "type": "ContactPerson"}]
 

@@ -33,6 +33,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Zenodo: the works a record cites are `References` (they were `IsReferencedBy`, the reverse); the Hugging Face copy of a model is `IsIdenticalTo` and of type model; the summary added to the description starts after a blank line.
 - Zenodo and B2SHARE: `--hfh-repo-id` no longer defaults to the repository of the settings for a product that is not a Camtrap DP: an AI dataset record linked to a Hugging Face dataset that does not hold it (#149).
 - A Zenodo sandbox record shows its own DOI prefix (`10.5072`), not the one of production that the sandbox reserves.
 - The README of an AI Dataset thanks for fieldwork, collection and annotation only if the dataset declares them.
@@ -49,6 +50,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- AI model: the Zenodo record is of type "Model"; optional sections of `model.yaml` (intended use, base model, training, evaluation, usage, language, grants, related publications, contact) from which `model_card.md`, `evaluation_report.md`, `reproducibility.md` and `model_metadata.json` are written, beside the README (in `documentation/` on Hugging Face Hub); a warning when the license differs from the one of the base model; Zenodo gets the language, grants, references and contact person (#153).
 - Zenodo: the README of a record in the sandbox shows its DOI too, with a note that it is only for testing, and `zenodo sync-doi` writes it in the README of the Hugging Face export (a real record is cited by its address, as before).
 - Web: the metadata step of an AI Dataset ("Describe your dataset") is shown in four sections (Overview & Core, Credits & Rights, Funding & Notes, Documentation), each with its state, and Back and Continue move between them; the steps of the publishing wizard are cards. Choosing a section puts the cursor in its first field, centred on the screen, with a short transition (#151).
 - AI Dataset: `language`, `grants` and the `related_publications`, `contact` and `ror` of an author of `data.yaml` reach the Zenodo record (language, grants, references with their DOI as related identifiers, a *Contact person* contributor) and `dataset_metadata.json`, and can be edited in the web app. `ror` also in the authors of the settings (#149).

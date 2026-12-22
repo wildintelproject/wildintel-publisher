@@ -11,7 +11,7 @@ from wildintel_publisher.shared.answers import Answer, ExactAnswer
 # also what a request is made of, where a key they do not say must not be taken.
 NOT_ANSWERS = {
     "FlowAnswer", "FlowTargetAnswer", "StepAnswer",
-    "GalleryCard", "ModelCard", "ProductAuthor", "ProductLicense", "ProductPublisher",
+    "GalleryCard", "ModelCard", "ModelOrigin", "ModelTraining", "ModelEvaluation", "ModelUsage", "Grant", "Publication", "Contact", "ProductAuthor", "ProductLicense", "ProductPublisher",
 }
 
 

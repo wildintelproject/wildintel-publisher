@@ -16,9 +16,12 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from wildintel_publisher.shared import output
 from wildintel_publisher.shared.keywords import normalize_keywords
+from wildintel_publisher.shared.language import normalize_language
 from wildintel_publisher.modules.products.domain.hub import hub_license
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
+from wildintel_publisher.modules.products.infrastructure import ai_model_documentation as documentation
 from wildintel_publisher.modules.products.infrastructure import product
+from wildintel_publisher.modules.products.infrastructure.yolo_documentation import Contact, Grant, Publication, Text
 from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.shared.errors import InvalidProduct
 
@@ -58,6 +61,33 @@ class ModelCard(BaseModel):
     training_dataset: str | None = None
     code_url: str | None = None
     keywords: list[str] = Field(default_factory=list)
+    # Optional sections, which the documents of the record are written from (see ai_model_documentation).
+    parameters: str | None = None
+    intended_use: str | None = None
+    out_of_scope: str | None = None
+    ethics: str | None = None
+    base_model: documentation.ModelOrigin | None = None
+    training: documentation.ModelTraining | None = None
+    evaluation: documentation.ModelEvaluation | None = None
+    usage: documentation.ModelUsage | None = None
+    # Data of the record in the repositories: three letters ISO 639-3, the grants of the funders, related works and who answers.
+    language: Text = None
+    grants: list[Grant] = Field(default_factory=list)
+    related_publications: list[Publication] = Field(default_factory=list)
+    contact: Contact | None = None
+
+    @field_validator("language")
+    @classmethod
+    def _a_language(cls, value: str | None) -> str | None:
+        """The language as three letters.
+
+        Args:
+            value: What was written.
+
+        Returns:
+            Its ISO 639-3 code.
+        """
+        return normalize_language(value) if value else None
 
     @field_validator("keywords", mode="before")
     @classmethod
@@ -211,6 +241,10 @@ class AIModelAdapter(ProductAdapter):
             "training_dataset": card.training_dataset,
             "code_url": card.code_url,
             "keywords": card.keywords,
+            "contact": [{"name": card.contact.name}] if card.contact and card.contact.name else [],
+            "language": card.language,
+            "grants": [g.model_dump(exclude_none=True) for g in card.grants],
+            "references": [p.model_dump(exclude_none=True) for p in card.related_publications],
         }
 
     def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:
@@ -227,6 +261,8 @@ class AIModelAdapter(ProductAdapter):
         left out and named.
         """
         self.validate(input_dir)
+        if warning := documentation.license_warning(read_model_card(input_dir)):
+            output.say(f"[yellow]⚠[/yellow] {warning}")
         for source in _published_files(input_dir):
             destination = output_dir / source.relative_to(input_dir)
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -283,4 +319,37 @@ class AIModelAdapter(ProductAdapter):
     def readme_context(self, output_dir: Path) -> dict:
         """See ``ProductAdapter.readme_context``."""
         card = read_model_card(output_dir) if (output_dir / MODEL_YAML_FILENAME).is_file() else ModelCard()
-        return {"model": card.model_dump(), "hub_license": hub_license(card.license or "")}
+        return {
+            "model": card.model_dump(), "hub_license": hub_license(card.license or ""),
+            "grants": [grant.model_dump() for grant in card.grants],
+            "documentation_files": documentation.filenames(card),
+        }
+
+    def write_documentation(self, output_dir: Path, folder: str = "") -> list[str]:
+        """See ``ProductAdapter.write_documentation``: the model card, the evaluation, the reproducibility and the metadata.
+
+        They are written from model.yaml; those with nothing to say are not made. The weights are not opened.
+        """
+        card = read_model_card(output_dir)
+        authors = [a.model_dump(exclude_none=True) for a in card.authors]
+        names = ", ".join(a.name for a in card.authors if a.name)
+        texts = {
+            documentation.MODEL_CARD_FILENAME: documentation.render_model_card(card, names),
+            documentation.EVALUATION_REPORT_FILENAME: documentation.render_evaluation_report(card),
+            documentation.REPRODUCIBILITY_FILENAME: documentation.render_reproducibility(card),
+            documentation.MODEL_METADATA_FILENAME: documentation.build_model_metadata(card, authors),
+        }
+        target = output_dir / folder if folder else output_dir
+        target.mkdir(parents=True, exist_ok=True)
+        written = []
+        for name in documentation.filenames(card):
+            (target / name).write_text(texts[name] or "", encoding="utf-8")
+            written.append(name)
+        return written
+
+    def record_summary(self, output_dir: Path) -> str:
+        """See ``ProductAdapter.record_summary``: the documents beside the README, as HTML."""
+        documents = [n for n in sorted(documentation.DOCUMENTATION_FILENAMES) if (output_dir / n).is_file()]
+        if not documents:
+            return ""
+        return "<h3>Documentation</h3><p>Beside the README: " + ", ".join(f"<code>{n}</code>" for n in documents) + ".</p>"

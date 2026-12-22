@@ -24,7 +24,7 @@ Version: `{{ version }}`
 
 | Property | Value |
 |----------|-------|
-{% for label, value in [("Task", model.task), ("Architecture", model.architecture), ("Framework", model.framework), ("Input size", model.input_size)] %}
+{% for label, value in [("Task", model.task), ("Architecture", model.architecture), ("Framework", model.framework), ("Parameters", model.parameters), ("Input size", model.input_size), ("Base model", model.base_model.name if model.base_model else None)] %}
 {% if value %}
 | {{ label }} | {{ value }} |
 {% endif %}
@@ -37,6 +37,12 @@ Version: `{{ version }}`
 {% for name in model.classes %}
 - `{{ loop.index0 }}` {{ name }}
 {% endfor %}
+{% endif %}
+{% if model.intended_use %}
+
+## Intended use
+
+{{ model.intended_use }}
 {% endif %}
 {% if model.metrics %}
 
@@ -65,6 +71,16 @@ The code is not part of this {{ record_noun }}: {{ model.code_url }}
 ## Limitations
 
 {{ model.limitations }}
+{% endif %}
+{% if documentation_files and (self_contained or documentation_dir) %}
+
+## Documentation
+
+{% if documentation_dir %}In the `{{ documentation_dir }}` folder{% else %}Beside this README{% endif %}, the {{ record_noun }} has:
+
+{% for name in documentation_files %}
+- `{{ documentation_dir }}{{ name }}`
+{% endfor %}
 {% endif %}
 
 {% include format_template %}

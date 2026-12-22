@@ -3641,20 +3641,31 @@ export interface components {
             architecture?: string | null;
             /** Authors */
             authors?: components["schemas"]["ProductAuthor"][];
+            base_model?: components["schemas"]["ModelOrigin"] | null;
             /** Classes */
             classes?: string[];
             /** Code Url */
             code_url?: string | null;
+            contact?: components["schemas"]["Contact"] | null;
             /** Copyright Holders */
             copyright_holders?: string[];
             /** Description */
             description?: string | null;
+            /** Ethics */
+            ethics?: string | null;
+            evaluation?: components["schemas"]["ModelEvaluation"] | null;
             /** Framework */
             framework?: string | null;
+            /** Grants */
+            grants?: components["schemas"]["Grant"][];
             /** Input Size */
             input_size?: string | null;
+            /** Intended Use */
+            intended_use?: string | null;
             /** Keywords */
             keywords?: string[];
+            /** Language */
+            language?: string | null;
             /** License */
             license?: string | null;
             /** Limitations */
@@ -3663,13 +3674,21 @@ export interface components {
             metrics?: {
                 [key: string]: string;
             };
+            /** Out Of Scope */
+            out_of_scope?: string | null;
+            /** Parameters */
+            parameters?: string | null;
             publisher?: components["schemas"]["ProductPublisher"] | null;
+            /** Related Publications */
+            related_publications?: components["schemas"]["Publication"][];
             /** Task */
             task?: string | null;
             /** Title */
             title?: string | null;
+            training?: components["schemas"]["ModelTraining"] | null;
             /** Training Dataset */
             training_dataset?: string | null;
+            usage?: components["schemas"]["ModelUsage"] | null;
             /** Version */
             version?: string | null;
         };
@@ -3681,6 +3700,68 @@ export interface components {
             card: components["schemas"]["ModelCard"];
             /** Weights */
             weights: components["schemas"]["ModelWeightsAnswer"][];
+        };
+        /**
+         * ModelEvaluation
+         * @description How it was measured, on data that was not used to train it.
+         */
+        ModelEvaluation: {
+            /** Dataset */
+            dataset?: string | null;
+            /** Framework Version */
+            framework_version?: string | null;
+            /** Hardware */
+            hardware?: string | null;
+            /** Inference Time */
+            inference_time?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Per Class */
+            per_class?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+        };
+        /**
+         * ModelOrigin
+         * @description The model this one was trained from, whose license limits what can be done with the weights.
+         */
+        ModelOrigin: {
+            /** License */
+            license?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Url */
+            url?: string | null;
+        };
+        /**
+         * ModelTraining
+         * @description How the model was trained.
+         */
+        ModelTraining: {
+            /** Epochs */
+            epochs?: string | null;
+            /** Hardware */
+            hardware?: string | null;
+            /** Hyperparameters */
+            hyperparameters?: {
+                [key: string]: string;
+            };
+            /** Methodology */
+            methodology?: string | null;
+        };
+        /**
+         * ModelUsage
+         * @description What it takes to run it.
+         */
+        ModelUsage: {
+            /** Dependencies */
+            dependencies?: string[];
+            /** Inference Example */
+            inference_example?: string | null;
+            /** Python */
+            python?: string | null;
         };
         /**
          * ModelWeightsAnswer

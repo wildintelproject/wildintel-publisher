@@ -3569,6 +3569,16 @@
             "title": "Authors",
             "type": "array"
           },
+          "base_model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "classes": {
             "items": {
               "type": "string"
@@ -3586,6 +3596,16 @@
               }
             ],
             "title": "Code Url"
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Contact"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "copyright_holders": {
             "items": {
@@ -3605,6 +3625,27 @@
             ],
             "title": "Description"
           },
+          "ethics": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ethics"
+          },
+          "evaluation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelEvaluation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "framework": {
             "anyOf": [
               {
@@ -3615,6 +3656,13 @@
               }
             ],
             "title": "Framework"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/Grant"
+            },
+            "title": "Grants",
+            "type": "array"
           },
           "input_size": {
             "anyOf": [
@@ -3627,12 +3675,34 @@
             ],
             "title": "Input Size"
           },
+          "intended_use": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intended Use"
+          },
           "keywords": {
             "items": {
               "type": "string"
             },
             "title": "Keywords",
             "type": "array"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
           },
           "license": {
             "anyOf": [
@@ -3663,6 +3733,28 @@
             "title": "Metrics",
             "type": "object"
           },
+          "out_of_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Out Of Scope"
+          },
+          "parameters": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameters"
+          },
           "publisher": {
             "anyOf": [
               {
@@ -3672,6 +3764,13 @@
                 "type": "null"
               }
             ]
+          },
+          "related_publications": {
+            "items": {
+              "$ref": "#/components/schemas/Publication"
+            },
+            "title": "Related Publications",
+            "type": "array"
           },
           "task": {
             "anyOf": [
@@ -3695,6 +3794,16 @@
             ],
             "title": "Title"
           },
+          "training": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelTraining"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "training_dataset": {
             "anyOf": [
               {
@@ -3705,6 +3814,16 @@
               }
             ],
             "title": "Training Dataset"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelUsage"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "anyOf": [
@@ -3741,6 +3860,205 @@
           "weights"
         ],
         "title": "ModelCardAnswer",
+        "type": "object"
+      },
+      "ModelEvaluation": {
+        "additionalProperties": false,
+        "description": "How it was measured, on data that was not used to train it.",
+        "properties": {
+          "dataset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset"
+          },
+          "framework_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Framework Version"
+          },
+          "hardware": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hardware"
+          },
+          "inference_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inference Time"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "per_class": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Per Class",
+            "type": "object"
+          }
+        },
+        "title": "ModelEvaluation",
+        "type": "object"
+      },
+      "ModelOrigin": {
+        "additionalProperties": false,
+        "description": "The model this one was trained from, whose license limits what can be done with the weights.",
+        "properties": {
+          "license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "title": "ModelOrigin",
+        "type": "object"
+      },
+      "ModelTraining": {
+        "additionalProperties": false,
+        "description": "How the model was trained.",
+        "properties": {
+          "epochs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epochs"
+          },
+          "hardware": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hardware"
+          },
+          "hyperparameters": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Hyperparameters",
+            "type": "object"
+          },
+          "methodology": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Methodology"
+          }
+        },
+        "title": "ModelTraining",
+        "type": "object"
+      },
+      "ModelUsage": {
+        "additionalProperties": false,
+        "description": "What it takes to run it.",
+        "properties": {
+          "dependencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dependencies",
+            "type": "array"
+          },
+          "inference_example": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inference Example"
+          },
+          "python": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Python"
+          }
+        },
+        "title": "ModelUsage",
         "type": "object"
       },
       "ModelWeightsAnswer": {

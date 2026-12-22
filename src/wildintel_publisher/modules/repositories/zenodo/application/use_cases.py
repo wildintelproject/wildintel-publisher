@@ -330,7 +330,7 @@ class ZenodoUseCases(ZenodoService):
         # What the page shows if the README does not render: the classes, the files, how to cite.
         summary = self._export.record_summary(output_dir, meta.get("product_type") or "")
         if summary:
-            zenodo_metadata["description"] = f"{zenodo_metadata.get('description') or ''}{summary}"
+            zenodo_metadata["description"] = f"{zenodo_metadata.get('description') or ''}\n\n{summary}"
         deposition = api.update_metadata(environment, token, deposition_id, zenodo_metadata)
         bucket_url = deposition.get("links", {}).get("bucket")
         if not bucket_url:
