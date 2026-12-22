@@ -8,6 +8,7 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
+from wildintel_publisher.modules.products.domain.completeness import Level, summarize
 from wildintel_publisher.entrypoints.cli.services import service
 from wildintel_publisher.modules.products.domain.envelope import DEFAULT_COORDINATE_DECIMALS, missing_required_fields
 from wildintel_publisher.modules.products.domain.ports import ProductMetadataService
@@ -78,9 +79,57 @@ def generate_metadata(
     authors = ", ".join(a.get("name") or "?" for a in metadata.get("authors") or [])
     console.print(f"   authors: {authors}")
 
+    _print_completeness(product_type, Path(input_dir))
     missing = missing_required_fields(metadata)
     if missing:
         console.print(
             f"[yellow]⚠  Missing required field(s): {', '.join(missing)} — "
             f"edit {input_dir}/metadata.json before publishing.[/yellow]"
         )
+
+
+def _print_completeness(product_type: str, input_dir: Path) -> None:
+    """Says how complete the description is at each level, and what the recommended level lacks.
+
+    Args:
+        product_type: The type of the product.
+        input_dir: The product.
+    """
+    try:
+        findings = service(ProductMetadataService).completeness(product_type, input_dir)
+    except Exception as exc:  # the report is advice: it never stops the metadata from being written
+        logging.warning("Could not check how complete the description is: %s", exc)
+        return
+    if not findings:
+        return
+    counts = summarize(findings)
+    console.print("   completeness: " + ", ".join(f"{level.value} {met}/{total}" for level, (met, total) in counts.items()))
+    for level in (Level.RECOMMENDED, Level.ADVANCED):
+        lacking = [f.label for f in findings if f.level is level and not f.present]
+        if lacking:
+            console.print(f"   [dim]{level.value} still missing: {'; '.join(lacking)}[/dim]")
+
+
+@app.command("completeness")
+def completeness(
+    input_dir: str = typer.Option(..., "--input-dir", help="Directory with the already-obtained product."),
+    product_type: str = typer.Option(..., "--product-type", help="One of: software, ai_model, image_gallery."),
+) -> None:
+    """Says how complete the description of a product is at three levels (required, recommended and advanced)
+    and what is missing. Only the required level has to be met to publish."""
+    try:
+        findings = service(ProductMetadataService).completeness(product_type, Path(input_dir))
+    except Exception as exc:
+        logging.error("Could not check the product: %s", exc)
+        raise typer.Exit(1) from exc
+    if not findings:
+        console.print(f"There is nothing to check for a product of type {product_type}.")
+        return
+    for level in Level:
+        rows = [f for f in findings if f.level is level]
+        met = sum(f.present for f in rows)
+        console.print(f"[bold]{level.value}[/bold] {met}/{len(rows)}")
+        for finding in rows:
+            console.print(f"  {'[green]✔[/green]' if finding.present else '[yellow]✘[/yellow]'} {finding.label}")
+    if any(f.level is Level.REQUIRED and not f.present for f in findings):
+        raise typer.Exit(1)

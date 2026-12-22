@@ -19,6 +19,10 @@ class DiskProductStore(ProductStore):
         """See ``ProductStore.generate_metadata``."""
         return product.generate_metadata_json(product_type, input_dir, **options)
 
+    def completeness_data(self, product_type: str, input_dir: Path) -> dict:
+        """See ``ProductStore.completeness_data``."""
+        return product.get_adapter(product_type).completeness_data(input_dir)
+
     def read_metadata(self, input_dir: Path) -> dict:
         """See ``ProductStore.read_metadata``."""
         return product.read_metadata_json(input_dir)

@@ -168,6 +168,21 @@ def _published_files(directory: Path) -> list[tuple[Path, str]]:
     return found + [(p, f"{IMAGES_DIRNAME}/{p.relative_to(root).as_posix()}") for p in gallery_images(directory)]
 
 
+def _write_published(source: Path, destination: Path, card: "GalleryCard") -> None:
+    """Copies a file of the gallery into the publication; the catalog goes with its coordinates as the privacy section says.
+
+    Args:
+        source: The file of the author.
+        destination: Where it goes.
+        card: What ``gallery.yaml`` says.
+    """
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if source.name == documentation.CATALOG_INPUT_FILENAME and source.parent.joinpath(GALLERY_YAML_FILENAME).exists():
+        destination.write_text(documentation.published_catalog(source, card.privacy), encoding="utf-8")
+    else:
+        shutil.copy2(source, destination)
+
+
 class ImageGalleryAdapter(ProductAdapter):
     """``ProductAdapter`` of an image gallery, whose record always holds the images."""
     product_type = product.IMAGE_GALLERY
@@ -233,11 +248,9 @@ class ImageGalleryAdapter(ProductAdapter):
         """
         self.validate(input_dir)
         self._read_catalog(input_dir)
-        for source, name in _published_files(input_dir):
-            destination = output_dir / name
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, destination)
         card = read_gallery_card(input_dir) if (input_dir / GALLERY_YAML_FILENAME).is_file() else GalleryCard()
+        for source, name in _published_files(input_dir):
+            _write_published(source, output_dir / name, card)
         if card.privacy and card.privacy.strip_gps:
             # On the copies in the publication: the images of the author are not changed.
             removed = sum(documentation.strip_gps(p) for p in gallery_images(output_dir))
@@ -245,6 +258,11 @@ class ImageGalleryAdapter(ProductAdapter):
         located = sum(has_gps(p) for p in gallery_images(output_dir if (output_dir / IMAGES_DIRNAME).is_dir() else input_dir))
         if located:
             output.say(f"[yellow]⚠[/yellow] {located} image(s) say where they were taken (GPS in their EXIF).")
+            if card.privacy and card.privacy.coordinates in ("generalized", "omitted"):
+                output.say(
+                    f"[yellow]⚠[/yellow] privacy.coordinates is {card.privacy.coordinates} but the images still carry their position: "
+                    "set privacy.strip_gps to remove it."
+                )
 
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
         """See ``ProductAdapter.anonymize_coordinates``."""
@@ -292,6 +310,10 @@ class ImageGalleryAdapter(ProductAdapter):
                     shutil.copy2(source, copy)
                     documentation.strip_gps(copy)
                     source = copy
+                elif source.name == documentation.CATALOG_INPUT_FILENAME:
+                    copy = Path(scratch) / source.name
+                    _write_published(source, copy, card)
+                    source = copy
                 zf.write(source, name)
 
     def write_documentation(self, output_dir: Path, folder: str = "") -> list[str]:
@@ -303,7 +325,15 @@ class ImageGalleryAdapter(ProductAdapter):
         card = read_gallery_card(output_dir) if (output_dir / GALLERY_YAML_FILENAME).is_file() else GalleryCard()
         root = images_root(output_dir)
         images = [(p.relative_to(root).as_posix(), p) for p in gallery_images(output_dir)]
-        entries, used, lost = documentation.build_catalog(images, self._read_catalog(output_dir))
+        # The documents never say more of the positions than the privacy section lets the catalog say.
+        with tempfile.TemporaryDirectory() as scratch:
+            catalog = output_dir / documentation.CATALOG_INPUT_FILENAME
+            rows: list[dict[str, str]] = []
+            if catalog.is_file():
+                safe = Path(scratch) / documentation.CATALOG_INPUT_FILENAME
+                safe.write_text(documentation.published_catalog(catalog, card.privacy), encoding="utf-8")
+                rows = documentation.read_catalog(safe)
+        entries, used, lost = documentation.build_catalog(images, rows)
         filled = {c: sum(1 for e in entries if e.get(c)) for c in used}
         authors = [a.model_dump(exclude_none=True) for a in card.authors]
         texts = {
@@ -324,6 +354,18 @@ class ImageGalleryAdapter(ProductAdapter):
                 (target / name).write_text(texts[name] or "", encoding="utf-8")
             written.append(name)
         return written
+
+    def completeness_data(self, input_dir: Path) -> dict:
+        """See ``ProductAdapter.completeness_data``: the card and, under ``catalog``, how many images each column describes."""
+        card = read_gallery_card(input_dir)
+        rows = self._read_catalog(input_dir)
+        catalog: dict[str, int] = {"rows": len(rows)}
+        for column in documentation.USER_COLUMNS:
+            if column != "filename" and (count := sum(1 for row in rows if row.get(column))):
+                catalog[column] = count
+        # How many images the license of the catalog differs on is not asked: only that some say their own.
+        data = card.model_dump(exclude_none=True)
+        return {**self.extract_metadata(input_dir), **{k: v for k, v in data.items() if v not in ("", [], {})}, "catalog": catalog}
 
     def record_summary(self, output_dir: Path) -> str:
         """See ``ProductAdapter.record_summary``: the documents beside the README, as HTML."""

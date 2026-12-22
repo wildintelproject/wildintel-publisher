@@ -110,6 +110,8 @@ class Privacy(BaseModel):
     coordinates: Optional[Literal["exact", "generalized", "omitted"]] = None
     # Whether the GPS position is removed from the EXIF data of the images in the publication (the files of the author are not changed).
     strip_gps: bool = False
+    # How many decimals the coordinates of the catalog keep when they are ``generalized`` (2 is about a kilometre).
+    coordinate_decimals: int = Field(default=2, ge=0, le=6)
     notes: Text = None
 
 
@@ -237,6 +239,45 @@ def _iso(value: str) -> bool:
     except ValueError:
         return False
     return True
+
+
+COORDINATE_COLUMNS = ("latitude", "longitude")
+
+
+def published_catalog(path: Path, privacy: Optional[Privacy]) -> str:
+    """The ``catalog.csv`` as it is published: with its coordinates as ``privacy.coordinates`` says they are.
+
+    ``generalized`` rounds them to ``coordinate_decimals`` places and ``omitted`` removes their columns; any other value, or no
+    privacy section, leaves the file as the authors wrote it. The original is not changed.
+
+    Args:
+        path: The ``catalog.csv`` of the authors.
+        privacy: The privacy section of ``gallery.yaml``, if it has one.
+
+    Returns:
+        The text of the CSV to publish.
+
+    Raises:
+        InvalidProduct: it is not valid (see ``read_catalog``).
+    """
+    text = path.read_text(encoding="utf-8-sig")
+    mode = privacy.coordinates if privacy else None
+    if mode not in ("generalized", "omitted"):
+        return text
+    read_catalog(path)  # the file has to be valid before anything of it is rewritten
+    reader = csv.DictReader(io.StringIO(text))
+    columns = [c for c in (reader.fieldnames or []) if not (mode == "omitted" and c in COORDINATE_COLUMNS)]
+    decimals = privacy.coordinate_decimals if privacy else 2
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=columns, lineterminator="\n", extrasaction="ignore")
+    writer.writeheader()
+    for row in reader:
+        if mode == "generalized":
+            for column in COORDINATE_COLUMNS:
+                if (row.get(column) or "").strip():
+                    row[column] = f"{float(row[column]):.{decimals}f}"
+        writer.writerow(row)
+    return out.getvalue()
 
 
 def read_catalog(path: Path) -> list[dict[str, str]]:
@@ -530,9 +571,13 @@ def render_quality_report(card: Any, entries: list[dict[str, Any]], used: list[s
     located = sum(1 for e in entries if e["has_gps"])
     privacy = card.privacy.coordinates if card.privacy and card.privacy.coordinates else None
     positions = _line("Images with a GPS position in their EXIF data", f"{located} of {total}")
+    if "latitude" not in used and "longitude" not in used and privacy == "omitted":
+        positions += _line("Coordinates", "omitted: the catalog has no coordinates")
     if "latitude" in used or "longitude" in used:
         positions += _line("Images with coordinates in the catalog", sum(1 for e in entries if e.get("latitude")))
         positions += _line("Coordinates", privacy or "not said: set privacy.coordinates in gallery.yaml (exact, generalized or omitted)")
+        if privacy == "generalized":
+            positions += _line("Decimals kept", card.privacy.coordinate_decimals)
     out += _section("Positions", positions)
     if used:
         total_rows = sum(1 for e in entries if e["_in_catalog"])

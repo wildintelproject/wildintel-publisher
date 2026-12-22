@@ -5,6 +5,7 @@ from abc import ABC, abstractmethod
 from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Any, Callable, Optional, Protocol
+from wildintel_publisher.modules.products.domain.completeness import Finding
 from wildintel_publisher.shared.documents import Document
 
 
@@ -677,6 +678,21 @@ class ProductMetadataService(ABC):
         """
 
     @abstractmethod
+    def completeness(self, product_type: str, input_dir: Path) -> list[Finding]:
+        """How complete the description of a product is, at the levels required, recommended and advanced.
+
+        Args:
+            product_type: The type of the product.
+            input_dir: The product.
+
+        Returns:
+            What each check found; none for a type without checks. Only the required level has to be met to publish.
+
+        Raises:
+            InvalidProduct: the product does not validate.
+        """
+
+    @abstractmethod
     def read(self, input_dir: Path) -> Document:
         """The metadata of a product.
 
@@ -850,6 +866,18 @@ class ProductStore(ABC):
 
         Returns:
             The metadata.
+        """
+
+    @abstractmethod
+    def completeness_data(self, product_type: str, input_dir: Path) -> Document:
+        """What a product says of itself, for its completeness; see ``ProductAdapter.completeness_data``.
+
+        Args:
+            product_type: The type of the product.
+            input_dir: The product.
+
+        Returns:
+            The data to check.
         """
 
     @abstractmethod
@@ -1165,6 +1193,17 @@ class ProductAdapter(ABC):
             zip_path: The zip.
             embed_images: Whether the images go inside.
         """
+
+    def completeness_data(self, input_dir: Path) -> Document:
+        """What the product says of itself, for ``completeness.check_completeness``.
+
+        Args:
+            input_dir: The product, with its metadata.json if it has been generated.
+
+        Returns:
+            By default what ``extract_metadata`` reads; a type whose description is in other files adds them.
+        """
+        return self.extract_metadata(input_dir)
 
     def record_summary(self, output_dir: Path) -> str:
         """What the page of a record says of the product beyond its description, as HTML: its classes, its files, how to cite.

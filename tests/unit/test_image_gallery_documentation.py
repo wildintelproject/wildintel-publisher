@@ -191,3 +191,42 @@ def test_the_zip_of_a_record_has_no_gps_either_when_it_is_asked_for(tmp_path: Pa
         assert not inside.getexif().get_ifd(0x8825)
     with Image.open(source / "images" / "p.jpg") as original:
         assert original.getexif().get_ifd(0x8825)
+
+
+def _coordinates(gallery: Path, mode: str) -> None:
+    (gallery / "gallery.yaml").write_text(
+        f"privacy:\n  coordinates: {mode}\n  coordinate_decimals: 1\n", encoding="utf-8",
+    )
+    _catalog(gallery, "filename,title,latitude,longitude\ncircle.jpg,A,37.123456,-6.987654\nsquare.jpg,B,,\n")
+
+
+def test_generalized_coordinates_are_rounded_in_the_published_catalog_the_zip_and_the_documents(gallery: Path, tmp_path: Path) -> None:
+    import zipfile
+    _coordinates(gallery, "generalized")
+    out = tmp_path / "out"
+    ImageGalleryAdapter().prepare(gallery, out, mirror=True, image_timeout=1)
+    assert "37.1,-6.1" not in (out / "catalog.csv").read_text()
+    assert "37.1,-7.0" in (out / "catalog.csv").read_text()
+    ImageGalleryAdapter().write_documentation(out)
+    assert "37.123456" not in (out / "image_catalog.csv").read_text() and "37.1" in (out / "image_catalog.csv").read_text()
+    zipped = tmp_path / "z.zip"
+    ImageGalleryAdapter().bundle_local_zip(gallery, tmp_path, zipped, embed_images=False)
+    assert "37.123456" not in zipfile.ZipFile(zipped).read("catalog.csv").decode()
+    assert "37.123456" in (gallery / "catalog.csv").read_text()  # the file of the author is as it was
+
+
+def test_omitted_coordinates_have_no_column_anywhere_in_the_publication(gallery: Path, tmp_path: Path) -> None:
+    _coordinates(gallery, "omitted")
+    out = tmp_path / "out"
+    ImageGalleryAdapter().prepare(gallery, out, mirror=True, image_timeout=1)
+    ImageGalleryAdapter().write_documentation(out)
+    for name in ("catalog.csv", "image_catalog.csv"):
+        assert "latitude" not in (out / name).read_text() and "37.1" not in (out / name).read_text()
+    assert "omitted: the catalog has no coordinates" in (out / "quality_report.md").read_text()
+
+
+def test_exact_coordinates_stay_as_the_authors_wrote_them(gallery: Path, tmp_path: Path) -> None:
+    _coordinates(gallery, "exact")
+    out = tmp_path / "out"
+    ImageGalleryAdapter().prepare(gallery, out, mirror=True, image_timeout=1)
+    assert "37.123456" in (out / "catalog.csv").read_text()

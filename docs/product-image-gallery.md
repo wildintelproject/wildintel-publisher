@@ -59,6 +59,7 @@ selection: How the images were chosen out of all those taken.
 processing: What was done to them: cropping, resizing, anonymising.
 privacy:
   coordinates: generalized   # exact, generalized or omitted
+  coordinate_decimals: 2     # decimals the catalog keeps if it is generalized (2 is about a kilometre)
   strip_gps: true            # removes the GPS position from the copies in the publication
   notes: Positions rounded to 0.1 degrees.
 ethics: Who was asked, what permits there were, what was left out.
@@ -86,6 +87,20 @@ written:
 
 The species and the tags are descriptive: there is no confidence, no method of classification and no box. A row that
 matches no image, a file named twice, a date that is not ISO 8601 or a latitude out of range is refused, saying which.
+
+### What `privacy.coordinates` does
+
+It is not only a statement: it is applied to the `catalog.csv` that is published (the file in the zip, `image_catalog.csv`
+and the quality report), and your own file is not changed.
+
+| Value | The published catalog |
+|---|---|
+| `exact`, or nothing | `latitude` and `longitude` as you wrote them |
+| `generalized` | rounded to `coordinate_decimals` places (2 by default) |
+| `omitted` | without the two columns |
+
+The GPS in the EXIF data of the images is separate: use `strip_gps` for it. If you say `generalized` or `omitted` and
+the images still carry a position, the command says so.
 
 ## What the images say of themselves
 
