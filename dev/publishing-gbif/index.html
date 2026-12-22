@@ -1141,6 +1141,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. How to publish">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#hosting-the-archive-in-your-own-s3-bucket" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hosting the archive in your own S3 bucket
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1148,6 +1165,17 @@
     <span class="md-ellipsis">
       
         4. What can I publish here?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
       
     </span>
   </a>
@@ -1808,6 +1836,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. How to publish">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#hosting-the-archive-in-your-own-s3-bucket" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hosting the archive in your own S3 bucket
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1815,6 +1860,17 @@
     <span class="md-ellipsis">
       
         4. What can I publish here?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
       
     </span>
   </a>
@@ -1966,6 +2022,23 @@ and always publishes first when both are selected — see
 <p>For the exact steps — first-time account/organization/installation setup and a full
 example — see the <a href="../guide-cli/#7-register-it-on-gbif">CLI User Guide</a> or the <a href="../guide-web-gbif/">Web App
 User Guide</a>.</p>
+<h3 id="hosting-the-archive-in-your-own-s3-bucket">Hosting the archive in your own S3 bucket</h3>
+<p>GBIF only needs a stable public address for the <code>camtrapdp-remote.zip</code>. Instead of leaving it in Hugging Face Hub, it can be hosted in an
+S3-compatible bucket you control, <strong>other than the bucket of the public images</strong>:</p>
+<ol>
+<li>On the settings page, add an S3 remote of kind <strong>The Camtrap DP zip that GBIF reads</strong> (<code>archives</code>), with its own bucket and
+   public base URL. The two kinds cannot be mixed up: the images wizard does not offer an <code>archives</code> remote, and the archive command
+   refuses an <code>images</code> one.</li>
+<li>Host the images first (the <strong>upload images to S3</strong> step), so that every public <code>filePath</code> is a public <code>http(s)</code> address.</li>
+<li>Run <code>wildintel-publisher s3 publish-archive --input-dir &lt;package&gt; --remote-id &lt;id&gt;</code> (add <code>--dry-run</code> to only check). It builds the
+   zip apart, checks it, and uploads it to <code>&lt;prefix&gt;/&lt;name&gt;/&lt;version&gt;/camtrapdp-remote.zip</code>, with the <code>name</code> and <code>version</code> of
+   <code>datapackage.json</code>.</li>
+<li>Give the URL it prints to <code>gbif register --archive-url</code>.</li>
+</ol>
+<p>The address of a version never changes and a version is never overwritten: if it is there already, the command refuses, and the version
+of <code>datapackage.json</code> has to be raised. Nothing is uploaded if GBIF would refuse the archive or silently empty it (a <code>filePath</code> that
+is not a public address, an identifier given twice, a package that does not pass the schema). Keep the bucket backed up and never remove
+a folder GBIF has registered.</p>
 <h2 id="4-what-can-i-publish-here">4. What can I publish here?</h2>
 <table>
 <thead>
@@ -1994,6 +2067,12 @@ datasets and models are machine-learning artifacts, not occurrence records, so t
 aren't a fit for GBIF (see <a href="../products/#where-products-can-be-published">Products</a>).
 Unlike Zenodo/B2SHARE, this is the only product type GBIF will ever support, so — unlike
 their per-product-type pages — one page is enough to cover it.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://docs.gbif.org/camera-trap-guide/en/">GBIF: Camtrap DP publishing guide</a>: the archive GBIF reads and the public media addresses.</li>
+<li><a href="https://camtrap-dp.tdwg.org/">Camtrap DP</a>: the <code>name</code>, <code>version</code> and the tables of the package.</li>
+<li><a href="https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html">Amazon S3 API: HeadObject</a>: how it is found out that a version is hosted already.</li>
+</ul>
 
 
 
