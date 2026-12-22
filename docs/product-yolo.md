@@ -188,7 +188,7 @@ the repositories and the research community already use, listed in the [Referenc
 | What is described | Based on |
 |---|---|
 | The classes, the splits and the labels | The YOLO dataset format of [Ultralytics](https://docs.ultralytics.com/datasets/detect/) |
-| The citation: title, authors, version, license, keywords, publisher and copyright | [Citation File Format](https://citation-file-format.github.io/) (`CITATION.cff`) |
+| The citation: title, authors, version, license, keywords, publisher and copyright | [Citation File Format](https://citation-file-format.github.io/) ([`CITATION.cff`](#file-citation)) |
 | The record: creators, contributors (such as the contact person), dates (such as *Collected*), related identifiers, language and grants | [DataCite Metadata Schema](https://datacite-metadata-schema.readthedocs.io/), which [Zenodo](https://developers.zenodo.org/) takes as it is |
 | People, organizations and funders | [ORCID](https://orcid.org/), [ROR](https://ror.org/) and the [Crossref Funder Registry](https://www.crossref.org/services/funder-registry/) |
 | The language and the license | [ISO 639-3](https://iso639-3.sil.org/) codes and [SPDX](https://spdx.org/licenses/) license identifiers |
@@ -266,10 +266,13 @@ fields.
 
 ### 3.2 The fields
 
+Each field says in which of the files of the export it ends up; those files are explained in
+[5.2](#52-the-files-of-the-export).
+
 #### `title`
 
 **Required.** Text. The name of the dataset. It is the title of the record in every repository, the
-heading of the README, the `title` of `CITATION.cff` and of `dataset_metadata.json`.
+heading of the README, the `title` of [`CITATION.cff`](#file-citation) and of [`dataset_metadata.json`](#file-dataset-metadata).
 
 ```yaml
 title: My YOLO Dataset
@@ -279,7 +282,7 @@ title: My YOLO Dataset
 
 **Required.** Text (Markdown is fine, and `>-` keeps a long one on several lines). What the dataset is
 and what it is for. It is the description of the record, and appears in the README and
-`dataset_metadata.json`.
+[`dataset_metadata.json`](#file-dataset-metadata).
 
 ```yaml
 description: A camera-trap object-detection dataset.
@@ -288,7 +291,7 @@ description: A camera-trap object-detection dataset.
 #### `version`
 
 **Required.** Text: write it between quotes (`"1.0"`) so YAML does not read it as a number. It is the version
-of the record, the `version` of `CITATION.cff` and of `dataset_metadata.json`. When you publish a new
+of the record, the `version` of [`CITATION.cff`](#file-citation) and of [`dataset_metadata.json`](#file-dataset-metadata). When you publish a new
 version of a dataset already published, the wizard refuses a version that is not newer than the last one.
 
 ```yaml
@@ -298,7 +301,7 @@ version: "1.0"
 #### `license`
 
 **Required.** Either a bare id (`CC-BY-4.0`) or a mapping `{id, name, url}`; one of `id` or `name` is
-needed. It is the license of the record, the content of the `LICENSE` file, the `license` of `CITATION.cff`
+needed. It is the license of the record, the content of the [`LICENSE`](#file-license) file, the `license` of [`CITATION.cff`](#file-citation)
 and the `license:` of the README header. In the wizard it is chosen from a list of common ones, which fills in
 the three parts; `CC-BY-NC-4.0` is proposed when the file has none (see *Settings* below).
 
@@ -312,9 +315,9 @@ license: CC-BY-4.0                 # a bare string id, or {id, name, url}
 
 - `affiliation`: the organization, as text.
 - `orcid`: the iD (`0000-0002-1825-0097`) or its address on orcid.org. It is checked, with its check digit:
-  a wrong one is left out (the author is not) and the editor says so. It reaches `CITATION.cff` and Zenodo.
+  a wrong one is left out (the author is not) and the editor says so. It reaches [`CITATION.cff`](#file-citation) and Zenodo.
 - `ror`: the [ROR](https://ror.org/) identifier of the organization of the affiliation, not of the person. It
-  is written in `metadata.json` and `dataset_metadata.json`; Zenodo's deposit API has no field for it in the
+  is written in [`metadata.json`](#file-metadata) and [`dataset_metadata.json`](#file-dataset-metadata); Zenodo's deposit API has no field for it in the
   creators, so it is not sent there.
 
 The order is the order of citation. An author who has no name is skipped.
@@ -329,8 +332,8 @@ authors:
 
 #### `homepage`
 
-Optional. Text: the address of a page about the dataset. It is kept in `metadata.json` and
-`dataset_metadata.json`.
+Optional. Text: the address of a page about the dataset. It is kept in [`metadata.json`](#file-metadata) and
+[`dataset_metadata.json`](#file-dataset-metadata).
 
 ```yaml
 homepage: https://example.org
@@ -339,7 +342,7 @@ homepage: https://example.org
 #### `keywords`
 
 Optional. A list, or words separated by commas. They are cleaned (trimmed, a repeated one taken once) and
-become the keywords of the Zenodo record, those of `CITATION.cff` and the tags of the README header.
+become the keywords of the Zenodo record, those of [`CITATION.cff`](#file-citation) and the tags of the README header.
 
 ```yaml
 keywords: [camera-trap, wildlife]   # a list, or words separated by commas
@@ -349,7 +352,7 @@ keywords: [camera-trap, wildlife]   # a list, or words separated by commas
 
 Optional. The language of the text of the record, as three letters ([ISO 639-3](https://iso639-3.sil.org/):
 `eng`, `spa`…); `en`, `es`… are read and converted. It is the language of the Zenodo record and a key of
-`dataset_metadata.json`.
+[`dataset_metadata.json`](#file-dataset-metadata).
 
 ```yaml
 language: eng
@@ -369,7 +372,7 @@ collection_period:
 #### `publisher`
 
 Optional. `name` (needed), `website` and `email`: the organization that publishes the dataset. It is
-credited in the `preferred-citation` of `CITATION.cff`. In the wizard it is chosen from the organizations of
+credited in the `preferred-citation` of [`CITATION.cff`](#file-citation). In the wizard it is chosen from the organizations of
 `settings.toml`, the same list Camtrap DP uses.
 
 ```yaml
@@ -391,7 +394,7 @@ copyright_holders:
 #### `contact`
 
 Optional. `name` and `email`: who answers about the dataset. The name becomes a contributor of type *Contact
-person* in Zenodo and the `contact` of `CITATION.cff`. **The email is never sent anywhere**, because the
+person* in Zenodo and the `contact` of [`CITATION.cff`](#file-citation). **The email is never sent anywhere**, because the
 record is public; it must have one `@` between two parts, or it is refused.
 
 ```yaml
@@ -408,7 +411,7 @@ Optional. A list of the grants that funded the dataset; each one needs:
 - `funder` and `title`: only to read them in the README.
 
 Zenodo links the record to the grant by `funder DOI::code`, and shows it in the README's *Funding* section
-and in `dataset_metadata.json`. Zenodo only accepts a funder and a grant it knows: if it refuses one, the
+and in [`dataset_metadata.json`](#file-dataset-metadata). Zenodo only accepts a funder and a grant it knows: if it refuses one, the
 upload says so.
 
 ```yaml
@@ -437,8 +440,8 @@ acknowledgements: Thanks to the park rangers.
 #### `acquisition`
 
 Optional. How the images were obtained: `description` (cameras, sensors, external sources…) and `period`
-(`start` and `end`, ISO dates). It is the *Data acquisition* section of `methodology.md` and a key of
-`dataset_metadata.json`.
+(`start` and `end`, ISO dates). It is the *Data acquisition* section of [`methodology.md`](#file-methodology) and a key of
+[`dataset_metadata.json`](#file-dataset-metadata).
 
 ```yaml
 acquisition:
@@ -449,7 +452,7 @@ acquisition:
 
 Optional. How the dataset was labelled: `tool`, `criteria` (what counts as an object and how a box is
 drawn) and `annotators`, a list of people (a bare name works; or `name`, `affiliation` and `orcid`, checked as
-in `authors`). It is `annotation_guidelines.md`, with the sections *Tool*, *Criteria*, *Annotators* and
+in `authors`). It is [`annotation_guidelines.md`](#file-annotation-guidelines), with the sections *Tool*, *Criteria*, *Annotators* and
 *Format of the labels*.
 
 ```yaml
@@ -463,7 +466,7 @@ annotation:
 #### `inclusion_criteria`
 
 Optional. Text: which images and objects were kept, and which were left out. It is the *Inclusion and
-exclusion criteria* section of `methodology.md`.
+exclusion criteria* section of [`methodology.md`](#file-methodology).
 
 ```yaml
 inclusion_criteria: Which images and objects were kept, and which were left out.
@@ -472,7 +475,7 @@ inclusion_criteria: Which images and objects were kept, and which were left out.
 #### `preprocessing`
 
 Optional. Text: resizing, normalization, removal of duplicates… It is the *Preprocessing* section of
-`methodology.md`.
+[`methodology.md`](#file-methodology).
 
 ```yaml
 preprocessing: Resizing, normalization, removal of duplicates…
@@ -481,7 +484,7 @@ preprocessing: Resizing, normalization, removal of duplicates…
 #### `limitations`
 
 Optional. Text: when the dataset should not be used or generalized. It is the *Limitations* section of
-`methodology.md`. The README has its own standard *Limitations and ethical considerations* section, which
+[`methodology.md`](#file-methodology). The README has its own standard *Limitations and ethical considerations* section, which
 this does not replace.
 
 ```yaml
@@ -512,8 +515,8 @@ related_publications:
     doi: 10.1234/example
 ```
 
-`methodology.md` is written only when at least one of `acquisition`, `inclusion_criteria`, `preprocessing` or
-`limitations` says something, and `annotation_guidelines.md` only when there is an `annotation`.
+[`methodology.md`](#file-methodology) is written only when at least one of `acquisition`, `inclusion_criteria`, `preprocessing` or
+`limitations` says something, and [`annotation_guidelines.md`](#file-annotation-guidelines) only when there is an `annotation`.
 
 ### 3.3 Editing the metadata
 
@@ -573,7 +576,7 @@ The sections below describe that folder, built from `examples/ai_datasets/ultral
 ### 5.1 The description
 
 Before a YOLO dataset can be published anywhere, it is given a common description — the same envelope every
-product type carries, regardless of its own underlying format — and saved as `metadata.json`:
+product type carries, regardless of its own underlying format — and saved as [`metadata.json`](#file-metadata):
 
 | Description field | Derived from `data.yaml` |
 |---|---|
@@ -591,20 +594,64 @@ publishing can proceed.
 
 ### 5.2 The files of the export
 
-Whatever the repository, the export has these files, which are generated and never read from your dataset:
+Whatever the repository, the export has these files. They are generated and never read from your dataset, and
+each one is built from the fields of [`data.yaml`](#32-the-fields) that its description names.
 
-| File | What it is |
-|---|---|
-| `README.md` | The description of the record. It starts with a header (`license`, `pretty_name`, `task_categories`, `size_categories`, `tags`) and has the sections *About this record*, *Dataset statistics* (images and objects per split and per class), *Documentation*, *Reproducibility and usage*, *Integrity verification*, *Source*, *Contributing*, *Funding*, *Acknowledgements*, *License*, *Citation* and *Limitations and ethical considerations*. The part about the format is written specifically for YOLO: split layout, number of classes and their names |
-| `CITATION.cff` | The citation, machine-readable ([CITATION.cff](https://citation-file-format.github.io/)): title, authors, contact, version, date released, license, keywords and a `preferred-citation` with the publisher and the copyright |
-| `LICENSE` | The text of the license |
-| `metadata.json` | The description above |
-| `methodology.md` | Acquisition, inclusion and exclusion criteria, preprocessing and limitations. Only when there is something for it |
-| `annotation_guidelines.md` | Tool, criteria, annotators and format of the labels. Only when there is an `annotation` |
-| `data_dictionary.md` | Always: the classes with their number of objects, the files, and how to read a label (`class cx cy w h`, normalized, or a polygon) |
-| `quality_report.md` | Always: *Totals*, *Splits*, *Classes*, *Duplicates* and *Checks*: objects per image, empty images, resolutions, shares per split and class, duplicate images between splits and the result of the structure checks |
-| `dataset_metadata.json` | Always: the whole metadata, the sections, and the statistics (`classes`, `statistics`, `format`) |
-| `checksums-sha256.txt` | The SHA-256 of every file of the record, to verify nothing was corrupted or truncated after downloading |
+#### `README.md` {#file-readme}
+
+The description of the record, the first thing anyone reads. It starts with a header (`license`, `pretty_name`,
+`task_categories`, `size_categories`, `tags`) and has the sections *About this record*, *Dataset statistics*
+(images and objects per split and per class), *Documentation*, *Reproducibility and usage* (from `usage`),
+*Integrity verification*, *Source*, *Contributing*, *Funding* (the standard text, the grants and the `funding`
+text), *Acknowledgements*, *License*, *Citation* and *Limitations and ethical considerations*. The part about the
+format is written specifically for YOLO: split layout, number of classes and their names.
+
+#### `CITATION.cff` {#file-citation}
+
+The citation of the dataset in a machine-readable file, written in the
+[Citation File Format](https://citation-file-format.github.io/). It carries the title, the authors (with their
+affiliation and ORCID), the contact, the version, the date it was released, the license and the keywords, and
+a `preferred-citation` with the publisher and the copyright (`© <year> <rights holders>`). It is what makes the
+dataset citable by a tool and not only by a person.
+
+#### `LICENSE` {#file-license}
+
+The text of the license chosen in `license`.
+
+#### `metadata.json` {#file-metadata}
+
+The description of [5.1](#51-the-description) saved as it is, the same for every product type. It also keeps a
+`publish_history` of what was published before.
+
+#### `methodology.md` {#file-methodology}
+
+How the dataset was made: *Data acquisition*, *Inclusion and exclusion criteria*, *Preprocessing* and *Limitations*.
+It is written only when there is something for it, that is, when `acquisition`, `inclusion_criteria`,
+`preprocessing` or `limitations` says something.
+
+#### `annotation_guidelines.md` {#file-annotation-guidelines}
+
+How the dataset was labelled: *Tool*, *Criteria*, *Annotators* and *Format of the labels*. It is written only when
+there is an `annotation`.
+
+#### `data_dictionary.md` {#file-data-dictionary}
+
+Always written. The classes with their number of objects, the files, and how to read a label
+(`class cx cy w h`, normalized, or a polygon).
+
+#### `quality_report.md` {#file-quality-report}
+
+Always written. *Totals*, *Splits*, *Classes*, *Duplicates* and *Checks*: objects per image, empty images,
+resolutions, shares per split and class, duplicate images between splits and the result of the structure checks.
+
+#### `dataset_metadata.json` {#file-dataset-metadata}
+
+Always written. The whole metadata and the sections of `data.yaml` in one machine-readable file, with the
+statistics of the dataset (`classes`, `statistics` and `format`).
+
+#### `checksums-sha256.txt` {#file-checksums}
+
+The SHA-256 of every file of the record, to verify that nothing was corrupted or truncated after downloading.
 
 The *quality report* reads every image once (for its size and to find duplicates), so it takes as long as
 reading the dataset. If your dataset has `documentation/<name>.md` with one of those names, it is copied as it is
