@@ -2743,6 +2743,7 @@ describe('WizardPage image gallery', () => {
     expect(go).toBeDisabled()
     await userEvent.type(screen.getByLabelText(/^Description/), 'Pictures.')
     await userEvent.type(screen.getByLabelText(/^License/), 'CC-BY-4.0')
+    await userEvent.click(screen.getByRole('tab', { name: /Credits & Rights/ }))
     await userEvent.type(screen.getByLabelText('Name of author 1'), 'Ana')
     await userEvent.click(go)
 

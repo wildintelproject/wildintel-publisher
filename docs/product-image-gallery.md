@@ -8,6 +8,12 @@ Zenodo and B2SHARE; the web app always includes Zenodo.
 In the web app, pick **Image Gallery**, give the folder, zip or address, and fill in the editor. Your folder is not
 changed, and what you write there is not saved back to it.
 
+The editor has four tabs, with their state on each: **Overview & Core** (title, description, version, license, language,
+keywords and credit), **Credits & Rights** (authors with ORCID and ROR, the contact and the contributors with their DataCite
+role), **Funding & Related works** (grants, publications and related works) and **Method & Privacy** (how the images were
+obtained, chosen and processed, what is done with the coordinates and the GPS of the EXIF, and the ethics). They are the
+sections of `gallery.yaml` below. The catalog, `catalog.csv`, is not edited in the web app: it is read from your folder.
+
 ## Layout
 
 ```text
