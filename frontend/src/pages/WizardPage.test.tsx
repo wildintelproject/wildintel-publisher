@@ -25,6 +25,7 @@ vi.mock('../api', () => ({
     modelCard: vi.fn(),
     updateModelCard: vi.fn(),
     galleryResolveSource: vi.fn(),
+    completeness: vi.fn(),
     galleryCard: vi.fn(),
     updateGalleryCard: vi.fn(),
     yoloDeepChecks: vi.fn(),

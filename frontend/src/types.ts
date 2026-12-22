@@ -860,5 +860,8 @@ export interface FlowDecisions {
 /** What an AI model's model.yaml says. */
 export type ModelCard = components['schemas']['ModelCard']
 
+/** How complete the description of a product is at each level, and what it lacks. */
+export type Completeness = components['schemas']['CompletenessAnswer']
+
 /** What an image gallery's gallery.yaml says. */
 export type GalleryCard = components['schemas']['GalleryCard']

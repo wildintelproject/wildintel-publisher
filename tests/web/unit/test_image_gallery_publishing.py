@@ -152,3 +152,25 @@ def test_a_folder_with_too_many_images_is_spread_for_the_hub(tmp_path):
 
     spread = list((tmp_path / "images").rglob("*.jpg"))
     assert len(spread) == 3 and all(p.parent.parent == tmp_path / "images" for p in spread)
+
+
+def test_the_wizard_can_ask_how_complete_a_gallery_is(tmp_path):
+    from wildintel_publisher.web.main import app
+    folder = _write_gallery(tmp_path / "toy", credit="Photos: the team")
+
+    with TestClient(app) as client:
+        shown = client.get("/api/product/completeness", params={"path": str(folder), "product_type": "image_gallery"})
+        assert shown.status_code == 200, shown.text
+        body = shown.json()
+        levels = {item["level"]: item for item in body["levels"]}
+        assert levels["required"]["met"] == levels["required"]["total"]
+        assert levels["advanced"]["met"] < levels["advanced"]["total"]
+        assert {"level", "key", "label", "present"} == set(body["findings"][0])
+        assert any(f["key"] == "credit" and f["present"] for f in body["findings"])
+        assert any(f["key"] == "ethics" and not f["present"] for f in body["findings"])
+
+        # A type with no checks answers none, and a folder that is not a product answers 400.
+        assert client.get("/api/product/completeness", params={"path": str(folder), "product_type": "yolo"}).json() == {"levels": [
+            {"level": level, "met": 0, "total": 0} for level in ("required", "recommended", "advanced")], "findings": []}
+        missing = client.get("/api/product/completeness", params={"path": str(tmp_path / "none"), "product_type": "image_gallery"})
+        assert missing.status_code == 400
