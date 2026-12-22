@@ -2141,6 +2141,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../guide-web-ai-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../guide-web-software/" class="md-nav__link">
         
   
@@ -3121,7 +3149,7 @@ inside the only folder it holds.</p>
 weights, in a folder of its own. What you write in the editor is not saved back to your folder.</p>
 </div>
 <p>It can be published to Hugging Face Hub, Zenodo and B2SHARE; the web app always includes Zenodo (see
-<a href="#6-where-it-can-be-published">6</a>).</p>
+<a href="#6-where-it-can-be-published">6</a>). The <a href="../guide-web-ai-model/">web guide</a> goes through the app step by step.</p>
 <hr />
 <h2 id="2-raw-model-layout">2. Raw model layout</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>my-model/
@@ -3131,7 +3159,7 @@ weights, in a folder of its own. What you write in the editor is not saved back 
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>│   └── shapes.pt
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>├── additional_info/    optional: curves, confusion matrix, profiles…
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>│   └── results.csv
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>└── train.py            anything else is left out of the publication, and named in a warning
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>└── train.py            anything else is left out of the publication
 </code></pre></div>
 <p><code>model.yaml</code> is explained in <a href="#3-metadata">3</a>; a complete one, and the folder above, are in <code>examples/ai_model/full</code>.</p>
 <h3 id="the-weights">The weights</h3>
@@ -3202,7 +3230,7 @@ of each file, which is all that is looked at:</p>
 training curves (<code>results.csv</code>), a confusion matrix or a profile.</p>
 <h3 id="what-is-left-out">What is left out</h3>
 <p>Only <code>model.yaml</code>, <code>weights/</code> and <code>additional_info/</code> are published. Anything else in the folder, such as the code that
-trained the model, is left out, and the tool says which entries were not published.</p>
+trained the model, is left out. When the export is built, the command line prints which entries were not published; the web app writes it in its log and does not show it on screen.</p>
 <hr />
 <h2 id="3-metadata">3. Metadata</h2>
 <h3 id="31-the-modelyaml-file">3.1 The <code>model.yaml</code> file</h3>
