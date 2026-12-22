@@ -556,10 +556,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#layout" class="md-nav__link">
+  <a href="#1-what-is-an-ai-model" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Layout
+        1. What is an AI model
       
     </span>
   </a>
@@ -567,25 +567,444 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#modelyaml" class="md-nav__link">
+  <a href="#2-raw-model-layout" class="md-nav__link">
     <span class="md-ellipsis">
       
-        model.yaml
+        2. Raw model layout
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="model.yaml">
+    <nav class="md-nav" aria-label="2. Raw model layout">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#optional-sections-for-the-documentation" class="md-nav__link">
+  <a href="#the-weights" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Optional sections for the documentation
+        The weights
       
     </span>
   </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#additional-information" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Additional information
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-is-left-out" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is left out
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Metadata
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Metadata">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-the-modelyaml-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 The model.yaml file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-the-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 The fields
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.2 The fields">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#title" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        title
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        description
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        version
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#license" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        license
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#authors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        authors
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        task
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        architecture
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#framework" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        framework
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#input_size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        input_size
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#classes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        classes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keywords" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        keywords
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#language" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        language
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#publisher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        publisher
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#copyright_holders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        copyright_holders
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        contact
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#code_license" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        code_license
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#grants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        grants
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#base_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        base_model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#training_dataset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        training_dataset
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#code_url" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        code_url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#related_publications" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        related_publications
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        training
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        metrics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#evaluation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evaluation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        usage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        inference
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#artifact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        artifact
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#intended_use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        intended_use
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#out_of_scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        out_of_scope
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        limitations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ethics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ethics
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -600,22 +1019,28 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#derived-from-its-base-model" class="md-nav__link">
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-validation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Derived from its base model
+        4. Validation
       
     </span>
   </a>
   
-</li>
+    <nav class="md-nav" aria-label="4. Validation">
+      <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#documents-written-from-them" class="md-nav__link">
+  <a href="#how-complete-the-description-is" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Documents written from them
+        How complete the description is
       
     </span>
   </a>
@@ -628,10 +1053,165 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-is-published" class="md-nav__link">
+  <a href="#5-what-gets-published" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What is published
+        5. What gets published
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. What gets published">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-the-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 The description
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52-the-files-of-the-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 The files of the export
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5.2 The files of the export">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#file-readme" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        README.md
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-citation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CITATION.cff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-license" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LICENSE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        metadata.json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-model-card" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        model_card.md
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-evaluation-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evaluation_report.md
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-reproducibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        reproducibility.md
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-inference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        inference.md
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-model-metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        model_metadata.json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-checksums" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        checksums-sha256.txt
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-where-it-can-be-published" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Where it can be published
       
     </span>
   </a>
@@ -1828,10 +2408,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#layout" class="md-nav__link">
+  <a href="#1-what-is-an-ai-model" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Layout
+        1. What is an AI model
       
     </span>
   </a>
@@ -1839,25 +2419,444 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#modelyaml" class="md-nav__link">
+  <a href="#2-raw-model-layout" class="md-nav__link">
     <span class="md-ellipsis">
       
-        model.yaml
+        2. Raw model layout
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="model.yaml">
+    <nav class="md-nav" aria-label="2. Raw model layout">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#optional-sections-for-the-documentation" class="md-nav__link">
+  <a href="#the-weights" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Optional sections for the documentation
+        The weights
       
     </span>
   </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#additional-information" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Additional information
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-is-left-out" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is left out
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Metadata
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Metadata">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-the-modelyaml-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 The model.yaml file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-the-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 The fields
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.2 The fields">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#title" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        title
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        description
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        version
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#license" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        license
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#authors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        authors
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        task
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        architecture
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#framework" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        framework
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#input_size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        input_size
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#classes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        classes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keywords" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        keywords
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#language" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        language
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#publisher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        publisher
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#copyright_holders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        copyright_holders
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        contact
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#code_license" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        code_license
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#grants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        grants
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#base_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        base_model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#training_dataset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        training_dataset
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#code_url" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        code_url
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#related_publications" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        related_publications
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        training
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        metrics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#evaluation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evaluation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        usage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        inference
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#artifact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        artifact
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#intended_use" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        intended_use
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#out_of_scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        out_of_scope
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        limitations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ethics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ethics
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -1872,22 +2871,28 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#derived-from-its-base-model" class="md-nav__link">
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-validation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Derived from its base model
+        4. Validation
       
     </span>
   </a>
   
-</li>
+    <nav class="md-nav" aria-label="4. Validation">
+      <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#documents-written-from-them" class="md-nav__link">
+  <a href="#how-complete-the-description-is" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Documents written from them
+        How complete the description is
       
     </span>
   </a>
@@ -1900,10 +2905,165 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-is-published" class="md-nav__link">
+  <a href="#5-what-gets-published" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What is published
+        5. What gets published
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. What gets published">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-the-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 The description
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52-the-files-of-the-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 The files of the export
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5.2 The files of the export">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#file-readme" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        README.md
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-citation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CITATION.cff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-license" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LICENSE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        metadata.json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-model-card" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        model_card.md
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-evaluation-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evaluation_report.md
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-reproducibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        reproducibility.md
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-inference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        inference.md
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-model-metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        model_metadata.json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-checksums" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        checksums-sha256.txt
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-where-it-can-be-published" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Where it can be published
       
     </span>
   </a>
@@ -1942,111 +3102,512 @@
 
 
 <h1 id="ai-model">AI Model</h1>
-<p>A trained model: its weights and the description of what it does. <strong>No source code</strong> is published; <code>model.yaml</code> may link
-to it.</p>
-<p>It goes to Hugging Face Hub, Zenodo and B2SHARE; the web app always includes Zenodo.</p>
-<p>In the web app, pick <strong>AI Model</strong>, give the folder, zip or address, and fill in the editor, which has four sections (Overview &amp; Core, Credits &amp; Rights, Funding &amp; Notes, Documentation) with every field described below. A folder with only
-<code>weights/</code> is enough: the editor writes <code>model.yaml</code> in a working copy, and your folder is not changed. What you
-write there is not saved back to your folder.</p>
-<h2 id="layout">Layout</h2>
+<p>This guide describes the <strong>AI Model</strong> product type — a trained model, its weights and the description of what it does —
+what it is, how it is laid out, the metadata that describes it, and what gets published. See the
+<a href="../publishing-guide/">Publishing Guide</a> (plus the per-repository guides it links to) for how the publishing process
+itself works.</p>
+<hr />
+<h2 id="1-what-is-an-ai-model">1. What is an AI model</h2>
+<p>An AI model, for this tool, is a trained model: <strong>its weights</strong> and a file, <code>model.yaml</code>, that says what it is, what it is for,
+how it was trained and measured, and what it cannot do. <strong>No source code is published</strong>; <code>model.yaml</code> may link to it.</p>
+<p>The weights are never opened: loading some formats runs the code they carry, so everything said about the model comes from
+<code>model.yaml</code>, and the files are only read as bytes to measure them (their size and their SHA-256).</p>
+<p>A model can be given as a folder or a zip file on this computer, or as the address of a zip file (a direct link that
+serves the zip itself, not a web page, with no user or password in it). Inside the zip, <code>weights/</code> can be at its root or
+inside the only folder it holds.</p>
+<div class="admonition note">
+<p class="admonition-title">The source is never modified</p>
+<p>Whichever way a model is given, your own files are never modified: the app works on a copy of <code>model.yaml</code> and links the
+weights, in a folder of its own. What you write in the editor is not saved back to your folder.</p>
+</div>
+<p>It can be published to Hugging Face Hub, Zenodo and B2SHARE; the web app always includes Zenodo (see
+<a href="#6-where-it-can-be-published">6</a>).</p>
+<hr />
+<h2 id="2-raw-model-layout">2. Raw model layout</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>my-model/
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── model.yaml          what the model is
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── weights/            .pt, .onnx or any other format
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>└── additional_info/    optional: curves, confusion matrix, profiles…
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── model.yaml          what the model is (the web app writes it if there is none)
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── weights/            required: .pt, .onnx or any other format
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>│   ├── shapes.onnx
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>│   └── shapes.pt
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>├── additional_info/    optional: curves, confusion matrix, profiles…
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>│   └── results.csv
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>└── train.py            anything else is left out of the publication, and named in a warning
 </code></pre></div>
-<p>Anything else in the folder is left out of the publication.</p>
-<h2 id="modelyaml">model.yaml</h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">My detector</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">What it detects and where.</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;1.0&quot;</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nt">license</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AGPL-3.0</span><span class="w">            </span><span class="c1"># an SPDX identifier</span>
+<p><code>model.yaml</code> is explained in <a href="#3-metadata">3</a>; a complete one, and the folder above, are in <code>examples/ai_model/full</code>.</p>
+<h3 id="the-weights">The weights</h3>
+<p><code>weights/</code> is required, with at least one file in it (the folders inside it are kept). Their format is told by the extension
+of each file, which is all that is looked at:</p>
+<table>
+<thead>
+<tr>
+<th>Extension</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.pt</code>, <code>.pth</code></td>
+<td>PyTorch</td>
+</tr>
+<tr>
+<td><code>.onnx</code></td>
+<td>ONNX</td>
+</tr>
+<tr>
+<td><code>.engine</code>, <code>.trt</code></td>
+<td>TensorRT</td>
+</tr>
+<tr>
+<td><code>.tflite</code></td>
+<td>TensorFlow Lite</td>
+</tr>
+<tr>
+<td><code>.pb</code></td>
+<td>TensorFlow</td>
+</tr>
+<tr>
+<td><code>.h5</code>, <code>.keras</code></td>
+<td>Keras</td>
+</tr>
+<tr>
+<td><code>.safetensors</code></td>
+<td>safetensors</td>
+</tr>
+<tr>
+<td><code>.mlmodel</code>, <code>.mlpackage</code></td>
+<td>Core ML</td>
+</tr>
+<tr>
+<td><code>.xml</code></td>
+<td>OpenVINO</td>
+</tr>
+<tr>
+<td><code>.ckpt</code></td>
+<td>checkpoint</td>
+</tr>
+<tr>
+<td><code>.bin</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>any other</td>
+<td>unknown</td>
+</tr>
+</tbody>
+</table>
+<p>Each weights file is listed, with its format, size and SHA-256, in the metadata that is published (see
+<a href="#file-model-metadata"><code>model_metadata.json</code></a>).</p>
+<h3 id="additional-information">Additional information</h3>
+<p><code>additional_info/</code> is optional and is published as it is: whatever helps to understand the model but is not the model, such as the
+training curves (<code>results.csv</code>), a confusion matrix or a profile.</p>
+<h3 id="what-is-left-out">What is left out</h3>
+<p>Only <code>model.yaml</code>, <code>weights/</code> and <code>additional_info/</code> are published. Anything else in the folder, such as the code that
+trained the model, is left out, and the tool says which entries were not published.</p>
+<hr />
+<h2 id="3-metadata">3. Metadata</h2>
+<h3 id="31-the-modelyaml-file">3.1 The <code>model.yaml</code> file</h3>
+<p><code>model.yaml</code> is the description of the model. Some of its keys are required and the rest are optional: the five marked
+<strong>required</strong> below must be there before publishing. A key that is not listed here is <strong>refused</strong>, so that a misspelt one is not
+silently left out of the publication. Next is a <code>model.yaml</code> that contains every key it recognises; it is the one of
+<code>examples/ai_model/full/model.yaml</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Example Shape Detector</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A made-up detector of drawn shapes. The weights are placeholders.</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;1.0&#39;</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nt">license</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AGPL-3.0</span><span class="w">                 </span><span class="c1"># an SPDX identifier</span>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nt">authors</span><span class="p">:</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jane Doe</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="nt">affiliation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Some university</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="c1"># Optional</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="nt">task</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">object detection</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="nt">architecture</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">YOLOv8x6</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="nt">framework</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ultralytics</span>
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="nt">input_size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">832 x 832</span>
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="nt">classes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">circle</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">square</span><span class="p p-Indicator">]</span>
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nt">metrics</span><span class="p">:</span>
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">  </span><span class="nt">Macro F1</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;0.89&quot;</span>
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="nt">limitations</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Where it should not be trusted.</span>
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="nt">training_dataset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.5281/zenodo.123456</span><span class="w">     </span><span class="c1"># a DOI or a web address</span>
-<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="nt">code_url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/user/repo</span>
-<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="nt">code_license</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Apache-2.0</span><span class="w">          </span><span class="c1"># only if the code is not under the license of the weights</span>
-<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="nt">keywords</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">camera-trap</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">detector</span><span class="p p-Indicator">]</span><span class="w">            </span><span class="c1"># a list, or words separated by commas</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jane Researcher</span><span class="w">            </span><span class="c1"># or the given_names and the family_names apart</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="nt">affiliation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WildINTEL Example Institute</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="nt">orcid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0000-0002-1825-0097</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="nt">ror</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://ror.org/03a1kt624</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="nt">task</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">object detection</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="nt">architecture</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">YOLOv8n</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="nt">framework</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ultralytics</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="nt">input_size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">320 x 320</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nt">classes</span><span class="p">:</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">circle</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">square</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">triangle</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="nt">metrics</span><span class="p">:</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">  </span><span class="nt">Macro F1</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.90&#39;</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">  </span><span class="nt">mAP50</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.93&#39;</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="nt">limitations</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">It is not a real model.</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="nt">training_dataset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/wildintelproject/wildintel-publisher/tree/development/examples/ai_datasets/ultralytics/basic</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="nt">code_url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/wildintelproject/wildintel-publisher</span>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="nt">language</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eng</span>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="nt">grants</span><span class="p">:</span>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">funder_doi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.13039/501100000780</span>
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="w">  </span><span class="nt">code</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;101052342&#39;</span>
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="w">  </span><span class="nt">funder</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">European Commission</span>
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a><span class="w">  </span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WildINTEL</span>
+<a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="nt">contact</span><span class="p">:</span>
+<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jane Researcher</span>
+<a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="w">  </span><span class="nt">email</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">jane.researcher@example.org</span>
+<a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a><span class="nt">parameters</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.2M</span>
+<a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a><span class="nt">intended_use</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Counting the shapes of a drawing in a teaching example. It is not meant for any real detection task.</span>
+<a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a><span class="nt">out_of_scope</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Any use on photographs of animals or people.</span>
+<a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="nt">ethics</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">The training images are drawings, with no people and no personal data.</span>
+<a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a><span class="nt">base_model</span><span class="p">:</span>
+<a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">YOLOv8n</span>
+<a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a><span class="w">  </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/ultralytics/ultralytics</span>
+<a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a><span class="w">  </span><span class="nt">license</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AGPL-3.0</span>
+<a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a><span class="nt">training</span><span class="p">:</span>
+<a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a><span class="w">  </span><span class="nt">methodology</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Fine-tuned from the pretrained YOLOv8n weights on the synthetic shapes dataset, with the default augmentation.</span>
+<a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a><span class="w">  </span><span class="nt">epochs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100</span>
+<a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a><span class="w">  </span><span class="nt">hardware</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">One consumer GPU with 8 GB</span>
+<a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a><span class="w">  </span><span class="nt">duration</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">35 minutes</span>
+<a id="__codelineno-1-46" name="__codelineno-1-46" href="#__codelineno-1-46"></a><span class="w">  </span><span class="nt">seed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">42</span>
+<a id="__codelineno-1-47" name="__codelineno-1-47" href="#__codelineno-1-47"></a><span class="w">  </span><span class="nt">code_commit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0123456789abcdef0123456789abcdef01234567</span>
+<a id="__codelineno-1-48" name="__codelineno-1-48" href="#__codelineno-1-48"></a><span class="w">  </span><span class="nt">optimizer</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SGD with momentum 0.937</span>
+<a id="__codelineno-1-49" name="__codelineno-1-49" href="#__codelineno-1-49"></a><span class="w">  </span><span class="nt">scheduler</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Cosine decay</span>
+<a id="__codelineno-1-50" name="__codelineno-1-50" href="#__codelineno-1-50"></a><span class="w">  </span><span class="nt">augmentation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Mosaic, horizontal flip and HSV changes.</span>
+<a id="__codelineno-1-51" name="__codelineno-1-51" href="#__codelineno-1-51"></a><span class="w">  </span><span class="nt">split_strategy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80 % train, 10 % validation, 10 % test, by image.</span>
+<a id="__codelineno-1-52" name="__codelineno-1-52" href="#__codelineno-1-52"></a><span class="w">  </span><span class="nt">checkpoint_criterion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">The best fitness (0.1 mAP50 + 0.9 mAP50-95) on the validation split.</span>
+<a id="__codelineno-1-53" name="__codelineno-1-53" href="#__codelineno-1-53"></a><span class="w">  </span><span class="nt">library_versions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">ultralytics</span><span class="p">:</span><span class="w"> </span><span class="nv">8.3.0</span><span class="p p-Indicator">,</span><span class="nt"> torch</span><span class="p">:</span><span class="w"> </span><span class="nv">2.2.1</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-54" name="__codelineno-1-54" href="#__codelineno-1-54"></a><span class="w">  </span><span class="nt">hyperparameters</span><span class="p">:</span>
+<a id="__codelineno-1-55" name="__codelineno-1-55" href="#__codelineno-1-55"></a><span class="w">    </span><span class="nt">batch</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">16</span>
+<a id="__codelineno-1-56" name="__codelineno-1-56" href="#__codelineno-1-56"></a><span class="w">    </span><span class="nt">lr0</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.01</span>
+<a id="__codelineno-1-57" name="__codelineno-1-57" href="#__codelineno-1-57"></a><span class="w">    </span><span class="nt">imgsz</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">320</span>
+<a id="__codelineno-1-58" name="__codelineno-1-58" href="#__codelineno-1-58"></a><span class="nt">evaluation</span><span class="p">:</span>
+<a id="__codelineno-1-59" name="__codelineno-1-59" href="#__codelineno-1-59"></a><span class="w">  </span><span class="nt">dataset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A held-out split of the synthetic shapes dataset, never used in the training.</span>
+<a id="__codelineno-1-60" name="__codelineno-1-60" href="#__codelineno-1-60"></a><span class="w">  </span><span class="nt">inference_time</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4 ms per image</span>
+<a id="__codelineno-1-61" name="__codelineno-1-61" href="#__codelineno-1-61"></a><span class="w">  </span><span class="nt">images</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">120</span>
+<a id="__codelineno-1-62" name="__codelineno-1-62" href="#__codelineno-1-62"></a><span class="w">  </span><span class="nt">objects</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">340</span>
+<a id="__codelineno-1-63" name="__codelineno-1-63" href="#__codelineno-1-63"></a><span class="w">  </span><span class="nt">thresholds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">confidence 0.25, IoU 0.7</span>
+<a id="__codelineno-1-64" name="__codelineno-1-64" href="#__codelineno-1-64"></a><span class="w">  </span><span class="nt">comparison</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">The base model without fine-tuning reaches an mAP50 of 0.31 on the same split.</span>
+<a id="__codelineno-1-65" name="__codelineno-1-65" href="#__codelineno-1-65"></a><span class="w">  </span><span class="nt">hardware</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">One consumer GPU with 8 GB</span>
+<a id="__codelineno-1-66" name="__codelineno-1-66" href="#__codelineno-1-66"></a><span class="w">  </span><span class="nt">framework_version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ultralytics 8.3</span>
+<a id="__codelineno-1-67" name="__codelineno-1-67" href="#__codelineno-1-67"></a><span class="w">  </span><span class="nt">per_class</span><span class="p">:</span>
+<a id="__codelineno-1-68" name="__codelineno-1-68" href="#__codelineno-1-68"></a><span class="w">    </span><span class="nt">circle</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">precision</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.95&#39;</span><span class="p p-Indicator">,</span><span class="nt"> recall</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.91&#39;</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-69" name="__codelineno-1-69" href="#__codelineno-1-69"></a><span class="w">    </span><span class="nt">square</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">precision</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.92&#39;</span><span class="p p-Indicator">,</span><span class="nt"> recall</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.90&#39;</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-70" name="__codelineno-1-70" href="#__codelineno-1-70"></a><span class="w">    </span><span class="nt">triangle</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">precision</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.89&#39;</span><span class="p p-Indicator">,</span><span class="nt"> recall</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.86&#39;</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-1-71" name="__codelineno-1-71" href="#__codelineno-1-71"></a><span class="nt">usage</span><span class="p">:</span>
+<a id="__codelineno-1-72" name="__codelineno-1-72" href="#__codelineno-1-72"></a><span class="w">  </span><span class="nt">python</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;3.11&#39;</span>
+<a id="__codelineno-1-73" name="__codelineno-1-73" href="#__codelineno-1-73"></a><span class="w">  </span><span class="nt">pytorch</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;2.2&#39;</span>
+<a id="__codelineno-1-74" name="__codelineno-1-74" href="#__codelineno-1-74"></a><span class="w">  </span><span class="nt">cuda</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;12.1&#39;</span>
+<a id="__codelineno-1-75" name="__codelineno-1-75" href="#__codelineno-1-75"></a><span class="w">  </span><span class="nt">operating_systems</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Linux</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">Windows</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-1-76" name="__codelineno-1-76" href="#__codelineno-1-76"></a><span class="w">  </span><span class="nt">min_gpu</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Any with 2 GB</span>
+<a id="__codelineno-1-77" name="__codelineno-1-77" href="#__codelineno-1-77"></a><span class="w">  </span><span class="nt">ram</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4 GB</span>
+<a id="__codelineno-1-78" name="__codelineno-1-78" href="#__codelineno-1-78"></a><span class="w">  </span><span class="nt">vram</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1 GB</span>
+<a id="__codelineno-1-79" name="__codelineno-1-79" href="#__codelineno-1-79"></a><span class="w">  </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Yes, about 40 ms per image</span>
+<a id="__codelineno-1-80" name="__codelineno-1-80" href="#__codelineno-1-80"></a><span class="w">  </span><span class="nt">compatible_frameworks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ONNX Runtime</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">OpenVINO</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-1-81" name="__codelineno-1-81" href="#__codelineno-1-81"></a><span class="w">  </span><span class="nt">dependencies</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ultralytics&gt;=8.3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">torch&gt;=2.2</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-1-82" name="__codelineno-1-82" href="#__codelineno-1-82"></a><span class="w">  </span><span class="nt">inference_example</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<a id="__codelineno-1-83" name="__codelineno-1-83" href="#__codelineno-1-83"></a><span class="w">    </span><span class="no">from ultralytics import YOLO</span>
+<a id="__codelineno-1-84" name="__codelineno-1-84" href="#__codelineno-1-84"></a><span class="w">    </span><span class="no">model = YOLO(&quot;weights/best.pt&quot;)</span>
+<a id="__codelineno-1-85" name="__codelineno-1-85" href="#__codelineno-1-85"></a><span class="w">    </span><span class="no">results = model(&quot;shapes.png&quot;)</span>
+<a id="__codelineno-1-86" name="__codelineno-1-86" href="#__codelineno-1-86"></a><span class="nt">related_publications</span><span class="p">:</span>
+<a id="__codelineno-1-87" name="__codelineno-1-87" href="#__codelineno-1-87"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">citation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jocher, G. et al. (2023). Ultralytics YOLOv8.</span>
+<a id="__codelineno-1-88" name="__codelineno-1-88" href="#__codelineno-1-88"></a><span class="w">  </span><span class="nt">doi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.5281/zenodo.3908559</span>
+<a id="__codelineno-1-89" name="__codelineno-1-89" href="#__codelineno-1-89"></a><span class="nt">inference</span><span class="p">:</span>
+<a id="__codelineno-1-90" name="__codelineno-1-90" href="#__codelineno-1-90"></a><span class="w">  </span><span class="nt">preprocessing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RGB image, no cropping.</span>
+<a id="__codelineno-1-91" name="__codelineno-1-91" href="#__codelineno-1-91"></a><span class="w">  </span><span class="nt">normalization</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Pixels divided by 255.</span>
+<a id="__codelineno-1-92" name="__codelineno-1-92" href="#__codelineno-1-92"></a><span class="w">  </span><span class="nt">resize</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Letterbox to 320 x 320, keeping the aspect ratio.</span>
+<a id="__codelineno-1-93" name="__codelineno-1-93" href="#__codelineno-1-93"></a><span class="w">  </span><span class="nt">confidence_threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.25</span>
+<a id="__codelineno-1-94" name="__codelineno-1-94" href="#__codelineno-1-94"></a><span class="w">  </span><span class="nt">iou_threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.7</span>
+<a id="__codelineno-1-95" name="__codelineno-1-95" href="#__codelineno-1-95"></a><span class="w">  </span><span class="nt">nms</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Class-aware, at most 300 detections per image.</span>
+<a id="__codelineno-1-96" name="__codelineno-1-96" href="#__codelineno-1-96"></a><span class="w">  </span><span class="nt">output_format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A box (x1, y1, x2, y2 in pixels), a confidence and a class number per detection.</span>
+<a id="__codelineno-1-97" name="__codelineno-1-97" href="#__codelineno-1-97"></a><span class="nt">artifact</span><span class="p">:</span>
+<a id="__codelineno-1-98" name="__codelineno-1-98" href="#__codelineno-1-98"></a><span class="w">  </span><span class="nt">precision</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">FP32</span>
+<a id="__codelineno-1-99" name="__codelineno-1-99" href="#__codelineno-1-99"></a><span class="w">  </span><span class="nt">flops</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8.7 GFLOPs</span>
+<a id="__codelineno-1-100" name="__codelineno-1-100" href="#__codelineno-1-100"></a><span class="w">  </span><span class="nt">date</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;2026-12-01&#39;</span>
 </code></pre></div>
-<h3 id="optional-sections-for-the-documentation">Optional sections for the documentation</h3>
-<p>Nothing here is invented: a section you do not write is not in the documents, and a document with nothing to say is not made.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">parameters</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.2M</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">intended_use</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">What it is for.</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nt">out_of_scope</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">What it must not be used for.</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nt">ethics</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Data protection, bias, risks.</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nt">base_model</span><span class="p">:</span><span class="w">                    </span><span class="c1"># the model it was trained from</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">YOLOv8n</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/ultralytics/ultralytics</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="nt">license</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AGPL-3.0</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="nt">artifact</span><span class="p">:</span><span class="w">                      </span><span class="c1"># what the weights files do not say</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="nt">precision</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">FP32</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="nt">flops</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8.7 GFLOPs</span>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">  </span><span class="nt">date</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;2026-12-01&quot;</span>
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="nt">training</span><span class="p">:</span>
-<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">  </span><span class="nt">methodology</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">How it was trained.</span>
-<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">  </span><span class="nt">epochs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100</span>
-<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">  </span><span class="nt">duration</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">35 minutes</span>
-<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">  </span><span class="nt">hardware</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">One GPU with 8 GB</span>
-<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">  </span><span class="nt">seed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">42</span>
-<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">  </span><span class="nt">code_commit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0123456789abcdef0123456789abcdef01234567</span><span class="w">   </span><span class="c1"># with the dataset, what produced the weights</span>
-<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="w">  </span><span class="nt">optimizer</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SGD</span>
-<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="w">  </span><span class="nt">scheduler</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Cosine decay</span>
-<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="w">  </span><span class="nt">split_strategy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80/10/10 by image</span>
-<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="w">  </span><span class="nt">augmentation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Mosaic, flips</span>
-<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="w">  </span><span class="nt">checkpoint_criterion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Best fitness on validation</span>
-<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="w">  </span><span class="nt">library_versions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">ultralytics</span><span class="p">:</span><span class="w"> </span><span class="nv">8.3.0</span><span class="p p-Indicator">,</span><span class="nt"> torch</span><span class="p">:</span><span class="w"> </span><span class="nv">2.2.1</span><span class="p p-Indicator">}</span>
-<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="w">  </span><span class="nt">hyperparameters</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">batch</span><span class="p">:</span><span class="w"> </span><span class="nv">16</span><span class="p p-Indicator">,</span><span class="nt"> lr0</span><span class="p">:</span><span class="w"> </span><span class="nv">0.01</span><span class="p p-Indicator">}</span>
-<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="nt">evaluation</span><span class="p">:</span><span class="w">                    </span><span class="c1"># on data that was not used to train it</span>
-<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a><span class="w">  </span><span class="nt">dataset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Which data.</span>
-<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="w">  </span><span class="nt">inference_time</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4 ms per image</span>
-<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="w">  </span><span class="nt">hardware</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">One GPU with 8 GB</span>
-<a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a><span class="w">  </span><span class="nt">framework_version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ultralytics 8.3</span>
-<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a><span class="w">  </span><span class="nt">images</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">120</span>
-<a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a><span class="w">  </span><span class="nt">objects</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">340</span>
-<a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a><span class="w">  </span><span class="nt">thresholds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">confidence 0.25, IoU 0.7</span>
-<a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a><span class="w">  </span><span class="nt">comparison</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">The base model reaches an mAP50 of 0.31 on the same split.</span>
-<a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a><span class="w">  </span><span class="nt">per_class</span><span class="p">:</span>
-<a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a><span class="w">    </span><span class="nt">circle</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">precision</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;0.95&quot;</span><span class="p p-Indicator">,</span><span class="nt"> recall</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;0.91&quot;</span><span class="p p-Indicator">}</span>
-<a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a><span class="nt">inference</span><span class="p">:</span><span class="w">                     </span><span class="c1"># what the results depend on</span>
-<a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a><span class="w">  </span><span class="nt">preprocessing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RGB image</span>
-<a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a><span class="w">  </span><span class="nt">normalization</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Pixels divided by 255</span>
-<a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a><span class="w">  </span><span class="nt">resize</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Letterbox to 320 x 320</span>
-<a id="__codelineno-2-42" name="__codelineno-2-42" href="#__codelineno-2-42"></a><span class="w">  </span><span class="nt">confidence_threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.25</span>
-<a id="__codelineno-2-43" name="__codelineno-2-43" href="#__codelineno-2-43"></a><span class="w">  </span><span class="nt">iou_threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.7</span>
-<a id="__codelineno-2-44" name="__codelineno-2-44" href="#__codelineno-2-44"></a><span class="w">  </span><span class="nt">nms</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Class-aware, 300 detections at most</span>
-<a id="__codelineno-2-45" name="__codelineno-2-45" href="#__codelineno-2-45"></a><span class="w">  </span><span class="nt">output_format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A box, a confidence and a class per detection</span>
-<a id="__codelineno-2-46" name="__codelineno-2-46" href="#__codelineno-2-46"></a><span class="nt">usage</span><span class="p">:</span>
-<a id="__codelineno-2-47" name="__codelineno-2-47" href="#__codelineno-2-47"></a><span class="w">  </span><span class="nt">python</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;3.11&quot;</span>
-<a id="__codelineno-2-48" name="__codelineno-2-48" href="#__codelineno-2-48"></a><span class="w">  </span><span class="nt">pytorch</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;2.2&quot;</span>
-<a id="__codelineno-2-49" name="__codelineno-2-49" href="#__codelineno-2-49"></a><span class="w">  </span><span class="nt">cuda</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;12.1&quot;</span>
-<a id="__codelineno-2-50" name="__codelineno-2-50" href="#__codelineno-2-50"></a><span class="w">  </span><span class="nt">dependencies</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ultralytics&gt;=8.3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">torch&gt;=2.2</span><span class="p p-Indicator">]</span>
-<a id="__codelineno-2-51" name="__codelineno-2-51" href="#__codelineno-2-51"></a><span class="w">  </span><span class="nt">operating_systems</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Linux</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">Windows</span><span class="p p-Indicator">]</span>
-<a id="__codelineno-2-52" name="__codelineno-2-52" href="#__codelineno-2-52"></a><span class="w">  </span><span class="nt">min_gpu</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Any with 2 GB</span>
-<a id="__codelineno-2-53" name="__codelineno-2-53" href="#__codelineno-2-53"></a><span class="w">  </span><span class="nt">ram</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4 GB</span>
-<a id="__codelineno-2-54" name="__codelineno-2-54" href="#__codelineno-2-54"></a><span class="w">  </span><span class="nt">vram</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1 GB</span>
-<a id="__codelineno-2-55" name="__codelineno-2-55" href="#__codelineno-2-55"></a><span class="w">  </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Yes, about 40 ms per image</span>
-<a id="__codelineno-2-56" name="__codelineno-2-56" href="#__codelineno-2-56"></a><span class="w">  </span><span class="nt">compatible_frameworks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ONNX Runtime</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">OpenVINO</span><span class="p p-Indicator">]</span>
-<a id="__codelineno-2-57" name="__codelineno-2-57" href="#__codelineno-2-57"></a><span class="w">  </span><span class="nt">inference_example</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
-<a id="__codelineno-2-58" name="__codelineno-2-58" href="#__codelineno-2-58"></a><span class="w">    </span><span class="no">from ultralytics import YOLO</span>
-<a id="__codelineno-2-59" name="__codelineno-2-59" href="#__codelineno-2-59"></a><span class="w">    </span><span class="no">results = YOLO(&quot;weights/best.pt&quot;)(&quot;image.png&quot;)</span>
-<a id="__codelineno-2-60" name="__codelineno-2-60" href="#__codelineno-2-60"></a><span class="nt">language</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eng</span><span class="w">                  </span><span class="c1"># a language, as two or three letters</span>
-<a id="__codelineno-2-61" name="__codelineno-2-61" href="#__codelineno-2-61"></a><span class="nt">grants</span><span class="p">:</span><span class="w">                        </span><span class="c1"># Zenodo only accepts the funders and grants it knows</span>
-<a id="__codelineno-2-62" name="__codelineno-2-62" href="#__codelineno-2-62"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">funder_doi</span><span class="p">:</span><span class="w"> </span><span class="nv">10.13039/501100000780</span><span class="p p-Indicator">,</span><span class="nt"> code</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;101052342&quot;</span><span class="p p-Indicator">}</span>
-<a id="__codelineno-2-63" name="__codelineno-2-63" href="#__codelineno-2-63"></a><span class="nt">related_publications</span><span class="p">:</span>
-<a id="__codelineno-2-64" name="__codelineno-2-64" href="#__codelineno-2-64"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">citation</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Paper.&quot;</span><span class="p p-Indicator">,</span><span class="nt"> doi</span><span class="p">:</span><span class="w"> </span><span class="nv">10.5281/zenodo.3908559</span><span class="p p-Indicator">}</span>
-<a id="__codelineno-2-65" name="__codelineno-2-65" href="#__codelineno-2-65"></a><span class="nt">contact</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Jane Doe</span><span class="p p-Indicator">,</span><span class="nt"> email</span><span class="p">:</span><span class="w"> </span><span class="nv">jane@example.org</span><span class="p p-Indicator">}</span>
+<p>The keys are grouped as follows:</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Keys</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Description (all five <strong>required</strong>)</td>
+<td><a href="#title"><code>title</code></a>, <a href="#description"><code>description</code></a>, <a href="#version"><code>version</code></a>, <a href="#license"><code>license</code></a>, <a href="#authors"><code>authors</code></a></td>
+</tr>
+<tr>
+<td>About the model</td>
+<td><a href="#task"><code>task</code></a>, <a href="#architecture"><code>architecture</code></a>, <a href="#framework"><code>framework</code></a>, <a href="#parameters"><code>parameters</code></a>, <a href="#input_size"><code>input_size</code></a>, <a href="#classes"><code>classes</code></a>, <a href="#keywords"><code>keywords</code></a>, <a href="#language"><code>language</code></a></td>
+</tr>
+<tr>
+<td>Credits and rights</td>
+<td><a href="#publisher"><code>publisher</code></a>, <a href="#copyright_holders"><code>copyright_holders</code></a>, <a href="#contact"><code>contact</code></a>, <a href="#code_license"><code>code_license</code></a>, <a href="#grants"><code>grants</code></a></td>
+</tr>
+<tr>
+<td>Where it comes from</td>
+<td><a href="#base_model"><code>base_model</code></a>, <a href="#training_dataset"><code>training_dataset</code></a>, <a href="#code_url"><code>code_url</code></a>, <a href="#related_publications"><code>related_publications</code></a></td>
+</tr>
+<tr>
+<td>How it was trained and measured</td>
+<td><a href="#training"><code>training</code></a>, <a href="#metrics"><code>metrics</code></a>, <a href="#evaluation"><code>evaluation</code></a></td>
+</tr>
+<tr>
+<td>How to run it</td>
+<td><a href="#usage"><code>usage</code></a>, <a href="#inference"><code>inference</code></a>, <a href="#artifact"><code>artifact</code></a></td>
+</tr>
+<tr>
+<td>Use and limits</td>
+<td><a href="#intended_use"><code>intended_use</code></a>, <a href="#out_of_scope"><code>out_of_scope</code></a>, <a href="#limitations"><code>limitations</code></a>, <a href="#ethics"><code>ethics</code></a></td>
+</tr>
+</tbody>
+</table>
+<p>A number is read as text (<code>epochs: 100</code>, <code>python: 3.11</code>), so it can be written without quotes; a version such as <code>'1.0'</code> is
+better between quotes, or YAML reads it as the number 1.</p>
+<h3 id="32-the-fields">3.2 The fields</h3>
+<p>Where each key ends up, in the files of the export and in the record of the repository, is explained in
+<a href="#52-the-files-of-the-export">5.2</a>.</p>
+<h4 id="title"><code>title</code></h4>
+<p><strong>Required.</strong> Text. The name of the model. It is the title of the record in every repository, the heading of the README and of
+the model card, and the title of the citation.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Example Shape Detector</span>
+</code></pre></div>
+<h4 id="description"><code>description</code></h4>
+<p><strong>Required.</strong> Text (Markdown is fine). What the model is and what it detects or does. It is the description of the record
+and appears in the README and the model card.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A made-up detector of drawn shapes. The weights are placeholders.</span>
+</code></pre></div>
+<h4 id="version"><code>version</code></h4>
+<p><strong>Required.</strong> Text: write it between quotes (<code>'1.0'</code>) so YAML does not read it as a number. It is the version of the record and of the
+citation. When you publish a new version of a model already published, the wizard refuses a version that is not newer than the
+last one.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;1.0&#39;</span>
+</code></pre></div>
+<h4 id="license"><code>license</code></h4>
+<p><strong>Required.</strong> The license of <strong>the weights</strong>, which are what the record publishes: an <a href="https://spdx.org/licenses/">SPDX</a>
+identifier (<code>AGPL-3.0</code>, <code>CC-BY-4.0</code>, <code>MIT</code>). It is the license of the record, of the citation and of the model card. A model can
+carry up to three licenses, see <a href="#code_license"><code>code_license</code></a> and <a href="#base_model"><code>base_model</code></a>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">license</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AGPL-3.0</span>
+</code></pre></div>
+<h4 id="authors"><code>authors</code></h4>
+<p><strong>Required</strong>, at least one. A list; each author needs a name, written in one of two ways:</p>
+<ul>
+<li><code>name</code>: the whole name, as text (<code>Jane Researcher</code>).</li>
+<li><code>given_names</code> and <code>family_names</code>, together: <code>Ana María</code> and <code>López Pérez</code>. The repositories and the citation tell the two apart.
+  If only one of the two is there, neither is used and the author is read by its <code>name</code>. If <code>name</code> is missing, it is written from
+  them.</li>
+</ul>
+<p>Each author can also have:</p>
+<ul>
+<li><code>affiliation</code>: the organization, as text.</li>
+<li><code>orcid</code>: the iD (<code>0000-0002-1825-0097</code>) or its address on orcid.org. It is checked, with its check digit: <strong>a wrong one makes
+  <code>model.yaml</code> not valid.</strong></li>
+<li><code>ror</code>: the <a href="https://ror.org/">ROR</a> identifier of the organization of the affiliation, not of the person. It is checked too.</li>
+</ul>
+<p>The order is the order of citation.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">authors</span><span class="p">:</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jane Researcher</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">affiliation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WildINTEL Example Institute</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="nt">orcid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0000-0002-1825-0097</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="nt">ror</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://ror.org/03a1kt624</span>
+</code></pre></div>
+<h4 id="task"><code>task</code></h4>
+<p>Optional. Text: what the model does (<code>object detection</code>, <code>image classification</code>). It is part of the overview of the model card and
+of the cards of the repositories.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">task</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">object detection</span>
+</code></pre></div>
+<h4 id="architecture"><code>architecture</code></h4>
+<p>Optional. Text: the architecture of the network (<code>YOLOv8n</code>, <code>ResNet-50</code>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nt">architecture</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">YOLOv8n</span>
+</code></pre></div>
+<h4 id="framework"><code>framework</code></h4>
+<p>Optional. Text: the library the model was made with (<code>Ultralytics</code>, <code>PyTorch</code>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nt">framework</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ultralytics</span>
+</code></pre></div>
+<h4 id="parameters"><code>parameters</code></h4>
+<p>Optional. Text: how many parameters it has (<code>3.2M</code>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">parameters</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.2M</span>
+</code></pre></div>
+<h4 id="input_size"><code>input_size</code></h4>
+<p>Optional. Text: the size of the images the model takes (<code>320 x 320</code>). Where the model needs another one at inference, see
+<a href="#inference"><code>inference</code></a>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">input_size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">320 x 320</span>
+</code></pre></div>
+<h4 id="classes"><code>classes</code></h4>
+<p>Optional. What the model tells apart. A list of names, in the order of their numbers, or a mapping <code>{0: name}</code> as in a YOLO
+<code>data.yaml</code>; with the mapping, the numbers must be whole and run 0, 1, 2… with none missing, or the model is refused.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nt">classes</span><span class="p">:</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">circle</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">square</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">triangle</span>
+</code></pre></div>
+<h4 id="keywords"><code>keywords</code></h4>
+<p>Optional. A list, or words separated by commas. They go to the records, the citation and the tags of the card of Hugging Face
+Hub.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nt">keywords</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">camera-trap</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">detector</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<h4 id="language"><code>language</code></h4>
+<p>Optional. The language of the documentation, as two or three letters (<code>en</code> or <code>eng</code>); it is kept as the three letters of
+<a href="https://iso639-3.sil.org/">ISO 639-3</a>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nt">language</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eng</span>
+</code></pre></div>
+<h4 id="publisher"><code>publisher</code></h4>
+<p>Optional. <code>name</code> (needed), <code>website</code> and <code>email</code>: the organization that publishes the model. It is the same key as in the <code>data.yaml</code> of an AI dataset.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nt">publisher</span><span class="p">:</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">University of Huelva</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">  </span><span class="nt">website</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://www.uhu.es/</span>
+</code></pre></div>
+<h4 id="copyright_holders"><code>copyright_holders</code></h4>
+<p>Optional. A list of names: whoever holds the rights over the model (for example <code>University of Huelva</code>). It is the same key as in the <code>data.yaml</code> of an AI dataset.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nt">copyright_holders</span><span class="p">:</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Spanish National Research Council</span>
+</code></pre></div>
+<h4 id="contact"><code>contact</code></h4>
+<p>Optional. <code>name</code> and <code>email</code>: who answers about the model. The name is the contact of the records and of the citation; the
+email is written only in the metadata of the model.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nt">contact</span><span class="p">:</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jane Researcher</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="w">  </span><span class="nt">email</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">jane.researcher@example.org</span>
+</code></pre></div>
+<h4 id="code_license"><code>code_license</code></h4>
+<p>Optional. Text: the license of the code at <a href="#code_url"><code>code_url</code></a>, only if it is not the one of the weights. The two are often
+different, so the model card says each. See <a href="#three-licenses">Three licenses</a>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nt">code_license</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Apache-2.0</span>
+</code></pre></div>
+<h4 id="grants"><code>grants</code></h4>
+<p>Optional. A list of the grants that funded it: <code>funder_doi</code> (the DOI of the funder, with or without <code>https://doi.org/</code>),
+<code>code</code> (the code of the grant) and, optionally, <code>funder</code> and <code>title</code>. Zenodo only accepts the funders and grants it knows.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nt">grants</span><span class="p">:</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">funder_doi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.13039/501100000780</span>
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="w">  </span><span class="nt">code</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;101052342&#39;</span>
+<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="w">  </span><span class="nt">funder</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">European Commission</span>
+<a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="w">  </span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WildINTEL</span>
+</code></pre></div>
+<h4 id="base_model"><code>base_model</code></h4>
+<p>Optional. The model this one was trained from, whose license limits what can be done with the weights: <code>name</code>, <code>url</code> and
+<code>license</code>. If <code>url</code> is a DOI or a web address, the record is related to it as <em>isDerivedFrom</em> (a model), the relation of the
+DataCite schema for a work that comes from another one; a base model with only a name cannot be linked, so it is not. If its
+<code>license</code> differs from the one of the weights, preparing the record warns you: check that the base model allows publishing the weights
+under yours.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="nt">base_model</span><span class="p">:</span>
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">YOLOv8n</span>
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="w">  </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/ultralytics/ultralytics</span>
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="w">  </span><span class="nt">license</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AGPL-3.0</span>
+</code></pre></div>
+<h4 id="training_dataset"><code>training_dataset</code></h4>
+<p>Optional. A DOI (<code>10.…/…</code>) or a web address (<code>https://…</code>) of the data it was trained with: anything else is refused. In Zenodo
+the record is related to it as <em>isDerivedFrom</em> (a dataset).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="nt">training_dataset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.5281/zenodo.123456</span>
+</code></pre></div>
+<h4 id="code_url"><code>code_url</code></h4>
+<p>Optional. A web address (<code>https://…</code>) of the code. The code is not published: the model card and the reproducibility
+document point to it, and in Zenodo the record is related to it as <em>isSupplementedBy</em> (software).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="nt">code_url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/user/repo</span>
+</code></pre></div>
+<h4 id="related_publications"><code>related_publications</code></h4>
+<p>Optional. A list of works about the model: <code>citation</code> (text) and, optionally, <code>doi</code>. They are listed in the model card and, in
+Zenodo, the DOIs are related to the record as <em>references</em>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="nt">related_publications</span><span class="p">:</span>
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">citation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jocher, G. et al. (2023). Ultralytics YOLOv8.</span>
+<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="w">  </span><span class="nt">doi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.5281/zenodo.3908559</span>
+</code></pre></div>
+<h4 id="training"><code>training</code></h4>
+<p>Optional. How the model was trained. Every key is optional text:</p>
+<ul>
+<li><code>methodology</code>: how it was trained, in words (<code>Fine-tuned from the pretrained YOLOv8n weights…</code>).</li>
+<li><code>epochs</code>, <code>duration</code> and <code>hardware</code> (<code>One consumer GPU with 8 GB</code>).</li>
+<li><code>seed</code>: the random seed.</li>
+<li><code>code_commit</code>: the commit of the code that trained it, which with the dataset identifies what produced the weights.</li>
+<li><code>optimizer</code> and <code>scheduler</code>.</li>
+<li><code>augmentation</code>: the changes made to the images while training.</li>
+<li><code>split_strategy</code>: how the data was divided into splits (<code>80 % train, 10 % validation, 10 % test, by image</code>).</li>
+<li><code>checkpoint_criterion</code>: how the weights were chosen (<code>The best fitness on the validation split</code>).</li>
+<li><code>library_versions</code>: a mapping of library to version (<code>{ultralytics: 8.3.0, torch: 2.2.1}</code>).</li>
+<li><code>hyperparameters</code>: a mapping of name to value (<code>{batch: 16, lr0: 0.01}</code>).</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="nt">training</span><span class="p">:</span>
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="w">  </span><span class="nt">methodology</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Fine-tuned from the pretrained YOLOv8n weights on the synthetic shapes dataset.</span>
+<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="w">  </span><span class="nt">epochs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100</span>
+<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a><span class="w">  </span><span class="nt">seed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">42</span>
+<a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="w">  </span><span class="nt">code_commit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0123456789abcdef0123456789abcdef01234567</span>
+<a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a><span class="w">  </span><span class="nt">library_versions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">ultralytics</span><span class="p">:</span><span class="w"> </span><span class="nv">8.3.0</span><span class="p p-Indicator">,</span><span class="nt"> torch</span><span class="p">:</span><span class="w"> </span><span class="nv">2.2.1</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="w">  </span><span class="nt">hyperparameters</span><span class="p">:</span>
+<a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a><span class="w">    </span><span class="nt">batch</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">16</span>
+<a id="__codelineno-24-9" name="__codelineno-24-9" href="#__codelineno-24-9"></a><span class="w">    </span><span class="nt">lr0</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.01</span>
+</code></pre></div>
+<h4 id="metrics"><code>metrics</code></h4>
+<p>Optional. A mapping of the name of a metric to its value, as text (<code>mAP50: '0.93'</code>). They are the headline results of the
+model.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="nt">metrics</span><span class="p">:</span>
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="w">  </span><span class="nt">Macro F1</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.90&#39;</span>
+<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="w">  </span><span class="nt">mAP50</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.93&#39;</span>
+</code></pre></div>
+<h4 id="evaluation"><code>evaluation</code></h4>
+<p>Optional. How it was measured, on data that was <strong>not</strong> used to train it. Every key is optional:</p>
+<ul>
+<li><code>dataset</code>: which data (<code>A held-out split of the synthetic shapes dataset, never used in the training</code>).</li>
+<li><code>images</code> and <code>objects</code>: how many.</li>
+<li><code>thresholds</code>: the ones used (<code>confidence 0.25, IoU 0.7</code>).</li>
+<li><code>inference_time</code>, <code>hardware</code> and <code>framework_version</code>.</li>
+<li><code>comparison</code>: how it compares with the base model.</li>
+<li><code>notes</code>: anything else worth saying.</li>
+<li><code>per_class</code>: for each class, a mapping of metric to value.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="nt">evaluation</span><span class="p">:</span>
+<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="w">  </span><span class="nt">dataset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A held-out split of the synthetic shapes dataset, never used in the training.</span>
+<a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a><span class="w">  </span><span class="nt">images</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">120</span>
+<a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a><span class="w">  </span><span class="nt">objects</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">340</span>
+<a id="__codelineno-26-5" name="__codelineno-26-5" href="#__codelineno-26-5"></a><span class="w">  </span><span class="nt">comparison</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">The base model without fine-tuning reaches an mAP50 of 0.31 on the same split.</span>
+<a id="__codelineno-26-6" name="__codelineno-26-6" href="#__codelineno-26-6"></a><span class="w">  </span><span class="nt">per_class</span><span class="p">:</span>
+<a id="__codelineno-26-7" name="__codelineno-26-7" href="#__codelineno-26-7"></a><span class="w">    </span><span class="nt">circle</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">precision</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.95&#39;</span><span class="p p-Indicator">,</span><span class="nt"> recall</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.91&#39;</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-26-8" name="__codelineno-26-8" href="#__codelineno-26-8"></a><span class="w">    </span><span class="nt">square</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">precision</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.92&#39;</span><span class="p p-Indicator">,</span><span class="nt"> recall</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.90&#39;</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<h4 id="usage"><code>usage</code></h4>
+<p>Optional. What it takes to run it:</p>
+<ul>
+<li><code>python</code>, <code>pytorch</code> and <code>cuda</code>: the versions.</li>
+<li><code>dependencies</code>: a list (<code>[ultralytics&gt;=8.3, torch&gt;=2.2]</code>).</li>
+<li><code>operating_systems</code>: a list (<code>[Linux, Windows]</code>).</li>
+<li><code>min_gpu</code>, <code>ram</code>, <code>vram</code> and <code>cpu</code> (<code>Yes, about 40 ms per image</code>).</li>
+<li><code>compatible_frameworks</code>: a list (<code>[ONNX Runtime, OpenVINO]</code>).</li>
+<li><code>inference_example</code>: a piece of code that runs the model.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="nt">usage</span><span class="p">:</span>
+<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="w">  </span><span class="nt">python</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;3.11&#39;</span>
+<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="w">  </span><span class="nt">dependencies</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ultralytics&gt;=8.3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">torch&gt;=2.2</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a><span class="w">  </span><span class="nt">operating_systems</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Linux</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">Windows</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a><span class="w">  </span><span class="nt">min_gpu</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Any with 2 GB</span>
+<a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a><span class="w">  </span><span class="nt">inference_example</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<a id="__codelineno-27-7" name="__codelineno-27-7" href="#__codelineno-27-7"></a><span class="w">    </span><span class="no">from ultralytics import YOLO</span>
+<a id="__codelineno-27-8" name="__codelineno-27-8" href="#__codelineno-27-8"></a><span class="w">    </span><span class="no">model = YOLO(&quot;weights/best.pt&quot;)</span>
+<a id="__codelineno-27-9" name="__codelineno-27-9" href="#__codelineno-27-9"></a><span class="w">    </span><span class="no">results = model(&quot;shapes.png&quot;)</span>
+</code></pre></div>
+<h4 id="inference"><code>inference</code></h4>
+<p>Optional. How an image is given to the model and what comes out, which the results depend on: <code>preprocessing</code>,
+<code>normalization</code>, <code>resize</code>, <code>confidence_threshold</code>, <code>iou_threshold</code>, <code>nms</code> (non-maximum suppression) and <code>output_format</code>. Every key is
+optional text.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="nt">inference</span><span class="p">:</span>
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a><span class="w">  </span><span class="nt">preprocessing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RGB image, no cropping.</span>
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a><span class="w">  </span><span class="nt">normalization</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Pixels divided by 255.</span>
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a><span class="w">  </span><span class="nt">resize</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Letterbox to 320 x 320, keeping the aspect ratio.</span>
+<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a><span class="w">  </span><span class="nt">confidence_threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.25</span>
+<a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a><span class="w">  </span><span class="nt">iou_threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.7</span>
+<a id="__codelineno-28-7" name="__codelineno-28-7" href="#__codelineno-28-7"></a><span class="w">  </span><span class="nt">output_format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">A box (x1, y1, x2, y2 in pixels), a confidence and a class number per detection.</span>
+</code></pre></div>
+<h4 id="artifact"><code>artifact</code></h4>
+<p>Optional. What the weights are, beyond what their files say: <code>precision</code> (<code>FP32</code>), <code>flops</code> and <code>date</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="nt">artifact</span><span class="p">:</span>
+<a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a><span class="w">  </span><span class="nt">precision</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">FP32</span>
+<a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a><span class="w">  </span><span class="nt">flops</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8.7 GFLOPs</span>
+<a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a><span class="w">  </span><span class="nt">date</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;2026-12-01&#39;</span>
+</code></pre></div>
+<h4 id="intended_use"><code>intended_use</code></h4>
+<p>Optional. Text: what the model is for. It is one of the sections of a model card
+(<a href="#references">Mitchell et al., 2019</a>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="nt">intended_use</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Counting the shapes of a drawing in a teaching example.</span>
+</code></pre></div>
+<h4 id="out_of_scope"><code>out_of_scope</code></h4>
+<p>Optional. Text: what it must not be used for.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="nt">out_of_scope</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Any use on photographs of animals or people.</span>
+</code></pre></div>
+<h4 id="limitations"><code>limitations</code></h4>
+<p>Optional. Text: where it should not be trusted.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="nt">limitations</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">It is not a real model.</span>
+</code></pre></div>
+<h4 id="ethics"><code>ethics</code></h4>
+<p>Optional. Text: data protection, bias and risks.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="nt">ethics</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">The training images are drawings, with no people and no personal data.</span>
 </code></pre></div>
 <h3 id="three-licenses">Three licenses</h3>
-<p>A model can carry up to three licenses, and they are often different, so the card says each:</p>
+<p>A model can carry up to three licenses, and they are often different, so the model card says each:</p>
 <table>
 <thead>
 <tr>
@@ -2057,49 +3618,196 @@ write there is not saved back to your folder.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>license</code></td>
+<td><a href="#license"><code>license</code></a></td>
 <td>the weights, which are what the record publishes</td>
-<td>the license of the record, the CITATION.cff and the model card (<em>License of the weights</em>)</td>
+<td>the license of the record, the citation and the model card (<em>License of the weights</em>)</td>
 </tr>
 <tr>
-<td><code>code_license</code></td>
+<td><a href="#code_license"><code>code_license</code></a></td>
 <td>the code at <code>code_url</code>, which is not published</td>
 <td>the model card (<em>License of the code</em>)</td>
 </tr>
 <tr>
-<td><code>base_model.license</code></td>
+<td><a href="#base_model"><code>base_model.license</code></a></td>
 <td>the model this one was trained from</td>
 <td>the model card (<em>License of the base model</em>)</td>
 </tr>
 </tbody>
 </table>
-<p>Zenodo takes a single license for a record, so only <code>license</code> is the one of the record. If <code>base_model.license</code> differs from it,
-preparing warns you.</p>
-<h3 id="derived-from-its-base-model">Derived from its base model</h3>
-<p>If <code>base_model.url</code> is a DOI or a web address, the record is related to it as <strong>isDerivedFrom</strong> (a model), the relation of the
-DataCite schema for a work that comes from another one. A <code>base_model</code> with only a name cannot be linked, so it is not.</p>
-<p>An author may also have a <code>ror</code> (the organization of its affiliation). If <code>base_model.license</code> differs from <code>license</code>, preparing the record warns you: check that the base model allows publishing the weights under yours.</p>
-<h3 id="documents-written-from-them">Documents written from them</h3>
-<p><code>model_card.md</code> and <code>model_metadata.json</code> are always written; <code>evaluation_report.md</code> when there are metrics or an <code>evaluation</code>; <code>reproducibility.md</code> when there is a <code>training</code>, a <code>usage</code> (besides the example) or a <code>base_model</code>; <code>inference.md</code> when there is an <code>inference</code> or an example of inference. <code>model_metadata.json</code> also lists each file of <code>weights/</code> with its format (by its extension), its size and its SHA-256, computed from the bytes: the weights are never loaded. On Zenodo and B2SHARE they go beside the README; on Hugging Face Hub, in <code>documentation/</code>. No source code is published: the dependencies and the example of inference are text of <code>reproducibility.md</code>. On Zenodo the record also takes the language, the grants, the references and the contact person.</p>
-<p>Each author may also have an <code>orcid</code> (the iD, or its address on orcid.org), which is checked. The keywords go to the records, the citation and the tags of the Hugging Face card.</p>
-<p><code>classes</code> is a list of names, or a mapping <code>{0: name}</code> as in a YOLO <code>data.yaml</code>: its numbers must be whole and run 0, 1, 2… with none missing, or the model is refused.</p>
-<p><code>publisher</code> and <code>copyright_holders</code> are taken too, as in a YOLO <code>data.yaml</code>. A key not listed here is refused, so that a
-misspelt one is not silently lost.</p>
-<p>The weights are never opened: loading some formats runs the code they carry. Everything said about the model comes from
+<p>Zenodo takes a single license for a record, so only <code>license</code> is the one of the record.</p>
+<hr />
+<h2 id="4-validation">4. Validation</h2>
+<p>The model is validated before anything is published. Errors stop the process; warnings are only shown.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The folder has a <code>model.yaml</code> (the web app writes an empty one if there is none)</td>
+<td>error</td>
+</tr>
+<tr>
+<td><code>model.yaml</code> is valid YAML and has no key that is not listed above</td>
+<td>error</td>
+</tr>
+<tr>
+<td><code>weights/</code> holds at least one file</td>
+<td>error</td>
+</tr>
+<tr>
+<td><code>classes</code>, given as a mapping, is numbered 0, 1, 2… with none missing</td>
+<td>error</td>
+</tr>
+<tr>
+<td><code>training_dataset</code> is a DOI or a web address, and <code>code_url</code> is a web address</td>
+<td>error</td>
+</tr>
+<tr>
+<td>An <code>orcid</code> or a <code>ror</code> is a valid one</td>
+<td>error</td>
+</tr>
+<tr>
+<td><code>title</code>, <code>description</code>, <code>version</code>, <code>license</code> and at least one author are there</td>
+<td>asked for in the wizard, which does not go on without them</td>
+</tr>
+<tr>
+<td>The license of the weights is not the one of the <code>base_model</code></td>
+<td>warning</td>
+</tr>
+<tr>
+<td>Entries in the folder that are not published</td>
+<td>warning, naming them</td>
+</tr>
+</tbody>
+</table>
+<h3 id="how-complete-the-description-is">How complete the description is</h3>
+<p>Besides the five required keys, the tool counts how much of the description is there, at three levels (required, recommended
+and advanced), and says which are missing. It never blocks the process. For a model, the recommended ones are: at least three
+<code>keywords</code>, <code>language</code>, the ORCID of an author, <code>contact</code>, <code>grants</code>, <code>task</code>, <code>architecture</code>, <code>classes</code>, <code>metrics</code>, <code>limitations</code>,
+<code>intended_use</code>, <code>training_dataset</code> and the name of the <code>base_model</code>; the advanced ones are the finer details of the sections
+above (the training methodology, the hyperparameters, the seed, the commit, the data of the evaluation, the preprocessing of the
+inference, the least GPU it needs…). See <a href="../publishing-guide/#how-complete-is-the-description">How complete is the description</a>
+in the Publishing Guide.</p>
+<hr />
+<h2 id="5-what-gets-published">5. What gets published</h2>
+<p>Between validating the model and sending it to a repository, the export is built: everything that is going to be published is
+written into a folder, and nothing is sent yet. The weights and the folders are not changed by it; the documents are written from
 <code>model.yaml</code>.</p>
-<h2 id="what-is-published">What is published</h2>
-<p>On Hugging Face Hub, a <strong>model</strong> repository (not a dataset one) with the files as they are and a model card.</p>
-<p>On Zenodo and B2SHARE, a record with <code>ai_model.zip</code> (the three entries above), <code>README.md</code>, <code>CITATION.cff</code>, <code>LICENSE</code> and the checksums. On
-Zenodo the record also links to the training dataset and to the code, if <code>model.yaml</code> names them, and to its base model as <em>isDerivedFrom</em> if that has an address.</p>
+<h3 id="51-the-description">5.1 The description</h3>
+<p>The <code>README.md</code> has the title and the version, the description, an overview table (task, architecture, framework, parameters, input
+size, base model and number of classes) with the classes, and then the intended use, the evaluation (the metrics), the training
+data, the code, the limitations and the list of the documents that go beside it. It ends with how the record is laid out, how
+to verify the files, the funding of the project and the grants of the model, the license and how to cite it. On Hugging Face Hub it starts with a
+header with the license, the name and the keywords of the model, which the Hub reads; in the export for Zenodo and B2SHARE it does not, so that
+the description of the record starts with the title. A section whose key is missing is not written.</p>
+<h3 id="52-the-files-of-the-export">5.2 The files of the export</h3>
+<p>The export for Zenodo and B2SHARE, built from <code>examples/ai_model/full</code>, is the following. Hugging Face Hub lays the same files out
+differently, see <a href="#6-where-it-can-be-published">6</a>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a>zenodo-out/
+<a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a>├── ai_model.zip                 the model: model.yaml, weights/ and additional_info/
+<a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a>├── README.md
+<a id="__codelineno-34-4" name="__codelineno-34-4" href="#__codelineno-34-4"></a>├── CITATION.cff
+<a id="__codelineno-34-5" name="__codelineno-34-5" href="#__codelineno-34-5"></a>├── LICENSE
+<a id="__codelineno-34-6" name="__codelineno-34-6" href="#__codelineno-34-6"></a>├── checksums-sha256.txt
+<a id="__codelineno-34-7" name="__codelineno-34-7" href="#__codelineno-34-7"></a>├── model_card.md
+<a id="__codelineno-34-8" name="__codelineno-34-8" href="#__codelineno-34-8"></a>├── evaluation_report.md         only if there are metrics or an evaluation
+<a id="__codelineno-34-9" name="__codelineno-34-9" href="#__codelineno-34-9"></a>├── reproducibility.md           only if there is a training, a usage or a base model
+<a id="__codelineno-34-10" name="__codelineno-34-10" href="#__codelineno-34-10"></a>├── inference.md                 only if there is an inference section or an example
+<a id="__codelineno-34-11" name="__codelineno-34-11" href="#__codelineno-34-11"></a>├── model_metadata.json
+<a id="__codelineno-34-12" name="__codelineno-34-12" href="#__codelineno-34-12"></a>└── metadata.json                bookkeeping: it stays in this folder, it is not uploaded
+</code></pre></div>
+<p><code>ai_model.zip</code> holds the three entries of the model (<code>model.yaml</code>, <code>weights/</code>, <code>additional_info/</code>) and nothing else, so the
+documents can be read without downloading the weights. A document with nothing to say is not made.</p>
+<h4 id="file-readme"><code>README.md</code></h4>
+<p><em>Built from:</em> the keys above, mainly <a href="#title"><code>title</code></a>, <a href="#description"><code>description</code></a>, <a href="#version"><code>version</code></a>, <a href="#license"><code>license</code></a>,
+<a href="#task"><code>task</code></a>, <a href="#architecture"><code>architecture</code></a>, <a href="#classes"><code>classes</code></a>, <a href="#intended_use"><code>intended_use</code></a>, <a href="#metrics"><code>metrics</code></a>,
+<a href="#training_dataset"><code>training_dataset</code></a>, <a href="#code_url"><code>code_url</code></a>, <a href="#limitations"><code>limitations</code></a> and <a href="#grants"><code>grants</code></a>.</p>
+<p>The description of the record, see <a href="#51-the-description">5.1</a>.</p>
+<h4 id="file-citation"><code>CITATION.cff</code></h4>
+<p><em>Built from:</em> <a href="#title"><code>title</code></a>, <a href="#authors"><code>authors</code></a>, <a href="#version"><code>version</code></a>, <a href="#license"><code>license</code></a>, <a href="#keywords"><code>keywords</code></a>,
+<a href="#contact"><code>contact</code></a> (its name) and <a href="#code_url"><code>code_url</code></a> (as the address of the code).</p>
+<p>How to cite the model ("If you use this model, please cite it as below"), in the <a href="https://citation-file-format.github.io/">Citation File Format</a>, which GitHub, Zenodo and Zotero read.
+A person with <code>given_names</code> and <code>family_names</code> is written as <code>given-names</code> and <code>family-names</code>, with the ORCID.</p>
+<h4 id="file-license"><code>LICENSE</code></h4>
+<p><em>Built from:</em> <a href="#license"><code>license</code></a>.</p>
+<p>The text of the license of the weights.</p>
+<h4 id="file-metadata"><code>metadata.json</code></h4>
+<p>The metadata of the product, as the tool read it. It is <strong>bookkeeping</strong>: the tool uses it between its steps, and it is not uploaded.</p>
+<h4 id="file-model-card"><code>model_card.md</code></h4>
+<p><em>Built from:</em> every key but the details of the sections that have a document of their own.</p>
+<p>Always written. The model card: the overview with the license of the weights, of the code and of the base model; the intended use,
+the out-of-scope use, the classes, the training data and methodology, the performance, the limitations, the ethical
+considerations, the code and the references; and the list of the other documents.</p>
+<h4 id="file-evaluation-report"><code>evaluation_report.md</code></h4>
+<p><em>Built from:</em> <a href="#metrics"><code>metrics</code></a> and <a href="#evaluation"><code>evaluation</code></a>.</p>
+<p>How it was measured: the setup (data, hardware, framework, time, images, objects, thresholds), the metrics, the results by class, the
+comparison with the base model and the notes. It is written only when there are metrics or an <code>evaluation</code>.</p>
+<h4 id="file-reproducibility"><code>reproducibility.md</code></h4>
+<p><em>Built from:</em> <a href="#training"><code>training</code></a>, <a href="#training_dataset"><code>training_dataset</code></a>, <a href="#base_model"><code>base_model</code></a>, <a href="#usage"><code>usage</code></a> and
+<a href="#code_url"><code>code_url</code></a>.</p>
+<p>What is needed to repeat it: the training (epochs, duration, hardware, seed, commit, optimizer, scheduler, checkpoint), the data
+split, the augmentation, the versions of the libraries, the hyperparameters, the training data, the base model, the environment and the
+compatibility. It is written only when there is a <code>training</code>, a <code>usage</code> (besides the example) or a <code>base_model</code>.</p>
+<h4 id="file-inference"><code>inference.md</code></h4>
+<p><em>Built from:</em> <a href="#inference"><code>inference</code></a>, <a href="#input_size"><code>input_size</code></a> and the <code>inference_example</code> of <a href="#usage"><code>usage</code></a>.</p>
+<p>How to run it: the input (preprocessing, normalization, resize), the detection (thresholds and non-maximum suppression), the output
+and the example. It is written only when there is an <code>inference</code> or an example.</p>
+<h4 id="file-model-metadata"><code>model_metadata.json</code></h4>
+<p><em>Built from:</em> everything <code>model.yaml</code> says, plus the weights.</p>
+<p>Always written. The structured metadata of the model, with only what the card says, and what was computed from the files: for each
+weights file, its format, size and SHA-256. Nothing else is invented.</p>
+<h4 id="file-checksums"><code>checksums-sha256.txt</code></h4>
+<p>The SHA-256 of each file that is uploaded (<code>ai_model.zip</code> included), so that a download can be checked. It lists the uploaded
+files, not the contents of the zip.</p>
+<hr />
+<h2 id="6-where-it-can-be-published">6. Where it can be published</h2>
+<table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>What is stored there</th>
+<th>Guide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Hugging Face Hub</strong></td>
+<td>A <strong>model</strong> repository (not a dataset one): the files as they are (<code>model.yaml</code>, <code>weights/</code>, <code>additional_info/</code>) and a <code>documentation/</code> folder with the documents, plus the README as its model card</td>
+<td><a href="../publishing-hfh/">Publishing to Hugging Face Hub</a></td>
+</tr>
+<tr>
+<td><strong>Zenodo</strong></td>
+<td>A record of the type <em>Model</em> with the files of the export above. The record links to the training dataset (<em>isDerivedFrom</em>), to the code (<em>isSupplementedBy</em>) and to its base model (<em>isDerivedFrom</em>), if <code>model.yaml</code> names them</td>
+<td><a href="../publishing-zenodo/">Publishing to Zenodo</a></td>
+</tr>
+<tr>
+<td><strong>B2SHARE</strong></td>
+<td>The same files as Zenodo, in a record of EUDAT</td>
+<td><a href="../publishing-b2share/">Publishing to B2SHARE</a></td>
+</tr>
+<tr>
+<td><strong>GBIF</strong></td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<hr />
 <h2 id="references">References</h2>
 <ul>
-<li><a href="https://huggingface.co/docs/hub/model-cards">Hugging Face model cards</a> and the <a href="https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/templates/modelcard_template.md">annotated model card template</a>: what <code>model_card.md</code> and the card of the Hub contain.</li>
-<li><a href="https://arxiv.org/abs/1810.03993">Model Cards for Model Reporting</a> (Mitchell et al., 2019): intended use, evaluation data, ethical considerations and limitations.</li>
+<li><a href="https://huggingface.co/docs/hub/model-cards">Hugging Face model cards</a> and the <a href="https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/templates/modelcard_template.md">annotated model card template</a>: the sections of a model card and the header the Hub reads.</li>
+<li>Mitchell, M. et al. (2019), <a href="https://arxiv.org/abs/1810.03993">Model Cards for Model Reporting</a>: intended use, evaluation data, ethical considerations and limitations.</li>
 <li><a href="https://mlflow.org/docs/latest/model/index.html">MLflow Model</a>: the packaging of a model with its environment and its inference, the reference of <code>reproducibility.md</code> and <code>inference.md</code>.</li>
-<li><a href="https://schema.datacite.org/">DataCite Metadata Schema</a>: the resource type <em>Model</em> and the relations of the Zenodo record (<code>IsIdenticalTo</code>, <code>IsDerivedFrom</code>, <code>References</code>).</li>
+<li><a href="https://schema.datacite.org/">DataCite Metadata Schema</a>: the resource type <em>Model</em> and the relations of the Zenodo record (<code>IsDerivedFrom</code>, <code>IsSupplementedBy</code>, <code>References</code>).</li>
 <li><a href="https://developers.zenodo.org/#depositions">Zenodo REST API</a>: the fields of the record.</li>
-<li><a href="https://spdx.org/licenses/">SPDX license list</a>: the identifiers of <code>license</code> and <code>base_model.license</code>.</li>
-<li><a href="https://www.crossref.org/services/funder-registry/">Crossref Funder Registry</a>, <a href="https://ror.org/">ROR</a> and <a href="https://orcid.org/">ORCID</a>.</li>
+<li><a href="https://citation-file-format.github.io/">Citation File Format</a>: <code>CITATION.cff</code>, with the <code>given-names</code> and <code>family-names</code> of a person.</li>
+<li><a href="https://spdx.org/licenses/">SPDX license list</a>: the identifiers of <code>license</code>, <code>code_license</code> and <code>base_model.license</code>.</li>
+<li><a href="https://iso639-3.sil.org/">ISO 639-3</a>: the codes of <code>language</code>.</li>
+<li><a href="https://www.crossref.org/services/funder-registry/">Crossref Funder Registry</a>, <a href="https://ror.org/">ROR</a> and <a href="https://orcid.org/">ORCID</a>: the identifiers of funders, organizations and people.</li>
 </ul>
 
 
