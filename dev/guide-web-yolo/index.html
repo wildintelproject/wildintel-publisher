@@ -2140,7 +2140,7 @@ point to <code>images/&lt;split&gt;</code> and the classes are listed, that <cod
 images, and that the label files are well formed. Anything wrong is shown with its reason.</p>
 <p><img alt="Selecting the dataset and reading its structure" src="../img/web/yolo-source-folder.png" /></p>
 <h3 id="22-choose-the-checks">2.2 Choose the checks</h3>
-<p>Deeper checks over every image and label file, and over the images themselves, each one set to <strong>Skip</strong>, <strong>Warn</strong> (shows the problems but lets you
+<p>Deeper checks over every image and label file, and over the images themselves (their content and their EXIF data), each one set to <strong>Skip</strong>, <strong>Warn</strong> (shows the problems but lets you
 continue) or <strong>Must pass</strong> (blocks you until it passes):</p>
 <table>
 <thead>
@@ -2186,9 +2186,14 @@ continue) or <strong>Must pass</strong> (blocks you until it passes):</p>
 <td>Skip</td>
 <td>Photos that look alike without being identical, such as a burst of the same animal shared out between splits, leak as well. It decodes every image, so it takes longer, and it can flag photos that merely look similar. Turn it on when the photos come in bursts.</td>
 </tr>
+<tr>
+<td>No image carries GPS coordinates</td>
+<td>Must pass</td>
+<td>The EXIF data of a photo can say where it was taken, and it is published with the image. An image with a latitude or a longitude in it fails the check; remove that data from the images, or set the check to <strong>Warn</strong> if the position is meant to be public.</td>
+</tr>
 </tbody>
 </table>
-<p>All of them start as in the table; change any of them before running the checks. How the three that read the images work is explained in <a href="../product-yolo/#content-checks">Content checks</a>.</p>
+<p>All of them start as in the table; change any of them before running the checks. How the four that read the images work is explained in <a href="../product-yolo/#content-checks">Content checks</a>.</p>
 <p><img alt="Choosing the checks" src="../img/web/yolo-source-checks.png" /></p>
 <h3 id="23-results">2.3 Results</h3>
 <p>How each check went, with the list of what failed it, and a link to download the report. <strong>Continue</strong> goes on to the
@@ -2233,7 +2238,7 @@ state of each (a green tick when it is ready, <em>Optional</em>, or how many fie
 <p><img alt="Overview &amp; Core" src="../img/web/yolo-describe-overview.png" /></p>
 </li>
 <li>
-<p><strong>Credits &amp; Rights:</strong> the authors (name, organization, the ROR of the organization, ORCID), the
+<p><strong>Credits &amp; Rights:</strong> the authors (given names, family names, organization, the ROR of the organization, ORCID), the
    publisher and the rights holder.</p>
 <p><img alt="Credits &amp; Rights" src="../img/web/yolo-describe-credits.png" /></p>
 </li>
@@ -2243,8 +2248,9 @@ state of each (a green tick when it is ready, <em>Optional</em>, or how many fie
 <p><img alt="Funding &amp; Notes" src="../img/web/yolo-describe-funding.png" /></p>
 </li>
 <li>
-<p><strong>Documentation:</strong> acquisition, annotation and annotators, technical environment, related
-   publications and contact.</p>
+<p><strong>Documentation:</strong> acquisition (with the period when the images were taken), annotation and annotators, inclusion
+   criteria, preprocessing, how the splits were made, intended use, personal data, known biases and limitations (all of them
+   optional), technical environment, related publications and contact.</p>
 <p><img alt="Documentation" src="../img/web/yolo-describe-documentation.png" /></p>
 </li>
 </ol>
@@ -2252,8 +2258,11 @@ state of each (a green tick when it is ready, <em>Optional</em>, or how many fie
 leaves the step, and it waits until what is required is there (title, description, a version newer
 than the last published one, a license and at least one author). Next to them, a line counts the
 required fields that are ready.</p>
-<p>The name of an author, the publisher and the rights holder are text fields that suggest the
-known ones as you type (those saved in the settings), but accept anything. Picking a known
+<p>The given names of an author, the publisher and the rights holder are text fields that suggest the
+known ones as you type (those saved in the settings), but accept anything. Each author has its given names and its
+family names apart, and both are asked for: the name is written from them (<code>Ana María López Pérez</code>), and the repositories and
+the citation use the two parts. An author that <code>data.yaml</code> gives as a single name is kept as it is until you fill in
+both, and the editor says so; so is one picked from the settings, which saves a single name. Picking a known
 author fills in their organization; picking a known organization fills in its website and
 email. Authors can be reordered by dragging them or with the arrows: they are cited in that
 order.</p>
