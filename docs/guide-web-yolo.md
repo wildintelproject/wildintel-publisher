@@ -89,6 +89,31 @@ copied only when you publish.
 
 ![Confirming the dataset's description](img/web/confirm-package-yolo.png)
 
+### Where the form gets its values
+
+The form edits the keys of [`data.yaml`](product-yolo.md#3-metadata) on a copy kept inside the session: your
+own dataset directory is never modified. Some of its values come from the settings:
+
+- **Publisher and rights holder** are picked from the organizations configured in `settings.toml`
+  (`[[PRODUCT.organizations]]`), the same list Camtrap DP uses.
+- **License** is picked from a list of common ones, which fills in its id, full name and URL at once;
+  "Other…" lets you type any other. `CC-BY-NC-4.0` is WildINTEL's own policy and is the default.
+- **Authors** listed in `data.yaml` are shown as they are. The "Add a saved author…" menu adds, with one click,
+  one of the authors saved in the *Authors* section of the settings page (`[[PRODUCT.authors]]` in
+  `settings.toml`), and each one stays editable.
+- **Additional funding text** is appended to the README's *Funding* section, after the standard text (it is saved as
+  `funding` in the copy of `data.yaml`).
+- **Additional acknowledgements text** works the same way for the README's *Acknowledgements* section (saved as
+  `acknowledgements`): the standard thanks are always included, and your text is appended after them.
+
+In **Settings → Products → AI Dataset** (`[PRODUCT.yolo]` in `settings.toml`) you set what every AI Dataset
+starts with:
+
+| Setting | What it does |
+|---|---|
+| `default_license` | The license the editor proposes, only when the dataset's `data.yaml` has none. `CC-BY-NC-4.0` unless you change it |
+| `acknowledgements_suffix` | A text added at the end of the README's *Acknowledgements*, after the dataset's own text. It is added when the README is written and is not saved in each `data.yaml`, so changing it in the settings changes every README written afterwards. The editor shows it under the *Acknowledgements* field |
+
 ## 4. Choose repositories and publish order
 
 **Zenodo** is mandatory here — pre-selected and not deselectable, since its DOI is always
@@ -152,3 +177,8 @@ moderator approves the submission, which happens outside this wizard run.
 
 This screen looks the same as [Camtrap DP's](guide-web-camtrapdp.md#7-when-its-done),
 minus the GBIF entry in the "Published to" list.
+
+## References
+
+- [AI Dataset](product-yolo.md) — the layouts, the `data.yaml` keys and what is published.
+- Ultralytics, [Object detection datasets](https://docs.ultralytics.com/datasets/detect/) — the YOLO format the wizard reads.

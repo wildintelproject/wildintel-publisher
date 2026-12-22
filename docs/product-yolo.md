@@ -303,7 +303,7 @@ version: "1.0"
 **Required.** Either a bare id (`CC-BY-4.0`) or a mapping `{id, name, url}`; one of `id` or `name` is
 needed. It is the license of the record, the content of the [`LICENSE`](#file-license) file, the `license` of [`CITATION.cff`](#file-citation)
 and the `license:` of the README header. In the wizard it is chosen from a list of common ones, which fills in
-the three parts; `CC-BY-NC-4.0` is proposed when the file has none (see *Settings* below).
+the three parts; `CC-BY-NC-4.0` is proposed when the file has none (see [the user guide](guide-web-yolo.md#where-the-form-gets-its-values)).
 
 ```yaml
 license: CC-BY-4.0                 # a bare string id, or {id, name, url}
@@ -518,34 +518,8 @@ related_publications:
 [`methodology.md`](#file-methodology) is written only when at least one of `acquisition`, `inclusion_criteria`, `preprocessing` or
 `limitations` says something, and [`annotation_guidelines.md`](#file-annotation-guidelines) only when there is an `annotation`.
 
-### 3.3 Editing the metadata
-
-In the web app, the metadata step edits these keys on a copy of
-`data.yaml` kept inside the session — your own dataset directory is never modified.
-The publisher and rights holder are picked from the organizations configured in
-`settings.toml` (`[[PRODUCT.organizations]]`), the same list Camtrap DP uses. The license
-is picked from a list of common ones (CC-BY-NC-4.0 by default, WildINTEL's own policy),
-which fills in its id, full name and URL at once; "Other…" lets you type any other.
-In **Settings → Products → AI Dataset** (`[PRODUCT.yolo]` in `settings.toml`) you set what every
-AI Dataset starts with: `default_license` (CC-BY-NC-4.0 unless you change it), which the editor proposes
-only when the dataset's `data.yaml` has no license, and `acknowledgements_suffix`, a text added at the end
-of the README's *Acknowledgements*, after the dataset's own text. That text is added when the README is
-written and is not saved in each `data.yaml`, so changing it in the settings changes every README written
-afterwards; the editor shows it under the *Acknowledgements* field.
-The authors listed in `data.yaml` are shown as they are; the "Add a saved author…" menu
-adds one of the authors saved in the settings page's *Authors* section
-(`[[PRODUCT.authors]]` in `settings.toml`) with one click, and each one stays editable.
-The *Additional funding text* field is appended to the README's *Funding* section
-(saved as `funding` in the copy of `data.yaml`). The *Additional acknowledgements
-text* field works the same way for the README's *Acknowledgements* section (saved as
-`acknowledgements`): the standard thanks are always included, and your text is
-appended after them.
-
-There is no `filePublic`/privacy concept: every image under
-`images/` is treated as publishable, and no media-reference URL needs rewriting: the
-images themselves either travel with the export (mirror mode) or are simply left out
-of that particular publish (link mode) — see
-[Publishing modes](publishing-guide.md#publishing-modes) in the Publishing Guide.
+In the web app these fields are filled in a form, and some of its values come from the settings: see
+[Where the form gets its values](guide-web-yolo.md#where-the-form-gets-its-values) in the user guide.
 
 ## 4. Validation
 
@@ -690,6 +664,12 @@ hfh-out/
 
 The `metadata.jsonl` files are what lets the Hub show each image with its boxes (`bbox` and `categories`).
 They are written for the export and are not part of your dataset.
+
+There is no `filePublic`/privacy concept: every image under
+`images/` is treated as publishable, and no media-reference URL needs rewriting: the
+images themselves either travel with the export (mirror mode) or are simply left out
+of that particular publish (link mode) — see
+[Publishing modes](publishing-guide.md#publishing-modes) in the Publishing Guide.
 
 !!! note "Mirror and Link are the same for YOLO"
     For Camtrap DP, mirror mode downloads remote images that otherwise wouldn't exist
