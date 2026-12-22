@@ -193,8 +193,8 @@ the repositories and the research community already use, listed in the [Referenc
 | People, organizations and funders | [ORCID](https://orcid.org/), [ROR](https://ror.org/) and the [Crossref Funder Registry](https://www.crossref.org/services/funder-registry/) |
 | The language and the license | [ISO 639-3](https://iso639-3.sil.org/) codes and [SPDX](https://spdx.org/licenses/) license identifiers |
 
-Nothing is invented: a key you leave out is not written anywhere, and the only ones that must be there before
-publishing are the five marked **required** below.
+Some of these fields are required and the rest are optional: the five marked **required** below must be there
+before publishing. Next is an example of a `data.yaml` file that contains every field it recognises.
 
 ```yaml
 # What YOLO reads
