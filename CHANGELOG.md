@@ -39,7 +39,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 - The README of an AI Dataset thanks for fieldwork, collection and annotation only if the dataset declares them.
 
 ### Changed
-- Web: the sections of the AI dataset metadata editor are tabs, the open one joined to its panel, instead of a list of rows (#171).
+- Web: the sections of the AI dataset, AI model and software metadata editors are tabs, the open one joined to its panel, instead of a list of rows (#171).
 - The examples of AI Datasets are in `examples/ai_datasets`, one folder per format: `ultralytics` (what was `examples/yolo`), `roboflow`, and `ndjson` (an illustration: reading it is #130).
 - **Settings** groups Trapper and Agouti under **Sources**, and organizations and authors under **Entities** (#119).
 - Web: no route is a coroutine, as in the other WildINTEL apps; publications and downloads run on threads of their own.
