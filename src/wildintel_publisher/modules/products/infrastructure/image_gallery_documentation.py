@@ -330,6 +330,40 @@ def read_catalog(path: Path) -> list[dict[str, str]]:
     return rows
 
 
+def catalog_input_csv(rows: list[dict[str, str]]) -> str:
+    """The text of a ``catalog.csv`` for the rows an editor gives.
+
+    Only the columns some row has a value for are written, in the order of ``USER_COLUMNS``, and a row that says nothing besides
+    its ``filename`` is left out: the image is described by what it says of itself.
+
+    Args:
+        rows: One dict per image, with ``filename`` and the columns it has.
+
+    Returns:
+        The CSV; empty if no row says anything.
+
+    Examples:
+        >>> print(catalog_input_csv([{"filename": "a.jpg", "title": "A", "tags": " "}, {"filename": "b.jpg"}]), end="")
+        filename,title
+        a.jpg,A
+        >>> catalog_input_csv([{"filename": "b.jpg"}])
+        ''
+    """
+    clean = [
+        {k: v.strip() for k, v in row.items() if k in USER_COLUMNS and isinstance(v, str) and v.strip()}
+        for row in rows
+    ]
+    clean = [row for row in clean if row.get("filename") and len(row) > 1]
+    if not clean:
+        return ""
+    columns = ["filename", *(c for c in USER_COLUMNS if c != "filename" and any(c in row for row in clean))]
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=columns, lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(clean)
+    return out.getvalue()
+
+
 def match_rows(rows: list[dict[str, str]], relative_paths: list[str]) -> tuple[dict[str, dict[str, str]], list[str]]:
     """Matches each row of the catalog to its image.
 

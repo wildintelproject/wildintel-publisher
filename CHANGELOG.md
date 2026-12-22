@@ -33,6 +33,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Web: the working copy of an image gallery dropped the `catalog.csv` of the folder, so the web app ignored it; it is copied now, and a catalog that is not valid is refused when the folder is read (#184).
 - Zenodo: the works a record cites are `References` (they were `IsReferencedBy`, the reverse); the Hugging Face copy of a model is `IsIdenticalTo` and of type model; the summary added to the description starts after a blank line.
 - Zenodo and B2SHARE: `--hfh-repo-id` no longer defaults to the repository of the settings for a product that is not a Camtrap DP: an AI dataset record linked to a Hugging Face dataset that does not hold it (#149).
 - A Zenodo sandbox record shows its own DOI prefix (`10.5072`), not the one of production that the sandbox reserves.
@@ -52,6 +53,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- Web: the image gallery editor has a **Catalog** tab to edit `catalog.csv` as a table, with import and export of the CSV, what each image still lacks and the rows that match no image. New `GET /api/image-gallery/catalog` and `POST /api/image-gallery/update-catalog` (#184).
 - Web: the step to choose repositories shows how complete the description of a software, an AI model or an image gallery is at each level (required, recommended, advanced) and what it lacks, from the new `GET /api/product/completeness`. It is advice: it never blocks (#179).
 - Web: the image gallery editor has four tabs and shows the sections of `gallery.yaml` that it used to only keep: language, keywords, credit, contact, contributors, grants, publications, related works, how the images were obtained, selection, processing, privacy (coordinates and GPS) and ethics (#177).
 - Web: the software editor takes the new keys of `software.yaml`: runtime platform, category, hardware, build instructions, continuous integration, installation, a minimal example, how to contribute and release notes (#175).

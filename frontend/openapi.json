@@ -3003,6 +3003,43 @@
         "title": "GalleryCardAnswer",
         "type": "object"
       },
+      "GalleryCatalogAnswer": {
+        "additionalProperties": false,
+        "description": "The catalog.csv of a gallery and the images it can describe.",
+        "properties": {
+          "images": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "known": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Known",
+            "type": "object"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "known",
+          "rows",
+          "images"
+        ],
+        "title": "GalleryCatalogAnswer",
+        "type": "object"
+      },
       "GalleryImagesAnswer": {
         "additionalProperties": false,
         "description": "The images of a gallery in numbers.",
@@ -8273,6 +8310,31 @@
         "title": "UpdateGalleryCardRequest",
         "type": "object"
       },
+      "UpdateGalleryCatalogRequest": {
+        "description": "What the editor of the catalog writes.",
+        "properties": {
+          "input_dir": {
+            "title": "Input Dir",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "input_dir",
+          "rows"
+        ],
+        "title": "UpdateGalleryCatalogRequest",
+        "type": "object"
+      },
       "UpdateMetadataRequest": {
         "description": "What the user fills in of the metadata.",
         "properties": {
@@ -12796,6 +12858,69 @@
         ]
       }
     },
+    "/api/image-gallery/catalog": {
+      "get": {
+        "description": "The catalog.csv of the working copy and the images it can describe.",
+        "operationId": "catalog_api_image_gallery_catalog_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GalleryCatalogAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
+          }
+        },
+        "summary": "Catalog",
+        "tags": [
+          "image-gallery"
+        ]
+      }
+    },
     "/api/image-gallery/resolve-source": {
       "post": {
         "description": "Takes a gallery as source: a folder of images, a zip or the address of a zip.",
@@ -12915,6 +13040,68 @@
           }
         },
         "summary": "Update Card",
+        "tags": [
+          "image-gallery"
+        ]
+      }
+    },
+    "/api/image-gallery/update-catalog": {
+      "post": {
+        "description": "Writes catalog.csv in the working copy. It is meant to be called before generating the metadata.",
+        "operationId": "update_catalog_api_image_gallery_update_catalog_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGalleryCatalogRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
+          }
+        },
+        "summary": "Update Catalog",
         "tags": [
           "image-gallery"
         ]

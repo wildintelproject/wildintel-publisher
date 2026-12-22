@@ -1386,6 +1386,33 @@ class GalleryService(ABC):
             card: What it is to say.
         """
 
+    @abstractmethod
+    def read_catalog(self, input_dir: Path) -> Document:
+        """The catalog.csv of the working copy, for the editor.
+
+        Args:
+            input_dir: The working copy.
+
+        Returns:
+            ``{"known", "rows", "images"}``: the columns an author may use with what each is, the rows there are (none without a
+            catalog) and the path of each image under ``images/``.
+
+        Raises:
+            InvalidProduct: the catalog is not valid.
+        """
+
+    @abstractmethod
+    def update_catalog(self, input_dir: Path, rows: list[dict[str, str]]) -> None:
+        """Writes catalog.csv in the working copy; with no row that says anything, there is none.
+
+        Args:
+            input_dir: The working copy.
+            rows: One per image, with its ``filename`` and the columns it has.
+
+        Raises:
+            InvalidProduct: what the rows say is not valid (a date that is not ISO 8601, a latitude out of range, a file named twice).
+        """
+
 
 class GalleryFolders(ABC):
     """Image galleries on disk. Its methods raise ``InvalidProduct`` on one that cannot be read."""
@@ -1440,6 +1467,32 @@ class GalleryFolders(ABC):
         Args:
             directory: The folder of the gallery.
             card: What it is to say.
+        """
+
+    @abstractmethod
+    def read_catalog(self, directory: Path) -> Document:
+        """The catalog.csv of the folder, and the images it can describe.
+
+        Args:
+            directory: The folder of the gallery.
+
+        Returns:
+            ``known``, ``rows`` and ``images``, as ``GalleryService.read_catalog``.
+
+        Raises:
+            InvalidProduct: the catalog is not valid.
+        """
+
+    @abstractmethod
+    def write_catalog(self, directory: Path, rows: list[dict[str, str]]) -> None:
+        """Writes catalog.csv, or removes it if no row says anything.
+
+        Args:
+            directory: The folder of the gallery.
+            rows: One per image.
+
+        Raises:
+            InvalidProduct: what the rows say is not valid.
         """
 
     @abstractmethod

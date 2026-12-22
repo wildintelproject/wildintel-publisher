@@ -329,3 +329,18 @@ class CompletenessAnswer(ExactAnswer):
 
     levels: list[CompletenessLevelAnswer]
     findings: list[CompletenessFindingAnswer]
+
+
+class GalleryCatalogAnswer(ExactAnswer):
+    """The catalog.csv of a gallery and the images it can describe."""
+
+    known: dict[str, str]
+    rows: list[dict[str, str]]
+    images: list[str]
+
+
+class UpdateGalleryCatalogRequest(BaseModel):
+    """What the editor of the catalog writes."""
+
+    input_dir: str
+    rows: list[dict[str, str]]

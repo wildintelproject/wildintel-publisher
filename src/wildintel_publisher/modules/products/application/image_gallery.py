@@ -33,3 +33,11 @@ class GalleryUseCases(GalleryService):
     def update_card(self, input_dir: Path, card: Any) -> None:
         """See ``GalleryService.update_card``."""
         self._folders.write_card(input_dir, card)
+
+    def read_catalog(self, input_dir: Path) -> dict[str, Any]:
+        """See ``GalleryService.read_catalog``."""
+        return self._folders.read_catalog(input_dir)
+
+    def update_catalog(self, input_dir: Path, rows: list[dict[str, str]]) -> None:
+        """See ``GalleryService.update_catalog``."""
+        self._folders.write_catalog(input_dir, rows)

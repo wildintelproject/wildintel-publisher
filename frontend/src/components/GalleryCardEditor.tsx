@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   COORDINATE_POLICIES, DEFAULT_COORDINATE_DECIMALS, GALLERY_LICENSES, GALLERY_SECTIONS, gallerySectionFilled, type GalleryForm,
 } from '../galleryCard'
+import { api } from '../api'
+import { csvOfRows, matchRows, rowsToSave, type CatalogRow, type KnownColumns } from '../galleryCatalog'
 import { CONTRIBUTOR_TYPES, RELATION_TYPES, RESOURCE_TYPES } from '../softwareMetadata'
 import type { ProductAuthor } from '../types'
 import { isNewerVersion } from '../versions'
 import { tabId, tabPanelClass } from '../sectionTabs'
 import Notice, { StatusIcon } from './Notice'
+import GalleryCatalogEditor from './GalleryCatalogEditor'
 import SectionTabs from './SectionTabs'
 import { YoloGrantsEditor, YoloLanguageField } from './YoloDocumentationEditor'
 
@@ -28,6 +31,19 @@ interface Props {
   onChange: (value: GalleryForm) => void
   images: { count: number; size: number; with_gps: number }
   previousVersion: string | null
+  /** The working copy: with it the catalog.csv is edited too, in its own tab. */
+  inputDir?: string
+  /** Told whenever the catalog has changes that are not saved. */
+  onCatalogDirty?: (dirty: boolean) => void
+}
+
+interface CatalogState {
+  known: KnownColumns
+  images: string[]
+  byImage: Record<string, CatalogRow>
+  orphans: CatalogRow[]
+  /** The CSV as it is on disk. */
+  saved: string
 }
 
 function size(bytes: number) {
@@ -35,8 +51,47 @@ function size(bytes: number) {
 }
 
 /** The editor of gallery.yaml, in sections like the other products. What it writes goes to the working copy. */
-export default function GalleryCardEditor({ value, onChange, images, previousVersion }: Props) {
+export default function GalleryCardEditor({ value, onChange, images, previousVersion, inputDir, onCatalogDirty }: Props) {
   const [section, setSection] = useState(0)
+  const [catalog, setCatalog] = useState<CatalogState | null>(null)
+  const [catalogError, setCatalogError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const csvNow = useMemo(
+    () => (catalog ? csvOfRows(rowsToSave(catalog.byImage, catalog.orphans, catalog.images), catalog.known) : ''),
+    [catalog],
+  )
+  const dirty = catalog !== null && csvNow !== catalog.saved
+
+  useEffect(() => { onCatalogDirty?.(dirty) }, [dirty, onCatalogDirty])
+
+  useEffect(() => {
+    if (!inputDir) return
+    let current = true
+    setCatalog(null)
+    setCatalogError(null)
+    Promise.resolve().then(() => api.galleryCatalog(inputDir)).then((answer) => {
+      if (!current) return
+      const matched = matchRows(answer.rows as CatalogRow[], answer.images)
+      setCatalog({ known: answer.known, images: answer.images, byImage: matched.byImage, orphans: matched.orphans, saved: csvOfRows(answer.rows as CatalogRow[], answer.known) })
+    }).catch((error) => { if (current) setCatalogError(error instanceof Error ? error.message : 'The catalog could not be read.') })
+    return () => { current = false }
+  }, [inputDir])
+
+  const saveCatalog = async () => {
+    if (!inputDir || !catalog) return
+    setSaving(true)
+    setSaveError(null)
+    try {
+      await api.updateGalleryCatalog(inputDir, rowsToSave(catalog.byImage, catalog.orphans, catalog.images))
+      setCatalog({ ...catalog, saved: csvNow })
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'The catalog could not be saved.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const set = (key: TextKey, text: string) => onChange({ ...value, [key]: text })
   const setAuthor = (index: number, key: keyof ProductAuthor, text: string) =>
     onChange({ ...value, authors: value.authors.map((a, i) => (i === index ? { ...a, [key]: text } : a)) })
@@ -76,6 +131,11 @@ export default function GalleryCardEditor({ value, onChange, images, previousVer
   const status = (index: number): ReactNode => {
     if (index === 0) return requiredReady ? tick : pending
     if (index === 1) return authorsReady ? tick : pending
+    if (index === 4) {
+      if (dirty) return <span className="text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">Not saved</span>
+      const described = catalog ? Object.values(catalog.byImage).filter((row) => Object.keys(row).some((k) => k !== 'filename' && row[k]?.trim())).length : 0
+      return <span className="text-xs px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">{described > 0 ? `${described} described` : 'Optional'}</span>
+    }
     const count = gallerySectionFilled(value, index)
     return <span className="text-xs px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">{count > 0 ? `${count} filled` : 'Optional'}</span>
   }
@@ -107,7 +167,7 @@ export default function GalleryCardEditor({ value, onChange, images, previousVer
       <div>
         <SectionTabs
           ariaLabel="Sections of the gallery" section={section} onChange={setSection}
-          tabs={GALLERY_SECTIONS.map((item, index) => ({ id: item.id, title: item.title, status: status(index) }))}
+          tabs={GALLERY_SECTIONS.filter((item) => item.id !== 'catalog' || inputDir).map((item) => ({ id: item.id, title: item.title, status: status(GALLERY_SECTIONS.indexOf(item)) }))}
         />
         <div
           key={section} ref={contentRef} id="section-tab-panel" role="tabpanel" aria-labelledby={tabId(GALLERY_SECTIONS[section].id)}
@@ -252,6 +312,15 @@ export default function GalleryCardEditor({ value, onChange, images, previousVer
                 </div>
               ))}
             </div>
+          )}
+          {section === 4 && inputDir && (
+            catalog ? (
+              <GalleryCatalogEditor
+                known={catalog.known} images={catalog.images} byImage={catalog.byImage} orphans={catalog.orphans} dirty={dirty} saving={saving}
+                error={saveError} csv={csvNow} onChange={(byImage, orphans) => { setCatalog({ ...catalog, byImage, orphans }); setSaveError(null) }} onSave={() => void saveCatalog()}
+              />
+            ) : catalogError ? <p role="alert" className="text-sm text-red-600 dark:text-red-400">{catalogError}</p>
+              : <p className="text-sm text-zinc-500">Reading the catalog…</p>
           )}
         </div>
       </div>

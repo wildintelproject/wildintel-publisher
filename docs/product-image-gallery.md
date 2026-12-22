@@ -8,11 +8,16 @@ Zenodo and B2SHARE; the web app always includes Zenodo.
 In the web app, pick **Image Gallery**, give the folder, zip or address, and fill in the editor. Your folder is not
 changed, and what you write there is not saved back to it.
 
-The editor has four tabs, with their state on each: **Overview & Core** (title, description, version, license, language,
+The editor has five tabs, with their state on each: **Overview & Core** (title, description, version, license, language,
 keywords and credit), **Credits & Rights** (authors with ORCID and ROR, the contact and the contributors with their DataCite
 role), **Funding & Related works** (grants, publications and related works) and **Method & Privacy** (how the images were
 obtained, chosen and processed, what is done with the coordinates and the GPS of the EXIF, and the ethics). They are the
-sections of `gallery.yaml` below. The catalog, `catalog.csv`, is not edited in the web app: it is read from your folder.
+sections of `gallery.yaml` below. The fifth, **Catalog**, edits `catalog.csv`: a table with a row per image and the columns
+you choose to show, a filter by name, 25 rows a page, and for each image what it still lacks (alt text, creator). **Import a CSV**
+replaces the catalog with the file, refusing one with a column that is not known and saying which; **Export the CSV** downloads
+what the table holds. Nothing is written until **Save the catalog**, and **Continue** stays disabled while there are changes
+not saved. The `catalog.csv` of your folder is copied into the working copy, where the editor changes it: the folder is never
+written. Rows that match no image are listed and can be removed.
 
 ## Layout
 

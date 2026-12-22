@@ -7,10 +7,13 @@ from fastapi import APIRouter, HTTPException
 from wildintel_publisher.modules.products.domain.ports import GalleryService
 from wildintel_publisher.modules.products.infrastructure.api_schemas import (
     GalleryCardAnswer,
+    GalleryCatalogAnswer,
     LocalSourceResolveRequest,
     UpdateGalleryCardRequest,
+    UpdateGalleryCatalogRequest,
 )
 from wildintel_publisher.shared.answers import LocalSourceAnswer, OkAnswer
+from wildintel_publisher.shared.errors import InvalidProduct
 
 router = APIRouter(prefix="/api/image-gallery", tags=["image-gallery"], route_class=DishkaSyncRoute)
 
@@ -67,4 +70,49 @@ def update_card(req: UpdateGalleryCardRequest, galleries: FromDishka[GalleryServ
         ``ok``.
     """
     galleries.update_card(Path(req.input_dir), req.card)
+    return {"ok": True}
+
+
+@router.get("/catalog", response_model=GalleryCatalogAnswer, response_model_exclude_unset=True)
+def catalog(path: str, galleries: FromDishka[GalleryService]) -> dict:
+    """The catalog.csv of the working copy and the images it can describe.
+
+    \f
+
+    Args:
+        path: The working copy.
+        galleries: The gallery use cases.
+
+    Returns:
+        The columns that may be used, the rows and the images.
+
+    Raises:
+        HTTPException: 400, the catalog is not valid.
+    """
+    try:
+        return galleries.read_catalog(Path(path))
+    except InvalidProduct as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/update-catalog", response_model=OkAnswer, response_model_exclude_unset=True)
+def update_catalog(req: UpdateGalleryCatalogRequest, galleries: FromDishka[GalleryService]) -> dict:
+    """Writes catalog.csv in the working copy. It is meant to be called before generating the metadata.
+
+    \f
+
+    Args:
+        req: The request.
+        galleries: The gallery use cases.
+
+    Returns:
+        ``ok``.
+
+    Raises:
+        HTTPException: 400, what the rows say is not valid.
+    """
+    try:
+        galleries.update_catalog(Path(req.input_dir), req.rows)
+    except InvalidProduct as exc:
+        raise HTTPException(400, str(exc)) from exc
     return {"ok": True}
