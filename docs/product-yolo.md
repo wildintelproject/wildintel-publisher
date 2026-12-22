@@ -643,7 +643,9 @@ nothing is written in its place.
 
 **Extra files.** Anything in your dataset's root that is not `data.yaml`, `images/` or `labels/` (lists,
 statistics, a spreadsheet…) is gathered under `additional_info/`, so it never collides with a generated file.
-A dataset's own `additional_info/` is copied as it is. Hidden files and folders, and whatever is in `images/` or
+A dataset's own `additional_info/` is copied as it is when nothing else is loose in the root; if there are loose
+files too, they are gathered under `additional_info/` and the dataset's own folder goes one level down, as
+`additional_info/additional_info/`, so that nothing is overwritten. Hidden files and folders, and whatever is in `images/` or
 `labels/` outside the splits, are not published (the second is reported as a warning).
 
 There is no privacy flag per image: every image under `images/` is treated as publishable, so check that you
