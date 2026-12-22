@@ -2615,6 +2615,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                   // real archive, nothing to clarify.
                   standaloneRegistration={!hfhWillProduceRemoteZip && !zenodoOrB2shareWithoutHfh && sourceType !== 'archive'}
                   pendingFromOtherRepo={zenodoOrB2shareWithoutHfh}
+                  packageDir={download.path ?? undefined}
                   initialConfig={repoConfigs.gbif}
                   onConfigured={(config) => handleConfigured('gbif', config)}
                 />

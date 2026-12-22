@@ -638,6 +638,11 @@ export const api = {
       dry_run: !!s3.dryRun,
     }),
 
+  // Hosts the camtrapdp-remote.zip that GBIF reads in a saved remote of kind "archives" (never the bucket of the images), at
+  // <prefix>/<name>/<version>/camtrapdp-remote.zip. A dry run builds and checks everything and uploads nothing.
+  s3PublishArchive: (inputDir: string, remoteId: string, dryRun: boolean) =>
+    post<S3ArchiveResult>('/api/s3/publish-archive', { input_dir: inputDir, remote_id: remoteId, dry_run: dryRun }),
+
   s3UploadStatus: (taskId: string) =>
     req<S3UploadStatus>(`/api/s3/upload/${taskId}`),
 
@@ -735,6 +740,18 @@ export const api = {
 
 /** GET /api/s3/upload/{task_id} — see the backend's services.s3_service.
  * `total` is the number of unique objects to PUT once stage is "uploading". */
+/** Where the zip that GBIF reads is, or would be. */
+export interface S3ArchiveResult {
+  url: string
+  bucket: string
+  key: string
+  name: string
+  version: string
+  uploaded: boolean
+  already_there: boolean
+  warnings: string[]
+}
+
 export interface S3UploadStatus {
   status: 'running' | 'done' | 'error'
   stage: string
