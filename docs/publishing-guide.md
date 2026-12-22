@@ -6,6 +6,13 @@ running the CLI or the web app to fetch and publish a product.
 
 ---
 
+!!! note "The metadata follows the DataCite Metadata Schema"
+    What the records say of a product (the resource type, the related identifiers and the relation of each, the contributors, the
+    funding references, the language, the version) follows the [DataCite Metadata Schema](https://schema.datacite.org/), which
+    Zenodo and most repositories map onto. When a field or a relation is added, take its name and meaning from there. For
+    example: a model is a `Model`; a copy of the same artifact is `IsIdenticalTo`; a work the record cites is `References`
+    (`IsReferencedBy` is the reverse, and was used by mistake before); what it was made from is `IsDerivedFrom`.
+
 ## Overview
 
 `wildintel-publisher` takes a [product](products.md) — whatever it fetches or is

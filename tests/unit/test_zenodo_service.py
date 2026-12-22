@@ -40,6 +40,18 @@ def test_build_zenodo_metadata_includes_related_identifier_when_url_given():
     ]
 
 
+def test_the_hugging_face_copy_of_a_model_is_identical_to_it_and_a_work_it_cites_is_referenced():
+    metadata = build_zenodo_metadata(
+        title="T", description="D", authors=[{"name": "A"}], license_id="MIT", communities=None, product_type="ai_model",
+        related_identifier_url="https://huggingface.co/u/m", references=[{"citation": "Paper.", "doi": "10.1/x"}],
+    )
+    assert metadata["upload_type"] == "model"
+    assert metadata["related_identifiers"] == [
+        {"identifier": "https://huggingface.co/u/m", "relation": "isIdenticalTo", "resource_type": "model", "scheme": "url"},
+        {"identifier": "10.1/x", "relation": "references", "resource_type": "publication", "scheme": "doi"},
+    ]
+
+
 def test_build_zenodo_metadata_parses_comma_separated_communities():
     metadata = build_zenodo_metadata(title="T", description="D", authors=[{"name": "A"}], license_id="MIT", communities="a, b ,c", related_identifier_url=None)
     assert metadata["communities"] == [{"identifier": "a"}, {"identifier": "b"}, {"identifier": "c"}]

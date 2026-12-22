@@ -338,16 +338,20 @@ def build_zenodo_metadata(
         }]
     related = []
     if related_identifier_url:
-        related.append(
-            {"identifier": related_identifier_url, "relation": "isSupplementTo", "resource_type": "dataset", "scheme": "url"}
-        )
+        # What the same repository holds on Hugging Face Hub: for a model, the same artifact (the Hub keeps the files unzipped);
+        # for a dataset, what its record completes.
+        mirror = product_type == "ai_model"
+        related.append({
+            "identifier": related_identifier_url, "relation": "isIdenticalTo" if mirror else "isSupplementTo",
+            "resource_type": "model" if mirror else "dataset", "scheme": "url",
+        })
     if training_dataset:
         scheme = "url" if training_dataset.startswith("http") else "doi"
         related.append({"identifier": training_dataset, "relation": "isDerivedFrom", "resource_type": "dataset", "scheme": scheme})
     for reference in references or []:
         doi = _doi_of(reference.get("doi"))
         if doi:
-            related.append({"identifier": doi, "relation": "isReferencedBy", "resource_type": "publication", "scheme": "doi"})
+            related.append({"identifier": doi, "relation": "references", "resource_type": "publication", "scheme": "doi"})
     if code_url:
         related.append({"identifier": code_url, "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"})
     if related:
