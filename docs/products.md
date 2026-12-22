@@ -1,9 +1,11 @@
 # Products
 
-A **product** is a dataset or model generated within the WildINTEL project that
-`wildintel-publisher` can turn into a publishable, citable export. This page is an index
-of every product type — what it contains, where it comes from, and which repositories
-it can be published to.
+A **product** is anything generated within the WildINTEL project that is especially
+worth making public: a dataset, a model, a piece of software, a gallery of images…
+The objective of `wildintel-publisher` is to make that possible: to turn each product
+into a documented, citable and reusable export and to publish it in open-data
+repositories. This page is an index of every product type — what it contains and
+which repositories it can be published to.
 
 ---
 

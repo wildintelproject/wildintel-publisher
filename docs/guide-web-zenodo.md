@@ -38,7 +38,7 @@ you to fill in the following fields:
 Zenodo reserves its DOI *before* uploading, so it's already known by the time publishing
 finishes — see the "When it's done" step of the
 [Software Application](guide-web-software.md#7-when-its-done) or
-[AI Dataset](guide-web-yolo.md#8-when-its-done) walkthrough for how to see it.
+[AI Dataset](guide-web-yolo.md#8-when-it-is-done) walkthrough for how to see it.
 
 ## Sync DOI to Hugging Face Hub
 

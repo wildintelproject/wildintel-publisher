@@ -5,16 +5,14 @@
 **wildintel-publisher** is a publishing tool developed as part of the
 [WildINTEL project](https://wildintel.eu/), an initiative dedicated to the automated
 monitoring of wildlife through artificial intelligence and camera-trap imagery. It
-publishes products generated within WildINTEL — currently
-[Camtrap DP](https://camtrap-dp.tdwg.org/) camera-trap packages, fetched from a
-[Trapper](https://gitlab.com/trapper-project/trapper) classification project, and
-[YOLO](https://docs.ultralytics.com/datasets/) training datasets, already prepared
-locally, with more product types planned — to a range of open-data repositories:
+publishes the products of WildINTEL — currently
+[Camtrap DP](https://camtrap-dp.tdwg.org/) camera-trap packages,
+[YOLO](https://docs.ultralytics.com/datasets/) training datasets, AI models, software and
+image galleries, with more product types planned — to a range of open-data repositories:
 [Hugging Face Hub](https://huggingface.co/), [Zenodo](https://zenodo.org/),
 [B2SHARE (EUDAT)](https://b2share.eudat.eu/) 🇪🇺, and — for Camtrap DP —
 [GBIF](https://www.gbif.org/), giving WildINTEL's own data and models
-a consistent, repeatable path from Trapper (or a local export) to citable, publicly
-hosted repositories.
+a consistent, repeatable path to citable, publicly hosted repositories.
 
 It exists as its own general-purpose tool — rather than one-off publishing scripts per
 project — precisely so that any WildINTEL product built on top of Camtrap DP or YOLO

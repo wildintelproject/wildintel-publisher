@@ -391,6 +391,11 @@ dataset and replaces its `CAMTRAP_DP` endpoint, rather than creating a duplicate
 Identical shape to Camtrap DP — just a different `--product-type`, and no Trapper step
 (an AI Dataset, in YOLO training format, is already a local directory).
 
+!!! note "`prepare` sends nothing"
+    `prepare` writes the whole export into its output folder and sends nothing, so you can read it before
+    running `upload`. What is in that folder is described in
+    [What gets published](product-yolo.md#5-what-gets-published).
+
 ### 1. Generate its common description
 
 <div class="termy">

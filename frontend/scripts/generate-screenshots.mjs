@@ -287,25 +287,8 @@ async function main() {
     await b2shareSynced.waitFor()
     await shot(b2shareSynced, 'b2share-sync-pid-done.png')
 
-    // ── Second walk: YOLO Dataset's own product/source/confirm screenshots
-    // — a fresh page load rather than "Publish again", since that's simpler
-    // than unwinding the Camtrap DP run's dry-run/publish-order state. YOLO's
-    // steps 4-8 aren't screenshotted separately — guide-web-yolo.md notes
-    // they look the same as Camtrap DP's, minus GBIF. ──────────────────────
-    console.log('Walking the wizard again, for YOLO Dataset...')
-    await page.goto(BASE_URL)
-    await page.getByRole('button', { name: /get started/i }).click()
-    await chooseProduct(page, /ai dataset/i)
-    await shot(page.locator('main > div'), 'source-selection-yolo.png')
-    await page.getByRole('button', { name: /^back$/i }).click()
-    await shot(page.locator('main > div'), 'product-selection-yolo.png')
-    await page.getByRole('button', { name: /^continue with/i }).click()
-    await page.getByRole('button', { name: /local directory/i }).click()
-    await page.getByLabel('Directory').fill(`${DOCS_DIR}/yolo`)
-    nextBtn = await waitForEnabledNext(page)
-    await nextBtn.click()
-    await page.getByText('Package ready').waitFor()
-    await shot(page.locator('main > div'), 'confirm-package-yolo.png')
+    // The AI Dataset walkthrough (guide-web-yolo.md) has its own script: generate-screenshots-yolo.mjs, which walks the real
+    // app instead of a mocked backend.
 
     await browser.close()
     console.log(`\nDone — screenshots written to ${OUT_DIR}`)
