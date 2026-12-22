@@ -856,6 +856,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="4. Validation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#content-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Content checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2637,6 +2654,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="4. Validation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#content-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Content checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3341,6 +3375,30 @@ warnings are only logged.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="content-checks">Content checks</h3>
+<p>The wizard can also look at the images themselves, to find the same picture where it should not be. Each one is set to
+<em>Skip</em>, <em>Warn</em> or <em>Must pass</em>, as the checks above:</p>
+<ul>
+<li><strong>No image is in more than one split.</strong> Two images are the same when their content is the same (their SHA-256), so a
+  copy with another name is found. It matters because a model that trained on an image gets it right at the
+  evaluation: the numbers look better than they are. This kind of leak is a known cause of results that cannot be
+  reproduced (<a href="#references">Kapoor and Narayanan, 2023</a>).</li>
+<li><strong>No image is repeated inside a split.</strong> The same image twice in <code>train</code> weighs more in the training; in <code>val</code> it
+  counts twice in the evaluation.</li>
+<li><strong>No image has a look-alike in another split.</strong> A burst of camera-trap photos of the same animal is made of
+  different files that look almost the same, so the check above does not see them. Here each image is reduced to a
+  64-bit <em>difference hash</em> (a 9 by 8 grayscale version, each pixel compared with its right neighbour; see
+  <a href="#references">Hoyt</a>), and two images are look-alikes when at most 4 of those bits differ. A copy resized,
+  recompressed or with another brightness is found; one that is rotated or cropped may not be. An exact copy is
+  reported by the first check, not here. To avoid comparing every pair, only the hashes that share one of five pieces
+  of the hash are compared, which finds every pair that differs in at most 4 bits
+  (<a href="#references">Norouzi et al., 2012</a>). It decodes every image, so it takes longer and starts as <em>Skip</em>, and two
+  different photos can be flagged when they look alike.</li>
+</ul>
+<p>Each one lists the images it found, up to 1,000, and an image that cannot be read is left out and said.</p>
+<p>None of them can know how the splits were made. If photos of the same camera or of the same day were shared out
+between <code>train</code> and <code>val</code> at random, there can be a leak that no hash shows; the way to avoid it is to split by camera or
+by date, and to say it in <code>methodology</code>.</p>
 <h2 id="5-what-gets-published">5. What gets published</h2>
 <p>Between validating the dataset and sending it to a repository, the export is built: everything that is going
 to be published is written into a folder, and nothing is sent yet. Next is a summary of the structure that is
@@ -3528,6 +3586,12 @@ other product types.</p>
 <li><a href="https://orcid.org/">ORCID</a>, <a href="https://ror.org/">ROR</a> and the <a href="https://www.crossref.org/services/funder-registry/">Crossref Funder Registry</a>
   — the identifiers of people, organizations and funders.</li>
 <li><a href="https://iso639-3.sil.org/">ISO 639-3</a> — language codes; <a href="https://spdx.org/licenses/">SPDX License List</a> — license ids.</li>
+<li>Kapoor, S. and Narayanan, A. (2023), <a href="https://doi.org/10.1016/j.patter.2023.100804">Leakage and the reproducibility crisis in machine-learning-based science</a>,
+  <em>Patterns</em> 4(9): 100804 — why a model must not see in training what it is evaluated on.</li>
+<li>Hoyt, B., <a href="https://benhoyt.com/writings/duplicate-image-detection/">Duplicate image detection with perceptual hashing in Python</a>
+  — the difference hash, after Krawetz, N. (2013), <em>Kind of Like That</em>, The Hacker Factor Blog.</li>
+<li>Norouzi, M., Punjani, A. and Fleet, D. J. (2012), <a href="https://doi.org/10.1109/CVPR.2012.6248043">Fast search in Hamming space with multi-index hashing</a>,
+  <em>CVPR</em>, pp. 3108-3115 — comparing only the hashes that share a piece of the hash.</li>
 </ul>
 
 

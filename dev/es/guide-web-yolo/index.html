@@ -2140,7 +2140,7 @@ point to <code>images/&lt;split&gt;</code> and the classes are listed, that <cod
 images, and that the label files are well formed. Anything wrong is shown with its reason.</p>
 <p><img alt="Selecting the dataset and reading its structure" src="../../img/web/yolo-source-folder.png" /></p>
 <h3 id="22-choose-the-checks">2.2 Choose the checks</h3>
-<p>Deeper checks over every image and label file, each one set to <strong>Skip</strong>, <strong>Warn</strong> (shows the problems but lets you
+<p>Deeper checks over every image and label file, and over the images themselves, each one set to <strong>Skip</strong>, <strong>Warn</strong> (shows the problems but lets you
 continue) or <strong>Must pass</strong> (blocks you until it passes):</p>
 <table>
 <thead>
@@ -2171,9 +2171,24 @@ continue) or <strong>Must pass</strong> (blocks you until it passes):</p>
 <td>Must pass</td>
 <td>A label with a class id that <code>data.yaml</code> does not list cannot be published.</td>
 </tr>
+<tr>
+<td>No image is in more than one split</td>
+<td>Warn</td>
+<td>The same image in <code>train</code> and in <code>val</code> or <code>test</code> means the evaluation sees what the model trained on, so its numbers look better than they are. Images are compared by their content, whatever their names.</td>
+</tr>
+<tr>
+<td>No image is repeated inside a split</td>
+<td>Warn</td>
+<td>The same image twice in a split weighs more in the training and counts twice in the evaluation.</td>
+</tr>
+<tr>
+<td>No image has a look-alike in another split</td>
+<td>Skip</td>
+<td>Photos that look alike without being identical, such as a burst of the same animal shared out between splits, leak as well. It decodes every image, so it takes longer, and it can flag photos that merely look similar. Turn it on when the photos come in bursts.</td>
+</tr>
 </tbody>
 </table>
-<p>All four start as in the table; change any of them before running the checks.</p>
+<p>All of them start as in the table; change any of them before running the checks. How the three that read the images work is explained in <a href="../product-yolo/#content-checks">Content checks</a>.</p>
 <p><img alt="Choosing the checks" src="../../img/web/yolo-source-checks.png" /></p>
 <h3 id="23-results">2.3 Results</h3>
 <p>How each check went, with the list of what failed it, and a link to download the report. <strong>Continue</strong> goes on to the
