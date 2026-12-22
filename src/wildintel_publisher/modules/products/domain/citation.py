@@ -51,6 +51,37 @@ _CITATION_KINDS = {
 }
 
 
+DEFAULT_CITATION_MESSAGE = "If you use this dataset, please cite it as below."
+
+_CITATION_MESSAGES = {
+    "software": "If you use this software, please cite it as below.",
+    "ai_model": "If you use this model, please cite it as below.",
+}
+
+
+def citation_message(product_type: str | None, configured: str | None = None) -> str:
+    """The sentence at the top of CITATION.cff, which says what is being cited.
+
+    Args:
+        product_type: The type of the product; None for any that is a collection of data.
+        configured: A message the user has written in the settings; it is kept unless it is the default one, which says "dataset".
+
+    Returns:
+        The message.
+
+    Examples:
+        >>> citation_message("ai_model")
+        'If you use this model, please cite it as below.'
+        >>> citation_message("yolo")
+        'If you use this dataset, please cite it as below.'
+        >>> citation_message("ai_model", "Please cite this work.")
+        'Please cite this work.'
+    """
+    if configured and configured != DEFAULT_CITATION_MESSAGE:
+        return configured
+    return _CITATION_MESSAGES.get(product_type or "", DEFAULT_CITATION_MESSAGE)
+
+
 def citation_kind(product_type: str | None) -> tuple[str, str]:
     """How a product is cited.
 

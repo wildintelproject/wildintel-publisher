@@ -1,4 +1,5 @@
 {# Shared by hfh/zenodo/b2share for image galleries (see ImageGalleryAdapter.readme_context). #}
+{% if location_template %}
 ---
 license: {{ hub_license }}
 pretty_name: {{ dataset_name | tojson }}
@@ -9,6 +10,7 @@ tags:
   - images
 ---
 
+{% endif %}
 # {{ dataset_name }}
 
 ![License](https://img.shields.io/badge/license-{{ license_id | replace("-", "--") }}-blue.svg)

@@ -19,7 +19,6 @@ SANDBOX_NOTES = (
     "This CITATION.cff contains a Zenodo Sandbox DOI for workflow testing only. "
     "Do not use the Sandbox DOI for formal citation."
 )
-CITATION_MESSAGE = "If you use this dataset, please cite it as below."
 REPOSITORY_CODE = "https://github.com/wildintelproject/wildintel-publisher"
 
 # The zip of a self-contained record holds the images too: Zenodo keeps loose files, no folders.

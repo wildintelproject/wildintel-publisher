@@ -639,9 +639,9 @@ written into a folder, and nothing is sent yet. The weights and the folders are 
 The `README.md` has the title and the version, the description, an overview table (task, architecture, framework, parameters, input
 size, base model and number of classes) with the classes, and then the intended use, the evaluation (the metrics), the training
 data, the code, the limitations and the list of the documents that go beside it. It ends with how the record is laid out, how
-to verify the files, the funding of the project and the grants of the model, the license and how to cite it. It starts with a
-header with the license and the name of the model, which Hugging Face Hub reads. The same README is the description of the record in
-Zenodo and B2SHARE. A section whose key is missing is not written.
+to verify the files, the funding of the project and the grants of the model, the license and how to cite it. On Hugging Face Hub it starts with a
+header with the license, the name and the keywords of the model, which the Hub reads; in the export for Zenodo and B2SHARE it does not, so that
+the description of the record starts with the title. A section whose key is missing is not written.
 
 ### 5.2 The files of the export
 
@@ -679,7 +679,7 @@ The description of the record, see [5.1](#51-the-description).
 *Built from:* [`title`](#title), [`authors`](#authors), [`version`](#version), [`license`](#license), [`keywords`](#keywords),
 [`contact`](#contact) (its name) and [`code_url`](#code_url) (as the address of the code).
 
-How to cite the model, in the [Citation File Format](https://citation-file-format.github.io/), which GitHub, Zenodo and Zotero read.
+How to cite the model ("If you use this model, please cite it as below"), in the [Citation File Format](https://citation-file-format.github.io/), which GitHub, Zenodo and Zotero read.
 A person with `given_names` and `family_names` is written as `given-names` and `family-names`, with the ORCID.
 
 #### `LICENSE` {#file-license}

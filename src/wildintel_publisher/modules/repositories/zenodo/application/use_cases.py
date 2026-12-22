@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 from wildintel_publisher.modules.repositories.hfh.domain.ports import HFHService
-from wildintel_publisher.modules.products.domain.citation import format_apa_citation, format_copyright
+from wildintel_publisher.modules.products.domain.citation import citation_message, format_apa_citation, format_copyright
 from wildintel_publisher.modules.products.domain.envelope import (
     BOOKKEEPING_FILENAMES,
     CAMTRAPDP,
@@ -24,7 +24,6 @@ from wildintel_publisher.modules.products.domain.hub import hub_kind, hub_url
 from wildintel_publisher.modules.products.domain.ports import ProductExport, RecordFiles
 from wildintel_publisher.modules.repositories.zenodo.domain.deposit import (
     CITATION_FILENAME,
-    CITATION_MESSAGE,
     DEFAULT_MAX_ZIP_BYTES,
     DEFAULT_MIN_IMAGE_EDGE,
     DEFAULT_PREVIEW_FILENAME,
@@ -198,7 +197,7 @@ class ZenodoUseCases(ZenodoService):
         )
         export.write_license(output_dir, product_type, license_)
         export.write_citation(
-            output_dir, title=meta["title"], message=CITATION_MESSAGE, authors=meta["authors"],
+            output_dir, title=meta["title"], message=citation_message(product_type), authors=meta["authors"],
             contact=meta.get("contact") or [], version=version, date_released=released, license_id=license_["id"],
             repository_code=REPOSITORY_CODE, publisher=publisher, copyright_holders=holders, product_type=product_type,
             keywords=meta.get("keywords"),

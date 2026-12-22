@@ -7,6 +7,7 @@
    location_template is None for them). record_noun is "export" for HFH,
    "record" for Zenodo/B2SHARE — matches each platform's own vocabulary
    for what gets published. #}
+{% if location_template %}
 ---
 license: {{ license_id | lower }}
 pretty_name: {{ dataset_name | tojson }}
@@ -22,6 +23,7 @@ tags:
 {% endfor %}
 ---
 
+{% endif %}
 # {{ dataset_name }}
 
 ![License](https://img.shields.io/badge/license-{{ license_id | replace("-", "--") }}-blue.svg)
