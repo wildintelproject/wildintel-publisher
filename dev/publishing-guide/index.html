@@ -2046,6 +2046,10 @@ description is there, at three levels, and <code>product completeness --input-di
 </table>
 <p>A field counts when the authors gave it: nothing is guessed. The command exits with an error only if a required field is
 missing. The checks are in <code>modules/products/domain/completeness.py</code>.</p>
+<p>In the web app, the step <strong>Where do you want to publish it?</strong> opens with a folded panel, <em>How complete the description is</em>,
+with the number of suggestions. Opened, it lists each level with what it has (✓) and what it lacks (✗). It reads what was
+saved in the working copy, so it reflects the editor after <strong>Continue</strong> or <strong>Save the metadata</strong>. It is advice only: it never
+blocks the step. The same answer is at <code>GET /api/product/completeness?path=…&amp;product_type=…</code>.</p>
 <h2 id="publishing-modes">Publishing modes</h2>
 <p>Every repository's export can be built in one of two modes:</p>
 <ul>
