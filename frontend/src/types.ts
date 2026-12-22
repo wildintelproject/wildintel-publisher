@@ -101,7 +101,28 @@ export interface DatapackageSummary {
    * commit was published instead) or this product type has no git checkout
    * to begin with. Reporting-only, never part of metadata.json itself. */
   checked_out_tag?: string | null
+  /** Software Application only: what its editor shows beyond the above (see ProductMetadata in the backend). */
+  keywords?: string[]
+  language?: string | null
+  grants?: YoloGrant[]
+  references?: YoloPublication[]
+  contact?: ProductAuthor[]
+  contributors?: ProductContributor[]
+  related_works?: ProductRelatedWork[]
+  repository_code?: string | null
+  documentation_url?: string | null
+  issue_tracker?: string | null
+  development_status?: string | null
+  programming_languages?: string[]
+  operating_systems?: string[]
+  requirements?: string[]
 }
+
+/** Someone who took part, with the DataCite role Zenodo shows. */
+export type ProductContributor = components['schemas']['ProductContributor']
+
+/** Another work the record is related to, with the DataCite relation and kind. */
+export type ProductRelatedWork = components['schemas']['ProductRelatedWork']
 
 /** Camtrap DP's 5 allowed values for a contributor's "role" (see the
  * official profile's "contributors" schema) — "contributor" is the

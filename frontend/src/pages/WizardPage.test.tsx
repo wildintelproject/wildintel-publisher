@@ -1455,6 +1455,50 @@ describe('WizardPage metadata errors', () => {
     expect(screen.queryByText(/no git tag matches/i)).not.toBeInTheDocument()
   })
 
+  it('shows the editor of the software in three sections and saves what is written to the metadata', async () => {
+    mockedApi.generateProductMetadata.mockResolvedValue({
+      title: 'My Software', description: 'A software application.', version: '1.2.0',
+      license: { id: 'MIT', name: 'MIT', url: '' }, authors: [{ name: 'Alice', affiliation: '' }],
+      keywords: ['research-software'], programming_languages: ['Python'], language: 'eng',
+      contributors: [{ name: 'Org', type: 'RightsHolder' }],
+      related_works: [{ identifier: '10.5072/zenodo.1', relation: 'isSupplementedBy', resource_type: 'model' }],
+      checked_out_tag: 'v1.2.0',
+    })
+    mockedApi.completeProductMetadata.mockImplementation(async (_dir, updates) => ({ ...updates, version: '1.2.0' }) as never)
+    await reachConfirmPackageSoftware()
+
+    await screen.findByRole('tablist', { name: 'Sections of the software' })
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      expect.stringContaining('Overview & Core'), expect.stringContaining('Credits & Rights'), expect.stringContaining('Funding & Related works'),
+    ])
+    expect(screen.getByLabelText('Programming languages')).toHaveValue('Python')
+    expect(screen.getByLabelText('Keywords')).toHaveValue('research-software')
+    await userEvent.type(screen.getByLabelText('Documentation'), 'docs.example.org')
+    expect(screen.getByRole('button', { name: 'Save the metadata' })).toBeDisabled() // not a web address
+    await userEvent.clear(screen.getByLabelText('Documentation'))
+    await userEvent.type(screen.getByLabelText('Operating systems'), 'Linux, Windows')
+
+    await userEvent.click(screen.getByRole('tab', { name: /Credits & Rights/ }))
+    expect(screen.getByLabelText('Name of contributor 1')).toHaveValue('Org')
+    expect(screen.getByLabelText('Role of contributor 1')).toHaveValue('RightsHolder')
+    await userEvent.type(screen.getByLabelText('Contact name'), 'Alice')
+    await userEvent.click(screen.getByRole('tab', { name: /Funding & Related works/ }))
+    expect(screen.getByLabelText('Relation of related work 1')).toHaveValue('isSupplementedBy')
+    await userEvent.click(screen.getByRole('button', { name: 'Save the metadata' }))
+
+    await waitFor(() => expect(mockedApi.completeProductMetadata).toHaveBeenCalledWith(
+      '/home/user/Documents/wildintel-publisher/software/repo',
+      expect.objectContaining({
+        programming_languages: ['Python'], operating_systems: ['Linux', 'Windows'], language: 'eng', contact: [{ name: 'Alice' }],
+        contributors: [{ name: 'Org', type: 'RightsHolder' }],
+        related_works: [{ identifier: '10.5072/zenodo.1', relation: 'isSupplementedBy', resource_type: 'model' }],
+        license: { id: 'MIT', name: 'MIT', url: '' },
+      }),
+      'clone-task-1',
+    ))
+    expect(await screen.findByText('Saved.')).toBeInTheDocument()
+  })
+
   it('warns when no git tag matches CITATION.cff\'s version', async () => {
     mockedApi.generateProductMetadata.mockResolvedValue({
       title: 'My Software', description: 'A software application.', version: '9.9.9',

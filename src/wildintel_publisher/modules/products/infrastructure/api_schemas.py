@@ -7,7 +7,9 @@ from pydantic import BaseModel
 
 from wildintel_publisher.modules.products.domain.envelope import ProductType
 
-from wildintel_publisher.modules.products.infrastructure.product import ProductAuthor, ProductLicense
+from wildintel_publisher.modules.products.infrastructure.product import (
+    ProductAuthor, ProductContributor, ProductGrant, ProductLicense, ProductReference, ProductRelatedWork,
+)
 from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloEditableMetadata
 
 from wildintel_publisher.shared.answers import Answer, ExactAnswer
@@ -103,6 +105,21 @@ class UpdateMetadataRequest(BaseModel):
     license: Optional[ProductLicense] = None
     authors: Optional[list[ProductAuthor]] = None
     homepage: Optional[str] = None
+    # Software: what its editor writes beside the above (see ProductMetadata).
+    keywords: Optional[list[str]] = None
+    language: Optional[str] = None
+    grants: Optional[list[ProductGrant]] = None
+    references: Optional[list[ProductReference]] = None
+    contact: Optional[list[ProductAuthor]] = None
+    contributors: Optional[list[ProductContributor]] = None
+    related_works: Optional[list[ProductRelatedWork]] = None
+    repository_code: Optional[str] = None
+    documentation_url: Optional[str] = None
+    issue_tracker: Optional[str] = None
+    development_status: Optional[str] = None
+    programming_languages: Optional[list[str]] = None
+    operating_systems: Optional[list[str]] = None
+    requirements: Optional[list[str]] = None
 
 
 class UpdateDatapackageRequest(BaseModel):

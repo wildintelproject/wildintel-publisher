@@ -4993,6 +4993,113 @@
         "title": "ProductAuthor",
         "type": "object"
       },
+      "ProductContributor": {
+        "additionalProperties": false,
+        "description": "Someone who took part, with the DataCite role Zenodo shows: a project leader, a rights holder, a contact person…",
+        "properties": {
+          "affiliation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliation"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "orcid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orcid"
+          },
+          "type": {
+            "default": "Other",
+            "enum": [
+              "ContactPerson",
+              "DataCollector",
+              "DataCurator",
+              "DataManager",
+              "Distributor",
+              "Editor",
+              "HostingInstitution",
+              "Producer",
+              "ProjectLeader",
+              "ProjectManager",
+              "ProjectMember",
+              "RegistrationAgency",
+              "RegistrationAuthority",
+              "RelatedPerson",
+              "Researcher",
+              "ResearchGroup",
+              "RightsHolder",
+              "Sponsor",
+              "Supervisor",
+              "WorkPackageLeader",
+              "Other"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ProductContributor",
+        "type": "object"
+      },
+      "ProductGrant": {
+        "additionalProperties": false,
+        "description": "A grant of the funding of a record: Zenodo links the record to it by the DOI of the funder and the code of the grant.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "funder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funder"
+          },
+          "funder_doi": {
+            "title": "Funder Doi",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "funder_doi",
+          "code"
+        ],
+        "title": "ProductGrant",
+        "type": "object"
+      },
       "ProductLicense": {
         "additionalProperties": false,
         "description": "The ``license`` of metadata.json.",
@@ -5069,6 +5176,104 @@
           "name"
         ],
         "title": "ProductPublisher",
+        "type": "object"
+      },
+      "ProductReference": {
+        "additionalProperties": false,
+        "description": "A publication related to a record: its citation and, if it has one, its DOI.",
+        "properties": {
+          "citation": {
+            "title": "Citation",
+            "type": "string"
+          },
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          }
+        },
+        "required": [
+          "citation"
+        ],
+        "title": "ProductReference",
+        "type": "object"
+      },
+      "ProductRelatedWork": {
+        "additionalProperties": false,
+        "description": "Another work of the ecosystem a record is related to: a dataset or a model it handles, its paper, its documentation.",
+        "properties": {
+          "identifier": {
+            "title": "Identifier",
+            "type": "string"
+          },
+          "relation": {
+            "enum": [
+              "isCitedBy",
+              "cites",
+              "isSupplementTo",
+              "isSupplementedBy",
+              "isContinuedBy",
+              "continues",
+              "isDescribedBy",
+              "describes",
+              "hasVersion",
+              "isVersionOf",
+              "isNewVersionOf",
+              "isPreviousVersionOf",
+              "isPartOf",
+              "hasPart",
+              "isReferencedBy",
+              "references",
+              "isDocumentedBy",
+              "documents",
+              "isCompiledBy",
+              "compiles",
+              "isVariantFormOf",
+              "isOriginalFormOf",
+              "isIdenticalTo",
+              "isAlternateIdentifier",
+              "isReviewedBy",
+              "reviews",
+              "isDerivedFrom",
+              "isSourceOf",
+              "requires",
+              "isRequiredBy",
+              "isObsoletedBy",
+              "obsoletes"
+            ],
+            "title": "Relation",
+            "type": "string"
+          },
+          "resource_type": {
+            "default": "other",
+            "enum": [
+              "publication",
+              "dataset",
+              "software",
+              "model",
+              "image",
+              "video",
+              "poster",
+              "presentation",
+              "lesson",
+              "physicalobject",
+              "other"
+            ],
+            "title": "Resource Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifier",
+          "relation"
+        ],
+        "title": "ProductRelatedWork",
         "type": "object"
       },
       "ProductSettings": {
@@ -7774,6 +7979,34 @@
             ],
             "title": "Authors"
           },
+          "contact": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProductAuthor"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact"
+          },
+          "contributors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProductContributor"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contributors"
+          },
           "description": {
             "anyOf": [
               {
@@ -7784,6 +8017,42 @@
               }
             ],
             "title": "Description"
+          },
+          "development_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Development Status"
+          },
+          "documentation_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documentation Url"
+          },
+          "grants": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProductGrant"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grants"
           },
           "homepage": {
             "anyOf": [
@@ -7800,6 +8069,42 @@
             "title": "Input Dir",
             "type": "string"
           },
+          "issue_tracker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Tracker"
+          },
+          "keywords": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keywords"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
           "license": {
             "anyOf": [
               {
@@ -7809,6 +8114,87 @@
                 "type": "null"
               }
             ]
+          },
+          "operating_systems": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operating Systems"
+          },
+          "programming_languages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programming Languages"
+          },
+          "references": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProductReference"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "References"
+          },
+          "related_works": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProductRelatedWork"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Related Works"
+          },
+          "repository_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository Code"
+          },
+          "requirements": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirements"
           },
           "session_task_id": {
             "anyOf": [
