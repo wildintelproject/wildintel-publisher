@@ -50,33 +50,39 @@ in](product-yolo.md#2-raw-dataset-layout)). This step has three parts, like the 
 
     ![The results of the checks](img/web/yolo-source-results.png)
 
-## 3. Confirm the package and its description
+## 3. Describe the dataset
 
-The metadata step is made of steps, like the source step: **1. What are you publishing?**
-and, last, **Review metadata**. Each stays locked until the one before it is done; once it is,
-it shows a summary of what you answered and a pencil to change it.
+The metadata step has two parts, one after the other: **1. What are you publishing?** and **Describe your dataset**.
+For a new version of a dataset there is one more in between, **Find the previous publication**. Each part stays
+locked until the one before it is done; once it is, it shows a summary of what you answered and a pencil to change it.
+A row of chips above the heading recalls what was chosen in the steps before.
 
-**New dataset or new version?** The first step asks it with two cards: *New dataset* (a new
-record is created in each repository) and *New version of an existing dataset* (the existing
-records are linked to their new versions). **Continue** goes on.
+### 3.1 Is it a new dataset or a new version?
+
+The first part asks it with two cards: *New dataset* (a new record is created in each repository) and *New version of
+an existing dataset* (the existing records are linked to their new versions). **Continue** goes on.
 
 ![New dataset or new version](img/web/yolo-metadata-kind.png)
 
-For a **new dataset** the next step is the metadata. For a **new version** there is one more,
-**2. Find the previous publication**: choose the repository where it was published (Hugging Face
-Hub, Zenodo or B2SHARE), type its identifier — or pick it from what you already published there
-(**List what I published here**, using the saved credentials) — and press **Find previous
-publication**. The wizard finds the rest through the links the earlier publish left between the
-repositories, always picking each record's latest version, and lists what it found with a
-*Found* badge. It then suggests the next version number (and refuses one that isn't newer than
-the last published one), and pre-fills every repository's form: the same Hugging Face Hub
-repository, and the Zenodo/B2SHARE record to create the new version from. For a new dataset,
-those fields are hidden instead, and the Hugging Face Hub form warns if the repository you type
-already exists.
+For a **new dataset** the next part is the description of the dataset, and the repository forms hide the fields about
+a previous publication. The Hugging Face Hub form warns if the repository you type already exists.
 
-The last step, **Describe your dataset**, is a form in four sections, one shown at a time; the list at
-the top says the state of each (a green tick when it is ready, *Optional*, or how many fields are
-filled in):
+For a **new version** there is one more part, **Find the previous publication**:
+
+1. Choose the repository where it was published (Hugging Face Hub, Zenodo or B2SHARE).
+2. Type its identifier, or pick it from what you already published there (**List what I published here**, using the
+   saved credentials).
+3. Press **Find previous publication**. The wizard finds the rest through the links the earlier publish left between
+   the repositories, always picking each record's latest version, and lists what it found with a *Found* badge.
+
+It then suggests the next version number (and refuses one that isn't newer than the last published one), and
+pre-fills every repository's form: the same Hugging Face Hub repository, and the Zenodo/B2SHARE record to create the
+new version from.
+
+### 3.2 Fill in the description
+
+The last part, **Describe your dataset**, is a form in four sections, one shown at a time; the list at the top says the
+state of each (a green tick when it is ready, *Optional*, or how many fields are filled in):
 
 1. **Overview & Core:** title, version, description, homepage, keywords, language and license. The
    classes and the images per split, read from your files, are shown above them and can't be changed.
@@ -109,12 +115,11 @@ author fills in their organization; picking a known organization fills in its we
 email. Authors can be reordered by dragging them or with the arrows: they are cited in that
 order.
 
-A row of chips above each step's heading recalls what was chosen in the steps before it.
 There is no separate "package" step for an AI dataset: **Continue** saves the metadata to the
 working copy and goes straight on to choosing the repositories. The images and labels are
 copied only when you publish.
 
-### Where the form gets its values
+### 3.3 Where the form gets its values {#where-the-form-gets-its-values}
 
 The form edits the keys of [`data.yaml`](product-yolo.md#3-metadata) on a copy kept inside the session: your
 own dataset directory is never modified. Some of its values come from the settings:

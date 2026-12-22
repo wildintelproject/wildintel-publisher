@@ -72,5 +72,5 @@ type, and how the choice of [publishing mode](publishing-guide.md#publishing-mod
     and B2SHARE stay optional alongside it for AI Dataset; only B2SHARE does for
     Software Application, which has no Hugging Face Hub target at all — see
     [Products](products.md#where-products-can-be-published),
-    [guide-web-yolo.md](guide-web-yolo.md#4-choose-repositories-and-publish-order), and
+    [guide-web-yolo.md](guide-web-yolo.md#4-choose-where-to-publish-and-in-what-order), and
     [guide-web-software.md](guide-web-software.md#4-choose-repositories)).
