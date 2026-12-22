@@ -694,6 +694,7 @@ def write_citation(
     copyright_holders: list[str] | None = None,
     url: str | None = None, doi: str | None = None,
     identifiers: list | None = None, notes: str | None = None, keywords: list[str] | None = None,
+    product_type: str | None = None,
 ) -> Path:
     """Writes CITATION.cff from its template.
 
@@ -719,6 +720,7 @@ def write_citation(
         identifiers: Other identifiers.
         notes: Notes.
         keywords: Keywords; left out if none.
+        product_type: The type of the product, which says whether CITATION.cff describes software or a dataset.
 
     Returns:
         The file.
@@ -729,12 +731,12 @@ def write_citation(
         cff_version="1.2.0",
         title=title,
         message=message,
-        citation_type="dataset",
+        citation_type=citation_rules.citation_kind(product_type)[0],
         authors=authors,
         contact=contact,
         preferred_citation=citation_rules.preferred_citation(
             title=title, authors=authors, version=version, date_released=date_released, publisher=publisher,
-            copyright_holders=copyright_holders,
+            copyright_holders=copyright_holders, product_type=product_type,
         ),
         version=version,
         date_released=date_released,

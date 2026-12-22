@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import zipfile
+from html import escape
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -285,6 +286,33 @@ class SoftwareAdapter(ProductAdapter):
                         if file_path.is_file():
                             zf.write(file_path, file_path.relative_to(input_dir).as_posix())
 
+    def record_summary(self, output_dir: Path) -> str:
+        """See ``ProductAdapter.record_summary``: what it needs, how to install it and what the record holds, as HTML.
+
+        The page of a record shows this when its README does not render. Only what ``software.yaml``, CITATION.cff or codemeta.json
+        said is here.
+        """
+        try:
+            data = product.read_metadata_json(output_dir)
+        except (InvalidProduct, NotPrepared):
+            return ""
+        html = escape
+        parts = []
+        needs = [
+            ("Programming language", data.get("programming_languages")), ("Runtime", data.get("runtime_platform")),
+            ("Operating systems", data.get("operating_systems")), ("Requirements", data.get("requirements")),
+            ("Hardware", data.get("hardware")),
+        ]
+        items = "".join(f"<li><strong>{label}:</strong> {html(', '.join(values))}</li>" for label, values in needs if values)
+        if items:
+            parts.append(f"<h3>Requirements</h3><ul>{items}</ul>")
+        if data.get("installation"):
+            parts.append(f"<h3>Installation</h3><pre>{html(data['installation'])}</pre>")
+        archive = next((p.name for p in sorted(output_dir.glob("*.zip"))), None)
+        held = f"<code>{archive}</code>, the source code of the version without its git history, and " if archive else ""
+        parts.append(f"<h3>What this record holds</h3><p>{held}<code>codemeta.json</code> (CodeMeta) and <code>CITATION.cff</code> with its metadata.</p>")
+        return "".join(parts)
+
     def readme_context(self, output_dir: Path) -> dict:
         """See ``ProductAdapter.readme_context``: the technical data and the documents, from metadata.json."""
         try:
@@ -295,7 +323,11 @@ class SoftwareAdapter(ProductAdapter):
             "programming_languages": data.get("programming_languages") or [], "operating_systems": data.get("operating_systems") or [],
             "requirements": data.get("requirements") or [], "documentation_url": data.get("documentation_url"),
             "documentation_files": [software_manifest.CODEMETA_FILENAME],
-            "grants": data.get("grants") or [],
+            "grants": data.get("grants") or [], "issue_tracker": data.get("issue_tracker"),
+            "runtime_platform": data.get("runtime_platform") or [], "application_category": data.get("application_category"),
+            "release_notes": data.get("release_notes"), "build_instructions": data.get("build_instructions"),
+            "continuous_integration": data.get("continuous_integration"), "installation": data.get("installation"),
+            "usage": data.get("usage"), "contributing": data.get("contributing"), "hardware": data.get("hardware") or [],
         }
 
     def write_documentation(self, output_dir: Path, folder: str = "") -> list[str]:

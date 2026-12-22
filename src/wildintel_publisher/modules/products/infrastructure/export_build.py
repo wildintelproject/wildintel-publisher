@@ -77,13 +77,13 @@ class FileProductExport(ProductExport):
     def write_citation(
         self, export_dir: Path, *, title: str, message: str | None, authors: list, contact: list, version: str, date_released: str,
         license_id: str, repository_code: str | None, publisher: dict | None, copyright_holders: list[str],
-        keywords: list[str] | None = None,
+        keywords: list[str] | None = None, product_type: str | None = None,
     ) -> None:
         """See ``ProductExport.write_citation``."""
         common.write_citation(
             CITATION_TEMPLATE_FILE, export_dir, title=title, message=message, authors=authors, contact=contact,
             version=version, date_released=date_released, license_id=license_id, repository_code=repository_code,
-            publisher=publisher, copyright_holders=copyright_holders, keywords=keywords,
+            publisher=publisher, copyright_holders=copyright_holders, keywords=keywords, product_type=product_type,
         )
 
     def bundle_local_zip(self, input_dir: Path, export_dir: Path, product_type: str, name: str, *, embed_images: bool) -> None:

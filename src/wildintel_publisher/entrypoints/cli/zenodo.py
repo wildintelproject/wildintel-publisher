@@ -90,8 +90,8 @@ def prepare(
             "Downloads the public images and bundles datapackage.json/CSVs + the images/ folder "
             "into a single self-contained camtrapdp.zip (filePath relative to images/), instead of "
             "linking to HuggingFace Hub. Takes precedence over --hfh-repo-id for the filePath rewrite. "
-            "Defaults to enabled (mirror) for Camtrap DP when --hfh-repo-id isn't also given, disabled "
-            "otherwise."
+            "Defaults to enabled (mirror) for Camtrap DP when --hfh-repo-id isn't also given and for a software "
+            "application (its source code is archived in the record), disabled otherwise."
         ),
     ),
     version: str = typer.Option(

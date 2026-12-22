@@ -49,6 +49,19 @@ class SoftwareManifest(BaseModel):
     programming_languages: TextList = Field(default_factory=list)
     operating_systems: TextList = Field(default_factory=list)
     requirements: TextList = Field(default_factory=list)
+    # How it is run and built (CodeMeta's runtimePlatform, applicationCategory, releaseNotes, buildInstructions, contIntegration).
+    runtime_platform: TextList = Field(default_factory=list)
+    application_category: Text = None
+    release_notes: Text = None
+    build_instructions: Text = None
+    continuous_integration: Text = None
+    # How to install and use it, how to contribute and what hardware it needs: they go to the README of the record.
+    installation: Text = None
+    usage: Text = None
+    contributing: Text = None
+    hardware: TextList = Field(default_factory=list)
+    # Who holds the rights, for the copyright of the record (as in the other products).
+    copyright_holders: TextList = Field(default_factory=list)
     grants: list[Grant] = Field(default_factory=list)
     related_publications: list[Publication] = Field(default_factory=list)
     related_works: list[product.ProductRelatedWork] = Field(default_factory=list)
@@ -112,6 +125,13 @@ def _names(value: Any) -> list[str]:
     return found
 
 
+# The text fields of codemeta.json that ``software.yaml`` has too, by the name here and there.
+_CODEMETA_TEXTS = {
+    "application_category": "applicationCategory", "release_notes": "releaseNotes", "build_instructions": "buildInstructions",
+    "continuous_integration": "contIntegration",
+}
+
+
 def read_codemeta(directory: Path) -> dict:
     """The technical data of a ``codemeta.json`` the repository already has.
 
@@ -136,6 +156,8 @@ def read_codemeta(directory: Path) -> dict:
         "keywords": normalize_keywords(keywords) if keywords else [],
         "issue_tracker": data.get("issueTracker") if isinstance(data.get("issueTracker"), str) else None,
         "development_status": data.get("developmentStatus") if isinstance(data.get("developmentStatus"), str) else None,
+        "runtime_platform": _names(data.get("runtimePlatform")),
+        **{key: data.get(name) for key, name in _CODEMETA_TEXTS.items() if isinstance(data.get(name), str)},
     }
     return {key: value for key, value in found.items() if value}
 
@@ -147,7 +169,8 @@ def citation_extras(data: dict) -> dict:
         data: The parsed CITATION.cff.
 
     Returns:
-        ``keywords``, ``contact`` (a list of names) and ``references`` (citation and DOI each), when it has them.
+        ``keywords``, ``contact`` (a list of names) and ``references`` (citation and DOI each) and, for a reference that is software or a dataset with a DOI,
+        a ``related_works`` entry of that kind, when it has them.
 
     Examples:
         >>> citation_extras({"keywords": ["a", "b"], "contact": [{"given-names": "Ana", "family-names": "Ruiz"}],
@@ -166,6 +189,7 @@ def citation_extras(data: dict) -> dict:
     if contacts:
         found["contact"] = contacts
     references = []
+    related_works: list[dict[str, str]] = []
     for entry in data.get("references") or []:
         if not isinstance(entry, dict) or not entry.get("title"):
             continue
@@ -181,9 +205,15 @@ def citation_extras(data: dict) -> dict:
         reference = {"citation": f"{who}{year}. {entry['title']}".strip(". ").replace("  ", " ") if who else str(entry["title"])}
         if entry.get("doi"):
             reference["doi"] = str(entry["doi"])
+            if entry.get("type") in ("software", "dataset"):
+                # Not a publication: Zenodo shows the kind of what is cited, so it is a related work of that kind.
+                related_works.append({"identifier": str(entry["doi"]), "relation": "references", "resource_type": entry["type"]})
+                continue
         references.append(reference)
     if references:
         found["references"] = references
+    if related_works:
+        found["related_works"] = related_works
     return found
 
 
@@ -200,14 +230,17 @@ def merge(cff: dict, codemeta: dict, manifest: SoftwareManifest) -> dict:
     """
     out: dict[str, Any] = {**{k: v for k, v in codemeta.items() if v}, **{k: v for k, v in cff.items() if v}}
     given = manifest.model_dump(exclude_none=True, exclude_defaults=True)
-    for key in ("title", "description", "version", "homepage", "documentation_url", "issue_tracker", "development_status", "language"):
+    for key in (
+        "title", "description", "version", "homepage", "documentation_url", "issue_tracker", "development_status", "language",
+        *_CODEMETA_TEXTS, "installation", "usage", "contributing",
+    ):
         if given.get(key):
             out[key] = given[key]
     if given.get("repository"):
         out["repository_code"] = given["repository"]
     if given.get("license"):
         out["license"] = {"id": given["license"], "name": given["license"], "url": ""}
-    for key in ("keywords", "programming_languages", "operating_systems", "requirements", "authors", "contributors", "grants", "related_works"):
+    for key in ("keywords", "programming_languages", "operating_systems", "requirements", "runtime_platform", "hardware", "copyright_holders", "authors", "contributors", "grants", "related_works"):
         if given.get(key):
             out[key] = given[key]
     if given.get("related_publications"):
@@ -231,6 +264,34 @@ def _spdx_url(license_id: str) -> str:
         'https://spdx.org/licenses/MIT'
     """
     return f"https://spdx.org/licenses/{license_id}"
+
+
+def readme_url(repository: Optional[str], tag: Optional[str]) -> Optional[str]:
+    """Where the README of the version is: in the repository, at its tag.
+
+    Args:
+        repository: The address of the repository.
+        tag: The git tag of the version.
+
+    Returns:
+        The address on GitHub or GitLab; None for another host or without a tag, where it would be a guess.
+
+    Examples:
+        >>> readme_url("https://github.com/o/r.git", "v1.0.0")
+        'https://github.com/o/r/blob/v1.0.0/README.md'
+        >>> readme_url("https://gitlab.com/o/r", "1.0")
+        'https://gitlab.com/o/r/-/blob/1.0/README.md'
+        >>> readme_url("https://example.org/r", "1.0"), readme_url("https://github.com/o/r", None)
+        (None, None)
+    """
+    if not (repository and tag):
+        return None
+    base = repository.removesuffix(".git").rstrip("/")
+    if "github.com/" in base:
+        return f"{base}/blob/{tag}/README.md"
+    if "gitlab." in base:
+        return f"{base}/-/blob/{tag}/README.md"
+    return None
 
 
 def build_codemeta(metadata: dict) -> str:
@@ -264,6 +325,9 @@ def build_codemeta(metadata: dict) -> str:
         ("url", metadata.get("homepage")), ("keywords", metadata.get("keywords")),
         ("programmingLanguage", metadata.get("programming_languages")), ("operatingSystem", metadata.get("operating_systems")),
         ("softwareRequirements", metadata.get("requirements")), ("inLanguage", metadata.get("language")),
+        ("runtimePlatform", metadata.get("runtime_platform")),
+        ("readme", readme_url(metadata.get("repository_code"), metadata.get("release_tag"))),
+        *[(name, metadata.get(key)) for key, name in _CODEMETA_TEXTS.items()],
     ):
         if value:
             data[key] = value

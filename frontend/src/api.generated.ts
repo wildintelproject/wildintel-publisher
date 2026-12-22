@@ -5194,10 +5194,18 @@ export interface components {
          * @description What the user fills in of the metadata.
          */
         UpdateMetadataRequest: {
+            /** Application Category */
+            application_category?: string | null;
             /** Authors */
             authors?: components["schemas"]["ProductAuthor"][] | null;
+            /** Build Instructions */
+            build_instructions?: string | null;
             /** Contact */
             contact?: components["schemas"]["ProductAuthor"][] | null;
+            /** Continuous Integration */
+            continuous_integration?: string | null;
+            /** Contributing */
+            contributing?: string | null;
             /** Contributors */
             contributors?: components["schemas"]["ProductContributor"][] | null;
             /** Description */
@@ -5208,10 +5216,14 @@ export interface components {
             documentation_url?: string | null;
             /** Grants */
             grants?: components["schemas"]["ProductGrant"][] | null;
+            /** Hardware */
+            hardware?: string[] | null;
             /** Homepage */
             homepage?: string | null;
             /** Input Dir */
             input_dir: string;
+            /** Installation */
+            installation?: string | null;
             /** Issue Tracker */
             issue_tracker?: string | null;
             /** Keywords */
@@ -5227,14 +5239,20 @@ export interface components {
             references?: components["schemas"]["ProductReference"][] | null;
             /** Related Works */
             related_works?: components["schemas"]["ProductRelatedWork"][] | null;
+            /** Release Notes */
+            release_notes?: string | null;
             /** Repository Code */
             repository_code?: string | null;
             /** Requirements */
             requirements?: string[] | null;
+            /** Runtime Platform */
+            runtime_platform?: string[] | null;
             /** Session Task Id */
             session_task_id?: string | null;
             /** Title */
             title?: string | null;
+            /** Usage */
+            usage?: string | null;
             /** Version */
             version?: string | null;
         };

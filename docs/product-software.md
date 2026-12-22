@@ -81,7 +81,24 @@ related_publications:
   - {citation: "Paper.", doi: 10.5281/zenodo.3908559}
 related_works:                      # datasets, models, a paper… of the ecosystem
   - {identifier: 10.5281/zenodo.123456, relation: isSupplementedBy, resource_type: dataset}
+  - {identifier: 10.5281/zenodo.3908559, relation: requires, resource_type: software}   # a dependency
+# How it is run and built (the names of CodeMeta, which they go to):
+runtime_platform: [Python 3.11]
+application_category: Research software
+release_notes: https://example.org/CHANGELOG.md
+build_instructions: https://example.org/install
+continuous_integration: https://example.org/actions
+# For the README and the page of the record:
+installation: pip install my-tool
+usage: my-tool drawing.png
+contributing: Open an issue first.
+hardware: [4 GB of memory]
+copyright_holders: [Some institute]
 ```
+
+A reference of `CITATION.cff` that is of type `software` or `dataset` and has a DOI is a related work of that kind
+(`References`), not a publication. A dependency is better said in `related_works` with the relation `requires`.
+`codemeta.json` also gets `readme`, the address of the README at the tag of the version, on GitHub and GitLab.
 
 The relations and the kinds of work (`resource_type`) are those of the [DataCite Metadata Schema](https://schema.datacite.org/).
 If the remote of the clone has a user and a token in its address, they are removed before anything is written.
@@ -94,6 +111,20 @@ tag of the version (`IsSupplementTo`; the tag is found as in the next section), 
 each of `related_works`. Beside the README the record has a generated `codemeta.json` (CodeMeta 3.0) with the technical data that
 Zenodo has no field for: programming language, operating systems, requirements, authors with their ORCID and ROR, funding, issue
 tracker and status. A `codemeta.json` of your own stays in the code; the one beside the README is the generated one.
+
+### What the record holds, and how it is cited
+
+The record archives the code: it holds a zip of the repository at the version (without its `.git`), so that the DOI names an
+artifact that exists even if the repository changes or disappears. The web app has always done it; the command line does it
+now too (before, `zenodo prepare` only cited the repository, and `--no-self-contained` still does that).
+
+It is cited as software: `CITATION.cff` has `type: software` and the citation of the README says `[Computer software]`, as the
+APA style does for a program; an AI model is cited the same way. The description of the record gets the requirements, the
+installation and what the zip holds, for the page that shows it when the README does not render.
+
+A link to the documentation that is on a branch (`.../tree/main/docs`) is changed to the tag of the version in the record
+(`.../tree/v1.0.0/docs`), so that it shows what that version had. Any other address is left as it is: use one that does not
+change.
 
 ### Which commit gets published
 
@@ -170,3 +201,6 @@ other product types.
 - [SPDX license list](https://spdx.org/licenses/): the identifiers of `license`.
 - [Crossref Funder Registry](https://www.crossref.org/services/funder-registry/): the DOIs of the funders of `grants`.
 - [ROR](https://ror.org/) and [ORCID](https://orcid.org/): the identifiers of the affiliations and of the authors.
+- [The FAIR4RS principles](https://doi.org/10.1038/s41597-022-01710-x) and [Software Citation Principles](https://doi.org/10.7717/peerj-cs.86): why the code is archived and the software is cited as software.
+- [APA Style: software references](https://apastyle.apa.org/style-grammar-guidelines/references/examples/software-references): `[Computer software]` in the citation.
+- [Zenodo: software and GitHub](https://help.zenodo.org/docs/github/): a record per release with the code archived.

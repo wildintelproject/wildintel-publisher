@@ -103,3 +103,58 @@ def test_the_zenodo_record_of_software_has_its_type_roles_and_relations():
 
 def test_the_credentials_of_a_clone_never_reach_a_record():
     assert public_url("https://user:token@github.com/o/r.git") == "https://github.com/o/r.git"
+
+
+def test_a_software_is_cited_as_computer_software_and_a_dataset_as_a_data_set(tmp_path: Path) -> None:
+    from wildintel_publisher.modules.products.domain.citation import format_apa_citation
+    from wildintel_publisher.modules.products.infrastructure import common
+    kwargs = dict(authors=[{"name": "A"}], title="T", version="1", date_released="2026-01-02", publisher="Zenodo", url="https://x")
+    assert "[Computer software]" in format_apa_citation(**kwargs, product_type="software")
+    assert "[Computer software]" in format_apa_citation(**kwargs, product_type="ai_model")
+    assert "[Data set]" in format_apa_citation(**kwargs, product_type="yolo")
+    template = Path(__file__).resolve().parents[2] / "templates" / "common" / "CITATION.cff.j2"
+    for kind, expected in (("software", "software"), ("yolo", "dataset")):
+        out = tmp_path / kind
+        out.mkdir()
+        common.write_citation(
+            template, out, title="T", message="m", authors=[{"name": "A"}], version="1", date_released="2026-01-02",
+            license_id="MIT", repository_code=None, publisher={"name": "P"}, product_type=kind,
+        )
+        text = (out / "CITATION.cff").read_text()
+        assert text.count(f'type: "{expected}"') == 2  # the file and its preferred-citation
+
+
+def test_the_new_keys_of_software_yaml_reach_the_metadata_the_codemeta_and_the_readme(tmp_path: Path) -> None:
+    repo = _repo(tmp_path, manifest=(
+        "runtime_platform: [Python 3.11]\napplication_category: Research software\nrelease_notes: https://x/notes\n"
+        "build_instructions: https://x/build\ncontinuous_integration: https://x/ci\ninstallation: pip install tool\n"
+        "usage: tool --help\ncontributing: Open an issue.\nhardware: [4 GB of memory]\ncopyright_holders: [Some institute]\n"
+    ))
+    meta = SoftwareAdapter(lambda *_: None).extract_metadata(repo)
+    assert meta["runtime_platform"] == ["Python 3.11"] and meta["hardware"] == ["4 GB of memory"]
+    assert meta["copyright_holders"] == ["Some institute"] and meta["installation"] == "pip install tool"
+    codemeta = json.loads(software_manifest.build_codemeta({**meta, "release_tag": "v1.0.0"}))
+    assert codemeta["runtimePlatform"] == ["Python 3.11"] and codemeta["applicationCategory"] == "Research software"
+    assert codemeta["releaseNotes"] == "https://x/notes" and codemeta["buildInstructions"] == "https://x/build"
+    assert codemeta["contIntegration"] == "https://x/ci"
+    assert codemeta["readme"] == "https://github.com/o/r/blob/v1.0.0/README.md"
+
+
+def test_a_software_or_dataset_reference_of_citation_cff_is_a_related_work_of_that_kind() -> None:
+    found = software_manifest.citation_extras({"references": [
+        {"type": "software", "title": "YOLO", "doi": "10.5281/zenodo.1"}, {"type": "article", "title": "Paper", "doi": "10.1/p"},
+    ]})
+    assert found["related_works"] == [{"identifier": "10.5281/zenodo.1", "relation": "references", "resource_type": "software"}]
+    assert [r["doi"] for r in found["references"]] == ["10.1/p"]
+
+
+def test_the_page_of_the_record_says_what_it_needs_and_what_it_holds(tmp_path: Path) -> None:
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "software.zip").write_bytes(b"")
+    (out / "metadata.json").write_text(json.dumps({
+        "product_type": "software", "title": "T", "description": "D", "version": "1", "license": {"id": "MIT", "name": "MIT", "url": ""},
+        "authors": [{"name": "A"}], "requirements": ["Python >= 3.11"], "installation": "pip install <tool>",
+    }), encoding="utf-8")
+    html = SoftwareAdapter(lambda *_: None).record_summary(out)
+    assert "Python &gt;= 3.11" in html and "pip install &lt;tool&gt;" in html and "<code>software.zip</code>" in html
