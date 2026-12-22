@@ -41,6 +41,7 @@ from wildintel_publisher.modules.products.domain.envelope import (
     CAMTRAPDP,
     DEFAULT_IMAGE_TIMEOUT,
     SOFTWARE,
+    require_release_tag,
     YOLO,
 )
 from wildintel_publisher.modules.products.domain.limits import gb_to_bytes
@@ -156,6 +157,7 @@ class B2ShareUseCases(B2ShareService):
         export = self._export
         meta = export.metadata(input_dir)
         product_type = meta["product_type"]
+        require_release_tag(meta)
         if self_contained is None:
             # A software application is archived with its code: a record that only cites a repository is lost with it.
             self_contained = product_type == SOFTWARE or (product_type == CAMTRAPDP and not hfh_repo_id)

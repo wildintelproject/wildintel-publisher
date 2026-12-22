@@ -1368,6 +1368,7 @@ async function reachPublishStepSoftware() {
     title: 'My Software', description: 'A software application.', version: '1.0',
     license: { id: 'MIT', name: 'MIT', url: '' },
     authors: [{ name: 'Alice', affiliation: '' }],
+    checked_out_tag: 'v1.0',
   })
   mockedApi.softwareCloneStart.mockResolvedValue({ task_id: 'clone-task-1' })
   mockedApi.softwareCloneStatus.mockResolvedValue({
@@ -1499,7 +1500,7 @@ describe('WizardPage metadata errors', () => {
     expect(await screen.findByText('Saved.')).toBeInTheDocument()
   })
 
-  it('warns when no git tag matches CITATION.cff\'s version', async () => {
+  it('does not let a software without a tag for its version go on', async () => {
     mockedApi.generateProductMetadata.mockResolvedValue({
       title: 'My Software', description: 'A software application.', version: '9.9.9',
       license: { id: 'MIT', name: 'MIT', url: '' },
@@ -1508,9 +1509,10 @@ describe('WizardPage metadata errors', () => {
     })
     await reachConfirmPackageSoftware()
 
-    expect(await screen.findByText(/no git tag matches/i)).toBeInTheDocument()
-    expect(screen.getAllByText('9.9.9')).toHaveLength(2) // shown both in "Version" and the warning itself
+    expect(await screen.findByRole('alert', { name: '' })).toHaveTextContent(/no git tag matches version 9\.9\.9/i)
+    expect(screen.getByText(/published only at the tag of its version/i)).toBeInTheDocument()
     expect(screen.queryByText(/^checked out tag/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^next$/i })).toBeDisabled()
   })
 })
 
@@ -2744,6 +2746,7 @@ describe('WizardPage image gallery', () => {
     expect(go).toBeDisabled()
     await userEvent.type(screen.getByLabelText(/^Description/), 'Pictures.')
     await userEvent.type(screen.getByLabelText(/^License/), 'CC-BY-4.0')
+    await userEvent.click(screen.getByRole('tab', { name: /Credits & Rights/ }))
     await userEvent.type(screen.getByLabelText('Name of author 1'), 'Ana')
     await userEvent.click(go)
 

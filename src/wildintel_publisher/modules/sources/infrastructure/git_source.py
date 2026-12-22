@@ -49,8 +49,29 @@ class GitCli(GitRepositories):
             raise SourceError(f"git clone failed for {url!r}: {(exc.stderr or '').strip() or exc}") from exc
 
 
+def _has_local_tag(repo_dir: Path, tag: str, timeout: int) -> bool:
+    """Whether the repository already has a tag.
+
+    Args:
+        repo_dir: The repository.
+        tag: The name of the tag.
+        timeout: Seconds to wait.
+
+    Returns:
+        True if it has it.
+    """
+    try:
+        subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}"],
+            cwd=repo_dir, check=True, capture_output=True, timeout=timeout, env=_environment(),
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return True
+
+
 def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAULT_TIMEOUT) -> Optional[str]:
-    """Moves a shallow clone to the tag of a version, if the remote has one.
+    """Moves a shallow clone to the tag of a version, if the remote or the repository itself has one.
 
     It tries ``version`` and then ``v<version>``, the two usual names of the tag of a version. Only that tag is fetched. With
     neither, the clone is left as it was.
@@ -61,7 +82,7 @@ def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAUL
         timeout: Seconds to wait for each command.
 
     Returns:
-        The tag checked out, or None if the remote has neither.
+        The tag checked out, or None if there is neither.
 
     Raises:
         SourceError: the tag was fetched but can't be checked out.
@@ -73,7 +94,9 @@ def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAUL
                 cwd=repo_dir, check=True, capture_output=True, text=True, timeout=timeout, env=_environment(),
             )
         except (OSError, subprocess.SubprocessError):
-            continue
+            # Not on the remote (or no remote): a repository that was given as a folder may have the tag itself.
+            if not _has_local_tag(repo_dir, candidate, timeout):
+                continue
         try:
             subprocess.run(
                 ["git", "checkout", candidate],

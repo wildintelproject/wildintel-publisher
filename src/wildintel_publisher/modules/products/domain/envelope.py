@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Literal
 
+from wildintel_publisher.shared.errors import InvalidProduct
+
 METADATA_FILENAME = "metadata.json"
 CHECKSUM_FILENAME = "checksums-sha256.txt"
 # Seconds to fetch one image.
@@ -56,6 +58,36 @@ RECORD_FILENAMES = {"hfh_record.json", "zenodo_record.json", "b2share_record.jso
 # one field allowed to stay null indefinitely (only set once a repo
 # publishes in mirror mode — see write_homepage), never something to block on.
 REQUIRED_METADATA_FIELDS = ("title", "description", "version", "license", "authors")
+
+
+def require_release_tag(data: dict) -> None:
+    """A software application is published only at a git tag of its version.
+
+    The record is related to the repository at that tag, its documentation link is fixed to it and the code it archives is of that
+    version: without one, what would be published is whatever the default branch holds that day.
+
+    Args:
+        data: The metadata of the product.
+
+    Raises:
+        InvalidProduct: it is a software application and no git tag matches its version.
+
+    Examples:
+        >>> require_release_tag({"product_type": "software", "version": "1.2.0", "release_tag": "v1.2.0"})
+        >>> require_release_tag({"product_type": "yolo"})
+        >>> require_release_tag({"product_type": "software", "version": "1.2.0"})
+        Traceback (most recent call last):
+        ...
+        wildintel_publisher.shared.errors.InvalidProduct: The software has no git tag for version 1.2.0 (1.2.0 or v1.2.0 were looked for). Tag the release in the repository and read it again.
+    """
+    if data.get("product_type") != SOFTWARE or data.get("release_tag"):
+        return
+    version = data.get("version")
+    looked = f"{version} or v{version}" if version else "none: it has no version"
+    raise InvalidProduct(
+        f"The software has no git tag for version {version or '(none)'} ({looked} were looked for). "
+        "Tag the release in the repository and read it again."
+    )
 
 
 def missing_required_fields(data: dict) -> list[str]:

@@ -158,3 +158,18 @@ def test_the_page_of_the_record_says_what_it_needs_and_what_it_holds(tmp_path: P
     }), encoding="utf-8")
     html = SoftwareAdapter(lambda *_: None).record_summary(out)
     assert "Python &gt;= 3.11" in html and "pip install &lt;tool&gt;" in html and "<code>software.zip</code>" in html
+
+
+def test_a_software_without_a_tag_for_its_version_cannot_be_prepared_but_another_product_can() -> None:
+    from wildintel_publisher.modules.products.domain.envelope import require_release_tag
+    require_release_tag({"product_type": "software", "version": "1.0.0", "release_tag": "v1.0.0"})
+    require_release_tag({"product_type": "yolo", "version": "1.0"})
+    with pytest.raises(InvalidProduct, match=r"no git tag for version 1\.0\.0 \(1\.0\.0 or v1\.0\.0"):
+        require_release_tag({"product_type": "software", "version": "1.0.0"})
+    with pytest.raises(InvalidProduct, match="no git tag"):
+        require_release_tag({"product_type": "software"})
+
+
+def test_the_tag_is_a_required_check_of_a_software() -> None:
+    from wildintel_publisher.modules.products.domain.completeness import CHECKS, Level
+    assert any(c.key == "release_tag" and c.level is Level.REQUIRED for c in CHECKS["software"])
