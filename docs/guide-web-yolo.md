@@ -52,7 +52,7 @@ in](product-yolo.md#2-raw-dataset-layout)). This step has three parts, like the 
 
 ## 3. Confirm the package and its description
 
-The metadata step is made of steps, like the folder step: **1. What are you publishing?**
+The metadata step is made of steps, like the source step: **1. What are you publishing?**
 and, last, **Review metadata**. Each stays locked until the one before it is done; once it is,
 it shows a summary of what you answered and a pencil to change it.
 
