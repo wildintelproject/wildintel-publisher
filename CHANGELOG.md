@@ -52,6 +52,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- Image gallery: `thumbnails: {size: 256}` in `gallery.yaml` adds a small JPEG of each image under `thumbnails/` in the publication, without EXIF data. The editor has the field (#183).
 - AI model: `code_license` says the license of the code apart from that of the weights, and the model card names each (weights, code, base model). The record is related to its base model as `isDerivedFrom` when `base_model.url` is a DOI or a web address. The editor takes the code license (#182).
 - Image gallery: the images, `catalog.csv` and `gallery.yaml` are checked against each other (rows without image, images without row, repeated `image_id`, dates outside the period, exact GPS left in the EXIF when the coordinates are hidden, licenses that the record cannot carry). The result is the **Checks** section of `quality_report.md` and warnings when preparing (#181).
 - Web: the step to choose repositories shows how complete the description of a software, an AI model or an image gallery is at each level (required, recommended, advanced) and what it lacks, from the new `GET /api/product/completeness`. It is advice: it never blocks (#179).

@@ -208,3 +208,51 @@ def test_generalized_coordinates_are_rounded_in_the_published_catalog_the_zip_an
     adapter.prepare(gallery, out, mirror=True, image_timeout=1)
     adapter.write_documentation(out)
     assert "still carry" not in (out / "quality_report.md").read_text()
+
+
+def _zip_names(gallery: Path, tmp_path: Path) -> list[str]:
+    import zipfile
+    zip_path = tmp_path / "g.zip"
+    ImageGalleryAdapter().bundle_local_zip(gallery, tmp_path / "out", zip_path, embed_images=True)
+    with zipfile.ZipFile(zip_path) as zf:
+        return sorted(zf.namelist())
+
+
+def test_thumbnails_are_in_the_zip_only_when_asked_for_and_are_small_and_without_gps(gallery: Path, tmp_path: Path) -> None:
+    import io
+    import zipfile
+    assert not [n for n in _zip_names(gallery, tmp_path) if n.startswith("thumbnails/")]
+
+    Image.new("RGB", (800, 400), "green").save(gallery / "images" / "wide.jpg")
+    _with_gps(gallery / "images" / "circle.jpg")
+    (gallery / "gallery.yaml").write_text("thumbnails:\n  size: 100\n", encoding="utf-8")
+    names = _zip_names(gallery, tmp_path)
+    assert [n for n in names if n.startswith("thumbnails/")] == [
+        "thumbnails/circle.jpg", "thumbnails/square.jpg", "thumbnails/triangle.jpg", "thumbnails/wide.jpg",
+    ]
+    with zipfile.ZipFile(tmp_path / "g.zip") as zf:
+        wide = Image.open(io.BytesIO(zf.read("thumbnails/wide.jpg")))
+        circle = Image.open(io.BytesIO(zf.read("thumbnails/circle.jpg")))
+        assert wide.format == "JPEG" and wide.size == (100, 50)
+        assert not circle.getexif().get_ifd(0x8825) and not circle.getexif().get(0x010F)
+        assert zf.read("images/circle.jpg") != zf.read("thumbnails/circle.jpg")
+
+
+def test_the_thumbnails_of_a_prepared_publication_do_not_touch_the_originals(gallery: Path, tmp_path: Path) -> None:
+    (gallery / "gallery.yaml").write_text("thumbnails: {}\n", encoding="utf-8")
+    before = sorted(p.relative_to(gallery).as_posix() for p in gallery.rglob("*"))
+    out = tmp_path / "out"
+    ImageGalleryAdapter().prepare(gallery, out, mirror=True, image_timeout=1)
+    assert sorted(p.relative_to(gallery).as_posix() for p in gallery.rglob("*")) == before
+    made = sorted(p.name for p in (out / "thumbnails").rglob("*") if p.is_file())
+    assert made == ["circle.jpg", "square.jpg", "triangle.jpg"]
+    assert max(Image.open(out / "thumbnails" / n).size[0] for n in made) <= 256
+
+
+def test_a_file_that_is_not_an_image_has_no_thumbnail_and_a_size_out_of_range_is_refused(gallery: Path, tmp_path: Path) -> None:
+    (gallery / "images" / "broken.png").write_bytes(b"not an image")
+    (gallery / "gallery.yaml").write_text("thumbnails:\n  size: 64\n", encoding="utf-8")
+    assert "thumbnails/broken.jpg" not in _zip_names(gallery, tmp_path)
+    (gallery / "gallery.yaml").write_text("thumbnails:\n  size: 5\n", encoding="utf-8")
+    with pytest.raises(InvalidProduct):
+        ImageGalleryAdapter().validate(gallery)
