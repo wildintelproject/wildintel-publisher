@@ -41,7 +41,7 @@ images, and that the label files are well formed. Anything wrong is shown with i
 
 ### 2.2 Choose the checks
 
-Deeper checks over every image and label file, each one set to **Skip**, **Warn** (shows the problems but lets you
+Deeper checks over every image and label file, and over the images themselves, each one set to **Skip**, **Warn** (shows the problems but lets you
 continue) or **Must pass** (blocks you until it passes):
 
 | Check | Default | What it means |
@@ -50,8 +50,11 @@ continue) or **Must pass** (blocks you until it passes):
 | Every label file has an image | Warn | A label file with no image of the same name in its split has nothing to describe, and is published as it is. |
 | Every declared class appears in the labels | Warn | A class listed in `data.yaml` that no label uses has no examples to learn from. It is only a warning because a class such as *Empty* may have no boxes on purpose. |
 | Every label uses a declared class | Must pass | A label with a class id that `data.yaml` does not list cannot be published. |
+| No image is in more than one split | Warn | The same image in `train` and in `val` or `test` means the evaluation sees what the model trained on, so its numbers look better than they are. Images are compared by their content, whatever their names. |
+| No image is repeated inside a split | Warn | The same image twice in a split weighs more in the training and counts twice in the evaluation. |
+| No image has a look-alike in another split | Skip | Photos that look alike without being identical, such as a burst of the same animal shared out between splits, leak as well. It decodes every image, so it takes longer, and it can flag photos that merely look similar. Turn it on when the photos come in bursts. |
 
-All four start as in the table; change any of them before running the checks.
+All of them start as in the table; change any of them before running the checks. How the three that read the images work is explained in [Content checks](product-yolo.md#content-checks).
 
 ![Choosing the checks](img/web/yolo-source-checks.png)
 

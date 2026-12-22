@@ -83,9 +83,13 @@ describe('YoloFolderSteps', () => {
     expect(await screen.findByText('Every check passed.')).toBeInTheDocument()
     expect(screen.getByLabelText('Summary')).toHaveTextContent('Checks run')
     expect(screen.getAllByText('Skipped').length).toBeGreaterThan(0)  // a check with no result is shown as skipped
-    expect(mockedApi.yoloDeepChecks).toHaveBeenCalledWith('/work', ['orphan_labels', 'class_use', 'class_ids'], 't1', {
-      image_labels: 'skip', orphan_labels: 'warn', class_use: 'warn', class_ids: 'must',
-    })
+    // The one that decodes every image (look-alikes) starts skipped, and so is not run.
+    expect(mockedApi.yoloDeepChecks).toHaveBeenCalledWith(
+      '/work', ['orphan_labels', 'class_use', 'class_ids', 'split_leakage', 'repeated_images'], 't1', {
+        image_labels: 'skip', orphan_labels: 'warn', class_use: 'warn', class_ids: 'must',
+        split_leakage: 'warn', repeated_images: 'warn', near_duplicates: 'skip',
+      },
+    )
     expect(screen.getByRole('link', { name: 'Download report' })).toHaveAttribute('href', '/api/reports/r1/download?format=csv')
     await userEvent.click(screen.getByRole('button', { name: 'Continue to the metadata' }))
     expect(onContinue).toHaveBeenCalled()

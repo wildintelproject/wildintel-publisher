@@ -1006,3 +1006,112 @@ def test_extract_metadata_ignores_an_invalid_collection_period_without_losing_th
     metadata = YoloAdapter().extract_metadata(root)
     assert metadata["collection_period"] is None
     assert metadata["title"] == "Kept"
+
+
+def _picture(path, seed: int, *, size: int = 64, noise: int = 0):
+    """A real image whose look depends on the seed; ``noise`` shifts every pixel, as a recompression would, a little."""
+    import random
+
+    from PIL import Image
+
+    rng = random.Random(seed)
+    # Large blocks of random brightness: two seeds give pictures that look nothing alike.
+    blocks = [rng.randrange(256) for _ in range(64)]
+    picture = Image.new("L", (size, size))
+    step = size // 8
+    picture.putdata([min(255, blocks[(y // step) * 8 + x // step] + noise) for y in range(size) for x in range(size)])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    picture.save(path, "PNG")
+    return path
+
+
+def _dataset_of_pictures(root, layout: dict) -> object:
+    """A dataset whose images are given as {split: {name: (seed, noise)}}."""
+    for split, images in layout.items():
+        for name, (seed, noise) in images.items():
+            _picture(root / "images" / split / name, seed, noise=noise)
+    (root / "data.yaml").write_text(
+        yaml.safe_dump({"train": "images/train", "val": "images/val", "nc": 1, "names": ["cat"]}), encoding="utf-8",
+    )
+    return root
+
+
+def test_the_same_image_in_two_splits_is_leakage(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
+
+    root = _dataset_of_pictures(tmp_path / "yolo", {
+        "train": {"a.png": (1, 0), "b.png": (2, 0)}, "val": {"c.png": (1, 0), "d.png": (3, 0)},
+    })
+
+    [result] = yolo_adapter.run_deep_checks(root, ["split_leakage"])
+
+    assert not result["ok"] and result["total"] == 1
+    assert result["failures"] == ["images/train/a.png = images/val/c.png"]
+    assert "1 image(s) appear in more than one split" in result["message"]
+
+
+def test_different_images_in_each_split_are_not_leakage(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
+
+    root = _dataset_of_pictures(tmp_path / "yolo", {"train": {"a.png": (1, 0)}, "val": {"c.png": (2, 0)}})
+
+    [result] = yolo_adapter.run_deep_checks(root, ["split_leakage"])
+
+    assert result["ok"] and result["failures"] == []
+    assert result["message"] == "No image appears in more than one split (2 images compared)."
+
+
+def test_the_same_image_twice_in_a_split_is_a_repeat_and_not_leakage(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
+
+    root = _dataset_of_pictures(tmp_path / "yolo", {"train": {"a.png": (1, 0), "b.png": (1, 0)}, "val": {"c.png": (2, 0)}})
+
+    results = {r["check"]: r for r in yolo_adapter.run_deep_checks(root, ["split_leakage", "repeated_images"])}
+
+    assert results["split_leakage"]["ok"]
+    assert results["repeated_images"]["failures"] == ["images/train/a.png = images/train/b.png"]
+
+
+def test_a_look_alike_in_another_split_is_found_but_a_different_image_is_not(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
+
+    root = _dataset_of_pictures(tmp_path / "yolo", {
+        "train": {"burst1.png": (7, 0), "other.png": (8, 0)}, "val": {"burst2.png": (7, 6), "unrelated.png": (9, 0)},
+    })
+
+    [result] = yolo_adapter.run_deep_checks(root, ["near_duplicates"])
+
+    assert not result["ok"]
+    assert [f.split(" ~ ")[0] for f in result["failures"]] == ["images/train/burst1.png", "images/val/burst2.png"]
+    assert all("bit" in f for f in result["failures"])
+    assert "2 of 4 images have a look-alike in another split" in result["message"]
+
+
+def test_an_exact_copy_is_leakage_and_not_a_look_alike(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
+
+    root = _dataset_of_pictures(tmp_path / "yolo", {"train": {"a.png": (4, 0)}, "val": {"b.png": (4, 0)}})
+
+    results = {r["check"]: r for r in yolo_adapter.run_deep_checks(root, ["split_leakage", "near_duplicates"])}
+
+    assert not results["split_leakage"]["ok"] and results["near_duplicates"]["ok"]
+
+
+def test_an_image_that_cannot_be_read_is_left_out_and_said(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
+
+    root = _dataset_of_pictures(tmp_path / "yolo", {"train": {"a.png": (1, 0)}, "val": {"b.png": (2, 0)}})
+    (root / "images" / "val" / "broken.jpg").write_bytes(b"not an image")
+
+    [result] = yolo_adapter.run_deep_checks(root, ["near_duplicates"])
+
+    assert result["ok"] and "1 image(s) could not be read and were left out" in result["message"]
+
+
+def test_the_three_content_checks_are_known_and_start_as_the_assistant_proposes(tmp_path):
+    from wildintel_publisher.modules.flows.domain.flow import DEFAULT_CHECKS
+    from wildintel_publisher.modules.products.infrastructure import yolo_adapter
+
+    assert {"split_leakage", "repeated_images", "near_duplicates"} <= set(yolo_adapter.DEEP_CHECKS)
+    assert set(DEFAULT_CHECKS) == set(yolo_adapter.DEEP_CHECKS)
+    assert [DEFAULT_CHECKS[c] for c in ("split_leakage", "repeated_images", "near_duplicates")] == ["warn", "warn", "skip"]

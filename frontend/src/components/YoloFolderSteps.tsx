@@ -74,6 +74,12 @@ const DEEP_CHECKS: { id: string; unit: { one: string; many: string }; label: str
     description: 'A class listed in data.yaml that no label uses has no examples to learn from' },
   { id: 'class_ids', unit: { one: 'label line', many: 'label lines' }, label: 'Every label uses a declared class', defaultStrictness: 'must',
     description: 'A label with a class id that data.yaml does not list cannot be published' },
+  { id: 'split_leakage', unit: { one: 'image', many: 'images' }, label: 'No image is in more than one split', defaultStrictness: 'warn',
+    description: 'The same image in train and in val or test: the evaluation then sees what the model trained on, and its numbers look better than they are' },
+  { id: 'repeated_images', unit: { one: 'image', many: 'images' }, label: 'No image is repeated inside a split', defaultStrictness: 'warn',
+    description: 'The same image twice in a split weighs more in the training and counts twice in the evaluation' },
+  { id: 'near_duplicates', unit: { one: 'image', many: 'images' }, label: 'No image has a look-alike in another split', defaultStrictness: 'skip',
+    description: 'Photos that look alike (a burst of the same animal) shared out between splits leak as well. It decodes every image, so it takes longer, and it can flag photos that merely look similar' },
 ]
 
 interface Props {
@@ -356,7 +362,7 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
                         : DEEP_CHECKS.some((c) => strictness[c.id] === 'must') ? 'The ones set to Must pass passed, so you can continue.' : 'None is set to Must pass, so you can continue.'
                     }</>}
             </Notice>
-            <div className="max-h-[26rem] overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-700 mb-3">
+            <div className="max-h-[36rem] overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-700 mb-3">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-zinc-50 dark:bg-zinc-800 text-xs font-medium text-zinc-500 dark:text-zinc-400">
