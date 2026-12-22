@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Review of the pull requests by CodeRabbit. What it says is a hypothesis to check (reproduce it with a test), not an
+# order: see .github/copilot-instructions.md for what to know about this repo.
+language: "en-US"
+tone_instructions: "Direct and concrete. Say what fails and with which input; skip praise and style nits."
+
+knowledge_base:
+  code_guidelines:
+    filePatterns:           # what to know about this repo, written once for Copilot and CodeRabbit
+      - ".github/copilot-instructions.md"
+
+reviews:
+  profile: "chill"          # fewer, more relevant comments
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  auto_review:
+    enabled: true
+    drafts: false           # a draft is not reviewed: mark it ready when the local checks are done
+    base_branches:
+      - "development"
+  path_filters:
+    - "!uv.lock"
+    - "!site/**"
+    - "!**/*.lock"
+    - "!frontend/package-lock.json"
+    - "!frontend/dist/**"
+    - "!frontend/openapi.json"
+    - "!frontend/src/api.generated.ts"
+    - "!source-*.txt"
+    - "!examples/**"
+  path_instructions:
+    - path: "src/wildintel_publisher/modules/**/domain/**/*.py"
+      instructions: |
+        The domain is pure: it must not import from `infrastructure`, from another module's internals, or from
+        FastAPI, httpx or the file system. It talks to the outside through its ports. What more than one module
+        needs lives in `shared`, said once: flag a copy of it.
+    - path: "src/wildintel_publisher/modules/repositories/**/*.py"
+      instructions: |
+        One folder per destination (Hugging Face Hub, Zenodo, B2SHARE, GBIF). Look for: a token sent to a URL that is
+        not that repository's host; a token in a log, a report or an error message; a publication that is made
+        public or that creates a second record when it is run again after a failure; a dry run that writes to the
+        repository; what the repository says (a DOI, a record id) dropped or not saved.
+    - path: "src/wildintel_publisher/modules/products/**/*.py"
+      instructions: |
+        A product (Camtrap DP, YOLO, software) goes through the same pipeline whatever its destination: metadata,
+        prepare and validate, upload with a dry run first, rewrite the media references to where it ends up hosted.
+        Check that a change keeps the package valid (Camtrap DP v1.0) and does not change the files of the user in
+        place.
+    - path: "src/wildintel_publisher/**/*.py"
+      instructions: |
+        A file is written whole (`shared.atomic`) so a failure leaves nothing half written. A name from a package, a
+        repository or the user is not joined to a path without checking it stays inside the folder. Public functions
+        have a Google-style docstring.
+    - path: "src/wildintel_publisher/entrypoints/**/*.py"
+      instructions: |
+        The CLI and the API only translate: parse input, call a use case, show the result. A change in an API schema
+        needs `frontend/openapi.json` and `frontend/src/api.generated.ts` regenerated (CI checks it).
+    - path: "templates/**"
+      instructions: "Templates of the metadata of each repository. Check that every variable they use is given by the code that renders them."
+    - path: "frontend/src/**/*.{ts,tsx}"
+      instructions: "Types come from `api.generated.ts`: do not retype what the API already declares."
+    - path: "tests/**/*.py"
+      instructions: "Unit tests need no network and no account in any repository. `tests/integration` and `tests/web` say what they need. Ask for a test that fails without the change."
+    - path: "docs/**/*.md"
+      instructions: "The docs build with `mkdocs build --strict`, so a broken link or anchor fails it. A page with an `.es.md` copy must say the same in both."
+    - path: "CHANGELOG.md"
+      instructions: "A change that a user can see needs an entry under \"Upcoming release\"."
