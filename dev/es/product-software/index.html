@@ -551,6 +551,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#softwareyaml-codemetajson-and-the-rest-of-citationcff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        software.yaml, codemeta.json and the rest of CITATION.cff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-the-record-gets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the record gets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#which-commit-gets-published" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -582,6 +604,17 @@
     <span class="md-ellipsis">
       
         4. Where it can be published
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
       
     </span>
   </a>
@@ -1818,6 +1851,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#softwareyaml-codemetajson-and-the-rest-of-citationcff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        software.yaml, codemeta.json and the rest of CITATION.cff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-the-record-gets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the record gets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#which-commit-gets-published" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1849,6 +1904,17 @@
     <span class="md-ellipsis">
       
         4. Where it can be published
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
       
     </span>
   </a>
@@ -1915,6 +1981,44 @@ this project's own generated exports already use for every product type:</p>
 provide is asked for by hand — the web app's wizard prompts for whatever's still
 missing, same as every other product type. The repository's own git remote URL is used
 as a fallback homepage when <code>CITATION.cff</code> has neither <code>repository-code</code> nor <code>url</code>.</p>
+<h3 id="softwareyaml-codemetajson-and-the-rest-of-citationcff">software.yaml, codemeta.json and the rest of CITATION.cff</h3>
+<p><code>CITATION.cff</code> has no place for everything a record of software can say. Three sources are read, and when two say the same thing
+<code>software.yaml</code> wins over <code>CITATION.cff</code> and this over <code>codemeta.json</code>:</p>
+<ul>
+<li><strong><code>CITATION.cff</code></strong>: besides the above, its <code>keywords</code>, <code>contact</code> and <code>references</code> (each with its DOI) and <code>repository-code</code>.</li>
+<li><strong><code>codemeta.json</code></strong>, if the repository has one: <code>programmingLanguage</code>, <code>operatingSystem</code>, <code>softwareRequirements</code>, <code>keywords</code>,
+  <code>issueTracker</code> and <code>developmentStatus</code>.</li>
+<li><strong><code>software.yaml</code></strong>, optional, at the repository root. Everything in it is optional and a key that is not listed is refused:</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">language</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eng</span><span class="w">                       </span><span class="c1"># of the documentation: two or three letters</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">documentation_url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://example.org/docs</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nt">issue_tracker</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/o/r/issues</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nt">development_status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">active</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nt">programming_languages</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Python</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nt">operating_systems</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Linux</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">Windows</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">macOS</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nt">requirements</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Python &gt;= 3.11</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="nt">authors</span><span class="p">:</span><span class="w">                            </span><span class="c1"># replaces those of CITATION.cff: adds the ROR of the affiliation</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Jane Doe</span><span class="p p-Indicator">,</span><span class="nt"> affiliation</span><span class="p">:</span><span class="w"> </span><span class="nv">Some university</span><span class="p p-Indicator">,</span><span class="nt"> orcid</span><span class="p">:</span><span class="w"> </span><span class="nv">0000-0002-1825-0097</span><span class="p p-Indicator">,</span><span class="nt"> ror</span><span class="p">:</span><span class="w"> </span><span class="nv">https</span><span class="p p-Indicator">:</span><span class="nv">//ror.org/03a1kt624</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="nt">contact</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Jane Doe</span><span class="p p-Indicator">,</span><span class="nt"> email</span><span class="p">:</span><span class="w"> </span><span class="nv">jane@example.org</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="nt">contributors</span><span class="p">:</span><span class="w">                       </span><span class="c1"># with the role of the DataCite schema</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Some university</span><span class="p p-Indicator">,</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">RightsHolder</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Jane Doe</span><span class="p p-Indicator">,</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">ProjectLeader</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="nt">grants</span><span class="p">:</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">funder_doi</span><span class="p">:</span><span class="w"> </span><span class="nv">10.13039/501100000780</span><span class="p p-Indicator">,</span><span class="nt"> code</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;101052342&quot;</span><span class="p p-Indicator">,</span><span class="nt"> funder</span><span class="p">:</span><span class="w"> </span><span class="nv">European Commission</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="nt">related_publications</span><span class="p">:</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">citation</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Paper.&quot;</span><span class="p p-Indicator">,</span><span class="nt"> doi</span><span class="p">:</span><span class="w"> </span><span class="nv">10.5281/zenodo.3908559</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="nt">related_works</span><span class="p">:</span><span class="w">                      </span><span class="c1"># datasets, models, a paper… of the ecosystem</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">identifier</span><span class="p">:</span><span class="w"> </span><span class="nv">10.5281/zenodo.123456</span><span class="p p-Indicator">,</span><span class="nt"> relation</span><span class="p">:</span><span class="w"> </span><span class="nv">isSupplementedBy</span><span class="p p-Indicator">,</span><span class="nt"> resource_type</span><span class="p">:</span><span class="w"> </span><span class="nv">dataset</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>The relations and the kinds of work (<code>resource_type</code>) are those of the <a href="https://schema.datacite.org/">DataCite Metadata Schema</a>.
+If the remote of the clone has a user and a token in its address, they are removed before anything is written.</p>
+<h3 id="what-the-record-gets">What the record gets</h3>
+<p>A record of software is of type <em>Software</em> on Zenodo. It gets the language, the grants, the references (which are also related
+identifiers, <code>References</code>), the contact person and the other contributors with their roles. It is related to the repository at the
+tag of the version (<code>IsSupplementTo</code>; the tag is found as in the next section), to its documentation (<code>IsDocumentedBy</code>) and to
+each of <code>related_works</code>. Beside the README the record has a generated <code>codemeta.json</code> (CodeMeta 3.0) with the technical data that
+Zenodo has no field for: programming language, operating systems, requirements, authors with their ORCID and ROR, funding, issue
+tracker and status. A <code>codemeta.json</code> of your own stays in the code; the one beside the README is the generated one.</p>
 <h3 id="which-commit-gets-published">Which commit gets published</h3>
 <p>The initial <code>git clone</code> just fetches the default branch's current tip — but once
 <code>CITATION.cff</code>'s <code>version</code> is known, a second step tries to switch to the matching git
@@ -2011,6 +2115,16 @@ type — pre-selected and not deselectable, since its DOI is always the one used
 the software (B2SHARE stays optional, alongside it or on its own via the CLI). See
 <a href="../products/#where-products-can-be-published">Products</a> for how this compares to the
 other product types.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://citation-file-format.github.io/">Citation File Format (CITATION.cff)</a>: the file the title, authors, version, license, keywords, contact and references are read from.</li>
+<li><a href="https://codemeta.github.io/">CodeMeta</a> and its <a href="https://codemeta.github.io/terms/">terms</a>: the vocabulary of <code>codemeta.json</code>, read from the repository and written beside the README.</li>
+<li><a href="https://schema.datacite.org/">DataCite Metadata Schema</a>: the resource types, the contributor roles and the relations (<code>IsSupplementTo</code>, <code>IsDocumentedBy</code>, <code>References</code>…) of <code>software.yaml</code> and of the Zenodo record.</li>
+<li><a href="https://help.zenodo.org/docs/deposit/describe-records/">Zenodo: upload software</a> and its <a href="https://developers.zenodo.org/#depositions">REST API</a>: the fields of the record.</li>
+<li><a href="https://spdx.org/licenses/">SPDX license list</a>: the identifiers of <code>license</code>.</li>
+<li><a href="https://www.crossref.org/services/funder-registry/">Crossref Funder Registry</a>: the DOIs of the funders of <code>grants</code>.</li>
+<li><a href="https://ror.org/">ROR</a> and <a href="https://orcid.org/">ORCID</a>: the identifiers of the affiliations and of the authors.</li>
+</ul>
 
 
 
