@@ -146,6 +146,7 @@ nav:
           - Products:
               - Camtrap DP: guide-web-camtrapdp.md
               - AI Dataset: guide-web-yolo.md
+              - AI Model: guide-web-ai-model.md
               - Software Application: guide-web-software.md
           - Config:
               - Hugging Face Hub: guide-web-hfh.md
