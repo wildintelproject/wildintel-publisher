@@ -53,6 +53,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- Web: the GBIF form can host the zip GBIF reads in an S3 bucket of archives of your own (check first, then host), and registers the address it gives instead of the one Hugging Face Hub suggested.
 - Camtrap DP: `product generate-metadata --work-dir` does the preprocessing (anonymized coordinates, randomized media ids) on a copy of the package, with the images linked, and leaves `--input-dir` byte for byte as it was. Without it, those two options are refused unless `--in-place` is given.
 - Camtrap DP: the published `datapackage.json` says what was done to the data in a `wildintelPublisher.preprocessing` block.
 - Camtrap DP: `s3 publish-archive` (and `POST /api/s3/publish-archive`) hosts the `camtrapdp-remote.zip` that GBIF reads in an S3 bucket other than the one of the images, at `<prefix>/<name>/<version>/camtrapdp-remote.zip`: it is built apart, checked (nothing is uploaded if GBIF would refuse or empty it) and never overwritten.

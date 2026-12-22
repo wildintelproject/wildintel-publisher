@@ -79,3 +79,27 @@ automatically synced into Hugging Face Hub's `CITATION.cff` — no extra step ne
 standalone (without Hugging Face Hub in the same run). See the "When it's done" step of
 the [walkthrough](guide-web-camtrapdp.md#7-when-its-done) for where this shows up once
 publishing finishes.
+
+## Hosting the archive in your own bucket
+
+Above **Archive URL** the form can host the zip that GBIF reads in an S3 bucket of your own, instead of leaving it wherever another
+repository puts it. It appears when a Camtrap DP is being published and shows:
+
+- **No remote for archives saved:** a note to add one under **Settings → S3** with **Holds → The Camtrap DP zip that GBIF reads**. It has to
+  be a different bucket from the one of the images; the images wizard does not offer it, and the archive is not hosted in an images bucket.
+- **A remote saved:** pick it and press **Check** to build and check the zip without uploading anything: it says whether that version is
+  hosted already, and what GBIF would refuse. **Host the archive** uploads it to `<prefix>/<name>/<version>/camtrapdp-remote.zip`, with the
+  `name` and `version` of `datapackage.json`, and puts that address in **Archive URL**.
+
+Once hosted, the address replaces the one Hugging Face Hub suggested (the field is no longer locked, and the warning that the file does
+not exist yet is gone), and **Choose another address** undoes it. The address of a version never changes and a version is never
+overwritten: if it is hosted already, raise the version of `datapackage.json`. If the images are not hosted yet (a public file path that
+is not an address), nothing is uploaded and the form says which. In a simulation (dry run) the archive is only checked, and the address
+it would have is used.
+
+The same thing from the command line is `wildintel-publisher s3 publish-archive`; see [Publishing to GBIF](publishing-gbif.md#hosting-the-archive-in-your-own-s3-bucket).
+
+## References
+
+- [GBIF: Camtrap DP publishing guide](https://docs.gbif.org/camera-trap-guide/en/): what GBIF reads and the public addresses of the media.
+- [Camtrap DP](https://camtrap-dp.tdwg.org/): the `name` and `version` the folder of the archive takes.

@@ -3,6 +3,7 @@ import { api } from '../api'
 import type { Organization, GBIFInstallation, Publication } from '../types'
 import { Section } from './FormSection'
 import InstancePicker from './InstancePicker'
+import ArchiveHostingPicker from './ArchiveHostingPicker'
 
 // This organization's own UUID for `environment` — sandbox and production
 // are separate GBIF Registry systems, each with its own UUID for the same
@@ -112,6 +113,9 @@ interface Props {
    * standaloneRegistration's more generic note, since the archive isn't
    * really "unrelated" here — it just isn't known yet. */
   pendingFromOtherRepo?: boolean
+  /** The folder of the prepared package: with it, the form offers to host the archive in the user's own S3 bucket of archives
+   * (see ArchiveHostingPicker) and registers the address it gives. */
+  packageDir?: string
   /** A previously-collected config for this same repository — given when
    * the user goes Back to re-visit a step they already configured (see
    * WizardPage's Back button in the "configuring one repository at a time"
@@ -139,9 +143,13 @@ type TestStatus = 'idle' | 'testing' | 'ok' | 'error'
 
 export default function GBIFPublishForm({
   dryRun, suggestedArchiveUrl, archiveUrlLocked, archiveNotPublishedYet, standaloneRegistration,
-  pendingFromOtherRepo, initialConfig, onBack, backLabel, continueLabel = 'Continue', onConfigured, publication,
+  pendingFromOtherRepo, packageDir, initialConfig, onBack, backLabel, continueLabel = 'Continue', onConfigured, publication,
 }: Props) {
   const found = publication?.kind === 'version' ? publication.previous?.gbif ?? null : null
+  // The address of the archive the user hosted in their own bucket, once they did: it replaces whatever another repository
+  // would have produced, so what that one suggests, locks or warns about no longer applies.
+  const [hostedUrl, setHostedUrl] = useState<string | null>(null)
+  const locked = Boolean(archiveUrlLocked) && !hostedUrl
   const [form, setForm] = useState(() => ({
     outputDir: initialConfig?.outputDir ?? '', archiveUrl: initialConfig?.archiveUrl ?? '',
     environment: initialConfig?.environment ?? found?.environment ?? 'sandbox',
@@ -198,6 +206,13 @@ export default function GBIFPublishForm({
       })
       .catch(() => {})
   }, [initialConfig])
+
+  function handleHosted(url: string | null) {
+    setHostedUrl(url)
+    setArchiveCheck({ status: 'idle', message: '' })
+    // Undone: back to what the run itself suggests, if anything.
+    setForm((f) => ({ ...f, archiveUrl: url ?? suggestedArchiveUrl ?? '' }))
+  }
 
   // Only fills archiveUrl the first time a suggestion becomes available
   // (form.archiveUrl still blank) — never overwrites something the user
@@ -373,17 +388,22 @@ export default function GBIFPublishForm({
       </Section>
 
       <Section title="What gets registered">
+      {packageDir && <ArchiveHostingPicker inputDir={packageDir} dryRun={dryRun} onHosted={handleHosted} />}
       <div>
         <label className={labelClass} htmlFor="gbif-archive-url">Archive URL</label>
         <input
           id="gbif-archive-url"
-          className={inputClass + (archiveUrlLocked ? ' opacity-75 cursor-not-allowed' : '')}
+          className={inputClass + (locked ? ' opacity-75 cursor-not-allowed' : '')}
           placeholder="https://huggingface.co/datasets/.../resolve/main/camtrapdp-remote.zip"
           value={form.archiveUrl}
           onChange={(e) => setField('archiveUrl', e.target.value)}
-          readOnly={archiveUrlLocked}
+          readOnly={locked}
         />
-        {archiveUrlLocked ? (
+        {hostedUrl ? (
+          <p className={hintClass}>
+            The archive is hosted in your own bucket at this address, which will not change: it is what GBIF is told to read.
+          </p>
+        ) : locked ? (
           <p className={hintClass}>
             Fixed to Hugging Face Hub's own camtrapdp-remote.zip, since it's publishing first in this
             same run — there's no other valid value once both are selected together.
@@ -395,7 +415,7 @@ export default function GBIFPublishForm({
             relative paths meaningless once extracted in isolation, nor a bare datapackage.json).
           </p>
         )}
-        {standaloneRegistration && (
+        {standaloneRegistration && !hostedUrl && (
           <p className={hintClass}>
             This isn't derived automatically here — not from the local copy you just fetched in
             "Where is it located?" (only used to read its title/description/license), and not from
@@ -404,7 +424,7 @@ export default function GBIFPublishForm({
             of the same Camtrap DP (e.g. hosted outside this tool, or from an earlier publish).
           </p>
         )}
-        {pendingFromOtherRepo && (
+        {pendingFromOtherRepo && !hostedUrl && (
           <p className={hintClass}>
             Zenodo/B2SHARE will also publish a Camtrap DP archive in this same run, but their own
             record isn't assigned until they actually upload — its URL isn't known yet, unlike Hugging
@@ -413,7 +433,7 @@ export default function GBIFPublishForm({
             Public URL), or, if you already know it from an earlier publish, enter it here by hand.
           </p>
         )}
-        {archiveNotPublishedYet && (
+        {archiveNotPublishedYet && !hostedUrl && (
           <p className={hintClass + ' text-amber-600 dark:text-amber-400'}>
             ⚠ Hugging Face Hub hasn't published yet in this run — this file won't exist until
             publishing actually finishes, so validating it now will fail even though everything is

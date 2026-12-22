@@ -18,6 +18,8 @@ vi.mock('../api', () => ({
     organizations: vi.fn(),
     gbifOrganizationDatasets: vi.fn(),
     gbifInstallations: vi.fn(),
+    s3GetConfig: vi.fn(),
+    s3PublishArchive: vi.fn(),
   },
 }))
 
@@ -386,3 +388,48 @@ describe('GBIFPublishForm new dataset vs. new version', () => {
     expect(screen.queryByLabelText(/dataset uuid/i)).not.toBeInTheDocument()
   })
 })
+
+describe('GBIFPublishForm hosting the archive in an own bucket', () => {
+  const archivesRemote = {
+    id: 'arc', name: 'Archives', kind: 'archives' as const, endpoint_url: null, region: null, bucket: 'data', prefix: null,
+    public_base_url: null, verify_ssl: true, has_access_key: true, has_secret_key: true,
+  }
+  const HOSTED = 'https://data.example.org/dona/1.0/camtrapdp-remote.zip'
+
+  it('replaces the address Hugging Face Hub locked, and unlocks it', async () => {
+    mockedApi.s3GetConfig.mockResolvedValue({ remotes: [archivesRemote] })
+    mockedApi.s3PublishArchive.mockResolvedValue({
+      url: HOSTED, bucket: 'data', key: 'dona/1.0/camtrapdp-remote.zip', name: 'dona', version: '1.0', uploaded: true, already_there: false, warnings: [],
+    })
+    render(
+      <GBIFPublishForm
+        publication={VERSION} onConfigured={vi.fn()} packageDir="/p"
+        suggestedArchiveUrl="https://huggingface.co/datasets/u/r/resolve/main/camtrapdp-remote.zip" archiveUrlLocked archiveNotPublishedYet
+      />,
+    )
+    const field = screen.getByLabelText('Archive URL')
+    await waitFor(() => expect(field).toHaveValue('https://huggingface.co/datasets/u/r/resolve/main/camtrapdp-remote.zip'))
+    expect(field).toHaveAttribute('readonly')
+    expect(screen.getByText(/hasn't published yet in this run/i)).toBeInTheDocument()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Host the archive' }))
+
+    await waitFor(() => expect(field).toHaveValue(HOSTED))
+    expect(field).not.toHaveAttribute('readonly')
+    expect(screen.queryByText(/hasn't published yet in this run/i)).not.toBeInTheDocument()
+    expect(mockedApi.s3PublishArchive).toHaveBeenCalledWith('/p', 'arc', false)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Choose another address' }))
+    await waitFor(() => expect(field).toHaveValue('https://huggingface.co/datasets/u/r/resolve/main/camtrapdp-remote.zip'))
+    expect(field).toHaveAttribute('readonly')
+  })
+
+  it('offers nothing without the folder of the package', async () => {
+    mockedApi.s3GetConfig.mockClear()
+    render(<GBIFPublishForm publication={VERSION} onConfigured={vi.fn()} />)
+    await waitFor(() => expect(screen.getByRole('radio', { name: /^sandbox/i })).toBeChecked())
+    expect(screen.queryByTestId('archive-hosting')).not.toBeInTheDocument()
+    expect(mockedApi.s3GetConfig).not.toHaveBeenCalled()
+  })
+})
+
