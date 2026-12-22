@@ -593,6 +593,58 @@ def drop_observations_of_removed_media(output_dir: Path, public_media_ids: set) 
         output.say(f"  {OBSERVATIONS_CSV_FILENAME}: {removed} non-public media row(s) removed, {len(kept_rows)} remain.")
 
 
+# The block of datapackage.json where this tool says what it did to the package. Extra properties pass the Camtrap DP schema.
+PUBLISHER_BLOCK = "wildintelPublisher"
+
+
+def record_preprocessing(output_dir: Path, **done: object) -> None:
+    """Says in datapackage.json what was done to the package before it was published.
+
+    The published package is not the one that came in, and whoever reads it has to be able to tell: coordinates rounded, media ids
+    replaced. Nothing happens without a datapackage.json.
+
+    Args:
+        output_dir: The folder of the package.
+        done: What was done, under ``wildintelPublisher.preprocessing``.
+    """
+    path = output_dir / DATAPACKAGE_FILENAME
+    if not path.is_file():
+        return
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data.setdefault(PUBLISHER_BLOCK, {}).setdefault("preprocessing", {}).update(done)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def make_working_copy(source_dir: Path, work_dir: Path) -> Path:
+    """A copy of a package to transform, so that the original is never changed.
+
+    The four small files are copied. The images are not: they are linked (hard links, which take no space) or copied where that is not
+    possible, and they are never rewritten in place.
+
+    Args:
+        source_dir: The package.
+        work_dir: Where the copy goes: it must not have anything in it.
+
+    Returns:
+        ``work_dir``.
+
+    Raises:
+        InvalidRequest: ``work_dir`` has files in it already (it is never emptied), or is inside the package.
+    """
+    if work_dir.exists() and any(work_dir.iterdir()):
+        raise InvalidRequest(f"{work_dir} is not empty: use an empty folder, or remove it first (it is not emptied for you).")
+    if source_dir.resolve() in (work_dir.resolve(), *work_dir.resolve().parents):
+        raise InvalidRequest(f"{work_dir} is the package or inside it: use another folder.")
+    copy_core_camtrapdp_files(source_dir, work_dir)
+    images = source_dir / IMAGES_DIRNAME
+    if images.is_dir():
+        for image in sorted(p for p in images.rglob("*") if p.is_file()):
+            target = work_dir / image.relative_to(source_dir)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            _link_or_copy(image, target)
+    return work_dir
+
+
 def anonymize_deployment_coordinates(output_dir: Path, *, decimals: int = DEFAULT_COORDINATE_DECIMALS) -> int:
     """Rounds the coordinates of deployments.csv, so that every repository publishes the same ones.
 
@@ -614,6 +666,7 @@ def anonymize_deployment_coordinates(output_dir: Path, *, decimals: int = DEFAUL
     rounded = tables.round_coordinates(rows, decimals)
     if rounded:
         write_csv(deployments_csv, fieldnames, rows)
+        record_preprocessing(output_dir, coordinates_rounded_decimals=decimals)
         output.say(f"  {DEPLOYMENTS_CSV_FILENAME}: {rounded} deployment(s) coordinates rounded to {decimals} decimal(s).")
     return rounded
 
@@ -642,6 +695,7 @@ def randomize_media_ids(output_dir: Path, *, domain: str = "localhost") -> int:
     if not replaced:
         return 0
     write_csv(media_csv, fieldnames, rows)
+    record_preprocessing(output_dir, media_ids_randomized=True, media_id_domain=domain)
     output.say(f"  {MEDIA_CSV_FILENAME}: {len(replaced)} mediaID(s) replaced with UUIDs derived from {domain!r}.")
 
     observations_csv = output_dir / OBSERVATIONS_CSV_FILENAME

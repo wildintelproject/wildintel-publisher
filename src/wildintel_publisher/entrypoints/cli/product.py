@@ -4,6 +4,7 @@
 """
 import logging
 from pathlib import Path
+from typing import Optional
 
 import typer
 from rich.console import Console
@@ -59,33 +60,58 @@ def generate_metadata(
             "source doesn't change ids that were already derived."
         ),
     ),
+    work_dir: Optional[str] = typer.Option(
+        None, "--work-dir",
+        help=(
+            "Camtrap DP: an EMPTY folder to make a copy of the package in and do everything there, so that --input-dir is never "
+            "changed (the four tables are copied, the images are linked). metadata.json is written there, and every later command "
+            "takes this folder as its --input-dir."
+        ),
+    ),
+    in_place: bool = typer.Option(
+        False, "--in-place",
+        help=(
+            "Camtrap DP: accept that --anonymize-coordinates and --randomize-media-ids rewrite the tables of --input-dir itself, with "
+            "no copy of what they were. Without --work-dir, they are refused unless this is given."
+        ),
+    ),
 ) -> None:
     """Validates the product and writes metadata.json into --input-dir —
     required once, before 'hfh prepare'/'zenodo prepare'/'b2share prepare'
-    can use --input-dir."""
+    can use --input-dir. With --work-dir, into that folder instead."""
+    if product_type == "camtrapdp" and (anonymize_coordinates or randomize_media_ids) and work_dir is None and not in_place:
+        logging.error(
+            "--anonymize-coordinates and --randomize-media-ids rewrite the tables of --input-dir and cannot be undone. "
+            "Use --work-dir <empty folder> to do it on a copy and keep the original as it is, or --in-place to rewrite it."
+        )
+        raise typer.Exit(1)
     try:
         metadata = service(ProductMetadataService).generate(
             product_type, Path(input_dir),
             anonymize_coordinates=anonymize_coordinates, coordinate_decimals=coordinate_decimals,
             randomize_media_ids=randomize_media_ids, media_id_domain=media_id_domain,
+            work_dir=Path(work_dir) if work_dir else None,
         )
     except Exception as exc:
         logging.error("Could not generate metadata.json: %s", exc)
         raise typer.Exit(1) from exc
 
-    console.print(f"[green]✔  metadata.json written to {input_dir} ({product_type}):[/green]")
+    written = work_dir if work_dir and product_type == "camtrapdp" else input_dir
+    console.print(f"[green]✔  metadata.json written to {written} ({product_type}):[/green]")
     console.print(f"   title: {metadata.get('title')}")
     console.print(f"   license: {(metadata.get('license') or {}).get('id')}")
     authors = ", ".join(a.get("name") or "?" for a in metadata.get("authors") or [])
     console.print(f"   authors: {authors}")
 
-    _print_completeness(product_type, Path(input_dir))
+    _print_completeness(product_type, Path(written))
     missing = missing_required_fields(metadata)
     if missing:
         console.print(
             f"[yellow]⚠  Missing required field(s): {', '.join(missing)} — "
-            f"edit {input_dir}/metadata.json before publishing.[/yellow]"
+            f"edit {written}/metadata.json before publishing.[/yellow]"
         )
+    if written != input_dir:
+        console.print(f"[dim]{input_dir} was not changed. From here on, use --input-dir {written}.[/dim]")
 
 
 def _print_completeness(product_type: str, input_dir: Path) -> None:
