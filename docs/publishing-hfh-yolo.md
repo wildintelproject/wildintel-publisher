@@ -22,7 +22,10 @@ hfh-out/
 ├── labels/<split>/…
 ├── additional_info/…
 ├── documentation/            ← methodology, annotation_guidelines, data_dictionary, quality_report, dataset_metadata.json
-├── README.md   CITATION.cff   LICENSE   checksums-sha256.txt
+├── README.md
+├── CITATION.cff
+├── LICENSE
+├── checksums-sha256.txt
 └── hfh-viewer-files.json     ← bookkeeping: names the files added only for the Hub's viewer; it is not uploaded
 ```
 

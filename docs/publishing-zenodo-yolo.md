@@ -21,9 +21,15 @@ zenodo-out/
 ├── yolo.zip                  ← data.yaml, images/, labels/ and additional_info/, with the dataset's own layout
 ├── yolo-source.json          ← bookkeeping (where your dataset's folder is); it is not uploaded or listed in the checksums
 ├── metadata.json             ← bookkeeping too: the description, which stays in the folder
-├── README.md   CITATION.cff   LICENSE   checksums-sha256.txt
-├── methodology.md   annotation_guidelines.md   data_dictionary.md
-└── quality_report.md   dataset_metadata.json
+├── README.md
+├── CITATION.cff
+├── LICENSE
+├── checksums-sha256.txt
+├── methodology.md            ← only if there is something for it
+├── annotation_guidelines.md  ← only if there is an annotation
+├── data_dictionary.md
+├── quality_report.md
+└── dataset_metadata.json
 ```
 
 The images are always part of the record, inside `yolo.zip`: a YOLO dataset's images are already local and have
