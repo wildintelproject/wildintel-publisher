@@ -1,0 +1,210 @@
+#!/usr/bin/env node
+/**
+ * Regenerates the screenshots of the AI Dataset walkthrough (docs/guide-web-yolo.md): docs/img/web/yolo-*.png.
+ *
+ * Unlike generate-screenshots.mjs (a mocked backend), this one walks the REAL app: it starts the backend on its own port,
+ * with a throwaway home folder (so no settings, no tokens and no earlier sessions of yours are touched), serves the built
+ * frontend from it, and drives it with Playwright and the system Chrome. The dataset is the example of
+ * examples/ai_datasets/ultralytics/extras, copied to a temporary folder.
+ *
+ * Nothing is sent anywhere. Only two things are simulated, because they would need a real account: the "Test token"
+ * buttons, and the last part of a real publication (the live view and the final screen). A practice run is NOT simulated.
+ *
+ * Usage (from frontend/):  npm run build && npm run screenshots:yolo
+ * Needs: Playwright, Chrome, and the Python environment of the project (set PYTHON to use another interpreter).
+ */
+import { chromium } from 'playwright'
+import { spawn } from 'node:child_process'
+import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const REPO = path.resolve(__dirname, '../..')
+const OUT_DIR = path.join(REPO, 'docs/img/web')
+const PORT = Number(process.env.SCREENSHOTS_PORT ?? 8799)
+const BASE_URL = `http://127.0.0.1:${PORT}`
+const WORK = '/tmp/wildintel-docs'
+const HOME = path.join(WORK, 'home')
+const DATASET = path.join(WORK, 'cazorla-detections')
+const PYTHON = process.env.PYTHON ?? 'python'
+
+// The settings of the throwaway home: the wizard reads the tokens from here. All made up, none is ever sent anywhere.
+const SETTINGS = `
+[ZENODO]
+environment = "sandbox"
+sandbox_token = "zen_ExAmPle1234567890abcdefghijklmno"
+
+[HFH]
+username = "wildintel"
+token = "hf_ExAmPle1234567890abcdefghijklmnopqr"
+
+[B2SHARE]
+sandbox_token = "b2s_ExAmPle1234567890abcdefghijklmno"
+sandbox_community_id = "b2c1e6b0-79ad-4d97-a4a1-2b0e9a6f1a11"
+`
+
+const SERVER = `
+import uvicorn
+from wildintel_publisher.web.main import app
+uvicorn.run(app, host="127.0.0.1", port=${PORT}, log_level="warning")
+`
+
+async function waitForServer(url, timeoutMs = 60_000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    try {
+      if ((await fetch(url)).ok) return
+    } catch { /* not up yet */ }
+    await new Promise((r) => setTimeout(r, 400))
+  }
+  throw new Error(`Timed out waiting for ${url}`)
+}
+
+/** One screenshot of the wizard (the whole of <main>). */
+async function shot(page, name) {
+  await page.waitForTimeout(600) // the open step animates in
+  await page.locator('main').screenshot({ path: path.join(OUT_DIR, name) })
+  console.log(`  ✔ ${name}`)
+}
+
+const click = (page, name) => page.getByRole('button', { name }).first().click()
+
+/** A repository card of "Where do you want to publish it?" */
+const card = (page, title) => page.getByRole('button', { name: new RegExp(title, 'i') }).first()
+
+// What the live view and the final screen show: a publication of three repositories, in the order of the run.
+const REPO_URL = { zenodo: 'https://sandbox.zenodo.org/records/8241234', hfh: 'https://huggingface.co/datasets/wildintel/cazorla-detections', b2share: 'https://trng-b2share.eudat.eu/records/8f1a2b3c4d5e' }
+const finishedRepo = (repo) => ({
+  status: 'done', stage: 'done', error: null, repo_url: REPO_URL[repo],
+  doi: repo === 'zenodo' ? '10.5281/zenodo.8241234' : null, pid: repo === 'b2share' ? '11304/8f1a2b3c-4d5e' : null,
+  output_dir: `${WORK}/exports/${repo}`,
+})
+
+async function installMocks(page) {
+  const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+  // A token cannot be tested without an account.
+  await page.route('**/api/*/test-token', (route) => json(route, { ok: true, username: 'wildintel', version_conflict: false }))
+  // The live view and the final screen of a real publication.
+  let polls = 0
+  await page.route('**/api/publish/start', (route) => json(route, { task_id: 'docs-demo' }))
+  await page.route('**/api/publish/docs-demo', (route) => {
+    polls += 1
+    const running = polls < 3
+    return json(route, {
+      status: running ? 'running' : 'done', error: null, dry_run: false,
+      repos: running
+        ? {
+            zenodo: { status: 'running', stage: 'uploading', error: null, repo_url: null, doi: '10.5281/zenodo.8241234', pid: null, output_dir: null },
+            hfh: { status: 'pending', stage: 'preparing', error: null, repo_url: null, doi: null, pid: null, output_dir: null },
+            b2share: { status: 'pending', stage: 'preparing', error: null, repo_url: null, doi: null, pid: null, output_dir: null },
+          }
+        : { zenodo: finishedRepo('zenodo'), hfh: finishedRepo('hfh'), b2share: finishedRepo('b2share') },
+    })
+  })
+}
+
+async function walk(browser) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  await installMocks(page)
+  // When a step cannot be done, what was on screen helps to see why.
+  page.setDefaultTimeout(20_000)
+  await page.goto(BASE_URL)
+  await click(page, /get started/i)
+
+  // 1. Product type
+  await page.getByText('AI Dataset', { exact: true }).click()
+  await shot(page, 'yolo-product-type.png')
+  await click(page, /^continue/i)
+
+  // 2. Source: the dataset, its checks, the results
+  await page.getByLabel(/folder, zip file or url/i).fill(DATASET)
+  await click(page, /check the structure/i)
+  await page.getByText('Label files well formed').waitFor()
+  await shot(page, 'yolo-source-folder.png')
+  await click(page, /continue to the checks/i)
+  await page.getByRole('button', { name: /run checks/i }).waitFor()
+  await shot(page, 'yolo-source-checks.png')
+  await click(page, /run checks/i)
+  await page.getByText('Checks passed').waitFor()
+  await shot(page, 'yolo-source-results.png')
+  await click(page, /continue to the metadata/i)
+
+  // 3. Metadata: new dataset, then the form in four sections
+  await page.getByText('New dataset', { exact: true }).click()
+  await shot(page, 'yolo-metadata-kind.png')
+  await click(page, /continue to review the metadata/i)
+  await page.getByRole('tab', { name: /overview & core/i }).waitFor()
+  await shot(page, 'yolo-describe-overview.png')
+  for (const [file, tab] of [['credits', /credits & rights/i], ['funding', /funding & notes/i], ['documentation', /documentation/i]]) {
+    await page.getByRole('tab', { name: tab }).click()
+    await shot(page, `yolo-describe-${file}.png`)
+  }
+  while (!(await page.getByText('Where do you want to publish it?').first().isVisible())) {
+    await click(page, /^continue/i)
+    await page.waitForTimeout(400)
+  }
+
+  // 4. Publish: repositories and order
+  await card(page, 'Hugging Face Hub').click()
+  await card(page, 'B2SHARE').click()
+  await shot(page, 'yolo-publish-repos.png')
+  await click(page, /continue to the publish order/i)
+  await shot(page, 'yolo-publish-order.png')
+  await click(page, /check the settings/i)
+
+  // 5. Settings of each repository (the tokens come from the settings; "Test token" is simulated)
+  await shot(page, 'yolo-publish-settings.png')
+  for (let i = 0; i < 3; i++) {
+    const name = page.getByLabel('Repository name')
+    if (await name.isVisible().catch(() => false)) await name.fill('cazorla-detections')
+    const next = page.getByRole('button', { name: /^continue/i }).first()
+    await next.waitFor()
+    if (await next.isEnabled()) await next.click()
+    await page.waitForTimeout(500)
+  }
+
+  // 6. Ready to publish: a real run first (the live view and the final screen are simulated) ...
+  await page.getByText('Ready to publish').waitFor()
+  await page.getByText('Ready to publish').scrollIntoViewIfNeeded()
+  await shot(page, 'yolo-publish-ready.png')
+  await click(page, /start publishing/i)
+  await page.getByText('Publishing to').waitFor()
+  await shot(page, 'yolo-publishing.png')
+  await page.getByText('All done!').waitFor({ timeout: 30_000 })
+  await shot(page, 'yolo-done.png')
+  await page.close()
+}
+
+async function main() {
+  await mkdir(OUT_DIR, { recursive: true })
+  await rm(WORK, { recursive: true, force: true })
+  await mkdir(path.join(HOME, '.config', 'wildintel-publisher'), { recursive: true })
+  await writeFile(path.join(HOME, '.config', 'wildintel-publisher', 'settings.toml'), SETTINGS)
+  await cp(path.join(REPO, 'examples/ai_datasets/ultralytics/extras'), DATASET, { recursive: true })
+  await rm(path.join(DATASET, 'README.md'), { force: true })
+
+  console.log(`Starting the backend on ${BASE_URL} (home: ${HOME}) ...`)
+  const env = { ...process.env, HOME, XDG_CONFIG_HOME: path.join(HOME, '.config'), XDG_STATE_HOME: path.join(HOME, '.local/state'), APPDATA: path.join(HOME, 'AppData') }
+  const server = spawn(PYTHON, ['-c', SERVER], { cwd: REPO, env, stdio: ['ignore', 'inherit', 'inherit'] })
+  try {
+    await waitForServer(`${BASE_URL}/api/version`)
+    const browser = await chromium.launch({ channel: 'chrome' })
+    console.log('Walking the wizard ...')
+    await walk(browser).catch(async (err) => {
+      const pages = browser.contexts().flatMap((c) => c.pages())
+      if (process.env.SCREENSHOTS_DEBUG && pages[0]) await pages[0].screenshot({ path: process.env.SCREENSHOTS_DEBUG, fullPage: true })
+      throw err
+    })
+    await browser.close()
+    console.log(`\nDone — screenshots written to ${OUT_DIR}`)
+  } finally {
+    server.kill()
+    await rm(WORK, { recursive: true, force: true })
+  }
+}
+
+main().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})

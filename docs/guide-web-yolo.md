@@ -17,7 +17,7 @@ the very last button of the last step.
 
 On the wizard's first screen, pick **AI Dataset**.
 
-![Choosing what to publish](img/web/product-selection-yolo.png)
+![Choosing the AI Dataset product type](img/web/yolo-product-type.png)
 
 ## 2. Select the folder and check the dataset
 
@@ -32,6 +32,9 @@ in](product-yolo.md#2-raw-dataset-layout)). This step has three parts, like the 
    and valid, that the splits point to `images/<split>` and the classes are listed, that `nc`
    matches the declared classes, that the splits have images, and that the label files are well
    formed. Anything wrong is shown with its reason.
+
+    ![Selecting the dataset and reading its structure](img/web/yolo-source-folder.png)
+
 2. **Choose the checks.** Deeper checks over every image and label file, each one set to
    **Skip**, **Warn** (shows the problems but lets you continue) or **Must pass** (blocks you
    until it passes):
@@ -39,8 +42,13 @@ in](product-yolo.md#2-raw-dataset-layout)). This step has three parts, like the 
     - every label file has an image (no orphan labels);
     - every declared class appears in the labels;
     - every label uses a declared class.
+
+    ![Choosing the checks](img/web/yolo-source-checks.png)
+
 3. **Results.** How each check went, with the list of what failed it, and a link to download
    the report. **Continue** goes on to the description of the dataset.
+
+    ![The results of the checks](img/web/yolo-source-results.png)
 
 ## 3. Confirm the package and its description
 
@@ -51,6 +59,8 @@ it shows a summary of what you answered and a pencil to change it.
 **New dataset or new version?** The first step asks it with two cards: *New dataset* (a new
 record is created in each repository) and *New version of an existing dataset* (the existing
 records are linked to their new versions). **Continue** goes on.
+
+![New dataset or new version](img/web/yolo-metadata-kind.png)
 
 For a **new dataset** the next step is the metadata. For a **new version** there is one more,
 **2. Find the previous publication**: choose the repository where it was published (Hugging Face
@@ -70,12 +80,23 @@ filled in):
 
 1. **Overview & Core:** title, version, description, homepage, keywords, language and license. The
    classes and the images per split, read from your files, are shown above them and can't be changed.
+
+    ![Overview & Core](img/web/yolo-describe-overview.png)
+
 2. **Credits & Rights:** the authors (name, organization, the ROR of the organization, ORCID), the
    publisher and the rights holder.
+
+    ![Credits & Rights](img/web/yolo-describe-credits.png)
+
 3. **Funding & Notes:** an additional funding text, the grants (funder DOI and grant code) and the
    acknowledgements.
+
+    ![Funding & Notes](img/web/yolo-describe-funding.png)
+
 4. **Documentation:** acquisition, annotation and annotators, technical environment, related
    publications and contact.
+
+    ![Documentation](img/web/yolo-describe-documentation.png)
 
 **Back** and **Continue** move between the sections and are never blocked; the last **Continue**
 leaves the step, and it waits until what is required is there (title, description, a version newer
@@ -92,8 +113,6 @@ A row of chips above each step's heading recalls what was chosen in the steps be
 There is no separate "package" step for an AI dataset: **Continue** saves the metadata to the
 working copy and goes straight on to choosing the repositories. The images and labels are
 copied only when you publish.
-
-![Confirming the dataset's description](img/web/confirm-package-yolo.png)
 
 ### Where the form gets its values
 
@@ -130,11 +149,15 @@ Hub** and **B2SHARE (EUDAT)** are optional alongside it. GBIF is not offered, be
 product type (see [Publishing to GBIF](publishing-gbif.md#4-what-can-i-publish-here)). **Continue** goes on to the
 publish order.
 
+![Choosing the repositories](img/web/yolo-publish-repos.png)
+
 **2. In what order?** The first repository publishes your dataset as it is; each next one continues from what the
 one before it produced, for example with the DOI that Zenodo has just created. Reorder them by dragging or with the
 arrows. With one repository selected there is nothing to order. Publishing to Zenodo *before* Hugging Face Hub puts
 Zenodo's DOI in the Hugging Face citation; publishing to Hugging Face Hub before Zenodo lets Zenodo's record link
 back to it.
+
+![Choosing the order](img/web/yolo-publish-order.png)
 
 A YOLO dataset's images always travel together with `data.yaml`: there is no external repository for them to link
 to, so the forms do not offer a Mirror/Link choice. Hugging Face Hub gets `data.yaml`, `images/` and `labels/` as
@@ -153,6 +176,8 @@ reviewed yet*; open it, review its form and confirm. **Back** returns to the pan
 from the first one. Each repository has its own form, described field by field, with a screenshot, in its own
 page: [Hugging Face Hub](guide-web-hfh.md), [Zenodo](guide-web-zenodo.md), [B2SHARE](guide-web-b2share.md).
 
+![Checking the settings of each repository](img/web/yolo-publish-settings.png)
+
 ## 6. Ready to publish
 
 Below the panels, **Ready to publish** lists the repositories in order, each with its summary. It says *Nothing is
@@ -168,10 +193,12 @@ published until you press the button below*, and it has two more things:
 The button reads **Start publishing** (or **Start practice run**), and it stays disabled until every repository has
 been reviewed. **Back** returns to the choice of repositories and their order.
 
+![Ready to publish](img/web/yolo-publish-ready.png)
+
 ## 7. Publishing
 
 A live view shows one repository after another, in the order you chose, with the one running now ("Publishing to
-Zenodo (1 of 2)") and which one is next, or that it is the last. Each repository goes through three steps with their
+Zenodo (1 of 3)") and which one is next, or that it is the last. Each repository goes through three steps with their
 own progress: *Prepare the files*, *Upload to the repository* and, last, *Publish the repository* on Hugging Face
 Hub or *Get the DOI* on Zenodo and B2SHARE. When Zenodo or B2SHARE go before Hugging Face Hub, their DOI is
 written into its citation file as part of the run. You can leave the page open and come back.
@@ -181,12 +208,16 @@ written into its citation file as part of the run. You can leave the page open a
 - **If one fails**, the error is shown with two buttons: **Back**, and **Retry failed repositories**, which runs
   again only those that did not finish.
 
+![Publishing, repository by repository](img/web/yolo-publishing.png)
+
 ## 8. When it is done
 
 The final screen, **All done!** (or **Practice run complete!** for a practice run), says when it finished and how
 long it took, and lists **Where it is now**: for each repository, its status (*Published*, or *Simulated*), its
 address with **Copy link** and **Open in…** buttons, and its DOI or PID. It also shows **Your copy of the prepared
 package**, with an **Open folder** button.
+
+![All done](img/web/yolo-done.png)
 
 If Zenodo and/or B2SHARE were published *without* Hugging Face Hub in the same run, a section **Add this DOI to a
 dataset published earlier** lets you put the DOI or PID into an already-published Hugging Face Hub export; it
