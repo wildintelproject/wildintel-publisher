@@ -84,6 +84,7 @@ val: images/val
 test: images/test
 nc: 3
 names: [deer, fox, bird]
+# From here on, the metadata that describes the dataset (see Metadata below)
 title: Example Wildlife Detection Dataset
 version: "1.0"
 license: CC-BY-4.0
@@ -100,7 +101,11 @@ authors:
 Images can be nested in subfolders inside each split. A label file shares its image's relative path
 (`images/train/site-a/0001.jpg` ↔ `labels/train/site-a/0001.txt`). A zip of this folder, with
 `data.yaml` at its root or inside its only folder, works the same:
-`examples/ai_datasets/ultralytics/zip/example-dataset.zip`. The address of a zip is downloaded and extracted into a folder of the app, after checking that the size the server announces fits in the free disk space; an address with a user or a password (`https://user:secret@…`) is refused, because it would end up written down.
+`examples/ai_datasets/ultralytics/zip/example-dataset.zip`.
+
+The address of a zip is downloaded and extracted into a folder of the app, after checking that the size the server
+announces fits in the free disk space. An address with a user or a password (`https://user:secret@…`) is refused,
+because it would end up written down.
 
 ### Roboflow layout
 
@@ -179,7 +184,7 @@ ends up equally documented and citable. It is written in `data.yaml`.
 | `nc` | The number of classes (optional; if present, it must equal the number of `names`) |
 | `names` | The classes: a list, or a mapping from id to name, with consecutive ids starting at 0 |
 
-`wildintel-publisher` adds a set of optional keys. A YOLO trainer ignores any key it does not recognise,
+`wildintel-publisher` adds a set of keys of its own. A YOLO trainer ignores any key it does not recognise,
 so the same file keeps working for training.
 
 The information asked for is not particular to this tool: it is based on the standards and references that
@@ -528,8 +533,8 @@ publishing can proceed.
 
 ### 5.2 The files of the export
 
-Whatever the repository, the export has these files. They are generated and never read from your dataset, and
-each one is built from the fields of [`data.yaml`](#32-the-fields) that its description names.
+Whatever the repository, the export has these files. They are generated from the metadata and the files of your
+dataset, and each one says which fields of [`data.yaml`](#32-the-fields) it is built from.
 
 #### `README.md` {#file-readme}
 
@@ -593,6 +598,7 @@ Always written. The classes with their number of objects, the files, and how to 
 
 Always written. *Totals*, *Splits*, *Classes*, *Duplicates* and *Checks*: objects per image, empty images,
 resolutions, shares per split and class, duplicate images between splits and the result of the structure checks.
+It reads every image once (for its size and to find duplicates), so it takes as long as reading the dataset.
 
 #### `dataset_metadata.json` {#file-dataset-metadata}
 
@@ -605,9 +611,10 @@ statistics of the dataset (`classes`, `statistics` and `format`).
 
 The SHA-256 of every file of the record, to verify that nothing was corrupted or truncated after downloading.
 
-The *quality report* reads every image once (for its size and to find duplicates), so it takes as long as
-reading the dataset. If your dataset has `documentation/<name>.md` with one of those names, it is copied as it is
-and nothing is written in its place.
+#### Documents and extra files of your own {#extra-files}
+
+If your dataset has `documentation/<name>.md` with the name of one of the documents above, it is copied as it is and
+nothing is written in its place.
 
 **Extra files.** Anything in your dataset's root that is not `data.yaml`, `images/` or `labels/` (lists,
 statistics, a spreadsheet…) is gathered under `additional_info/`, so it never collides with a generated file.
@@ -643,32 +650,16 @@ hfh-out/
 The `metadata.jsonl` files are what lets the Hub show each image with its boxes (`bbox` and `categories`).
 They are written for the export and are not part of your dataset.
 
-### 5.4 What reaches the Zenodo record
-
-Zenodo takes the metadata of the record as fields, apart from the files. They come from `data.yaml` like this:
-
-| Field of `data.yaml` | In the Zenodo record |
-|---|---|
-| [`title`](#title), [`description`](#description), [`version`](#version), [`license`](#license), [`keywords`](#keywords) | The title, description, version, license and keywords of the record |
-| [`authors`](#authors) | The creators, with their affiliation and ORCID. The ROR is not sent: Zenodo's deposit API has no field for it in the creators |
-| [`language`](#language) | The language of the record (`eng`, `spa`…) |
-| [`collection_period`](#collection_period) | A date of type *Collected* |
-| [`grants`](#grants) | The grants of the record (`funder DOI::code`) |
-| [`related_publications`](#related_publications) | The references of the record; one with a DOI is also a related identifier, *is referenced by* |
-| [`contact`](#contact) | A contributor of type *Contact person*. The email is never sent: the record is public |
-
-There is no `filePublic`/privacy concept: every image under
-`images/` is treated as publishable, and no media-reference URL needs rewriting: the
-images themselves either travel with the export (mirror mode) or are simply left out
-of that particular publish (link mode) — see
-[Publishing modes](publishing-guide.md#publishing-modes) in the Publishing Guide.
+There is no privacy flag per image: every image under `images/` is treated as publishable, so check that you
+are allowed to publish all of them before you start.
 
 !!! note "Mirror and Link are the same for YOLO"
     For Camtrap DP, mirror mode downloads remote images that otherwise wouldn't exist
     locally, and link mode points at a copy hosted elsewhere. A YOLO dataset's images are
     already local and have nowhere else to point at, so every export always includes
     `data.yaml`, `images/` and `labels/`: loose on Hugging Face Hub, bundled into a single zip
-    on Zenodo and B2SHARE (see below).
+    on Zenodo and B2SHARE (see below). See [Publishing modes](publishing-guide.md#publishing-modes) in the Publishing Guide for what the
+    modes are.
 
 !!! note "One zip on Zenodo and B2SHARE"
     Those two repositories only host files, not folders, so the dataset is zipped into a
@@ -685,6 +676,20 @@ of that particular publish (link mode) — see
     (`images/train/3f/img.jpg`, with its label at `labels/train/3f/img.txt`) — still valid
     YOLO, since trainers look for images recursively. Your own dataset, the zips and
     the local output folders keep the original layout.
+
+### 5.4 What reaches the Zenodo record
+
+Zenodo takes the metadata of the record as fields, apart from the files. They come from `data.yaml` like this:
+
+| Field of `data.yaml` | In the Zenodo record |
+|---|---|
+| [`title`](#title), [`description`](#description), [`version`](#version), [`license`](#license), [`keywords`](#keywords) | The title, description, version, license and keywords of the record |
+| [`authors`](#authors) | The creators, with their affiliation and ORCID. The ROR is not sent: Zenodo's deposit API has no field for it in the creators |
+| [`language`](#language) | The language of the record (`eng`, `spa`…) |
+| [`collection_period`](#collection_period) | A date of type *Collected* |
+| [`grants`](#grants) | The grants of the record (`funder DOI::code`) |
+| [`related_publications`](#related_publications) | The references of the record; one with a DOI is also a related identifier, *is referenced by* |
+| [`contact`](#contact) | A contributor of type *Contact person*. The email is never sent: the record is public |
 
 ## 6. Where it can be published
 
