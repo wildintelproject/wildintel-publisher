@@ -57,6 +57,11 @@ The layout most used with Ultralytics, and the one that is published whatever th
     └── test/
 ```
 
+!!! note "What is `data.yaml`?"
+    The configuration file of the dataset: it says where the images of each split are and lists the classes,
+    and wildintel-publisher also reads from it the metadata that describes the dataset. See
+    [Metadata](#3-metadata) and [The `data.yaml` file](#31-the-datayaml-file).
+
 A complete example, `examples/ai_datasets/ultralytics/basic`, with 3 classes (deer, fox, bird) and 8 images:
 
 ```
