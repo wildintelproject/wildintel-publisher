@@ -590,6 +590,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#three-licenses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three licenses
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#derived-from-its-base-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Derived from its base model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#documents-written-from-them" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1840,6 +1862,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#three-licenses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Three licenses
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#derived-from-its-base-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Derived from its base model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#documents-written-from-them" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1930,7 +1974,8 @@ write there is not saved back to your folder.</p>
 <a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="nt">limitations</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Where it should not be trusted.</span>
 <a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="nt">training_dataset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.5281/zenodo.123456</span><span class="w">     </span><span class="c1"># a DOI or a web address</span>
 <a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="nt">code_url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/user/repo</span>
-<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="nt">keywords</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">camera-trap</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">detector</span><span class="p p-Indicator">]</span><span class="w">            </span><span class="c1"># a list, or words separated by commas</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="nt">code_license</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Apache-2.0</span><span class="w">          </span><span class="c1"># only if the code is not under the license of the weights</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="nt">keywords</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">camera-trap</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">detector</span><span class="p p-Indicator">]</span><span class="w">            </span><span class="c1"># a list, or words separated by commas</span>
 </code></pre></div>
 <h3 id="optional-sections-for-the-documentation">Optional sections for the documentation</h3>
 <p>Nothing here is invented: a section you do not write is not in the documents, and a document with nothing to say is not made.</p>
@@ -2000,6 +2045,39 @@ write there is not saved back to your folder.</p>
 <a id="__codelineno-2-64" name="__codelineno-2-64" href="#__codelineno-2-64"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">citation</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Paper.&quot;</span><span class="p p-Indicator">,</span><span class="nt"> doi</span><span class="p">:</span><span class="w"> </span><span class="nv">10.5281/zenodo.3908559</span><span class="p p-Indicator">}</span>
 <a id="__codelineno-2-65" name="__codelineno-2-65" href="#__codelineno-2-65"></a><span class="nt">contact</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Jane Doe</span><span class="p p-Indicator">,</span><span class="nt"> email</span><span class="p">:</span><span class="w"> </span><span class="nv">jane@example.org</span><span class="p p-Indicator">}</span>
 </code></pre></div>
+<h3 id="three-licenses">Three licenses</h3>
+<p>A model can carry up to three licenses, and they are often different, so the card says each:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Of what</th>
+<th>Where it goes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>license</code></td>
+<td>the weights, which are what the record publishes</td>
+<td>the license of the record, the CITATION.cff and the model card (<em>License of the weights</em>)</td>
+</tr>
+<tr>
+<td><code>code_license</code></td>
+<td>the code at <code>code_url</code>, which is not published</td>
+<td>the model card (<em>License of the code</em>)</td>
+</tr>
+<tr>
+<td><code>base_model.license</code></td>
+<td>the model this one was trained from</td>
+<td>the model card (<em>License of the base model</em>)</td>
+</tr>
+</tbody>
+</table>
+<p>Zenodo takes a single license for a record, so only <code>license</code> is the one of the record. If <code>base_model.license</code> differs from it,
+preparing warns you.</p>
+<h3 id="derived-from-its-base-model">Derived from its base model</h3>
+<p>If <code>base_model.url</code> is a DOI or a web address, the record is related to it as <strong>isDerivedFrom</strong> (a model), the relation of the
+DataCite schema for a work that comes from another one. A <code>base_model</code> with only a name cannot be linked, so it is not.</p>
 <p>An author may also have a <code>ror</code> (the organization of its affiliation). If <code>base_model.license</code> differs from <code>license</code>, preparing the record warns you: check that the base model allows publishing the weights under yours.</p>
 <h3 id="documents-written-from-them">Documents written from them</h3>
 <p><code>model_card.md</code> and <code>model_metadata.json</code> are always written; <code>evaluation_report.md</code> when there are metrics or an <code>evaluation</code>; <code>reproducibility.md</code> when there is a <code>training</code>, a <code>usage</code> (besides the example) or a <code>base_model</code>; <code>inference.md</code> when there is an <code>inference</code> or an example of inference. <code>model_metadata.json</code> also lists each file of <code>weights/</code> with its format (by its extension), its size and its SHA-256, computed from the bytes: the weights are never loaded. On Zenodo and B2SHARE they go beside the README; on Hugging Face Hub, in <code>documentation/</code>. No source code is published: the dependencies and the example of inference are text of <code>reproducibility.md</code>. On Zenodo the record also takes the language, the grants, the references and the contact person.</p>
@@ -2012,7 +2090,7 @@ misspelt one is not silently lost.</p>
 <h2 id="what-is-published">What is published</h2>
 <p>On Hugging Face Hub, a <strong>model</strong> repository (not a dataset one) with the files as they are and a model card.</p>
 <p>On Zenodo and B2SHARE, a record with <code>ai_model.zip</code> (the three entries above), <code>README.md</code>, <code>CITATION.cff</code>, <code>LICENSE</code> and the checksums. On
-Zenodo the record also links to the training dataset and to the code, if <code>model.yaml</code> names them.</p>
+Zenodo the record also links to the training dataset and to the code, if <code>model.yaml</code> names them, and to its base model as <em>isDerivedFrom</em> if that has an address.</p>
 <h2 id="references">References</h2>
 <ul>
 <li><a href="https://huggingface.co/docs/hub/model-cards">Hugging Face model cards</a> and the <a href="https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/templates/modelcard_template.md">annotated model card template</a>: what <code>model_card.md</code> and the card of the Hub contain.</li>
