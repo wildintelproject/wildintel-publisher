@@ -32,6 +32,8 @@ PLACEHOLDER_CITATION_URL = "(DOI assigned by Zenodo upon publication)"
 PLACEHOLDER_REPO_ID = "REPLACE_WITH_HF_USER/dataset"
 # Which file the record's page previews first; unset, Zenodo takes the checksums, first in alphabetical order.
 DEFAULT_PREVIEW_FILENAME = README_FILENAME
+# What a record shows first instead of its README, when it has it: a picture of what the images are (see image_gallery_documentation).
+PREVIEW_PICTURE_FILENAME = "preview_contact_sheet.jpg"
 
 SEARCH_PAGE_SIZE = 100
 SEARCH_MAX_PAGES = 50

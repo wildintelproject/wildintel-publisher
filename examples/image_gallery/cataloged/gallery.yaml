@@ -1,12 +1,30 @@
 title: Example Shape Gallery with a catalog
-description: Drawn shapes, not photographs, each described in catalog.csv.
+description: Drawn shapes, not photographs, each described in image_catalog.csv.
 version: '1.0'
 license: CC0-1.0
 language: eng
 credit: WildINTEL Example Institute
+keywords: [image-gallery, wildlife, camera-trap, biodiversity, fair-data]
 authors:
 - name: Jane Researcher
   affiliation: WildINTEL Example Institute
+  orcid: 0000-0002-1825-0097
+  ror: https://ror.org/03a1kt624
+contact:
+  name: Jane Researcher
+contributors:
+- name: Jane Researcher
+  type: ProjectLeader
+  affiliation: WildINTEL Example Institute
+grants:
+- funder_doi: 10.13039/501100000780
+  code: '101052342'
+  funder: European Commission
+  title: WildINTEL
+related_works:
+- identifier: 10.5281/zenodo.3908559
+  relation: isDerivedFrom
+  resource_type: software
 acquisition:
   method: Drawn with a script, for testing.
   period_start: '2026-10-01'
@@ -14,5 +32,6 @@ acquisition:
 selection: All the shapes the script draws.
 privacy:
   coordinates: omitted
+  strip_gps: true
   notes: The shapes have no position.
 ethics: No people or animals appear.

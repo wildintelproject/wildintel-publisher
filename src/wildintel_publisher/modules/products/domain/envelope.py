@@ -32,7 +32,7 @@ GENERATED_FILENAMES = {
     # The same for an AI model (see ai_model_documentation).
     "model_card.md", "evaluation_report.md", "reproducibility.md", "inference.md", "model_metadata.json",
     # The same for an image gallery (see image_gallery_documentation); its methodology.md and data_dictionary.md are above.
-    "image_catalog.csv", "gallery_metadata.json",
+    "image_catalog.csv", "gallery_metadata.json", "preview_contact_sheet.jpg",
 }
 
 # A YOLO export built "in place" (see YoloAdapter.prepare) leaves this file in its build directory:

@@ -37,6 +37,14 @@ authors:
 ```yaml
 language: eng                # three letters, ISO 639-3
 credit: Some university      # how to credit the images
+keywords: [image-gallery, wildlife]   # a list, or words separated by commas
+contact: {name: Jane Doe}
+contributors:                # with the roles of DataCite
+  - {name: Jane Doe, type: ProjectLeader}
+related_publications:
+  - {citation: "Doe, J. (2026). The paper.", doi: 10.1234/abcd}
+related_works:               # the dataset the photos come from, the software that uses them…
+  - {identifier: 10.5281/zenodo.123456, relation: isDerivedFrom, resource_type: dataset}
 grants:
   - funder_doi: 10.13039/501100000780
     code: "101000000"
@@ -51,6 +59,7 @@ selection: How the images were chosen out of all those taken.
 processing: What was done to them: cropping, resizing, anonymising.
 privacy:
   coordinates: generalized   # exact, generalized or omitted
+  strip_gps: true            # removes the GPS position from the copies in the publication
   notes: Positions rounded to 0.1 degrees.
 ethics: Who was asked, what permits there were, what was left out.
 ```
@@ -71,7 +80,9 @@ written:
 | `captured_at`, `timezone` | When it was taken, ISO 8601 |
 | `location`, `location_id`, `deployment_id`, `camera_id` | Where and with what; use the identifiers of Camtrap DP if the images come from camera traps |
 | `latitude`, `longitude` | Decimal degrees. Say in `privacy.coordinates` what was done to them |
-| `credit`, `license` | Who took it, and its license if it is not the one of the gallery |
+| `creator`, `source` | Who made it, and where it comes from (an address, or the name of the collection or the person who gave it) |
+| `credit`, `copyright_holder`, `license` | How to credit it, who holds the rights, and its license (SPDX) if it is not the one of the gallery. They are different things: a credit does not say who holds the rights |
+| `taxon_id`, `camera_make`, `camera_model` | A scientific name or an identifier of the taxon, and the camera, if you want to say them |
 
 The species and the tags are descriptive: there is no confidence, no method of classification and no box. A row that
 matches no image, a file named twice, a date that is not ISO 8601 or a latitude out of range is refused, saying which.
@@ -79,7 +90,15 @@ matches no image, a file named twice, a date that is not ISO 8601 or a latitude 
 ## What the images say of themselves
 
 Whatever you write, the publication computes from the files, and never from anywhere else, the format, the size, the
-width and height, whether the EXIF data holds a GPS position, and the SHA-256 of each image.
+width and height, the media type (`image/jpeg`), whether the EXIF data holds a GPS position, and the SHA-256 of each image.
+
+`privacy.strip_gps: true` removes the GPS position from the EXIF data of the copies that are published (the rest of the EXIF
+data stays, and your own files are not changed). Without it the images are published as they are, and the quality report
+counts how many carry a position.
+
+A publication also gets `preview_contact_sheet.jpg`, a picture of the first twelve images, which Zenodo shows first in place
+of the README. The quality report says how many images have a creator, a source, a license, a copyright holder and an
+alternative text, and the images without a license take the one of the gallery.
 
 !!! warning "Positions and people"
     The images are published as they are, with their EXIF data. The editor says how many carry a GPS position: remove
@@ -97,6 +116,7 @@ Hub):
 | `image_catalog.csv` | One row per image: what it says of itself, what you wrote, and its hash |
 | `gallery_metadata.json` | The gallery in a machine-readable form: counts, formats, resolutions, dates and species |
 | `data_dictionary.md` | What each column of the catalog means, and in how many images it is filled |
+| `preview_contact_sheet.jpg` | The first twelve images side by side, which Zenodo previews first |
 | `quality_report.md` | Formats, resolutions, identical files, files that cannot be read, positions, rows without image |
 | `methodology.md` | Only if `gallery.yaml` has acquisition, selection, processing, privacy or ethics |
 
@@ -109,3 +129,6 @@ Hub):
 - [Exif Version 3.0](https://www.cipa.jp/std/documents/e/DC-008-Translation-2023-E.pdf), the standard of the GPS data the images may hold.
 - [ISO 8601](https://www.iso.org/iso-8601-date-and-time-format.html) for `captured_at`, [ISO 639-3](https://iso639-3.sil.org/) for `language` and [SPDX](https://spdx.org/licenses/) for the licenses.
 - [FAIR principles](https://www.go-fair.org/fair-principles/), which the stable identifiers and the data dictionary follow.
+- [Schema.org CreativeWork](https://schema.org/CreativeWork): `creator`, `copyrightHolder`, `license`, `isBasedOn` and `acquireLicensePage`, from which the rights columns of the catalog take their names.
+- [Camtrap DP](https://camtrap-dp.tdwg.org/data/#deployments): `deploymentID`, `locationID` and `scientificName`, the camera-trap identifiers the optional columns are compatible with.
+- [IANA media types](https://www.iana.org/assignments/media-types/media-types.xhtml#image) for `mime_type`.

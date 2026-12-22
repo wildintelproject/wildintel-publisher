@@ -26,9 +26,9 @@ def _catalog(gallery: Path, text: str) -> None:
 
 def test_without_a_catalog_the_documents_say_what_the_images_say_of_themselves(gallery: Path) -> None:
     written = ImageGalleryAdapter().write_documentation(gallery)
-    assert written == ["image_catalog.csv", "gallery_metadata.json", "data_dictionary.md", "quality_report.md"]
+    assert written == ["image_catalog.csv", "gallery_metadata.json", "data_dictionary.md", "quality_report.md", "preview_contact_sheet.jpg"]
     header = (gallery / "image_catalog.csv").read_text().splitlines()[0]
-    assert header == "image_id,filename,file_format,file_size_bytes,width,height,has_gps,checksum_sha256"
+    assert header == "image_id,filename,file_format,mime_type,file_size_bytes,width,height,has_gps,checksum_sha256"
     assert not (gallery / "methodology.md").exists()
     assert "Catalog" not in (gallery / "quality_report.md").read_text()
 
@@ -90,7 +90,7 @@ def test_methodology_is_only_written_when_the_card_has_something_for_it(gallery:
         "ethics: No people appear.\n", encoding="utf-8",
     )
     written = ImageGalleryAdapter().write_documentation(gallery)
-    assert written[-1] == "methodology.md"
+    assert written[-2:] == ["methodology.md", "preview_contact_sheet.jpg"]
     text = (gallery / "methodology.md").read_text()
     assert "Camera trapping" in text and "generalized" in text and "No people appear." in text
     metadata = json.loads((gallery / "gallery_metadata.json").read_text())
@@ -117,3 +117,77 @@ def test_the_catalog_goes_in_the_zip_of_a_record(gallery: Path, tmp_path: Path) 
 def test_the_readme_lists_the_documents(gallery: Path) -> None:
     context = ImageGalleryAdapter().readme_context(gallery)
     assert context["documentation_files"][:2] == ["image_catalog.csv", "gallery_metadata.json"]
+
+
+def test_rights_and_provenance_are_counted_and_the_metadata_says_what_is_there(gallery: Path) -> None:
+    _catalog(gallery, "filename,creator,source,license,alt_text\ncircle.jpg,Jane,https://x,CC-BY-4.0,A circle\nsquare.jpg,,,,\n")
+    ImageGalleryAdapter().write_documentation(gallery)
+    report = (gallery / "quality_report.md").read_text()
+    assert "With creator:** 1 of 3" in report and "With license:** 1 of 3" in report
+    metadata = json.loads((gallery / "gallery_metadata.json").read_text())
+    assert metadata["rights"]["images_with_their_own_license"] == 1
+    assert metadata["accessibility"]["alt_text_available"] is True
+    assert metadata["provenance"]["images_with_creator"] == 1
+
+
+def test_the_contact_sheet_is_a_picture_of_the_images(gallery: Path) -> None:
+    ImageGalleryAdapter().write_documentation(gallery)
+    with Image.open(gallery / "preview_contact_sheet.jpg") as sheet:
+        assert sheet.format == "JPEG" and sheet.width == 4 * 200
+
+
+def _with_gps(path: Path) -> None:
+    image = Image.new("RGB", (8, 8), (200, 10, 10))
+    exif = image.getexif()
+    exif.get_ifd(0x8825).update({1: "N", 2: (40.0, 0.0, 0.0)})
+    exif[0x010F] = "ACME"  # the make, which stays
+    image.save(path, exif=exif)
+
+
+def test_the_gps_of_the_copies_is_removed_and_the_originals_are_not_touched(tmp_path: Path) -> None:
+    source = tmp_path / "g"
+    (source / "images").mkdir(parents=True)
+    _with_gps(source / "images" / "p.jpg")
+    (source / "gallery.yaml").write_text("privacy:\n  strip_gps: true\n", encoding="utf-8")
+    out = tmp_path / "out"
+    ImageGalleryAdapter().prepare(source, out, mirror=True, image_timeout=1)
+    with Image.open(out / "images" / "p.jpg") as copy, Image.open(source / "images" / "p.jpg") as original:
+        assert not copy.getexif().get_ifd(0x8825) and copy.getexif().get(0x010F) == "ACME"
+        assert original.getexif().get_ifd(0x8825)
+
+
+def test_the_gps_is_kept_when_it_is_not_asked_to_remove_it(tmp_path: Path) -> None:
+    source = tmp_path / "g"
+    (source / "images").mkdir(parents=True)
+    _with_gps(source / "images" / "p.jpg")
+    (source / "gallery.yaml").write_text("{}\n", encoding="utf-8")
+    out = tmp_path / "out"
+    ImageGalleryAdapter().prepare(source, out, mirror=True, image_timeout=1)
+    with Image.open(out / "images" / "p.jpg") as copy:
+        assert copy.getexif().get_ifd(0x8825)
+
+
+def test_keywords_contributors_and_related_works_reach_the_metadata(gallery: Path) -> None:
+    (gallery / "gallery.yaml").write_text(
+        "keywords: image-gallery, wildlife\ncontact:\n  name: Jane\ncontributors:\n  - {name: Jane, type: ProjectLeader}\n"
+        "related_works:\n  - {identifier: 10.5072/zenodo.1, relation: isDerivedFrom, resource_type: dataset}\n", encoding="utf-8",
+    )
+    meta = ImageGalleryAdapter().extract_metadata(gallery)
+    assert meta["keywords"] == ["image-gallery", "wildlife"] and meta["contact"] == [{"name": "Jane"}]
+    assert meta["contributors"] == [{"name": "Jane", "type": "ProjectLeader"}]
+    assert meta["related_works"][0]["relation"] == "isDerivedFrom"
+
+
+def test_the_zip_of_a_record_has_no_gps_either_when_it_is_asked_for(tmp_path: Path) -> None:
+    import io
+    import zipfile
+    source = tmp_path / "g"
+    (source / "images").mkdir(parents=True)
+    _with_gps(source / "images" / "p.jpg")
+    (source / "gallery.yaml").write_text("privacy:\n  strip_gps: true\n", encoding="utf-8")
+    target = tmp_path / "out.zip"
+    ImageGalleryAdapter().bundle_local_zip(source, tmp_path, target, embed_images=False)
+    with Image.open(io.BytesIO(zipfile.ZipFile(target).read("images/p.jpg"))) as inside:
+        assert not inside.getexif().get_ifd(0x8825)
+    with Image.open(source / "images" / "p.jpg") as original:
+        assert original.getexif().get_ifd(0x8825)

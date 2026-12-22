@@ -8,19 +8,21 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import Optional
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from wildintel_publisher.shared import output
 from wildintel_publisher.modules.products.domain.hub import hub_license
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import image_gallery_documentation as documentation, product
 from wildintel_publisher.modules.products.infrastructure.image_gallery_documentation import Acquisition, Privacy, has_gps
-from wildintel_publisher.modules.products.infrastructure.yolo_documentation import Grant, Text
+from wildintel_publisher.modules.products.infrastructure.yolo_documentation import Contact, Grant, Publication, Text
+from wildintel_publisher.shared.keywords import normalize_keywords
 from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.shared.errors import InvalidProduct
 
@@ -52,12 +54,24 @@ class GalleryCard(BaseModel):
     metadata_license: Text = None
     credit: Text = None
     grants: list[Grant] = Field(default_factory=list)
+    # What Zenodo shows beyond the above: words to find it by, who answers, who else took part and the works it is related to.
+    keywords: list[str] = Field(default_factory=list)
+    contact: Contact | None = None
+    contributors: list[product.ProductContributor] = Field(default_factory=list)
+    related_publications: list[Publication] = Field(default_factory=list)
+    related_works: list[product.ProductRelatedWork] = Field(default_factory=list)
     # How the images were obtained, chosen and treated; all optional, and written to methodology.md only if given.
     acquisition: Acquisition | None = None
     selection: Text = None
     processing: Text = None
     privacy: Privacy | None = None
     ethics: Text = None
+
+    @field_validator("keywords", mode="before")
+    @classmethod
+    def _keywords_as_a_list(cls, value: object) -> list[str]:
+        """Takes a list, or words separated by commas."""
+        return normalize_keywords(value)
 
 
 def read_gallery_card(directory: Path) -> GalleryCard:
@@ -197,6 +211,11 @@ class ImageGalleryAdapter(ProductAdapter):
             "copyright_holders": card.copyright_holders,
             "language": card.language,
             "grants": [g.model_dump(exclude_none=True) for g in card.grants],
+            "keywords": card.keywords,
+            "contact": [{"name": card.contact.name}] if card.contact and card.contact.name else [],
+            "contributors": [c.model_dump(exclude_none=True) for c in card.contributors],
+            "references": [p.model_dump(exclude_none=True) for p in card.related_publications],
+            "related_works": [w.model_dump(exclude_none=True) for w in card.related_works],
             "homepage": None,
         }
 
@@ -218,7 +237,12 @@ class ImageGalleryAdapter(ProductAdapter):
             destination = output_dir / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, destination)
-        located = sum(has_gps(p) for p in gallery_images(input_dir))
+        card = read_gallery_card(input_dir) if (input_dir / GALLERY_YAML_FILENAME).is_file() else GalleryCard()
+        if card.privacy and card.privacy.strip_gps:
+            # On the copies in the publication: the images of the author are not changed.
+            removed = sum(documentation.strip_gps(p) for p in gallery_images(output_dir))
+            output.say(f"  Removed the GPS position of {removed} image(s).")
+        located = sum(has_gps(p) for p in gallery_images(output_dir if (output_dir / IMAGES_DIRNAME).is_dir() else input_dir))
         if located:
             output.say(f"[yellow]⚠[/yellow] {located} image(s) say where they were taken (GPS in their EXIF).")
 
@@ -258,8 +282,16 @@ class ImageGalleryAdapter(ProductAdapter):
 
     def bundle_local_zip(self, input_dir: Path, output_dir: Path, zip_path: Path, *, embed_images: bool) -> None:
         """See ``ProductAdapter.bundle_local_zip``."""
-        with zipfile.ZipFile(zip_path, "w") as zf:
+        card = read_gallery_card(input_dir) if (input_dir / GALLERY_YAML_FILENAME).is_file() else GalleryCard()
+        strip = bool(card.privacy and card.privacy.strip_gps)
+        with zipfile.ZipFile(zip_path, "w") as zf, tempfile.TemporaryDirectory() as scratch:
             for source, name in _published_files(input_dir):
+                if strip and source.suffix.lower() in IMAGE_SUFFIXES:
+                    # The zip holds copies without the position; the images of the author are not changed.
+                    copy = Path(scratch) / source.name
+                    shutil.copy2(source, copy)
+                    documentation.strip_gps(copy)
+                    source = copy
                 zf.write(source, name)
 
     def write_documentation(self, output_dir: Path, folder: str = "") -> list[str]:
@@ -285,7 +317,11 @@ class ImageGalleryAdapter(ProductAdapter):
         target.mkdir(parents=True, exist_ok=True)
         written = []
         for name in documentation.filenames(card):
-            (target / name).write_text(texts[name] or "", encoding="utf-8")
+            if name == documentation.CONTACT_SHEET_FILENAME:
+                if not documentation.contact_sheet([p for _, p in images], target / name):
+                    continue
+            else:
+                (target / name).write_text(texts[name] or "", encoding="utf-8")
             written.append(name)
         return written
 

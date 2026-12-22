@@ -2708,6 +2708,23 @@
             "title": "Authors",
             "type": "array"
           },
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Contact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contributors": {
+            "items": {
+              "$ref": "#/components/schemas/ProductContributor"
+            },
+            "title": "Contributors",
+            "type": "array"
+          },
           "copyright_holders": {
             "items": {
               "type": "string"
@@ -2753,6 +2770,13 @@
               "$ref": "#/components/schemas/Grant"
             },
             "title": "Grants",
+            "type": "array"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Keywords",
             "type": "array"
           },
           "language": {
@@ -2818,6 +2842,20 @@
                 "type": "null"
               }
             ]
+          },
+          "related_publications": {
+            "items": {
+              "$ref": "#/components/schemas/Publication"
+            },
+            "title": "Related Publications",
+            "type": "array"
+          },
+          "related_works": {
+            "items": {
+              "$ref": "#/components/schemas/ProductRelatedWork"
+            },
+            "title": "Related Works",
+            "type": "array"
           },
           "selection": {
             "anyOf": [
@@ -5045,6 +5083,11 @@
               }
             ],
             "title": "Notes"
+          },
+          "strip_gps": {
+            "default": false,
+            "title": "Strip Gps",
+            "type": "boolean"
           }
         },
         "title": "Privacy",

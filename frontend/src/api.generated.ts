@@ -3303,6 +3303,9 @@ export interface components {
             acquisition?: components["schemas"]["Acquisition-Output"] | null;
             /** Authors */
             authors?: components["schemas"]["ProductAuthor"][];
+            contact?: components["schemas"]["Contact"] | null;
+            /** Contributors */
+            contributors?: components["schemas"]["ProductContributor"][];
             /** Copyright Holders */
             copyright_holders?: string[];
             /** Credit */
@@ -3313,6 +3316,8 @@ export interface components {
             ethics?: string | null;
             /** Grants */
             grants?: components["schemas"]["Grant"][];
+            /** Keywords */
+            keywords?: string[];
             /** Language */
             language?: string | null;
             /** License */
@@ -3323,6 +3328,10 @@ export interface components {
             /** Processing */
             processing?: string | null;
             publisher?: components["schemas"]["ProductPublisher"] | null;
+            /** Related Publications */
+            related_publications?: components["schemas"]["Publication"][];
+            /** Related Works */
+            related_works?: components["schemas"]["ProductRelatedWork"][];
             /** Selection */
             selection?: string | null;
             /** Title */
@@ -4072,6 +4081,11 @@ export interface components {
             coordinates?: ("exact" | "generalized" | "omitted") | null;
             /** Notes */
             notes?: string | null;
+            /**
+             * Strip Gps
+             * @default false
+             */
+            strip_gps: boolean;
         };
         /**
          * Problem

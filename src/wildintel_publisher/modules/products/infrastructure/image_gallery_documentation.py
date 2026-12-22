@@ -26,6 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from wildintel_publisher.modules.products.infrastructure.yolo_documentation import Text, TextList
 from wildintel_publisher.shared.errors import InvalidProduct
 
+CONTACT_SHEET_FILENAME = "preview_contact_sheet.jpg"
 CATALOG_INPUT_FILENAME = "catalog.csv"
 IMAGE_CATALOG_FILENAME = "image_catalog.csv"
 GALLERY_METADATA_FILENAME = "gallery_metadata.json"
@@ -34,6 +35,7 @@ QUALITY_REPORT_FILENAME = "quality_report.md"
 METHODOLOGY_FILENAME = "methodology.md"
 DOCUMENTATION_FILENAMES = frozenset({
     IMAGE_CATALOG_FILENAME, GALLERY_METADATA_FILENAME, DATA_DICTIONARY_FILENAME, QUALITY_REPORT_FILENAME, METHODOLOGY_FILENAME,
+    CONTACT_SHEET_FILENAME,
 })
 SCHEMA_VERSION = "1.0"
 # How many examples of a problem the quality report lists.
@@ -58,12 +60,19 @@ USER_COLUMNS: dict[str, str] = {
     "camera_id": "Identifier of the camera.",
     "latitude": "Decimal degrees. See privacy.coordinates in gallery.yaml.",
     "longitude": "Decimal degrees. See privacy.coordinates in gallery.yaml.",
-    "credit": "Who took it or who must be credited.",
-    "license": "License of this image, if it is not the one of the gallery.",
+    "creator": "Who made the image (the photographer or the artist). Not the same as credit.",
+    "source": "Where it comes from: the address or the name of the collection or the person who gave it.",
+    "credit": "How it must be credited when it is used.",
+    "copyright_holder": "Who holds the rights to the image.",
+    "license": "License of this image, an SPDX identifier, if it is not the one of the gallery.",
+    "taxon_id": "Identifier of the taxon it shows (a scientific name, or an identifier of GBIF or Catalogue of Life).",
+    "camera_make": "Make of the camera, if you want to say it (the EXIF data of the file is not copied).",
+    "camera_model": "Model of the camera.",
 }
 # What is computed from each image.
 COMPUTED_COLUMNS: dict[str, str] = {
     "file_format": "Format of the file (JPEG, PNG…), read from the image.",
+    "mime_type": "Media type of the file (image/jpeg…).",
     "file_size_bytes": "Size of the file in bytes.",
     "width": "Width in pixels.",
     "height": "Height in pixels.",
@@ -99,6 +108,8 @@ class Privacy(BaseModel):
     model_config = ConfigDict(extra="forbid", coerce_numbers_to_str=True)
 
     coordinates: Optional[Literal["exact", "generalized", "omitted"]] = None
+    # Whether the GPS position is removed from the EXIF data of the images in the publication (the files of the author are not changed).
+    strip_gps: bool = False
     notes: Text = None
 
 
@@ -118,6 +129,70 @@ def has_gps(path: Path) -> bool:
         return False
 
 
+def strip_gps(path: Path) -> bool:
+    """Removes the GPS position from the EXIF data of an image, in place.
+
+    The rest of the EXIF data stays. A JPEG is saved with the quality it had, so that its pixels are not degraded further.
+
+    Args:
+        path: The image, a copy that may be changed.
+
+    Returns:
+        Whether it had a position and now has none; False if it had none or Pillow cannot write that format.
+    """
+    try:
+        with Image.open(path) as image:
+            exif = image.getexif()
+            if not exif.get_ifd(_GPS_IFD):
+                return False
+            del exif[_GPS_IFD]
+            image.load()
+            options: dict[str, Any] = {"exif": exif}
+            if image.format == "JPEG":
+                options["quality"] = "keep"
+            elif image.format not in ("PNG", "WEBP", "TIFF"):
+                return False
+            image.save(path, format=image.format, **options)
+    except Exception:  # noqa: BLE001 — a file that cannot be rewritten is left as it is, and the report says it still has a position
+        return False
+    return True
+
+
+def contact_sheet(images: list[Path], target: Path, *, tile: int = 200, columns: int = 4, limit: int = 12) -> bool:
+    """A picture of the first images side by side, for the page of the record to show at a glance what it holds.
+
+    Args:
+        images: The images, in order.
+        target: The JPEG to write.
+        tile: Side of each square, in pixels.
+        columns: Squares per row.
+        limit: Most images shown.
+
+    Returns:
+        Whether it was made; False if no image could be read.
+    """
+    shown: list[Image.Image] = []
+    for path in images:
+        if len(shown) == limit:
+            break
+        try:
+            with Image.open(path) as image:
+                image.draft("RGB", (tile * 2, tile * 2))
+                thumb = image.convert("RGB")
+                thumb.thumbnail((tile, tile))
+                shown.append(thumb)
+        except Exception:  # noqa: BLE001 — what Pillow cannot read is left out of the sheet, and is in the quality report
+            continue
+    if not shown:
+        return False
+    rows = -(-len(shown) // columns)
+    sheet = Image.new("RGB", (columns * tile, rows * tile), (245, 245, 245))
+    for index, thumb in enumerate(shown):
+        sheet.paste(thumb, ((index % columns) * tile + (tile - thumb.width) // 2, (index // columns) * tile + (tile - thumb.height) // 2))
+    sheet.save(target, "JPEG", quality=80)
+    return True
+
+
 def inspect_image(path: Path) -> dict[str, Any]:
     """What an image says of itself, read from the file and never from anywhere else.
 
@@ -133,12 +208,12 @@ def inspect_image(path: Path) -> dict[str, Any]:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     found: dict[str, Any] = {
-        "file_format": None, "file_size_bytes": path.stat().st_size, "width": None, "height": None, "has_gps": False,
+        "file_format": None, "mime_type": None, "file_size_bytes": path.stat().st_size, "width": None, "height": None, "has_gps": False,
         "checksum_sha256": digest.hexdigest(),
     }
     try:
         with Image.open(path) as image:
-            found.update(file_format=image.format, width=image.width, height=image.height, has_gps=bool(image.getexif().get_ifd(_GPS_IFD)))
+            found.update(file_format=image.format, mime_type=Image.MIME.get(image.format or ""), width=image.width, height=image.height, has_gps=bool(image.getexif().get_ifd(_GPS_IFD)))
     except Exception as exc:  # noqa: BLE001 — a file that cannot be read is a line of the report
         found["error"] = f"{type(exc).__name__}: {exc}"
     return found
@@ -282,7 +357,7 @@ def catalog_csv(entries: list[dict[str, Any]], used: list[str]) -> str:
     Returns:
         The CSV: identification and file first, then the columns of the authors, then the hash.
     """
-    head = ["image_id", "filename", "file_format", "file_size_bytes", "width", "height", "has_gps", *used, "checksum_sha256"]
+    head = ["image_id", "filename", "file_format", "mime_type", "file_size_bytes", "width", "height", "has_gps", *used, "checksum_sha256"]
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(head)
@@ -348,7 +423,7 @@ def has_methodology(card: Any) -> bool:
         Whether any of those sections has something in it.
     """
     acquisition = card.acquisition.model_dump() if card.acquisition else {}
-    privacy = card.privacy.model_dump() if card.privacy else {}
+    privacy = card.privacy.model_dump(exclude_defaults=True) if card.privacy else {}
     return any(v for v in (*acquisition.values(), *privacy.values(), card.selection, card.processing, card.ethics))
 
 
@@ -359,11 +434,13 @@ def filenames(card: Any) -> list[str]:
         card: The ``GalleryCard``.
 
     Returns:
-        The catalog, the metadata, the dictionary and the quality report always; the methodology when there is something for it.
+        The catalog, the metadata, the dictionary and the quality report always; the methodology when there is something for it;
+        and a contact sheet of the images, for the page of the record to preview.
     """
     names = [IMAGE_CATALOG_FILENAME, GALLERY_METADATA_FILENAME, DATA_DICTIONARY_FILENAME, QUALITY_REPORT_FILENAME]
     if has_methodology(card):
         names.append(METHODOLOGY_FILENAME)
+    names.append(CONTACT_SHEET_FILENAME)
     return names
 
 
@@ -390,7 +467,8 @@ def render_methodology(card: Any) -> Optional[str]:
     out += _section("Processing", card.processing or "")
     p = card.privacy
     if p:
-        out += _section("Privacy", _line("Coordinates", p.coordinates) + (f"\n{p.notes}\n" if p.notes else ""))
+        out += _section("Privacy", _line("Coordinates", p.coordinates) + _line("GPS removed from the images", "yes" if p.strip_gps else None)
+                        + (f"\n{p.notes}\n" if p.notes else ""))
     out += _section("Ethical considerations", card.ethics or "")
     return out.rstrip() + "\n"
 
@@ -409,7 +487,7 @@ def render_data_dictionary(used: list[str], filled: dict[str, int], total: int) 
     out = "# Data dictionary: image_catalog.csv\n\nOne row per image. The columns computed from the files are always there; those the authors "
     out += "wrote are there only if the gallery has them.\n\n"
     rows = [("image_id", "Stable identifier of the image."), ("filename", "Path of the file in the publication.")]
-    rows += [(c, COMPUTED_COLUMNS[c]) for c in ("file_format", "file_size_bytes", "width", "height", "has_gps")]
+    rows += [(c, COMPUTED_COLUMNS[c]) for c in ("file_format", "mime_type", "file_size_bytes", "width", "height", "has_gps")]
     rows += [(c, f"{USER_COLUMNS[c]} Filled in {filled.get(c, 0)} of {total} images.") for c in used]
     rows.append(("checksum_sha256", COMPUTED_COLUMNS["checksum_sha256"]))
     return out + _table(rows, ("Column", "Description"))
@@ -457,7 +535,17 @@ def render_quality_report(card: Any, entries: list[dict[str, Any]], used: list[s
         positions += _line("Coordinates", privacy or "not said: set privacy.coordinates in gallery.yaml (exact, generalized or omitted)")
     out += _section("Positions", positions)
     if used:
-        with_row = sum(1 for e in entries if e["_in_catalog"])
+        total_rows = sum(1 for e in entries if e["_in_catalog"])
+        rights = [(label, sum(1 for e in entries if e.get(col))) for label, col in (
+            ("creator", "creator"), ("source", "source"), ("license", "license"), ("copyright holder", "copyright_holder"),
+            ("alternative text", "alt_text"),
+        ) if col in used]
+        rights_body = "".join(f"- **With {label}:** {n} of {total}\n" for label, n in rights)
+        if rights_body:
+            rights_body += ("\nThe images without a license take the one of the gallery"
+                            f"{' (' + card.license + ')' if card.license else ''}.\n")
+        out += _section("Rights and provenance", rights_body)
+        with_row = total_rows
         body = _line("Images with a row in catalog.csv", f"{with_row} of {total}")
         if lost:
             body += f"- Rows that match no image: {', '.join(lost[:MAX_EXAMPLES])}{' …' if len(lost) > MAX_EXAMPLES else ''}\n"
@@ -502,14 +590,26 @@ def build_gallery_metadata(card: Any, authors: list[dict], entries: list[dict[st
     species = sorted({str(e.get("scientific_name") or e.get("species")) for e in entries if e.get("scientific_name") or e.get("species")})
     if species:
         collection["species"] = species
+    withheld = sum(1 for e in entries if e.get("license") and e["license"] != card.license)
+    rights = {"default_license": card.license, "license_scope": "images", "images_with_their_own_license": withheld}
+    accessibility = {
+        "alt_text_available": any(e.get("alt_text") for e in entries), "captions_available": any(e.get("caption") for e in entries),
+        "images_with_alt_text": sum(1 for e in entries if e.get("alt_text")),
+    }
+    provenance = {
+        "images_with_creator": sum(1 for e in entries if e.get("creator")), "images_with_source": sum(1 for e in entries if e.get("source")),
+        "processing_applied": bool(card.processing), "gps_removed": bool(card.privacy and card.privacy.strip_gps),
+    } if "creator" in used or "source" in used or card.processing else None
     gallery = {
         "title": card.title, "description": card.description, "version": card.version, "language": card.language,
-        "license": card.license, "metadata_license": card.metadata_license, "credit": card.credit,
+        "license": card.license, "metadata_license": card.metadata_license, "credit": card.credit, "keywords": card.keywords,
+        "created": datetime.now().date().isoformat(),
     }
     data: dict[str, Any] = {
-        "schema_version": SCHEMA_VERSION, "gallery": gallery, "collection": collection,
+        "schema_version": SCHEMA_VERSION, "gallery": gallery, "collection": collection, "rights": rights,
+        "accessibility": accessibility, "provenance": provenance,
         "acquisition": a.model_dump(exclude_none=True) if a else None, "selection": card.selection, "processing": card.processing,
-        "privacy": card.privacy.model_dump(exclude_none=True) if card.privacy else None, "ethics": card.ethics,
+        "privacy": card.privacy.model_dump(exclude_none=True, exclude_defaults=True) if card.privacy else None, "ethics": card.ethics,
         "authors": authors, "grants": [g.model_dump(exclude_none=True) for g in card.grants],
         "files": {"catalog": IMAGE_CATALOG_FILENAME, "images_directory": "images/", "catalog_columns": ["image_id", "filename", *used]},
     }
