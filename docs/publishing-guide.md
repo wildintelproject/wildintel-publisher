@@ -11,7 +11,8 @@ running the CLI or the web app to fetch and publish a product.
     funding references, the language, the version) follows the [DataCite Metadata Schema](https://schema.datacite.org/), which
     Zenodo and most repositories map onto. When a field or a relation is added, take its name and meaning from there. For
     example: a model is a `Model`; a copy of the same artifact is `IsIdenticalTo`; a work the record cites is `References`
-    (`IsReferencedBy` is the reverse, and was used by mistake before); what it was made from is `IsDerivedFrom`.
+    (`IsReferencedBy` is the reverse, and was used by mistake before); what it was made from is `IsDerivedFrom`. See the
+    [DataCite Metadata Schema](https://schema.datacite.org/) and its [relation types](https://support.datacite.org/docs/schema-relationtype).
 
 ## Overview
 

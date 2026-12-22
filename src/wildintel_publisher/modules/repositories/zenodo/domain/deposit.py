@@ -249,13 +249,42 @@ def _doi_of(value: Optional[str]) -> Optional[str]:
     return text if text.startswith("10.") and "/" in text else None
 
 
+def release_url(repository: str, tag: Optional[str]) -> str:
+    """The address of a release of a repository: its tag on GitHub or GitLab, else the repository itself.
+
+    Args:
+        repository: The address of the repository.
+        tag: The git tag of the version, if it has one.
+
+    Returns:
+        The address.
+
+    Examples:
+        >>> release_url("https://github.com/o/r", "v1.0.0")
+        'https://github.com/o/r/releases/tag/v1.0.0'
+        >>> release_url("https://gitlab.com/o/r.git", "1.0")
+        'https://gitlab.com/o/r/-/tags/1.0'
+        >>> release_url("https://example.org/r", "1.0"), release_url("https://github.com/o/r", None)
+        ('https://example.org/r', 'https://github.com/o/r')
+    """
+    base = repository.removesuffix(".git").rstrip("/")
+    if not tag:
+        return base
+    if "github.com/" in base:
+        return f"{base}/releases/tag/{tag}"
+    if "gitlab." in base:
+        return f"{base}/-/tags/{tag}"
+    return base
+
+
 def build_zenodo_metadata(
     *, title: str, description: str, authors: list, license_id: str, communities: Optional[str],
     related_identifier_url: Optional[str], version: Optional[str] = None,
     collection_period: Optional[dict] = None, product_type: Optional[str] = None,
     training_dataset: Optional[str] = None, code_url: Optional[str] = None, keywords: Optional[list] = None,
     language: Optional[str] = None, grants: Optional[list] = None, references: Optional[list] = None,
-    contact: Optional[list] = None,
+    contact: Optional[list] = None, contributors: Optional[list] = None, related_works: Optional[list] = None,
+    repository_code: Optional[str] = None, release_tag: Optional[str] = None, documentation_url: Optional[str] = None,
 ) -> dict:
     """The metadata of a deposition, for Zenodo's legacy deposit API.
 
@@ -279,6 +308,11 @@ def build_zenodo_metadata(
         references: The publications related to it: ``citation`` and, if any, ``doi`` each. All go to ``references``; those with a DOI
             are also related identifiers ("is referenced by").
         contact: Whom to ask about it: ``name`` each, a contributor "ContactPerson". The email is not sent: the record is public.
+        contributors: Others who took part, with their DataCite role: ``name``, ``type`` and, if any, ``affiliation`` and ``orcid``.
+        related_works: Other works of the ecosystem: ``identifier``, ``relation`` and ``resource_type`` each.
+        repository_code: Where the code of a software lives; the record is a supplement to it.
+        release_tag: The git tag of the version, so that the link points at that release.
+        documentation_url: Where its documentation is: the record "is documented by" it.
 
     Returns:
         The metadata, reserving a DOI.
@@ -304,7 +338,7 @@ def build_zenodo_metadata(
 
     metadata: dict[str, Any] = {
         "title": title,
-        "upload_type": "model" if product_type == "ai_model" else "dataset",
+        "upload_type": {"ai_model": "model", "software": "software"}.get(product_type or "", "dataset"),
         "description": description,
         "creators": creators,
         "access_right": "open",
@@ -327,6 +361,15 @@ def build_zenodo_metadata(
             for r in references
         ]
     contacts = [{"name": c["name"], "type": "ContactPerson"} for c in contact or [] if c.get("name")]
+    named = {c["name"] for c in contacts}
+    for person in contributors or []:
+        if not person.get("name") or (person.get("type") == "ContactPerson" and person["name"] in named):
+            continue
+        entry = {"name": person["name"], "type": person.get("type") or "Other"}
+        for key in ("affiliation", "orcid"):
+            if person.get(key):
+                entry[key] = person[key]
+        contacts.append(entry)
     if contacts:
         metadata["contributors"] = contacts
     if collection_period:
@@ -354,6 +397,21 @@ def build_zenodo_metadata(
             related.append({"identifier": doi, "relation": "references", "resource_type": "publication", "scheme": "doi"})
     if code_url:
         related.append({"identifier": code_url, "relation": "isSupplementedBy", "resource_type": "software", "scheme": "url"})
+    if repository_code:
+        related.append({
+            "identifier": release_url(repository_code, release_tag), "relation": "isSupplementTo", "resource_type": "software",
+            "scheme": "url",
+        })
+    if documentation_url:
+        related.append({"identifier": documentation_url, "relation": "isDocumentedBy", "resource_type": "other", "scheme": "url"})
+    for work in related_works or []:
+        related.append({
+            "identifier": work["identifier"], "relation": work["relation"], "resource_type": work.get("resource_type") or "other",
+            "scheme": "doi" if _doi_of(work["identifier"]) else "url",
+        })
+    for entry in related:
+        if entry["scheme"] == "doi" and (doi := _doi_of(entry["identifier"])):
+            entry["identifier"] = doi
     if related:
         metadata["related_identifiers"] = related
     if communities:

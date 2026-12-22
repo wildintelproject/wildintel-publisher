@@ -51,6 +51,50 @@ provide is asked for by hand — the web app's wizard prompts for whatever's sti
 missing, same as every other product type. The repository's own git remote URL is used
 as a fallback homepage when `CITATION.cff` has neither `repository-code` nor `url`.
 
+### software.yaml, codemeta.json and the rest of CITATION.cff
+
+`CITATION.cff` has no place for everything a record of software can say. Three sources are read, and when two say the same thing
+`software.yaml` wins over `CITATION.cff` and this over `codemeta.json`:
+
+- **`CITATION.cff`**: besides the above, its `keywords`, `contact` and `references` (each with its DOI) and `repository-code`.
+- **`codemeta.json`**, if the repository has one: `programmingLanguage`, `operatingSystem`, `softwareRequirements`, `keywords`,
+  `issueTracker` and `developmentStatus`.
+- **`software.yaml`**, optional, at the repository root. Everything in it is optional and a key that is not listed is refused:
+
+```yaml
+language: eng                       # of the documentation: two or three letters
+documentation_url: https://example.org/docs
+issue_tracker: https://github.com/o/r/issues
+development_status: active
+programming_languages: [Python]
+operating_systems: [Linux, Windows, macOS]
+requirements: [Python >= 3.11]
+authors:                            # replaces those of CITATION.cff: adds the ROR of the affiliation
+  - {name: Jane Doe, affiliation: Some university, orcid: 0000-0002-1825-0097, ror: https://ror.org/03a1kt624}
+contact: {name: Jane Doe, email: jane@example.org}
+contributors:                       # with the role of the DataCite schema
+  - {name: Some university, type: RightsHolder}
+  - {name: Jane Doe, type: ProjectLeader}
+grants:
+  - {funder_doi: 10.13039/501100000780, code: "101052342", funder: European Commission}
+related_publications:
+  - {citation: "Paper.", doi: 10.5281/zenodo.3908559}
+related_works:                      # datasets, models, a paper… of the ecosystem
+  - {identifier: 10.5281/zenodo.123456, relation: isSupplementedBy, resource_type: dataset}
+```
+
+The relations and the kinds of work (`resource_type`) are those of the [DataCite Metadata Schema](https://schema.datacite.org/).
+If the remote of the clone has a user and a token in its address, they are removed before anything is written.
+
+### What the record gets
+
+A record of software is of type *Software* on Zenodo. It gets the language, the grants, the references (which are also related
+identifiers, `References`), the contact person and the other contributors with their roles. It is related to the repository at the
+tag of the version (`IsSupplementTo`; the tag is found as in the next section), to its documentation (`IsDocumentedBy`) and to
+each of `related_works`. Beside the README the record has a generated `codemeta.json` (CodeMeta 3.0) with the technical data that
+Zenodo has no field for: programming language, operating systems, requirements, authors with their ORCID and ROR, funding, issue
+tracker and status. A `codemeta.json` of your own stays in the code; the one beside the README is the generated one.
+
 ### Which commit gets published
 
 The initial `git clone` just fetches the default branch's current tip — but once
@@ -116,3 +160,13 @@ type — pre-selected and not deselectable, since its DOI is always the one used
 the software (B2SHARE stays optional, alongside it or on its own via the CLI). See
 [Products](products.md#where-products-can-be-published) for how this compares to the
 other product types.
+
+## References
+
+- [Citation File Format (CITATION.cff)](https://citation-file-format.github.io/): the file the title, authors, version, license, keywords, contact and references are read from.
+- [CodeMeta](https://codemeta.github.io/) and its [terms](https://codemeta.github.io/terms/): the vocabulary of `codemeta.json`, read from the repository and written beside the README.
+- [DataCite Metadata Schema](https://schema.datacite.org/): the resource types, the contributor roles and the relations (`IsSupplementTo`, `IsDocumentedBy`, `References`…) of `software.yaml` and of the Zenodo record.
+- [Zenodo: upload software](https://help.zenodo.org/docs/deposit/describe-records/) and its [REST API](https://developers.zenodo.org/#depositions): the fields of the record.
+- [SPDX license list](https://spdx.org/licenses/): the identifiers of `license`.
+- [Crossref Funder Registry](https://www.crossref.org/services/funder-registry/): the DOIs of the funders of `grants`.
+- [ROR](https://ror.org/) and [ORCID](https://orcid.org/): the identifiers of the affiliations and of the authors.

@@ -27,6 +27,8 @@ GENERATED_FILENAMES = {
     "README.md", "LICENSE", "CITATION.cff", "checksums-sha256.txt", METADATA_FILENAME,
     # The documents of a YOLO record (see yolo_documentation): loose beside the README, never inside its zip.
     "methodology.md", "annotation_guidelines.md", "data_dictionary.md", "quality_report.md", "dataset_metadata.json",
+    # The CodeMeta file of a software record (see software_manifest).
+    "codemeta.json",
     # The same for an AI model (see ai_model_documentation).
     "model_card.md", "evaluation_report.md", "reproducibility.md", "inference.md", "model_metadata.json",
 }

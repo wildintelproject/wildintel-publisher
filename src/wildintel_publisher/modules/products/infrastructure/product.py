@@ -30,7 +30,7 @@ from __future__ import annotations
 import json
 from datetime import date
 from pathlib import Path
-from typing import AbstractSet, Any, Optional
+from typing import AbstractSet, Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
@@ -128,6 +128,46 @@ class ProductReference(BaseModel):
 
     citation: str
     doi: str | None = None
+
+
+# The roles of a contributor and the relations and kinds of a related work are those of the DataCite Metadata Schema, which
+# Zenodo takes as they are.
+CONTRIBUTOR_TYPES = (
+    "ContactPerson", "DataCollector", "DataCurator", "DataManager", "Distributor", "Editor", "HostingInstitution", "Producer",
+    "ProjectLeader", "ProjectManager", "ProjectMember", "RegistrationAgency", "RegistrationAuthority", "RelatedPerson",
+    "Researcher", "ResearchGroup", "RightsHolder", "Sponsor", "Supervisor", "WorkPackageLeader", "Other",
+)
+RELATION_TYPES = (
+    "isCitedBy", "cites", "isSupplementTo", "isSupplementedBy", "isContinuedBy", "continues", "isDescribedBy", "describes",
+    "hasVersion", "isVersionOf", "isNewVersionOf", "isPreviousVersionOf", "isPartOf", "hasPart", "isReferencedBy", "references",
+    "isDocumentedBy", "documents", "isCompiledBy", "compiles", "isVariantFormOf", "isOriginalFormOf", "isIdenticalTo",
+    "isAlternateIdentifier", "isReviewedBy", "reviews", "isDerivedFrom", "isSourceOf", "requires", "isRequiredBy",
+    "isObsoletedBy", "obsoletes",
+)
+RESOURCE_TYPES = (
+    "publication", "dataset", "software", "model", "image", "video", "poster", "presentation", "lesson", "physicalobject", "other",
+)
+
+
+class ProductContributor(BaseModel):
+    """Someone who took part, with the DataCite role Zenodo shows: a project leader, a rights holder, a contact person…"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    type: Literal[CONTRIBUTOR_TYPES] = "Other"  # type: ignore[valid-type]
+    affiliation: str | None = None
+    orcid: str | None = None
+
+
+class ProductRelatedWork(BaseModel):
+    """Another work of the ecosystem a record is related to: a dataset or a model it handles, its paper, its documentation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    identifier: str
+    relation: Literal[RELATION_TYPES]  # type: ignore[valid-type]
+    resource_type: Literal[RESOURCE_TYPES] = "other"  # type: ignore[valid-type]
 
 
 class ProductPublisher(BaseModel):
@@ -230,6 +270,19 @@ class ProductMetadata(BaseModel):
     # AI model only, from model.yaml: a DOI or address of what it was trained with, and the address of its code.
     training_dataset: str | None = None
     code_url: str | None = None
+    # Software only (from CITATION.cff, software.yaml and codemeta.json): who else took part and with what role, the works it is related
+    # to, and the technical data that Zenodo has no field for, which goes to codemeta.json.
+    contributors: list[ProductContributor] = Field(default_factory=list)
+    related_works: list[ProductRelatedWork] = Field(default_factory=list)
+    repository_code: str | None = None
+    # The git tag the published code is at, if the version has one.
+    release_tag: str | None = None
+    documentation_url: str | None = None
+    issue_tracker: str | None = None
+    development_status: str | None = None
+    programming_languages: list[str] = Field(default_factory=list)
+    operating_systems: list[str] = Field(default_factory=list)
+    requirements: list[str] = Field(default_factory=list)
     publish_history: list[dict[str, Any]] = Field(default_factory=list)
 
 
@@ -398,6 +451,8 @@ def generate_metadata_json(
     # After the checkout, so that what is kept aside is what the release has, not what the default branch had.
     _preserve_foreign_metadata_json(input_dir)
     data = {"product_type": product_type, **metadata, "publish_history": []}
+    if checked_out_tag:
+        data["release_tag"] = checked_out_tag  # the related identifier of a software record points at it
     write_metadata_json(input_dir, data)
     # checked_out_tag is reporting-only — never part of metadata.json's own
     # schema (ProductMetadata forbids unknown fields), just returned here so
