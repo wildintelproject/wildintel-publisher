@@ -28,12 +28,12 @@ class MetadataUseCases(ProductMetadataService):
 
     def generate(
         self, product_type: str, input_dir: Path, *, anonymize_coordinates: bool = False, coordinate_decimals: int = 2,
-        randomize_media_ids: bool = False, media_id_domain: str = "localhost",
+        randomize_media_ids: bool = False, media_id_domain: str = "localhost", work_dir: Path | None = None,
     ) -> dict:
         """See ``ProductMetadataService.generate``."""
         return self._store.generate_metadata(
             product_type, input_dir, anonymize_coordinates=anonymize_coordinates, coordinate_decimals=coordinate_decimals,
-            randomize_media_ids=randomize_media_ids, media_id_domain=media_id_domain,
+            randomize_media_ids=randomize_media_ids, media_id_domain=media_id_domain, work_dir=work_dir,
         )
 
     def completeness(self, product_type: str, input_dir: Path) -> list[Finding]:

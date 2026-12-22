@@ -656,11 +656,12 @@ class ProductMetadataService(ABC):
     @abstractmethod
     def generate(
         self, product_type: str, input_dir: Path, *, anonymize_coordinates: bool = False, coordinate_decimals: int = 2,
-        randomize_media_ids: bool = False, media_id_domain: str = "localhost",
+        randomize_media_ids: bool = False, media_id_domain: str = "localhost", work_dir: Path | None = None,
     ) -> Document:
         """Validates the raw product and writes metadata.json with what can be read from it, once, before publishing.
 
-        The options change the product itself, so every later export has them.
+        The options change the product itself, so every later export has them. With ``work_dir`` (Camtrap DP) they change a copy,
+        and the original is left as it was.
 
         Args:
             product_type: ``camtrapdp``, ``yolo`` or ``software``.
@@ -669,12 +670,14 @@ class ProductMetadataService(ABC):
             coordinate_decimals: Decimals kept.
             randomize_media_ids: Replace the media ids that are not UUIDs (Camtrap DP).
             media_id_domain: What the new ids are derived from.
+            work_dir: An empty folder to do everything in, on a copy; the metadata is written there, and later steps read that folder.
 
         Returns:
             The metadata; a field that could not be read is None or empty.
 
         Raises:
             InvalidProduct: the product does not validate.
+            InvalidRequest: ``work_dir`` is not empty, or is inside the package.
         """
 
     @abstractmethod
@@ -1136,6 +1139,23 @@ class ProductAdapter(ABC):
             media_dir: Where media referenced by relative path are read, when ``input_dir`` is only a copy of the core files (Camtrap DP).
             media_cache_dir: Shared by the repositories of a run, so that each file is got once and then linked (Camtrap DP).
         """
+
+    def working_copy(self, input_dir: Path, work_dir: Path) -> Path:
+        """A copy of the product to transform, so that the original is never changed.
+
+        Only a Camtrap DP is transformed before it is published; any other product is returned as it is.
+
+        Args:
+            input_dir: The product.
+            work_dir: An empty folder for the copy.
+
+        Returns:
+            Where to go on from: ``work_dir``, or ``input_dir`` if there is nothing to transform.
+
+        Raises:
+            InvalidRequest: ``work_dir`` is not empty, or is inside the product.
+        """
+        return input_dir
 
     @abstractmethod
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:

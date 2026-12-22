@@ -427,7 +427,7 @@ def _preserve_foreign_metadata_json(directory: Path) -> None:
 def generate_metadata_json(
     product_type: str, input_dir: Path, *,
     anonymize_coordinates: bool = False, coordinate_decimals: int = 2,
-    randomize_media_ids: bool = False, media_id_domain: str = "localhost",
+    randomize_media_ids: bool = False, media_id_domain: str = "localhost", work_dir: Path | None = None,
 ) -> dict:
     """The step before publishing: validates the raw product and writes its metadata.json.
 
@@ -442,6 +442,8 @@ def generate_metadata_json(
         coordinate_decimals: Decimals kept.
         randomize_media_ids: Replace the media ids that are not UUIDs.
         media_id_domain: What the new ids are derived from.
+        work_dir: For a Camtrap DP: an empty folder to make a copy of the package in and do everything there, so that the original
+            is never changed (the images are linked, not copied). Without it, ``input_dir`` itself is changed.
 
     Returns:
         The metadata, and ``checked_out_tag``, which is not written. A field that could not be read is None or empty.
@@ -451,6 +453,8 @@ def generate_metadata_json(
         InvalidProduct: the product does not validate.
     """
     adapter = get_adapter(product_type)
+    if work_dir is not None:
+        input_dir = adapter.working_copy(input_dir, work_dir)
     adapter.validate(input_dir)
     if anonymize_coordinates:
         adapter.anonymize_coordinates(input_dir, decimals=coordinate_decimals)

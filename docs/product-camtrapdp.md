@@ -82,9 +82,35 @@ option appears once a Camtrap DP source is picked (Step 1); on the CLI, it's
 off by default — coordinates are published exactly as provided unless explicitly
 enabled.
 
-Because it mutates `--input-dir` in place, enabling it against a **Local Directory**
-source rounds the coordinates in that directory's own `deployments.csv` directly —
-there's no separate "raw" copy kept anywhere with the original precision.
+### The original is never changed
+
+Rounding coordinates and replacing ids cannot be undone, so they are never done on your original package:
+
+- **Web app.** A Local Directory source is copied into the session first (the four tables; the images stay where they are), and
+  everything is done on that copy.
+- **Command line.** `product generate-metadata --work-dir <empty folder>` makes the copy for you: the four tables are copied, the
+  images are *linked* (hard links, which take no space), and the options and `metadata.json` apply there. `--input-dir` is left
+  byte for byte as it was, and every later command takes the work folder as its `--input-dir`. The folder must be empty and is never
+  emptied for you, and it cannot be inside the package.
+- Without `--work-dir`, `--anonymize-coordinates` and `--randomize-media-ids` are **refused** unless you add `--in-place`, which
+  rewrites the tables of `--input-dir` with no copy of what they were.
+
+### What the published package says it went through
+
+When a step changes the data, it says so in the `datapackage.json` it publishes, in a `wildintelPublisher` block (extra properties
+pass the Camtrap DP schema):
+
+```json
+"wildintelPublisher": {
+  "preprocessing": {
+    "coordinates_rounded_decimals": 2,
+    "media_ids_randomized": true,
+    "media_id_domain": "trapper.example.org"
+  }
+}
+```
+
+Only what was actually done appears: rounding that touched no row, or ids that were UUIDs already, leave no entry.
 
 ### Media ID randomization
 
@@ -165,3 +191,9 @@ itself, just registers wherever you've already published it (see
 [Publishing to GBIF](publishing-gbif.md)). See
 [Products](products.md#where-products-can-be-published) for how this compares
 to the other product types.
+
+## References
+
+- [Camtrap DP](https://camtrap-dp.tdwg.org/): the package, its tables and the schema it is validated with.
+- [Data Package: the descriptor](https://specs.frictionlessdata.io/data-package/#descriptor): it may carry properties of its own, which is where `wildintelPublisher` lives.
+- [GBIF: camera trap data guide](https://docs.gbif.org/camera-trap-guide/en/): why the precision of coordinates is reduced for sensitive sites, and why it is to be said.

@@ -157,6 +157,10 @@ class CamtrapDPAdapter(ProductAdapter):
             if failures:
                 raise SourceError(_missing_images(failures))
 
+    def working_copy(self, input_dir: Path, work_dir: Path) -> Path:
+        """See ``ProductAdapter.working_copy``."""
+        return common.make_working_copy(input_dir, work_dir)
+
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
         """See ``ProductAdapter.anonymize_coordinates``."""
         common.anonymize_deployment_coordinates(input_dir, decimals=decimals)
