@@ -565,6 +565,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#5-checks-before-publishing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Checks before publishing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Checks before publishing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-each-image-went-media_manifestjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where each image went: media_manifest.json
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1921,6 +1960,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#5-checks-before-publishing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Checks before publishing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Checks before publishing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-each-image-went-media_manifestjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where each image went: media_manifest.json
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2113,6 +2191,85 @@ itself, just registers wherever you've already published it (see
 <a href="../publishing-gbif/">Publishing to GBIF</a>). See
 <a href="../products/#where-products-can-be-published">Products</a> for how this compares
 to the other product types.</p>
+<h2 id="5-checks-before-publishing">5. Checks before publishing</h2>
+<p><code>product publication-checks --input-dir &lt;package&gt;</code> (or <code>GET /api/product/publication-checks</code> in the web app) reads the
+package and says what must be fixed before it is published. It changes nothing, and exits with an error if something is
+wrong. The package is not checked against the Camtrap DP schema here: that is <code>frictionless</code>, which already runs when the
+package is prepared. These are the things the schema does not say, and that make a publication fail later or mislead.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Severity</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An identifier (<code>deploymentID</code>, <code>mediaID</code>, <code>observationID</code>) given to more than one row</td>
+<td>Error</td>
+<td>GBIF refuses a dataset with repeated identifiers: it is the most usual cause of an ingestion that fails.</td>
+</tr>
+<tr>
+<td>A <code>deploymentID</code> of media or observations that is not in <code>deployments.csv</code>; a <code>mediaID</code> of an observation not in <code>media.csv</code></td>
+<td>Error</td>
+<td>The tables point to what does not exist.</td>
+</tr>
+<tr>
+<td>Public media and no license with scope <code>media</code></td>
+<td>Error</td>
+<td>Nobody is told what they may do with the images. A package with only private media does not need one.</td>
+</tr>
+<tr>
+<td>No license with scope <code>data</code></td>
+<td>Warning</td>
+<td>The same, for the data.</td>
+</tr>
+<tr>
+<td>With <code>--public-urls</code>: a public media whose <code>filePath</code> is not an <code>http(s)</code> address, or that has a signature or token (<code>X-Amz-Signature</code>, <code>token</code>, <code>Expires</code>…)</td>
+<td>Error</td>
+<td>GBIF keeps only that address once it has read the package, and a signed one expires.</td>
+</tr>
+<tr>
+<td>A public media without <code>fileMediatype</code></td>
+<td>Warning</td>
+<td>The type of file it is served as is not known.</td>
+</tr>
+<tr>
+<td>An observation by a <code>machine</code> without <code>classificationProbability</code> or without <code>classifiedBy</code></td>
+<td>Warning</td>
+<td>An automatic classification must say how sure it was and which model made it.</td>
+</tr>
+<tr>
+<td>With <code>--check-urls</code>: a sample of the public addresses (<code>--sample</code>, 20 by default, spread over the table) that cannot be reached, do not answer <code>200</code>, answer something that is not an image or a video (a web page), or are served as another type than <code>fileMediatype</code></td>
+<td>Error, or warning for the type</td>
+<td>It goes to the network, so it is asked for. A <code>HEAD</code> is sent, and the first byte if the server does not answer to it.</td>
+</tr>
+</tbody>
+</table>
+<p>Use <code>--public-urls</code> once the images are hosted (see below): before that, the addresses are still the temporary ones of Trapper.
+In the wizard, the same checks are available through the API; they are advice and do not block the publication.</p>
+<h3 id="where-each-image-went-media_manifestjson">Where each image went: <code>media_manifest.json</code></h3>
+<p>When the public images are uploaded to a bucket (see the <code>s3</code> module), a <code>media_manifest.json</code> is written beside
+<code>media.csv</code> and published loose beside the package, with the README. For each public media it keeps:</p>
+<ul>
+<li><code>media_id</code> and <code>file_name</code>;</li>
+<li><code>source</code>: where the image came from, <strong>without the query</strong>, as the token Trapper puts in it is not to be kept in a public record;</li>
+<li><code>public_url</code>, and the <code>sha1</code> (the key of the object in the bucket) and <code>sha256</code> of its content;</li>
+<li><code>status</code>: <code>uploaded</code>, <code>duplicate</code> (the same bytes as another image, stored once), <code>failed</code> (with its <code>reason</code>) or <code>missing</code>.</li>
+</ul>
+<p>It is enough to tell what was already copied, to repeat a publication and to check later that what is hosted is what was
+published. A dry run writes none. The images are hosted by content, so two versions of a package that share an image share
+the object: the address of an image already published does not change.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://camtrap-dp.tdwg.org/">Camtrap DP</a> and its <a href="https://camtrap-dp.tdwg.org/data/">data model</a>: the tables, the <code>filePublic</code>, <code>fileMediatype</code>, <code>classificationMethod</code> and <code>classificationProbability</code> fields, and the license scopes.</li>
+<li><a href="https://docs.gbif.org/camera-trap-guide/en/">GBIF: Camtrap DP publishing guide</a>: public <code>http(s)</code> addresses of the media, and the identifiers that must not repeat.</li>
+<li><a href="https://specs.frictionlessdata.io/data-package/">Frictionless Data: Data Package</a>: the schema the package is validated with.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc9110">RFC 9110, HTTP Semantics</a>: <code>HEAD</code>, status codes and <code>Content-Type</code>, as used to ask an address.</li>
+<li><a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html">Amazon S3 signed URLs</a>: why an address with <code>X-Amz-Signature</code> expires and is not a public one.</li>
+<li><a href="https://git-scm.com/book/en/v2/Git-Internals-Git-Objects">Git objects</a>: the way an image is named by the SHA-1 of its content.</li>
+</ul>
 
 
 
