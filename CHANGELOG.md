@@ -33,6 +33,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Web: the working copy of an image gallery dropped the `catalog.csv` of the folder, so the web app ignored it; it is copied now, and a catalog that is not valid is refused when the folder is read (#184).
 - Zenodo: the works a record cites are `References` (they were `IsReferencedBy`, the reverse); the Hugging Face copy of a model is `IsIdenticalTo` and of type model; the summary added to the description starts after a blank line.
 - Zenodo and B2SHARE: `--hfh-repo-id` no longer defaults to the repository of the settings for a product that is not a Camtrap DP: an AI dataset record linked to a Hugging Face dataset that does not hold it (#149).
 - A Zenodo sandbox record shows its own DOI prefix (`10.5072`), not the one of production that the sandbox reserves.
@@ -52,6 +53,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- Web: the image gallery editor has a **Catalog** tab to edit `catalog.csv` as a table, with import and export of the CSV, what each image still lacks and the rows that match no image. New `GET /api/image-gallery/catalog` and `POST /api/image-gallery/update-catalog` (#184).
 - Image gallery: `thumbnails: {size: 256}` in `gallery.yaml` adds a small JPEG of each image under `thumbnails/` in the publication, without EXIF data. The editor has the field (#183).
 - AI model: `code_license` says the license of the code apart from that of the weights, and the model card names each (weights, code, base model). The record is related to its base model as `isDerivedFrom` when `base_model.url` is a DOI or a web address. The editor takes the code license (#182).
 - Image gallery: the images, `catalog.csv` and `gallery.yaml` are checked against each other (rows without image, images without row, repeated `image_id`, dates outside the period, exact GPS left in the EXIF when the coordinates are hidden, licenses that the record cannot carry). The result is the **Checks** section of `quality_report.md` and warnings when preparing (#181).

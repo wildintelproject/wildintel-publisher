@@ -12,12 +12,13 @@ export const GALLERY_LICENSES = ['CC-BY-4.0', 'CC0-1.0', 'CC-BY-SA-4.0', 'CC-BY-
 export const COORDINATE_POLICIES = ['exact', 'generalized', 'omitted'] as const
 export type CoordinatePolicy = (typeof COORDINATE_POLICIES)[number]
 
-/** The three tabs of the editor and the fourth, about how the images were obtained. */
+/** The tabs of the editor: the first three as in the other products, then how the images were obtained and the catalog. */
 export const GALLERY_SECTIONS = [
   { id: 'overview', title: 'Overview & Core' },
   { id: 'credits', title: 'Credits & Rights' },
   { id: 'related', title: 'Funding & Related works' },
   { id: 'method', title: 'Method & Privacy' },
+  { id: 'catalog', title: 'Catalog' },
 ] as const
 
 export interface GalleryForm {

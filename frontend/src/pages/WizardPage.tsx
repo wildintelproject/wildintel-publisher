@@ -572,6 +572,8 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   const [modelError, setModelError] = useState<string | null>(null)
   // The same for an image gallery and its gallery.yaml.
   const [galleryForm, setGalleryForm] = useState<GalleryForm | null>(null)
+  // The catalog has changes that are not saved: going on would leave them out.
+  const [galleryCatalogDirty, setGalleryCatalogDirty] = useState(false)
   const [galleryImages, setGalleryImages] = useState({ count: 0, size: 0, with_gps: 0 })
   const [galleryError, setGalleryError] = useState<string | null>(null)
   // True while handleContinueToPreprocessing (step === 2's "Continue"
@@ -1629,7 +1631,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
     || (productType === 'yolo' && (!yoloDataset || !yoloMetadataValid(yoloMetadata) || organizationOptions.length === 0))
     || !publicationReady
     || (productType === 'ai_model' && (!modelForm || !modelFormComplete(modelForm) || !isNewerVersion(modelForm.version, previousVersion)))
-    || (productType === 'image_gallery' && (!galleryForm || !galleryFormComplete(galleryForm) || !isNewerVersion(galleryForm.version, previousVersion)))
+    || (productType === 'image_gallery' && (!galleryForm || !galleryFormComplete(galleryForm) || !isNewerVersion(galleryForm.version, previousVersion) || galleryCatalogDirty))
     || (productType === 'yolo' && (!yoloMetadata.title?.trim() || !yoloMetadata.description?.trim()))
     || (productType === 'yolo' && !isNewerVersion(yoloMetadata.version, previousVersion))
     || (productType === 'camtrapdp' && previousVersion !== null && !isNewerVersion(dpVersion, previousVersion))
@@ -2029,7 +2031,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             <p className="text-sm text-zinc-500 dark:text-zinc-400">Reading the images…</p>
           )}
           {productType === 'image_gallery' && galleryForm && (
-            <GalleryCardEditor value={galleryForm} onChange={setGalleryForm} images={galleryImages} previousVersion={previousVersion} />
+            <GalleryCardEditor value={galleryForm} onChange={setGalleryForm} images={galleryImages} previousVersion={previousVersion} inputDir={download.path ?? undefined} onCatalogDirty={setGalleryCatalogDirty} />
           )}
           {productType === 'ai_model' && modelError && <Notice kind="error" role="alert">{modelError}</Notice>}
           {productType === 'ai_model' && !modelForm && !modelError && (

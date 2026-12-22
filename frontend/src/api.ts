@@ -312,6 +312,10 @@ export const api = {
     req<Completeness>(`/api/product/completeness?path=${encodeURIComponent(path)}&product_type=${encodeURIComponent(productType)}`),
   galleryCard: (path: string) =>
     req<{ card: GalleryCard; images: { count: number; size: number; with_gps: number } }>(`/api/image-gallery/card?path=${encodeURIComponent(path)}`),
+  galleryCatalog: (path: string) =>
+    req<{ known: Record<string, string>; rows: Record<string, string>[]; images: string[] }>(`/api/image-gallery/catalog?path=${encodeURIComponent(path)}`),
+  updateGalleryCatalog: (inputDir: string, rows: Record<string, string>[]) =>
+    post<{ ok: boolean }>('/api/image-gallery/update-catalog', { input_dir: inputDir, rows }),
   updateGalleryCard: (inputDir: string, card: GalleryCard) =>
     post<{ ok: boolean }>('/api/image-gallery/update-card', { input_dir: inputDir, card }),
 

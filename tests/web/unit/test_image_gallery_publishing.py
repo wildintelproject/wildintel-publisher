@@ -174,3 +174,46 @@ def test_the_wizard_can_ask_how_complete_a_gallery_is(tmp_path):
             {"level": level, "met": 0, "total": 0} for level in ("required", "recommended", "advanced")], "findings": []}
         missing = client.get("/api/product/completeness", params={"path": str(tmp_path / "none"), "product_type": "image_gallery"})
         assert missing.status_code == 400
+
+
+def test_the_catalog_of_the_folder_reaches_the_editor_and_what_it_writes_is_checked(tmp_path):
+    from wildintel_publisher.web.main import app
+    folder = _write_gallery(tmp_path / "toy")
+    (folder / "catalog.csv").write_text("filename,title\na.jpg,A picture\n", encoding="utf-8")
+    original = (folder / "catalog.csv").read_text(encoding="utf-8")
+
+    with TestClient(app) as client:
+        source = client.post("/api/image-gallery/resolve-source", json={"path": str(folder)}).json()
+        working = source["workingDir"]
+        shown = client.get("/api/image-gallery/catalog", params={"path": working}).json()
+        assert shown["rows"] == [{"filename": "a.jpg", "title": "A picture"}]
+        assert shown["images"] == ["a.jpg", "night/b.png"]
+        assert "alt_text" in shown["known"]
+
+        saved = client.post("/api/image-gallery/update-catalog", json={"input_dir": working, "rows": [
+            {"filename": "a.jpg", "title": "Changed", "tags": " "}, {"filename": "night/b.png", "alt_text": "A night"}, {"filename": "x.png"},
+        ]})
+        assert saved.status_code == 200, saved.text
+        text = (Path(working) / "catalog.csv").read_text(encoding="utf-8")
+        assert text.splitlines()[0] == "filename,title,alt_text" and "x.png" not in text
+        assert client.get("/api/image-gallery/catalog", params={"path": working}).json()["rows"][1] == {"filename": "night/b.png", "alt_text": "A night"}
+
+        refused = client.post("/api/image-gallery/update-catalog", json={"input_dir": working, "rows": [{"filename": "a.jpg", "latitude": "95"}]})
+        assert refused.status_code == 400 and "between -90 and 90" in refused.text
+        assert (Path(working) / "catalog.csv").read_text(encoding="utf-8") == text
+
+        cleared = client.post("/api/image-gallery/update-catalog", json={"input_dir": working, "rows": [{"filename": "a.jpg"}]})
+        assert cleared.status_code == 200
+        assert not (Path(working) / "catalog.csv").exists()
+        assert client.get("/api/image-gallery/catalog", params={"path": working}).json()["rows"] == []
+
+    assert (folder / "catalog.csv").read_text(encoding="utf-8") == original  # the folder of the author is never written
+
+
+def test_a_folder_with_a_catalog_that_is_not_valid_is_refused_with_what_is_wrong(tmp_path):
+    from wildintel_publisher.web.main import app
+    folder = _write_gallery(tmp_path / "toy")
+    (folder / "catalog.csv").write_text("filename,colour\na.jpg,red\n", encoding="utf-8")
+    with TestClient(app) as client:
+        source = client.post("/api/image-gallery/resolve-source", json={"path": str(folder)}).json()
+    assert source["status"] == "invalid" and "not known: colour" in source["error"]

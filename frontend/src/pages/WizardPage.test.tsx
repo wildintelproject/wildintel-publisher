@@ -27,6 +27,8 @@ vi.mock('../api', () => ({
     galleryResolveSource: vi.fn(),
     completeness: vi.fn(),
     galleryCard: vi.fn(),
+    galleryCatalog: vi.fn(),
+    updateGalleryCatalog: vi.fn(),
     updateGalleryCard: vi.fn(),
     yoloDeepChecks: vi.fn(),
     reportUrl: (id: string, format: string) => `/api/reports/${id}/download?format=${format}`,

@@ -1025,6 +1025,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/image-gallery/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catalog
+         * @description The catalog.csv of the working copy and the images it can describe.
+         */
+        get: operations["catalog_api_image_gallery_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/image-gallery/resolve-source": {
         parameters: {
             query?: never;
@@ -1059,6 +1079,26 @@ export interface paths {
          * @description Writes gallery.yaml in the working copy. It is meant to be called before generating the metadata.
          */
         post: operations["update_card_api_image_gallery_update_card_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/image-gallery/update-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Update Catalog
+         * @description Writes catalog.csv in the working copy. It is meant to be called before generating the metadata.
+         */
+        post: operations["update_catalog_api_image_gallery_update_catalog_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3413,6 +3453,22 @@ export interface components {
             images: components["schemas"]["GalleryImagesAnswer"];
         };
         /**
+         * GalleryCatalogAnswer
+         * @description The catalog.csv of a gallery and the images it can describe.
+         */
+        GalleryCatalogAnswer: {
+            /** Images */
+            images: string[];
+            /** Known */
+            known: {
+                [key: string]: string;
+            };
+            /** Rows */
+            rows: {
+                [key: string]: string;
+            }[];
+        };
+        /**
          * GalleryImagesAnswer
          * @description The images of a gallery in numbers.
          */
@@ -5320,6 +5376,18 @@ export interface components {
             card: components["schemas"]["GalleryCard"];
             /** Input Dir */
             input_dir: string;
+        };
+        /**
+         * UpdateGalleryCatalogRequest
+         * @description What the editor of the catalog writes.
+         */
+        UpdateGalleryCatalogRequest: {
+            /** Input Dir */
+            input_dir: string;
+            /** Rows */
+            rows: {
+                [key: string]: string;
+            }[];
         };
         /**
          * UpdateMetadataRequest
@@ -8259,6 +8327,55 @@ export interface operations {
             };
         };
     };
+    catalog_api_image_gallery_catalog_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalleryCatalogAnswer"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     resolve_source_api_image_gallery_resolve_source_post: {
         parameters: {
             query?: never;
@@ -8320,6 +8437,57 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateGalleryCardRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkAnswer"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    update_catalog_api_image_gallery_update_catalog_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGalleryCatalogRequest"];
             };
         };
         responses: {

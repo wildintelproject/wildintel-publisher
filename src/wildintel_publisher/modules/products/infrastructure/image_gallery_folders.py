@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import os
 import shutil
+import tempfile
 from pathlib import Path
 from typing import Any
 
 import yaml
 
 from wildintel_publisher.modules.products.domain.ports import GalleryFolders
-from wildintel_publisher.modules.products.infrastructure import yolo_archives
+from wildintel_publisher.modules.products.infrastructure import image_gallery_documentation as documentation, yolo_archives
 from wildintel_publisher.modules.products.infrastructure.image_gallery_adapter import (
     GALLERY_YAML_FILENAME,
     IMAGES_DIRNAME,
@@ -72,9 +73,14 @@ class DiskGalleryFolders(GalleryFolders):
             raise InvalidProduct(f"{source} has no images.")
         if (source / GALLERY_YAML_FILENAME).is_file():
             read_gallery_card(source)  # says what is wrong with it before anything is made
+        if (source / documentation.CATALOG_INPUT_FILENAME).is_file():
+            documentation.read_catalog(source / documentation.CATALOG_INPUT_FILENAME)
         shutil.rmtree(target, ignore_errors=True)  # only links and copies of an earlier attempt
         target.mkdir(parents=True)
         # A copy, as the editor writes it; the images, which nothing writes, are linked.
+        if (source / documentation.CATALOG_INPUT_FILENAME).is_file():
+            # The catalog of the author goes with the copy, which is where the editor changes it.
+            shutil.copyfile(source / documentation.CATALOG_INPUT_FILENAME, target / documentation.CATALOG_INPUT_FILENAME)
         if (source / GALLERY_YAML_FILENAME).is_file():
             shutil.copyfile(source / GALLERY_YAML_FILENAME, target / GALLERY_YAML_FILENAME)
         else:
@@ -96,6 +102,30 @@ class DiskGalleryFolders(GalleryFolders):
         (directory / GALLERY_YAML_FILENAME).write_text(
             yaml.safe_dump(kept, sort_keys=False, allow_unicode=True), encoding="utf-8",
         )
+
+    def read_catalog(self, directory: Path) -> dict[str, Any]:
+        """See ``GalleryFolders.read_catalog``."""
+        path = directory / documentation.CATALOG_INPUT_FILENAME
+        root = images_root(directory)
+        return {
+            "known": dict(documentation.USER_COLUMNS),
+            "rows": documentation.read_catalog(path) if path.is_file() else [],
+            "images": [p.relative_to(root).as_posix() for p in gallery_images(directory)],
+        }
+
+    def write_catalog(self, directory: Path, rows: list[dict[str, str]]) -> None:
+        """See ``GalleryFolders.write_catalog``."""
+        path = directory / documentation.CATALOG_INPUT_FILENAME
+        text = documentation.catalog_input_csv(rows)
+        if not text:
+            path.unlink(missing_ok=True)
+            return
+        # What the files would refuse is refused here, before the working copy holds it.
+        with tempfile.TemporaryDirectory() as scratch:
+            probe = Path(scratch) / documentation.CATALOG_INPUT_FILENAME
+            probe.write_text(text, encoding="utf-8")
+            documentation.read_catalog(probe)
+        path.write_text(text, encoding="utf-8")
 
     def summary(self, directory: Path) -> dict[str, int]:
         """See ``GalleryFolders.summary``."""
