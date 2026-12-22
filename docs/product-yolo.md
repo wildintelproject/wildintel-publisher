@@ -506,10 +506,8 @@ warnings are only logged.
 
 ## 5. What gets published
 
-Between validating the dataset and sending it to a repository there is a step in which the export is
-built. It can be run on its own (`wildintel-publisher zenodo prepare`, `hfh prepare` or `b2share prepare`),
-writes everything into a folder and sends nothing, so you can read it before anything leaves your computer.
-The sections below describe that folder, built from `examples/ai_datasets/ultralytics/extras` (14 images,
+Between validating the dataset and sending it to a repository, the export is built: everything that is going
+to be published is written into a folder, and nothing is sent yet. The sections below describe that folder, built from `examples/ai_datasets/ultralytics/extras` (14 images,
 16 objects, 5 classes).
 
 ### 5.1 The description
