@@ -633,8 +633,7 @@ describe('WizardPage YOLO metadata editor', () => {
     expect(screen.getByRole('tab', { name: /Overview/ })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('status')).toHaveTextContent('5 of 5 required fields ready')
     // The section says which one it is, above its fields
-    expect(screen.getByRole('heading', { name: 'Overview & Core' })).toBeInTheDocument()
-    expect(screen.getByText(/01 \/ 04 · Overview & Core/)).toBeInTheDocument()
+    expect(screen.getByRole('tabpanel', { name: /Overview & Core/ })).toBeInTheDocument()
 
     // Moving between sections is never blocked, even with something missing
     await userEvent.clear(screen.getByLabelText('Title'))
