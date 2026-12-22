@@ -21,7 +21,10 @@ DATA_YAML_KEYS = (
 # Those that can be read again with nothing to ask: a folder, a zip file and a zip at an address.
 REPEATABLE_SOURCES = ("local", "zip", "archive")
 # As the assistant proposes them, for records that did not keep theirs.
-DEFAULT_CHECKS = {"image_labels": "warn", "orphan_labels": "warn", "class_use": "warn", "class_ids": "must"}
+DEFAULT_CHECKS = {
+    "image_labels": "warn", "orphan_labels": "warn", "class_use": "warn", "class_ids": "must",
+    "split_leakage": "warn", "repeated_images": "warn", "near_duplicates": "skip",
+}
 # What a configuration has when the recipe does not say.
 REPO_DEFAULTS = {"mirror_images": True, "output_mode": "prepared", "private": True}
 IMAGE_TIMEOUT = 60

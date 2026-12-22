@@ -59,6 +59,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- AI Dataset: three new checks in the wizard that read the images: the same image in more than one split (leakage), the same image twice inside a split, and look-alikes between splits (a difference hash; off by default because it decodes every image) (#203).
 - Web: the GBIF form can host the zip GBIF reads in an S3 bucket of archives of your own (check first, then host), and registers the address it gives instead of the one Hugging Face Hub suggested.
 - Camtrap DP: `product generate-metadata --work-dir` does the preprocessing (anonymized coordinates, randomized media ids) on a copy of the package, with the images linked, and leaves `--input-dir` byte for byte as it was. Without it, those two options are refused unless `--in-place` is given.
 - Camtrap DP: the published `datapackage.json` says what was done to the data in a `wildintelPublisher.preprocessing` block.

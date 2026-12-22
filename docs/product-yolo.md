@@ -510,6 +510,33 @@ warnings are only logged.
 | Label files with no matching image | warning |
 | Non-image files inside `images/<split>` | warning (they're published as-is) |
 
+### Content checks {#content-checks}
+
+The wizard can also look at the images themselves, to find the same picture where it should not be. Each one is set to
+*Skip*, *Warn* or *Must pass*, as the checks above:
+
+- **No image is in more than one split.** Two images are the same when their content is the same (their SHA-256), so a
+  copy with another name is found. It matters because a model that trained on an image gets it right at the
+  evaluation: the numbers look better than they are. This kind of leak is a known cause of results that cannot be
+  reproduced ([Kapoor and Narayanan, 2023](#references)).
+- **No image is repeated inside a split.** The same image twice in `train` weighs more in the training; in `val` it
+  counts twice in the evaluation.
+- **No image has a look-alike in another split.** A burst of camera-trap photos of the same animal is made of
+  different files that look almost the same, so the check above does not see them. Here each image is reduced to a
+  64-bit *difference hash* (a 9 by 8 grayscale version, each pixel compared with its right neighbour; see
+  [Hoyt](#references)), and two images are look-alikes when at most 4 of those bits differ. A copy resized,
+  recompressed or with another brightness is found; one that is rotated or cropped may not be. An exact copy is
+  reported by the first check, not here. To avoid comparing every pair, only the hashes that share one of five pieces
+  of the hash are compared, which finds every pair that differs in at most 4 bits
+  ([Norouzi et al., 2012](#references)). It decodes every image, so it takes longer and starts as *Skip*, and two
+  different photos can be flagged when they look alike.
+
+Each one lists the images it found, up to 1,000, and an image that cannot be read is left out and said.
+
+None of them can know how the splits were made. If photos of the same camera or of the same day were shared out
+between `train` and `val` at random, there can be a leak that no hash shows; the way to avoid it is to split by camera or
+by date, and to say it in `methodology`.
+
 ## 5. What gets published
 
 Between validating the dataset and sending it to a repository, the export is built: everything that is going
@@ -688,3 +715,9 @@ other product types.
 - [ORCID](https://orcid.org/), [ROR](https://ror.org/) and the [Crossref Funder Registry](https://www.crossref.org/services/funder-registry/)
   — the identifiers of people, organizations and funders.
 - [ISO 639-3](https://iso639-3.sil.org/) — language codes; [SPDX License List](https://spdx.org/licenses/) — license ids.
+- Kapoor, S. and Narayanan, A. (2023), [Leakage and the reproducibility crisis in machine-learning-based science](https://doi.org/10.1016/j.patter.2023.100804),
+  *Patterns* 4(9): 100804 — why a model must not see in training what it is evaluated on.
+- Hoyt, B., [Duplicate image detection with perceptual hashing in Python](https://benhoyt.com/writings/duplicate-image-detection/)
+  — the difference hash, after Krawetz, N. (2013), *Kind of Like That*, The Hacker Factor Blog.
+- Norouzi, M., Punjani, A. and Fleet, D. J. (2012), [Fast search in Hamming space with multi-index hashing](https://doi.org/10.1109/CVPR.2012.6248043),
+  *CVPR*, pp. 3108-3115 — comparing only the hashes that share a piece of the hash.

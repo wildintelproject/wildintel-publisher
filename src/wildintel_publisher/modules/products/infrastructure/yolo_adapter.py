@@ -1267,8 +1267,14 @@ DEEP_CHECKS = {
     "orphan_labels": "Every label file has an image",
     "class_use": "Every declared class appears in the labels",
     "class_ids": "Every label uses a declared class",
+    "split_leakage": "No image is in more than one split",
+    "repeated_images": "No image is repeated inside a split",
+    "near_duplicates": "No image has a look-alike in another split",
 }
 MAX_LISTED_FAILURES = 1000
+# Two images are look-alikes when their 64-bit difference hashes differ in at most this many bits.
+NEAR_DUPLICATE_DISTANCE = 4
+_HASH_BITS = 64
 
 
 def _scan_class_use(root: Path, config: YoloDataYaml, splits: list[str]) -> tuple[list[int], list[str], int]:
@@ -1298,6 +1304,94 @@ def _scan_class_use(root: Path, config: YoloDataYaml, splits: list[str]) -> tupl
                 else:
                     undeclared.append(f"{path.relative_to(root).as_posix()}:{number} (class {class_id})")
     return counts, undeclared, read
+
+
+def _split_images(root: Path, splits: list[str]) -> list[tuple[str, str, Path]]:
+    """Every image of the dataset, in the order of the splits.
+
+    Args:
+        root: The root of the dataset.
+        splits: The splits.
+
+    Returns:
+        (split, path relative to the root, image).
+    """
+    return [
+        (split, image.relative_to(root).as_posix(), image)
+        for split in splits
+        for _, image in _image_files(root / IMAGES_DIRNAME / split)
+    ]
+
+
+def _difference_hash(path: Path) -> Optional[int]:
+    """What an image looks like, in 64 bits: whether each pixel of a 9 by 8 grayscale version is brighter than its right neighbour.
+
+    The same photo resized, recompressed or with its brightness changed gets nearly the same bits; a different one does not (a rotated or cropped one may not).
+
+    Args:
+        path: The image.
+
+    Returns:
+        The hash, or None if the image cannot be read.
+    """
+    try:
+        with Image.open(path) as picture:
+            picture.draft("L", (64, 64))  # a JPEG is decoded at a fraction of its size
+            pixels = picture.convert("L").resize((9, 8), Image.Resampling.LANCZOS).tobytes()
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return None
+    value = 0
+    for row in range(8):
+        for column in range(8):
+            value = (value << 1) | (pixels[row * 9 + column] > pixels[row * 9 + column + 1])
+    return value
+
+
+def _near_twins(images: list[tuple[str, str, str, int]], distance: int = NEAR_DUPLICATE_DISTANCE) -> dict[str, tuple[str, int]]:
+    """For each image, the closest look-alike in another split that is not an exact copy of it.
+
+    Hashes that differ in at most ``distance`` bits share at least one of ``distance + 1`` pieces of the hash, so only the
+    hashes that share a piece are compared.
+
+    Args:
+        images: (split, path, SHA-256, difference hash) of each image.
+        distance: The most bits two look-alike hashes differ in.
+
+    Returns:
+        By path, the path of the look-alike and how many bits differ.
+
+    Examples:
+        >>> sorted(_near_twins([("train", "a", "x", 0b1111), ("val", "b", "y", 0b1110), ("val", "c", "z", 1 << 40)]).items())
+        [('a', ('b', 1)), ('b', ('a', 1))]
+        >>> _near_twins([("train", "a", "x", 5), ("val", "b", "x", 5)])  # the same content is not a look-alike
+        {}
+    """
+    groups: dict[int, list[tuple[str, str, str]]] = {}
+    for split, path, content, value in images:
+        groups.setdefault(value, []).append((split, path, content))
+    pieces = distance + 1
+    bounds = [(_HASH_BITS * k // pieces, _HASH_BITS * (k + 1) // pieces) for k in range(pieces)]
+    buckets: dict[tuple[int, int], list[int]] = {}
+    for value in groups:
+        for k, (low, high) in enumerate(bounds):
+            buckets.setdefault((k, (value >> low) & ((1 << (high - low)) - 1)), []).append(value)
+    neighbours: dict[int, set[int]] = {value: {value} for value in groups}
+    for bucket in buckets.values():
+        for index, first in enumerate(bucket):
+            for second in bucket[index + 1:]:
+                if (first ^ second).bit_count() <= distance:
+                    neighbours[first].add(second)
+                    neighbours[second].add(first)
+    twins: dict[str, tuple[str, int]] = {}
+    for value, members in groups.items():
+        for other in neighbours[value]:
+            bits = (value ^ other).bit_count()
+            for split, path, content in members:
+                for other_split, other_path, other_content in groups[other]:
+                    if other_split != split and other_content != content and (path not in twins or bits < twins[path][1]):
+                        twins[path] = (other_path, bits)
+                        break
+    return twins
 
 
 def _deep_result(check: str, ok: bool, message: str, failures: list[str], failure_message: str) -> dict:
@@ -1384,6 +1478,72 @@ def run_deep_checks(directory: Path, checks: list[str]) -> list[dict]:
                 else f"{len(undeclared):,} label line(s) use a class that data.yaml does not declare.",
                 undeclared, "Uses a class id that data.yaml does not declare.",
             ))
+    if {"split_leakage", "repeated_images", "near_duplicates"} & set(checks):
+        results += _run_content_checks(root, splits, checks)
+    return results
+
+
+def _run_content_checks(root: Path, splits: list[str], checks: list[str]) -> list[dict]:
+    """The checks that read every image: the same content in two splits or twice in one, and look-alikes between splits.
+
+    Args:
+        root: The root of the dataset.
+        splits: The splits.
+        checks: Ids of ``DEEP_CHECKS``, of which these are the ones that count.
+
+    Returns:
+        The records of those of the three that were asked for.
+    """
+    images = _split_images(root, splits)
+    by_content: dict[str, list[tuple[str, str]]] = {}
+    hashed: list[tuple[str, str, str, int]] = []
+    unreadable = 0
+    for split, relative, image in images:
+        try:
+            content = common.sha256_file(image)
+        except OSError:
+            unreadable += 1
+            continue
+        by_content.setdefault(content, []).append((split, relative))
+        if "near_duplicates" in checks:
+            value = _difference_hash(image)
+            if value is None:
+                unreadable += 1
+            else:
+                hashed.append((split, relative, content, value))
+    left_out = f" {unreadable:,} image(s) could not be read and were left out." if unreadable else ""
+    results = []
+    if "split_leakage" in checks:
+        leaking = [files for files in by_content.values() if len({split for split, _ in files}) > 1]
+        results.append(_deep_result(
+            "split_leakage", not leaking,
+            f"No image appears in more than one split ({len(images):,} images compared).{left_out}" if not leaking
+            else f"{len(leaking):,} image(s) appear in more than one split, so the evaluation sees what the model trained on.{left_out}",
+            [" = ".join(path for _, path in files) for files in leaking], "The same content in more than one split.",
+        ))
+    if "repeated_images" in checks:
+        repeated = []
+        for files in by_content.values():
+            for split in dict.fromkeys(split for split, _ in files):
+                inside = [path for other, path in files if other == split]
+                if len(inside) > 1:
+                    repeated.append(inside)
+        results.append(_deep_result(
+            "repeated_images", not repeated,
+            f"No image is repeated inside a split ({len(images):,} images compared).{left_out}" if not repeated
+            else f"{len(repeated):,} image(s) appear more than once inside a split, which weighs them more in the training.{left_out}",
+            [" = ".join(group) for group in repeated], "The same content more than once in a split.",
+        ))
+    if "near_duplicates" in checks:
+        twins = _near_twins(hashed)
+        results.append(_deep_result(
+            "near_duplicates", not twins,
+            f"No image has a look-alike in another split ({len(hashed):,} images compared).{left_out}" if not twins
+            else f"{len(twins):,} of {len(hashed):,} images have a look-alike in another split (a burst of photos of the same animal "
+                 f"shared out between the splits, for instance).{left_out}",
+            [f"{path} ~ {twin} ({bits} bit{'' if bits == 1 else 's'} apart)" for path, (twin, bits) in sorted(twins.items())],
+            "Looks like an image of another split, though it is not a copy of it.",
+        ))
     return results
 
 
