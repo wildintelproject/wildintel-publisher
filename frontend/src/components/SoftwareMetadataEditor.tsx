@@ -22,6 +22,8 @@ const btnPrimary = 'px-5 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg
 
 type TextKey = 'title' | 'description' | 'license' | 'homepage' | 'repository_code' | 'documentation_url' | 'issue_tracker'
   | 'development_status' | 'keywords' | 'programming_languages' | 'operating_systems' | 'requirements' | 'contact'
+  | 'runtime_platform' | 'application_category' | 'hardware' | 'build_instructions' | 'continuous_integration' | 'installation' | 'usage'
+  | 'contributing' | 'release_notes'
 
 interface Props {
   /** The folder of the clone, where metadata.json is. */
@@ -155,8 +157,25 @@ export default function SoftwareMetadataEditor({ inputDir, summary, onSaved, ses
                   {field('development_status', 'Development status', { placeholder: 'active' })}
                 </>)}
                 {field('requirements', 'Requirements', { rows: 3, hint: 'One per line.', placeholder: 'Python >= 3.11' })}
+                {grid(<>
+                  {field('runtime_platform', 'Runtime platform', { hint: 'Separated by commas.', placeholder: 'Python 3.12' })}
+                  {field('application_category', 'Category', { placeholder: 'ScientificApplication' })}
+                </>)}
+                {field('hardware', 'Hardware', { rows: 2, hint: 'One per line. Only if it needs something special.', placeholder: 'GPU with 8 GB of memory' })}
+                {grid(<>
+                  {field('build_instructions', 'Build instructions', { placeholder: 'https://… or the command' })}
+                  {field('continuous_integration', 'Continuous integration', { placeholder: 'https://github.com/…/actions' })}
+                </>)}
               </div>
             ), 'Zenodo has no field for them: they go to the README and to codemeta.json.')}
+            {group('Install, use and contribute', (
+              <div className="space-y-4">
+                {field('installation', 'Installation', { rows: 3, placeholder: 'pip install my-app' })}
+                {field('usage', 'Minimal example', { rows: 3, placeholder: 'my-app --help' })}
+                {field('contributing', 'How to contribute and report errors', { rows: 3 })}
+                {field('release_notes', 'Release notes', { rows: 3, hint: 'What is new in this version.' })}
+              </div>
+            ), 'They go to the README of the record. Release notes also go to codemeta.json.')}
           </div>
         )}
 
