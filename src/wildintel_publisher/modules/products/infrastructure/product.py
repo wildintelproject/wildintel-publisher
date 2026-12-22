@@ -283,6 +283,16 @@ class ProductMetadata(BaseModel):
     programming_languages: list[str] = Field(default_factory=list)
     operating_systems: list[str] = Field(default_factory=list)
     requirements: list[str] = Field(default_factory=list)
+    runtime_platform: list[str] = Field(default_factory=list)
+    application_category: str | None = None
+    release_notes: str | None = None
+    build_instructions: str | None = None
+    continuous_integration: str | None = None
+    # Said in software.yaml and written to the README of the record: how to install and use it, contribute, and the hardware it needs.
+    installation: str | None = None
+    usage: str | None = None
+    contributing: str | None = None
+    hardware: list[str] = Field(default_factory=list)
     publish_history: list[dict[str, Any]] = Field(default_factory=list)
 
 

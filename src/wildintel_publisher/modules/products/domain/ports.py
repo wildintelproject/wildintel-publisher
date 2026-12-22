@@ -297,7 +297,7 @@ class ProductExport(ABC):
     def write_citation(
         self, export_dir: Path, *, title: str, message: str | None, authors: list[Document], contact: list[Document], version: str, date_released: str,
         license_id: str, repository_code: str | None, publisher: Document | None, copyright_holders: list[str],
-        keywords: list[str] | None = None,
+        keywords: list[str] | None = None, product_type: str | None = None,
     ) -> None:
         """Writes CITATION.cff.
 

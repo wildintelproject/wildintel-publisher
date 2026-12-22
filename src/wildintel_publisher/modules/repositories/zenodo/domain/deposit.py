@@ -1,6 +1,7 @@
 """What a Zenodo deposition is told and what it answers. sandbox.zenodo.org for tests (no real DOI), zenodo.org for real."""
 from __future__ import annotations
 
+import re
 from typing import Any, Optional
 
 DEFAULT_VERSION = "1.0"
@@ -277,6 +278,35 @@ def release_url(repository: str, tag: Optional[str]) -> str:
     return base
 
 
+def versioned_url(url: str, repository: Optional[str], tag: Optional[str]) -> str:
+    """An address of the files of a repository, fixed to the tag of the version.
+
+    A link to a branch (``/tree/main/docs``) shows what the branch holds when it is read, not what the version had when it was
+    published. Only an address of the repository itself, on GitHub or GitLab, is changed; any other is left as it is.
+
+    Args:
+        url: The address.
+        repository: The address of the repository.
+        tag: The git tag of the version, if it has one.
+
+    Returns:
+        The address with the tag where the branch was.
+
+    Examples:
+        >>> versioned_url("https://github.com/o/r/tree/main/docs", "https://github.com/o/r.git", "v1.0.0")
+        'https://github.com/o/r/tree/v1.0.0/docs'
+        >>> versioned_url("https://gitlab.com/o/r/-/blob/dev/README.md", "https://gitlab.com/o/r", "1.0")
+        'https://gitlab.com/o/r/-/blob/1.0/README.md'
+        >>> versioned_url("https://docs.example.org", "https://github.com/o/r", "v1"), versioned_url("https://github.com/o/r/tree/main", None, "v1")
+        ('https://docs.example.org', 'https://github.com/o/r/tree/main')
+    """
+    if not (repository and tag):
+        return url
+    base = re.escape(repository.removesuffix(".git").rstrip("/"))
+    found = re.fullmatch(rf"({base}(?:/-)?/(?:tree|blob))/[^/]+((?:/.*)?)", url)
+    return f"{found.group(1)}/{tag}{found.group(2)}" if found else url
+
+
 def build_zenodo_metadata(
     *, title: str, description: str, authors: list, license_id: str, communities: Optional[str],
     related_identifier_url: Optional[str], version: Optional[str] = None,
@@ -403,7 +433,7 @@ def build_zenodo_metadata(
             "scheme": "url",
         })
     if documentation_url:
-        related.append({"identifier": documentation_url, "relation": "isDocumentedBy", "resource_type": "other", "scheme": "url"})
+        related.append({"identifier": versioned_url(documentation_url, repository_code, release_tag), "relation": "isDocumentedBy", "resource_type": "other", "scheme": "url"})
     for work in related_works or []:
         related.append({
             "identifier": work["identifier"], "relation": work["relation"], "resource_type": work.get("resource_type") or "other",

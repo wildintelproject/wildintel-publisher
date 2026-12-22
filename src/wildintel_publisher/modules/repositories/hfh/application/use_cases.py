@@ -154,7 +154,7 @@ class HFHUseCases(HFHService):
         export.write_citation(
             output_dir, title=meta["title"], message=metadata.message, authors=authors, contact=meta.get("contact") or [],
             version=version, date_released=released, license_id=license_["id"], repository_code=metadata.repository_code,
-            publisher=publisher, copyright_holders=holders, keywords=meta.get("keywords"),
+            publisher=publisher, copyright_holders=holders, keywords=meta.get("keywords"), product_type=product_type,
         )
         # Here folders exist, so the documents go in their own: the README lists them with it.
         for name in export.write_documentation(output_dir, product_type, DOCUMENTATION_DIRNAME):
@@ -181,7 +181,7 @@ class HFHUseCases(HFHService):
             "apa_citation": format_apa_citation(
                 authors=authors, title=title, version=version, date_released=date_released,
                 publisher=(publisher or {}).get("name") or "Hugging Face", url=hub_url(PLACEHOLDER_REPO_ID, hub_kind(product_type)),
-                copyright_holders=copyright_holders,
+                copyright_holders=copyright_holders, product_type=product_type,
             ),
         })
 

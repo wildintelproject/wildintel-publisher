@@ -7965,6 +7965,17 @@
       "UpdateMetadataRequest": {
         "description": "What the user fills in of the metadata.",
         "properties": {
+          "application_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Category"
+          },
           "authors": {
             "anyOf": [
               {
@@ -7979,6 +7990,17 @@
             ],
             "title": "Authors"
           },
+          "build_instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Build Instructions"
+          },
           "contact": {
             "anyOf": [
               {
@@ -7992,6 +8014,28 @@
               }
             ],
             "title": "Contact"
+          },
+          "continuous_integration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Continuous Integration"
+          },
+          "contributing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contributing"
           },
           "contributors": {
             "anyOf": [
@@ -8054,6 +8098,20 @@
             ],
             "title": "Grants"
           },
+          "hardware": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hardware"
+          },
           "homepage": {
             "anyOf": [
               {
@@ -8068,6 +8126,17 @@
           "input_dir": {
             "title": "Input Dir",
             "type": "string"
+          },
+          "installation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installation"
           },
           "issue_tracker": {
             "anyOf": [
@@ -8171,6 +8240,17 @@
             ],
             "title": "Related Works"
           },
+          "release_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Notes"
+          },
           "repository_code": {
             "anyOf": [
               {
@@ -8196,6 +8276,20 @@
             ],
             "title": "Requirements"
           },
+          "runtime_platform": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime Platform"
+          },
           "session_task_id": {
             "anyOf": [
               {
@@ -8217,6 +8311,17 @@
               }
             ],
             "title": "Title"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage"
           },
           "version": {
             "anyOf": [

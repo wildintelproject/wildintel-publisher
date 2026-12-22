@@ -1,11 +1,25 @@
 # What a CITATION.cff cannot say. All optional; this file wins over CITATION.cff and over a codemeta.json.
 language: eng
+# On a branch: the record links it at the tag of the version, so that it shows what that version had.
 documentation_url: https://github.com/wildintelproject/wildintel-publisher/tree/development/docs
 issue_tracker: https://github.com/wildintelproject/wildintel-publisher/issues
 development_status: active
 programming_languages: [Python]
 operating_systems: [Linux, Windows, macOS]
 requirements: [Python >= 3.11, ultralytics >= 8.3]
+runtime_platform: [Python 3.11]
+hardware: [4 GB of memory, a GPU is optional]
+application_category: Research software
+keywords: [research-software, camera-trap, wildlife, yolo, fair-data]
+copyright_holders: [WildINTEL Example Institute]
+release_notes: https://github.com/wildintelproject/wildintel-publisher/blob/development/CHANGELOG.md
+build_instructions: https://github.com/wildintelproject/wildintel-publisher#installation
+continuous_integration: https://github.com/wildintelproject/wildintel-publisher/actions
+installation: |
+  pip install shape-counter
+usage: |
+  shape-counter drawing.png
+contributing: Open an issue first; pull requests are welcome.
 authors:
   - name: Jane Researcher
     affiliation: WildINTEL Example Institute

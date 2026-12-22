@@ -160,7 +160,8 @@ class ZenodoUseCases(ZenodoService):
         meta = export.metadata(input_dir)
         product_type = meta["product_type"]
         if self_contained is None:
-            self_contained = product_type == CAMTRAPDP and not hfh_repo_id
+            # A software application is archived with its code: a record that only cites a repository is lost with it.
+            self_contained = product_type == SOFTWARE or (product_type == CAMTRAPDP and not hfh_repo_id)
         if export.always_mirrors(product_type):
             self_contained = True
         if self_contained and hfh_repo_id:
@@ -195,7 +196,7 @@ class ZenodoUseCases(ZenodoService):
         export.write_citation(
             output_dir, title=meta["title"], message=CITATION_MESSAGE, authors=meta["authors"],
             contact=meta.get("contact") or [], version=version, date_released=released, license_id=license_["id"],
-            repository_code=REPOSITORY_CODE, publisher=publisher, copyright_holders=holders,
+            repository_code=REPOSITORY_CODE, publisher=publisher, copyright_holders=holders, product_type=product_type,
             keywords=meta.get("keywords"),
         )
         if self_contained or product_type == SOFTWARE:
@@ -257,7 +258,7 @@ class ZenodoUseCases(ZenodoService):
                 authors=authors, title=title, version=version, date_released=date_released,
                 publisher=(publisher or {}).get("name") or "Zenodo",
                 url=citation_url(self_contained=self_contained, hfh_repo_id=hfh_repo_id, homepage=homepage),
-                copyright_holders=copyright_holders,
+                copyright_holders=copyright_holders, product_type=product_type,
             ),
         })
 

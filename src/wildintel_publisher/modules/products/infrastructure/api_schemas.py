@@ -120,6 +120,15 @@ class UpdateMetadataRequest(BaseModel):
     programming_languages: Optional[list[str]] = None
     operating_systems: Optional[list[str]] = None
     requirements: Optional[list[str]] = None
+    runtime_platform: Optional[list[str]] = None
+    application_category: Optional[str] = None
+    release_notes: Optional[str] = None
+    build_instructions: Optional[str] = None
+    continuous_integration: Optional[str] = None
+    installation: Optional[str] = None
+    usage: Optional[str] = None
+    contributing: Optional[str] = None
+    hardware: Optional[list[str]] = None
 
 
 class UpdateDatapackageRequest(BaseModel):

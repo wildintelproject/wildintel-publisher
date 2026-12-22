@@ -21,7 +21,19 @@ Version: `{{ version }}`
 
 {{ description }}
 
-{% if programming_languages or operating_systems or requirements or documentation_url %}
+{% if installation %}
+## Installation
+
+{{ installation }}
+
+{% endif %}
+{% if usage %}
+## Usage
+
+{{ usage }}
+
+{% endif %}
+{% if programming_languages or operating_systems or requirements or documentation_url or runtime_platform or hardware or application_category %}
 ## Technical details
 
 {% if programming_languages %}
@@ -33,11 +45,38 @@ Version: `{{ version }}`
 {% if requirements %}
 - **Requirements:** {{ requirements | join(", ") }}
 {% endif %}
+{% if runtime_platform %}
+- **Runtime:** {{ runtime_platform | join(", ") }}
+{% endif %}
+{% if hardware %}
+- **Hardware:** {{ hardware | join(", ") }}
+{% endif %}
+{% if application_category %}
+- **Category:** {{ application_category }}
+{% endif %}
 {% if documentation_url %}
 - **Documentation:** {{ documentation_url }}
 {% endif %}
+{% if release_notes %}
+- **Release notes:** {{ release_notes }}
+{% endif %}
+{% if build_instructions %}
+- **Build instructions:** {{ build_instructions }}
+{% endif %}
+{% if continuous_integration %}
+- **Continuous integration:** {{ continuous_integration }}
+{% endif %}
+{% if issue_tracker %}
+- **Report a problem:** {{ issue_tracker }}
+{% endif %}
 
 These are also in `codemeta.json`, beside this README, for tools that read the CodeMeta format.
+{% endif %}
+{% if contributing %}
+
+## Contributing
+
+{{ contributing }}
 {% endif %}
 
 {% include format_template %}

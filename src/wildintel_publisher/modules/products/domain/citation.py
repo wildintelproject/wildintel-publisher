@@ -43,9 +43,33 @@ def format_apa_author(author: dict) -> str:
     return author.get("name", "")
 
 
+# What each product is called by the formats of citation: the ``type`` of CITATION.cff, which has dataset and software, and the
+# description in brackets of APA 7. A model is cited as software, the way APA cites a computer program.
+_CITATION_KINDS = {
+    "software": ("software", "Computer software"),
+    "ai_model": ("software", "Computer software"),
+}
+
+
+def citation_kind(product_type: str | None) -> tuple[str, str]:
+    """How a product is cited.
+
+    Args:
+        product_type: The type of the product; None for any that is a collection of data.
+
+    Returns:
+        The ``type`` of CITATION.cff and the description APA puts in brackets.
+
+    Examples:
+        >>> citation_kind("software"), citation_kind("yolo"), citation_kind(None)
+        (('software', 'Computer software'), ('dataset', 'Data set'), ('dataset', 'Data set'))
+    """
+    return _CITATION_KINDS.get(product_type or "", ("dataset", "Data set"))
+
+
 def format_apa_citation(
     *, authors: list, title: str, version: str, date_released: str, publisher: str, url: str,
-    copyright_holders: list[str] | None = None,
+    copyright_holders: list[str] | None = None, product_type: str | None = None,
 ) -> str:
     """The citation of a dataset in APA (7th ed.), from the same data as CITATION.cff.
 
@@ -59,6 +83,7 @@ def format_apa_citation(
         publisher: Who publishes it; the caller says the fallback.
         url: Its address.
         copyright_holders: Who holds the rights.
+        product_type: The type of the product, which says how it is described: a data set, computer software.
 
     Returns:
         The citation.
@@ -78,7 +103,7 @@ def format_apa_citation(
 
     year = date_released.split("-")[0] if date_released else "n.d."
 
-    citation = f"{authors_part} ({year}). *{title}* (Version {version}) [Data set]. {publisher}. {url}"
+    citation = f"{authors_part} ({year}). *{title}* (Version {version}) [{citation_kind(product_type)[1]}]. {publisher}. {url}"
     if copyright_holders:
         citation += f" © {year} {', '.join(copyright_holders)}"
     return citation
@@ -180,7 +205,7 @@ def with_readme_citation_url(text: str, url: str) -> str:
 
 def preferred_citation(
     *, title: str, authors: list, version: str, date_released: str, publisher: dict | None,
-    copyright_holders: list[str] | None,
+    copyright_holders: list[str] | None, product_type: str | None = None,
 ) -> dict | None:
     """The ``preferred-citation`` of a CITATION.cff, the only place of the format for a publisher or a copyright.
 
@@ -191,6 +216,7 @@ def preferred_citation(
         date_released: Date.
         publisher: The publisher, or None.
         copyright_holders: Who holds the rights.
+        product_type: The type of the product.
 
     Returns:
         It, or None when there is neither: repeating the rest would add nothing.
@@ -199,7 +225,7 @@ def preferred_citation(
         return None
     year = date_released.split("-")[0] if date_released else ""
     return {
-        "type": "dataset", "title": title, "authors": authors, "version": version, "date_released": date_released,
+        "type": citation_kind(product_type)[0], "title": title, "authors": authors, "version": version, "date_released": date_released,
         "publisher": publisher, "copyright": format_copyright(copyright_holders, year),
     }
 
