@@ -11,17 +11,19 @@ It has {{ num_classes }} class{{ "es" if num_classes != 1 else "" }}: {{ class_n
 
 This is a **self-contained** B2SHARE record: the whole dataset is a single zip archive,
 `{{ zip_parts[0].name }}` ({{ zip_parts[0].size }}), holding {{ zip_parts[0].contents }} — everything
-needed to use the dataset offline. The loose files are not published separately; only the archive
-(plus this README, license and citation) makes up the record.
+needed to use the dataset offline. Beside it, as separate files, are this README, the license, the citation, the
+checksums and the documents listed under *Documentation* below.
 
 Unzip it to get the usual `data.yaml` + `images/` + `labels/` layout.
 
 ```text
 .
 ├── {{ zip_parts[0].name }}
-├── checksums-sha256.txt
+├── README.md
 ├── CITATION.cff
-└── LICENSE
+├── LICENSE
+├── checksums-sha256.txt
+└── …                       the documents listed under Documentation below
 ```
 
 ## B2SHARE (EUDAT) record

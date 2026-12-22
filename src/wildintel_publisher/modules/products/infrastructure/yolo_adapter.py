@@ -2191,6 +2191,8 @@ class YoloAdapter(ProductAdapter):
             "documentation_files": self._documentation_names(output_dir, sections),
             "grants": [grant.model_dump() for grant in sections.grants],
             "acknowledged_work": documentation.acknowledged_work(sections),
+            # What data.yaml says about when the dataset should not be used (its "limitations" key): the README shows it first.
+            "limitations": (sections.limitations or "").strip(),
             "usage": sections.usage.model_dump() if sections.usage and documentation.has_content(sections.usage.model_dump()) else None,
         }
 

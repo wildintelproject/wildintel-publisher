@@ -161,7 +161,7 @@ needs its `url`.
 …
 ```
 
-The first line describes the dataset (task, name, class names); each following line is one image, with its
+The first line describes the dataset (task, name, class names; it is shortened here, the `...` stands for more keys, see the example); each following line is one image, with its
 split, its size, its boxes (`[class_id, x_center, y_center, width, height]`) and the address it is downloaded
 from. The addresses of an export from the Ultralytics Platform are signed and expire: if one has, the error
 names the image and asks you to export the dataset again. A folder with no `data.yaml` and a single `.ndjson`
@@ -194,7 +194,7 @@ the repositories and the research community already use, listed in the [Referenc
 |---|---|
 | The classes, the splits and the labels | The YOLO dataset format of [Ultralytics](https://docs.ultralytics.com/datasets/detect/) |
 | The citation: title, authors, version, license, keywords, publisher and copyright | [Citation File Format](https://citation-file-format.github.io/) |
-| The record: creators, contributors (such as the contact person), dates (such as *Collected*), related identifiers, language and grants | [DataCite Metadata Schema](https://datacite-metadata-schema.readthedocs.io/), which [Zenodo](https://developers.zenodo.org/) takes as it is |
+| The record: creators, contributors (such as the contact person), dates (such as *Collected*), related identifiers, language and grants | [DataCite Metadata Schema](https://datacite-metadata-schema.readthedocs.io/), which [Zenodo](https://developers.zenodo.org/) follows for its records; what is sent is what the Zenodo API accepts (see [what reaches the record](publishing-zenodo-yolo.md#what-reaches-the-zenodo-record)) |
 | People, organizations and funders | [ORCID](https://orcid.org/), [ROR](https://ror.org/) and the [Crossref Funder Registry](https://www.crossref.org/services/funder-registry/) |
 | The language and the license | [ISO 639-3](https://iso639-3.sil.org/) codes and [SPDX](https://spdx.org/licenses/) license identifiers |
 
@@ -294,6 +294,11 @@ description: A camera-trap object-detection dataset.
 #### `version`
 
 **Required.** Text: write it between quotes (`"1.0"`) so YAML does not read it as a number. When you publish a new version of a dataset already published, the wizard refuses a version that is not newer than the last one.
+
+*Newer* means that its numbers are higher, compared number by number, not as text: `1.10` is newer than `1.9`. A leading
+`v` is ignored, and a pre-release (`1.0-beta`) comes before its release (`1.0`). Something that is not a number
+(a tag such as `latest`) counts as older than any version. The next version the wizard suggests is the next major
+number with the same number of parts: `1.2.3` becomes `2.0.0`.
 
 ```yaml
 version: "1.0"
@@ -524,7 +529,7 @@ export/                           ← the example ultralytics/extras (14 images,
 ├── data_dictionary.md            ← generated: classes, files and how to read a label
 ├── quality_report.md             ← generated: totals, splits, classes, duplicates and checks
 ├── dataset_metadata.json         ← generated: the whole metadata and the statistics
-├── checksums-sha256.txt          ← generated: the SHA-256 of every file of the record
+├── checksums-sha256.txt          ← generated: the SHA-256 of every file that is uploaded
 └── yolo.zip                      ← your dataset, as it is
     ├── data.yaml
     ├── images/
@@ -562,13 +567,14 @@ dataset, and each one says which fields of [`data.yaml`](#32-the-fields) it is b
 
 #### `README.md` {#file-readme}
 
-*Built from:* [`title`](#title), [`description`](#description), [`license`](#license), [`keywords`](#keywords), [`usage`](#usage), [`grants`](#grants), [`funding`](#funding), [`acknowledgements`](#acknowledgements), and the statistics read from the files.
+*Built from:* [`title`](#title), [`description`](#description), [`license`](#license), [`keywords`](#keywords), [`usage`](#usage), [`limitations`](#limitations), [`grants`](#grants), [`funding`](#funding), [`acknowledgements`](#acknowledgements), and the statistics read from the files.
 
 The description of the record, the first thing anyone reads. It starts with a header (`license`, `pretty_name`,
 `task_categories`, `size_categories`, `tags`) and has the sections *About this record*, *Dataset statistics*
 (images and objects per split and per class), *Documentation*, *Reproducibility and usage* (from `usage`),
 *Integrity verification*, *Source*, *Contributing*, *Funding* (the standard text, the grants and the `funding`
-text), *Acknowledgements*, *License*, *Citation* and *Limitations and ethical considerations*. The part about the
+text), *Acknowledgements*, *License*, *Citation* and *Limitations and ethical considerations* (what you wrote in
+`limitations` comes first, then a general reminder). The part about the
 format is written specifically for YOLO: split layout, number of classes and their names.
 
 #### `CITATION.cff` {#file-citation}
@@ -634,7 +640,9 @@ statistics of the dataset (`classes`, `statistics` and `format`).
 
 #### `checksums-sha256.txt` {#file-checksums}
 
-The SHA-256 of every file of the record, to verify that nothing was corrupted or truncated after downloading.
+The SHA-256 of every file that is uploaded, `yolo.zip` among them, to verify that nothing was corrupted or truncated
+after downloading. The files inside the zip are not listed one by one: the zip as a whole is. The file does not list
+itself, nor the two internal files that are not uploaded (`metadata.json` and `yolo-source.json`).
 
 #### Documents and extra files of your own {#extra-files}
 

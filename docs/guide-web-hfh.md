@@ -29,7 +29,8 @@ asking you to fill in the following fields:
   repository comes after this one in the publish order: the **prepared** package (the
   core Camtrap DP files, default) or the **same as input** unchanged.
 
-Hugging Face Hub never has a DOI of its own — there's no "Sync DOI" section for it here;
+The app does not get a DOI for Hugging Face Hub (the Hub can [generate one](https://huggingface.co/docs/hub/doi) on request, in the settings of the
+repository, but the app cites the DOI of another repository), so there's no "Sync DOI" section for it here;
 it's the *destination* the Zenodo/B2SHARE sync sections write into instead (see
 [Zenodo](guide-web-zenodo.md#sync-doi-to-hugging-face-hub)/
 [B2SHARE](guide-web-b2share.md#sync-piddoi-to-hugging-face-hub)).
