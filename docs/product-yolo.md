@@ -507,8 +507,38 @@ warnings are only logged.
 ## 5. What gets published
 
 Between validating the dataset and sending it to a repository, the export is built: everything that is going
-to be published is written into a folder, and nothing is sent yet. The sections below describe that folder, built from `examples/ai_datasets/ultralytics/extras` (14 images,
-16 objects, 5 classes).
+to be published is written into a folder, and nothing is sent yet. The sections below describe that folder, built from
+`examples/ai_datasets/ultralytics/extras` (14 images, 16 objects, 5 classes). This is what it contains, as it is
+laid out for Zenodo and B2SHARE (Hugging Face Hub lays the same files out differently, see [5.3](#53-where-each-file-goes)):
+
+```
+export/
+├── README.md                     ← generated: the description of the record
+├── CITATION.cff                  ← generated: the citation
+├── LICENSE                       ← generated: the text of the license
+├── metadata.json                 ← generated: the description of the dataset (5.1); it stays in the folder, it is not uploaded
+├── methodology.md                ← generated, only if there is something for it
+├── annotation_guidelines.md      ← generated, only if there is an annotation
+├── data_dictionary.md            ← generated: classes, files and how to read a label
+├── quality_report.md             ← generated: totals, splits, classes, duplicates and checks
+├── dataset_metadata.json         ← generated: the whole metadata and the statistics
+├── checksums-sha256.txt          ← generated: the SHA-256 of every file of the record
+└── yolo.zip                      ← your dataset, as it is
+    ├── data.yaml
+    ├── images/
+    │   ├── train/                   8 images
+    │   ├── val/                     3 images
+    │   └── test/                    3 images
+    ├── labels/
+    │   ├── train/                   8 label files
+    │   ├── val/                     3 label files
+    │   └── test/                    3 label files
+    └── additional_info/             the extra files of the dataset
+        ├── lists/annotations.csv
+        └── statistics/statistics.csv
+```
+
+Each generated file is described in [5.2](#52-the-files-of-the-export).
 
 ### 5.1 The description
 
@@ -566,7 +596,8 @@ The text of the license chosen in `license`.
 *Built from:* every field of the description (see [5.1](#51-the-description)).
 
 The description of [5.1](#51-the-description) saved as it is, the same for every product type. It also keeps a
-`publish_history` of what was published before.
+`publish_history` of what was published before. It is bookkeeping of the export: it stays in the folder, and it is
+not uploaded or listed in the checksums.
 
 #### `methodology.md` {#file-methodology}
 
@@ -627,7 +658,8 @@ A dataset's own `additional_info/` is copied as it is. Hidden files and folders,
 zenodo-out/
 ├── yolo.zip                  ← data.yaml, images/, labels/ and additional_info/, with the dataset's own layout
 ├── yolo-source.json          ← bookkeeping (where your dataset's folder is); it is not uploaded or listed in the checksums
-├── README.md   CITATION.cff   LICENSE   metadata.json   checksums-sha256.txt
+├── metadata.json             ← bookkeeping too: the description, which stays in the folder
+├── README.md   CITATION.cff   LICENSE   checksums-sha256.txt
 ├── methodology.md   annotation_guidelines.md   data_dictionary.md
 └── quality_report.md   dataset_metadata.json
 ```
