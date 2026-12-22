@@ -786,6 +786,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1823,6 +1834,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1856,8 +1878,9 @@ public or private visibility that can be switched at any time.</p>
 <p>In this project's publishing flow, Hugging Face Hub is the repository that actually
 <strong>hosts the media</strong> (images, in mirror mode) — Zenodo and B2SHARE, by default, only
 link back to it rather than duplicating the images themselves. It's also the only
-repository here with no DOI of its own: it's built for hosting and versioning data, not
-for formal citation.</p>
+repository here that gets no DOI from the app: it's built for hosting and versioning data, not
+for formal citation. The Hub can <a href="https://huggingface.co/docs/hub/doi">generate a DOI</a> for a repository on request, but the app does not ask for it:
+the citation files cite the DOI of Zenodo or B2SHARE instead.</p>
 <h2 id="2-main-characteristics">2. Main characteristics</h2>
 <p>A Hugging Face <strong>dataset repository</strong> can hold any file, of any size — there's no split
 between "data" and "metadata" platforms the way Zenodo/B2SHARE are used in this
@@ -1908,6 +1931,10 @@ example per product type — see:</p>
 </table>
 <p>Each link details exactly what ends up stored on Hugging Face Hub for that product type,
 and how the choice of <a href="../publishing-guide/#publishing-modes">publishing mode</a> changes it.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://huggingface.co/docs/hub/doi">Digital Object Identifier (DOI)</a>, Hugging Face Hub documentation.</li>
+</ul>
 
 
 

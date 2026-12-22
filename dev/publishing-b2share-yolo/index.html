@@ -1806,9 +1806,11 @@ the dataset itself, and the generated documentation — to
 <a href="../publishing-b2share/">B2SHARE</a>. Here's exactly what ends up stored there.</p>
 <hr />
 <h2 id="what-gets-stored">What gets stored</h2>
-<p>The record always carries the common description (<code>metadata.json</code>), the generated
-documentation (<code>README.md</code>, <code>LICENSE</code>, <code>CITATION.cff</code>, <code>checksums-sha256.txt</code>), and,
-once uploaded, a local <code>b2share_record.json</code>.</p>
+<p>The record carries the dataset as one zip, the generated documentation (<code>README.md</code>, <code>LICENSE</code>, <code>CITATION.cff</code>,
+<code>checksums-sha256.txt</code>) and the documents that describe the dataset (see <a href="../product-yolo/#52-the-files-of-the-export">the files of the
+export</a>). Two files of the export folder, <code>metadata.json</code> and
+<code>yolo-source.json</code>, stay there and are not uploaded. Once the upload is done, the folder also gets a local
+<code>b2share_record.json</code>, a note of what was published.</p>
 <p>B2SHARE only hosts files, not folders, so it gets the same layout as <a href="../publishing-zenodo-yolo/#what-gets-stored">Zenodo</a>:
 the dataset in a single <code>yolo.zip</code> and the documents loose beside the README. The zip is also what keeps a dataset
 with more than a handful of images under B2SHARE's 100-files-per-record cap, the same reason it bundles Camtrap DP's

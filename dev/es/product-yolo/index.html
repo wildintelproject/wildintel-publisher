@@ -2998,7 +2998,7 @@ needs its <code>url</code>.</p>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>{&quot;type&quot;: &quot;image&quot;, &quot;file&quot;: &quot;img_deer_001.jpg&quot;, &quot;url&quot;: &quot;https://example.org/images/train/img_deer_001.jpg&quot;, &quot;width&quot;: 640, &quot;height&quot;: 480, &quot;split&quot;: &quot;train&quot;, &quot;annotations&quot;: {&quot;boxes&quot;: [[0, 0.539, 0.573, 0.266, 0.229]]}}
 <a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>…
 </code></pre></div>
-<p>The first line describes the dataset (task, name, class names); each following line is one image, with its
+<p>The first line describes the dataset (task, name, class names; it is shortened here, the <code>...</code> stands for more keys, see the example); each following line is one image, with its
 split, its size, its boxes (<code>[class_id, x_center, y_center, width, height]</code>) and the address it is downloaded
 from. The addresses of an export from the Ultralytics Platform are signed and expire: if one has, the error
 names the image and asks you to export the dataset again. A folder with no <code>data.yaml</code> and a single <code>.ndjson</code>
@@ -3054,7 +3054,7 @@ the repositories and the research community already use, listed in the <a href="
 </tr>
 <tr>
 <td>The record: creators, contributors (such as the contact person), dates (such as <em>Collected</em>), related identifiers, language and grants</td>
-<td><a href="https://datacite-metadata-schema.readthedocs.io/">DataCite Metadata Schema</a>, which <a href="https://developers.zenodo.org/">Zenodo</a> takes as it is</td>
+<td><a href="https://datacite-metadata-schema.readthedocs.io/">DataCite Metadata Schema</a>, which <a href="https://developers.zenodo.org/">Zenodo</a> follows for its records; what is sent is what the Zenodo API accepts (see <a href="../publishing-zenodo-yolo/#what-reaches-the-zenodo-record">what reaches the record</a>)</td>
 </tr>
 <tr>
 <td>People, organizations and funders</td>
@@ -3171,6 +3171,10 @@ fields.</p>
 </code></pre></div>
 <h4 id="version"><code>version</code></h4>
 <p><strong>Required.</strong> Text: write it between quotes (<code>"1.0"</code>) so YAML does not read it as a number. When you publish a new version of a dataset already published, the wizard refuses a version that is not newer than the last one.</p>
+<p><em>Newer</em> means that its numbers are higher, compared number by number, not as text: <code>1.10</code> is newer than <code>1.9</code>. A leading
+<code>v</code> is ignored, and a pre-release (<code>1.0-beta</code>) comes before its release (<code>1.0</code>). Something that is not a number
+(a tag such as <code>latest</code>) counts as older than any version. The next version the wizard suggests is the next major
+number with the same number of parts: <code>1.2.3</code> becomes <code>2.0.0</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;1.0&quot;</span>
 </code></pre></div>
 <h4 id="license"><code>license</code></h4>
@@ -3353,7 +3357,7 @@ each folder and file.</p>
 <a id="__codelineno-30-9" name="__codelineno-30-9" href="#__codelineno-30-9"></a>├── data_dictionary.md            ← generated: classes, files and how to read a label
 <a id="__codelineno-30-10" name="__codelineno-30-10" href="#__codelineno-30-10"></a>├── quality_report.md             ← generated: totals, splits, classes, duplicates and checks
 <a id="__codelineno-30-11" name="__codelineno-30-11" href="#__codelineno-30-11"></a>├── dataset_metadata.json         ← generated: the whole metadata and the statistics
-<a id="__codelineno-30-12" name="__codelineno-30-12" href="#__codelineno-30-12"></a>├── checksums-sha256.txt          ← generated: the SHA-256 of every file of the record
+<a id="__codelineno-30-12" name="__codelineno-30-12" href="#__codelineno-30-12"></a>├── checksums-sha256.txt          ← generated: the SHA-256 of every file that is uploaded
 <a id="__codelineno-30-13" name="__codelineno-30-13" href="#__codelineno-30-13"></a>└── yolo.zip                      ← your dataset, as it is
 <a id="__codelineno-30-14" name="__codelineno-30-14" href="#__codelineno-30-14"></a>    ├── data.yaml
 <a id="__codelineno-30-15" name="__codelineno-30-15" href="#__codelineno-30-15"></a>    ├── images/
@@ -3413,12 +3417,13 @@ product type carries, regardless of its own underlying format — and saved as <
 <p>Whatever the repository, the export has these files. They are generated from the metadata and the files of your
 dataset, and each one says which fields of <a href="#32-the-fields"><code>data.yaml</code></a> it is built from.</p>
 <h4 id="file-readme"><code>README.md</code></h4>
-<p><em>Built from:</em> <a href="#title"><code>title</code></a>, <a href="#description"><code>description</code></a>, <a href="#license"><code>license</code></a>, <a href="#keywords"><code>keywords</code></a>, <a href="#usage"><code>usage</code></a>, <a href="#grants"><code>grants</code></a>, <a href="#funding"><code>funding</code></a>, <a href="#acknowledgements"><code>acknowledgements</code></a>, and the statistics read from the files.</p>
+<p><em>Built from:</em> <a href="#title"><code>title</code></a>, <a href="#description"><code>description</code></a>, <a href="#license"><code>license</code></a>, <a href="#keywords"><code>keywords</code></a>, <a href="#usage"><code>usage</code></a>, <a href="#limitations"><code>limitations</code></a>, <a href="#grants"><code>grants</code></a>, <a href="#funding"><code>funding</code></a>, <a href="#acknowledgements"><code>acknowledgements</code></a>, and the statistics read from the files.</p>
 <p>The description of the record, the first thing anyone reads. It starts with a header (<code>license</code>, <code>pretty_name</code>,
 <code>task_categories</code>, <code>size_categories</code>, <code>tags</code>) and has the sections <em>About this record</em>, <em>Dataset statistics</em>
 (images and objects per split and per class), <em>Documentation</em>, <em>Reproducibility and usage</em> (from <code>usage</code>),
 <em>Integrity verification</em>, <em>Source</em>, <em>Contributing</em>, <em>Funding</em> (the standard text, the grants and the <code>funding</code>
-text), <em>Acknowledgements</em>, <em>License</em>, <em>Citation</em> and <em>Limitations and ethical considerations</em>. The part about the
+text), <em>Acknowledgements</em>, <em>License</em>, <em>Citation</em> and <em>Limitations and ethical considerations</em> (what you wrote in
+<code>limitations</code> comes first, then a general reminder). The part about the
 format is written specifically for YOLO: split layout, number of classes and their names.</p>
 <h4 id="file-citation"><code>CITATION.cff</code></h4>
 <p><em>Built from:</em> <a href="#title"><code>title</code></a>, <a href="#authors"><code>authors</code></a>, <a href="#contact"><code>contact</code></a>, <a href="#version"><code>version</code></a>, <a href="#license"><code>license</code></a>, <a href="#keywords"><code>keywords</code></a>, <a href="#publisher"><code>publisher</code></a>, <a href="#copyright_holders"><code>copyright_holders</code></a>.</p>
@@ -3458,7 +3463,9 @@ It reads every image once (for its size and to find duplicates), so it takes as 
 <p>Always written. The whole metadata and the sections of <code>data.yaml</code> in one machine-readable file, with the
 statistics of the dataset (<code>classes</code>, <code>statistics</code> and <code>format</code>).</p>
 <h4 id="file-checksums"><code>checksums-sha256.txt</code></h4>
-<p>The SHA-256 of every file of the record, to verify that nothing was corrupted or truncated after downloading.</p>
+<p>The SHA-256 of every file that is uploaded, <code>yolo.zip</code> among them, to verify that nothing was corrupted or truncated
+after downloading. The files inside the zip are not listed one by one: the zip as a whole is. The file does not list
+itself, nor the two internal files that are not uploaded (<code>metadata.json</code> and <code>yolo-source.json</code>).</p>
 <h4 id="extra-files">Documents and extra files of your own</h4>
 <p>If your dataset has <code>documentation/&lt;name&gt;.md</code> with the name of one of the documents above, it is copied as it is and
 nothing is written in its place.</p>

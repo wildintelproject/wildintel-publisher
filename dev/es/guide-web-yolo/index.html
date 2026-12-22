@@ -2126,10 +2126,11 @@ the very last button of the last step.</p>
 <p>On the wizard's first screen, pick <strong>AI Dataset</strong>.</p>
 <p><img alt="Choosing the AI Dataset product type" src="../../img/web/yolo-product-type.png" /></p>
 <h2 id="2-select-the-dataset-and-check-it">2. Select the dataset and check it</h2>
-<p>The dataset already exists: it is not fetched from anywhere. You can give it as a folder, a zip file or an Ultralytics
-NDJSON file on this computer, or as the address of a zip or an NDJSON (see <a href="../product-yolo/#2-raw-dataset-layout">the layouts it can come
-in</a>). This step has three parts, like the folder step of wildintel-uploader: select the dataset, choose the checks and read
-their results.</p>
+<p>The dataset already exists: the app does not produce it, it only reads it. You can give it as a folder, a zip file or
+an Ultralytics NDJSON file on this computer, or as the address of a zip or an NDJSON (see <a href="../product-yolo/#2-raw-dataset-layout">the layouts it can come
+in</a>). A folder on this computer is read where it is; for an address, the app
+downloads the file into a folder of its own. This step has three parts, like the folder step of wildintel-uploader:
+select the dataset, choose the checks and read their results.</p>
 <h3 id="21-select-the-dataset">2.1 Select the dataset</h3>
 <p>Type the path or the address in the <em>Folder, zip file or URL</em> field, or use <strong>Browse…</strong> (a folder) or
 <strong>ZIP / NDJSON…</strong> (a file). Your original files are never modified: the app works on a copy of <code>data.yaml</code>, and the
@@ -2141,12 +2142,38 @@ images, and that the label files are well formed. Anything wrong is shown with i
 <h3 id="22-choose-the-checks">2.2 Choose the checks</h3>
 <p>Deeper checks over every image and label file, each one set to <strong>Skip</strong>, <strong>Warn</strong> (shows the problems but lets you
 continue) or <strong>Must pass</strong> (blocks you until it passes):</p>
-<ul>
-<li>every image has a label file;</li>
-<li>every label file has an image (no orphan labels);</li>
-<li>every declared class appears in the labels;</li>
-<li>every label uses a declared class.</li>
-</ul>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Default</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every image has a label file</td>
+<td>Warn</td>
+<td>An image with no label file is read as a background image, which is fine only if that is what it is.</td>
+</tr>
+<tr>
+<td>Every label file has an image</td>
+<td>Warn</td>
+<td>A label file with no image of the same name in its split has nothing to describe, and is published as it is.</td>
+</tr>
+<tr>
+<td>Every declared class appears in the labels</td>
+<td>Warn</td>
+<td>A class listed in <code>data.yaml</code> that no label uses has no examples to learn from. It is only a warning because a class such as <em>Empty</em> may have no boxes on purpose.</td>
+</tr>
+<tr>
+<td>Every label uses a declared class</td>
+<td>Must pass</td>
+<td>A label with a class id that <code>data.yaml</code> does not list cannot be published.</td>
+</tr>
+</tbody>
+</table>
+<p>All four start as in the table; change any of them before running the checks.</p>
 <p><img alt="Choosing the checks" src="../../img/web/yolo-source-checks.png" /></p>
 <h3 id="23-results">2.3 Results</h3>
 <p>How each check went, with the list of what failed it, and a link to download the report. <strong>Continue</strong> goes on to the
@@ -2175,7 +2202,7 @@ an existing dataset</em> (the existing records are linked to their new versions)
 <p><img alt="The previous publication, found in three repositories" src="../../img/web/yolo-previous-found.png" /></p>
 </li>
 </ol>
-<p>It then suggests the next version number (and refuses one that isn't newer than the last published one), and
+<p>It then suggests the next version number (and refuses one that isn't newer than the last published one: the numbers are compared as numbers, so <code>1.10</code> is newer than <code>1.9</code>; see <a href="../product-yolo/#version"><code>version</code></a>), and
 pre-fills every repository's form: the same Hugging Face Hub repository, and the Zenodo/B2SHARE record to create the
 new version from. Then it goes on to the description of the dataset (see <a href="#32-fill-in-the-description">3.2</a>).</p>
 <p>For a <strong>new dataset</strong> there is nothing to look for: it goes straight on to the description of the dataset (see
@@ -2289,8 +2316,8 @@ published until you press the button below</em>, and it has two more things:</p>
 <li><strong>Practice run.</strong> A switch, off by default. When it is on, nothing is uploaded or created, the DOIs are made up and
   no tokens are needed: it goes through the whole process to show you what would happen, and leaves the generated
   files in a folder you can read.</li>
-<li><strong>Which DOI to cite.</strong> Hugging Face Hub never has a DOI of its own, so its citation file cites another repository's:
-  Zenodo's, which is mandatory for this product type, with B2SHARE's added as an alternate identifier when it is
+<li><strong>Which DOI to cite.</strong> The app does not get a DOI for Hugging Face Hub (the Hub can <a href="https://huggingface.co/docs/hub/doi">generate one</a> on request), so its citation
+  file cites another repository's: Zenodo's, which is mandatory for this product type, with B2SHARE's added as an alternate identifier when it is
   selected too. Unlike Camtrap DP, there is no question to answer here.</li>
 </ul>
 <p>The button reads <strong>Start publishing</strong> (or <strong>Start practice run</strong>), and it stays disabled until every repository has
@@ -2330,6 +2357,7 @@ for a practice run, because it would perform a real Hugging Face Hub upload.</p>
 <ul>
 <li><a href="../product-yolo/">AI Dataset</a> — the layouts, the <code>data.yaml</code> keys and what is published.</li>
 <li>Ultralytics, <a href="https://docs.ultralytics.com/datasets/detect/">Object detection datasets</a> — the YOLO format the wizard reads.</li>
+<li>Hugging Face, <a href="https://huggingface.co/docs/hub/doi">Digital Object Identifier (DOI)</a> — the Hub can generate a DOI for a repository on request.</li>
 </ul>
 
 

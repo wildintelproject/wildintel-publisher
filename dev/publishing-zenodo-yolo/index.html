@@ -1828,9 +1828,11 @@ the dataset itself, and the generated documentation — to
 <a href="../publishing-zenodo/">Zenodo</a>. Here's exactly what ends up stored there.</p>
 <hr />
 <h2 id="what-gets-stored">What gets stored</h2>
-<p>The record always carries the common description (<code>metadata.json</code>), the generated
-documentation (<code>README.md</code>, <code>LICENSE</code>, <code>CITATION.cff</code>, <code>checksums-sha256.txt</code>), and,
-once uploaded, a local <code>zenodo_record.json</code>.</p>
+<p>The record carries the dataset as one zip, the generated documentation (<code>README.md</code>, <code>LICENSE</code>, <code>CITATION.cff</code>,
+<code>checksums-sha256.txt</code>) and the documents that describe the dataset (see <a href="../product-yolo/#52-the-files-of-the-export">the files of the
+export</a>). Two files of the export folder, <code>metadata.json</code> and
+<code>yolo-source.json</code>, stay there and are not uploaded. Once the upload is done, the folder also gets a local
+<code>zenodo_record.json</code>, a note of what was published.</p>
 <p>Zenodo only hosts files, not folders, so the dataset travels as one zip and the documents are loose beside the
 README. This is the export of the example <code>ultralytics/extras</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>zenodo-out/
