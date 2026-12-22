@@ -826,6 +826,9 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   // editor's, or — for Software — its own CITATION.cff's) must be newer
   // than the last published one, or every repository would refuse it.
   const versionIsNewer = isNewerVersion(summary?.version, previousVersion)
+  // A software application is published only at the tag of its version.
+  const softwareTag = summary?.checked_out_tag ?? summary?.release_tag ?? null
+  const softwareWithoutTag = productType === 'software' && !!summary && !softwareTag
   const allConfigured = publishStarted && publishOrder.every((repo) => reviewedRepos.includes(repo))
   // Camtrap DP only — for every other product type, HFH's primary DOI is
   // always Zenodo's if selected, else B2SHARE's (decided by the backend,
@@ -2393,16 +2396,16 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
               </dl>
 
               {productType === 'software' && summary.version && (
-                summary.checked_out_tag ? (
+                softwareTag ? (
                   <p className="mt-3 text-sm text-emerald-600 dark:text-emerald-400">
-                    ✓ Checked out tag <span className="font-mono">{summary.checked_out_tag}</span> — matches
+                    ✓ Checked out tag <span className="font-mono">{softwareTag}</span> — matches
                     CITATION.cff's own version.
                   </p>
                 ) : (
-                  <p className="mt-3 text-sm text-amber-600 dark:text-amber-400">
-                    ⚠ No git tag matches version <span className="font-mono">{summary.version}</span> —
-                    publishing from the default branch's latest commit instead, which may not be what
-                    CITATION.cff actually describes.
+                  <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
+                    ✗ No git tag matches version <span className="font-mono">{summary.version}</span> (<span className="font-mono">{summary.version}</span> or{' '}
+                    <span className="font-mono">v{summary.version}</span> were looked for). A software application is published only at the
+                    tag of its version: tag the release in the repository and read it again.
                   </p>
                 )
               )}
@@ -3008,7 +3011,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
           )}
 
           {step === 3 && download.status === 'done' && (
-            <button type="button" className={btnPrimary} disabled={!metadataComplete || !versionIsNewer} onClick={() => setStep(4)}>
+            <button type="button" className={btnPrimary} disabled={!metadataComplete || !versionIsNewer || softwareWithoutTag} onClick={() => setStep(4)}>
               Next
             </button>
           )}

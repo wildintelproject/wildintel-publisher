@@ -50,9 +50,10 @@ Before this screen ever renders, the wizard already tried to switch the local cl
 the git tag matching `CITATION.cff`'s own `version` (`1.2.0`, then `v1.2.0`) — so what
 ends up published matches the cited release rather than whatever commit happened to be on
 the repository's default branch. The outcome is shown right here, below the summary
-card: a green confirmation naming the tag if one matched, or an amber warning if none did
-(publishing from the default branch's latest commit instead) — either way, nothing here
-blocks you from continuing.
+card: a green confirmation naming the tag if one matched, or a red message if none did. A
+software application is published **only at the tag of its version**, so without one the
+**Next** button stays disabled: tag the release in the repository, change the version of
+`CITATION.cff` if it is wrong, and read the repository again.
 
 ### Describing the software
 

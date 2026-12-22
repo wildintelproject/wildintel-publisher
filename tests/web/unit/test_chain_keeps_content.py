@@ -3,6 +3,8 @@ import time
 import zipfile
 from pathlib import Path
 
+import subprocess
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -58,6 +60,9 @@ def _dry_run(tmp_path: Path, input_dir: Path, version: str, *repos: str) -> None
 
 def _software(root: Path) -> Path:
     folder = _init_real_git_repo(root, citation_cff=CITATION)
+    subprocess.run(["git", "add", "-A"], cwd=folder, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-q", "-m", "release"], cwd=folder, check=True)
+    subprocess.run(["git", "tag", "2.1.0"], cwd=folder, check=True)
     product.generate_metadata_json(product.SOFTWARE, folder)
     return folder
 

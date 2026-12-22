@@ -40,6 +40,9 @@ def _init_software_repo(root: Path) -> Path:
     }), encoding="utf-8")
     subprocess.run(["git", "init", "-q"], cwd=root, check=True)
     subprocess.run(["git", "remote", "add", "origin", "https://github.com/example/my-app.git"], cwd=root, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-q", "-m", "release"], cwd=root, check=True)
+    subprocess.run(["git", "tag", "1.0.0"], cwd=root, check=True)
     return root
 
 

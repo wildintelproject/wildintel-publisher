@@ -133,9 +133,8 @@ _COMMON_RECOMMENDED = [
 
 CHECKS: dict[str, list[Check]] = {
     "software": [
-        *_REQUIRED, *_COMMON_RECOMMENDED,
+        *_REQUIRED, Check(Level.REQUIRED, "release_tag", "a git tag for the version"), *_COMMON_RECOMMENDED,
         Check(Level.RECOMMENDED, "repository_code", "address of the code repository"),
-        Check(Level.RECOMMENDED, "release_tag", "a git tag for the version"),
         Check(Level.RECOMMENDED, "documentation_url", "documentation"),
         Check(Level.RECOMMENDED, "issue_tracker", "where to report problems"),
         Check(Level.RECOMMENDED, "programming_languages", "programming language"),

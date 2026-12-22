@@ -128,18 +128,19 @@ change.
 
 ### Which commit gets published
 
-The initial `git clone` just fetches the default branch's current tip — but once
-`CITATION.cff`'s `version` is known, a second step tries to switch to the matching git
-tag (`1.2.0` or `v1.2.0`, whichever exists) before anything gets packaged, so what's
-published actually matches the version being cited rather than whatever unreleased
-commits happen to sit on the default branch. If neither tag exists (or the repository
-doesn't tag releases at all), the default branch's latest commit is used, same as
-before — this is entirely best-effort and never fails the flow.
+A software application is published **only at the git tag of its version**. The initial `git clone` fetches the
+default branch's tip, but once the `version` of `CITATION.cff` is known the clone is switched to the tag with that name
+(`1.2.0` or `v1.2.0`, whichever exists; a tag the repository itself has counts as well as one on its remote) before anything
+is packaged. The tag is what makes the record say which code it is: the Zenodo record is related to the repository at that
+tag, the link to its documentation is fixed to it and the archive holds that version.
 
-Either way, the outcome is visible: the CLI's `product generate-metadata` prints which
-tag was checked out (or that none matched), and the web wizard shows the same as a note
-right on the package confirmation screen — a green confirmation when the tag matched, or
-an amber warning when it didn't, so a version/commit mismatch is never silent.
+If neither tag exists, publishing is refused, in the command line (`zenodo prepare`, `b2share prepare`) and in the web app
+(the **Next** button stays disabled), with a message that says what was looked for. Tag the release and read the
+repository again. `product generate-metadata` still writes the metadata and says that no tag matched, so that the problem can
+be seen before publishing; in `product completeness` the tag is a *required* check.
+
+The outcome is visible in the CLI (`product generate-metadata` prints which tag was checked out, or that none matched) and
+in the web wizard, on the package confirmation screen: a green note when the tag matched, a red one when it did not.
 
 ## 3. What gets published
 
