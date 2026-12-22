@@ -138,3 +138,13 @@ On Hugging Face Hub, a **model** repository (not a dataset one) with the files a
 
 On Zenodo and B2SHARE, a record with `ai_model.zip` (the three entries above), `README.md`, `CITATION.cff`, `LICENSE` and the checksums. On
 Zenodo the record also links to the training dataset and to the code, if `model.yaml` names them.
+
+## References
+
+- [Hugging Face model cards](https://huggingface.co/docs/hub/model-cards) and the [annotated model card template](https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/templates/modelcard_template.md): what `model_card.md` and the card of the Hub contain.
+- [Model Cards for Model Reporting](https://arxiv.org/abs/1810.03993) (Mitchell et al., 2019): intended use, evaluation data, ethical considerations and limitations.
+- [MLflow Model](https://mlflow.org/docs/latest/model/index.html): the packaging of a model with its environment and its inference, the reference of `reproducibility.md` and `inference.md`.
+- [DataCite Metadata Schema](https://schema.datacite.org/): the resource type *Model* and the relations of the Zenodo record (`IsIdenticalTo`, `IsDerivedFrom`, `References`).
+- [Zenodo REST API](https://developers.zenodo.org/#depositions): the fields of the record.
+- [SPDX license list](https://spdx.org/licenses/): the identifiers of `license` and `base_model.license`.
+- [Crossref Funder Registry](https://www.crossref.org/services/funder-registry/), [ROR](https://ror.org/) and [ORCID](https://orcid.org/).

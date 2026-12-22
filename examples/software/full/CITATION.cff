@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+title: Example Shape Counter
+abstract: A made-up command-line tool that counts the shapes of a drawing. It exists to show how a software record is published.
+version: 1.0.0
+date-released: '2026-12-01'
+license: MIT
+repository-code: https://github.com/wildintelproject/wildintel-publisher
+url: https://wildintel.eu/
+keywords:
+  - research-software
+  - camera-trap
+authors:
+  - given-names: Jane
+    family-names: Researcher
+    affiliation: WildINTEL Example Institute
+    orcid: https://orcid.org/0000-0002-1825-0097
+references:
+  - type: software
+    title: Ultralytics YOLOv8
+    authors:
+      - family-names: Jocher
+        given-names: Glenn
+    year: 2023
+    doi: 10.5281/zenodo.3908559

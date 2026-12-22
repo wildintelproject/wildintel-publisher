@@ -331,9 +331,12 @@ def test_bundle_local_zip_excludes_git_dir_and_metadata_json(tmp_path):
     assert "metadata.json" not in names
 
 
-def test_readme_context_is_empty(tmp_path):
+def test_readme_context_has_no_technical_data_when_there_is_none(tmp_path):
     output_dir = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF)
-    assert _adapter().readme_context(output_dir) == {}
+    context = _adapter().readme_context(output_dir)
+    assert context["documentation_files"] == ["codemeta.json"]
+    assert not context["programming_languages"] and not context["operating_systems"] and not context["requirements"]
+    assert context["documentation_url"] is None
 
 
 def test_generate_metadata_json_writes_product_type_and_history(tmp_path):

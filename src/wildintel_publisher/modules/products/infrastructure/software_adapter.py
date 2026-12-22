@@ -4,6 +4,7 @@ There is no layout to expect, so a CITATION.cff at the root is required, and is 
 """
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import zipfile
@@ -16,16 +17,34 @@ from wildintel_publisher.shared import output
 from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.shared.orcid import normalize_orcid
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
-from wildintel_publisher.modules.products.infrastructure import product
-from wildintel_publisher.shared.errors import InvalidProduct
+from wildintel_publisher.modules.products.infrastructure import product, software_manifest
+from wildintel_publisher.shared.errors import InvalidProduct, NotPrepared
 
 
 GIT_DIRNAME = ".git"
 CITATION_CFF_FILENAME = "CITATION.cff"
 
 
+def public_url(url: str) -> str:
+    """An address without the user and password a clone may have in it, which must never reach a record.
+
+    Args:
+        url: The address.
+
+    Returns:
+        It, without ``user:token@``.
+
+    Examples:
+        >>> public_url("https://user:secret@github.com/o/r.git")
+        'https://github.com/o/r.git'
+        >>> public_url("https://github.com/o/r")
+        'https://github.com/o/r'
+    """
+    return re.sub(r"^(https?://)[^/@]+@", r"\1", url)
+
+
 def _git_remote_url(input_dir: Path) -> str | None:
-    """The address of the ``origin`` of a clone.
+    """The address of the ``origin`` of a clone, without credentials.
 
     Args:
         input_dir: The clone.
@@ -40,7 +59,7 @@ def _git_remote_url(input_dir: Path) -> str | None:
         )
     except (OSError, subprocess.SubprocessError):
         return None
-    url = result.stdout.strip()
+    url = public_url(result.stdout.strip())
     return url or None
 
 
@@ -92,6 +111,8 @@ def _parse_citation_cff(path: Path) -> dict:
         "license": license_info,
         "authors": authors,
         "homepage": data.get("repository-code") or data.get("url"),
+        "repository_code": data.get("repository-code"),
+        **software_manifest.citation_extras(data),
     }
 
 
@@ -128,9 +149,17 @@ class SoftwareAdapter(ProductAdapter):
 
         What CITATION.cff lacks is left None or empty; without a homepage there, that of the git remote is taken.
         """
-        metadata = _parse_citation_cff(input_dir / CITATION_CFF_FILENAME)
+        cff = _parse_citation_cff(input_dir / CITATION_CFF_FILENAME)
+        # What no file says is None or empty, as the other adapters leave it.
+        metadata = {
+            "title": None, "description": None, "version": None, "license": None, "authors": [], "homepage": None,
+            **software_manifest.merge(cff, software_manifest.read_codemeta(input_dir), software_manifest.read_manifest(input_dir)),
+        }
+        remote = _git_remote_url(input_dir)
         if not metadata.get("homepage"):
-            metadata["homepage"] = _git_remote_url(input_dir)
+            metadata["homepage"] = remote
+        if not metadata.get("repository_code") and remote and remote.startswith("http"):
+            metadata["repository_code"] = remote
         return metadata
 
     def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:
@@ -257,5 +286,23 @@ class SoftwareAdapter(ProductAdapter):
                             zf.write(file_path, file_path.relative_to(input_dir).as_posix())
 
     def readme_context(self, output_dir: Path) -> dict:
-        """See ``ProductAdapter.readme_context``."""
-        return {}
+        """See ``ProductAdapter.readme_context``: the technical data and the documents, from metadata.json."""
+        try:
+            data = product.read_metadata_json(output_dir)
+        except (InvalidProduct, NotPrepared):
+            data = {}
+        return {
+            "programming_languages": data.get("programming_languages") or [], "operating_systems": data.get("operating_systems") or [],
+            "requirements": data.get("requirements") or [], "documentation_url": data.get("documentation_url"),
+            "documentation_files": [software_manifest.CODEMETA_FILENAME],
+            "grants": data.get("grants") or [],
+        }
+
+    def write_documentation(self, output_dir: Path, folder: str = "") -> list[str]:
+        """See ``ProductAdapter.write_documentation``: the ``codemeta.json``, from metadata.json."""
+        target = output_dir / folder if folder else output_dir
+        target.mkdir(parents=True, exist_ok=True)
+        (target / software_manifest.CODEMETA_FILENAME).write_text(
+            software_manifest.build_codemeta(product.read_metadata_json(output_dir)), encoding="utf-8",
+        )
+        return [software_manifest.CODEMETA_FILENAME]

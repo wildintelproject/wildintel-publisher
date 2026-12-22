@@ -40,6 +40,7 @@ from wildintel_publisher.modules.products.domain.envelope import (
     BOOKKEEPING_FILENAMES,
     CAMTRAPDP,
     DEFAULT_IMAGE_TIMEOUT,
+    SOFTWARE,
     YOLO,
 )
 from wildintel_publisher.modules.products.domain.limits import gb_to_bytes
@@ -194,8 +195,9 @@ class B2ShareUseCases(B2ShareService):
             repository_code=REPOSITORY_CODE, publisher=publisher, copyright_holders=holders,
             keywords=meta.get("keywords"),
         )
-        if self_contained:
-            # The documents that go beside the README (a dataset's quality report, its data dictionary…).
+        if self_contained or product_type == SOFTWARE:
+            # The documents that go beside the README (a dataset's quality report, its data dictionary…; the codemeta.json of a
+            # software, which a reference-only record has too).
             for name in export.write_documentation(output_dir, product_type):
                 self._say(f"  Wrote {name}")
 

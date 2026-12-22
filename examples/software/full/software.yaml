@@ -1,0 +1,31 @@
+# What a CITATION.cff cannot say. All optional; this file wins over CITATION.cff and over a codemeta.json.
+language: eng
+documentation_url: https://github.com/wildintelproject/wildintel-publisher/tree/development/docs
+issue_tracker: https://github.com/wildintelproject/wildintel-publisher/issues
+development_status: active
+programming_languages: [Python]
+operating_systems: [Linux, Windows, macOS]
+requirements: [Python >= 3.11, ultralytics >= 8.3]
+authors:
+  - name: Jane Researcher
+    affiliation: WildINTEL Example Institute
+    orcid: 0000-0002-1825-0097
+    ror: https://ror.org/03a1kt624
+contact:
+  name: Jane Researcher
+  email: jane.researcher@example.org
+contributors:
+  - name: WildINTEL Example Institute
+    type: RightsHolder
+  - name: Jane Researcher
+    type: ProjectLeader
+    affiliation: WildINTEL Example Institute
+grants:
+  - funder_doi: 10.13039/501100000780
+    code: '101052342'
+    funder: European Commission
+    title: WildINTEL
+related_works:
+  - identifier: 10.5072/zenodo.668896
+    relation: isSupplementedBy
+    resource_type: model

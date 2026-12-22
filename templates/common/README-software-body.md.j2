@@ -21,6 +21,25 @@ Version: `{{ version }}`
 
 {{ description }}
 
+{% if programming_languages or operating_systems or requirements or documentation_url %}
+## Technical details
+
+{% if programming_languages %}
+- **Programming language:** {{ programming_languages | join(", ") }}
+{% endif %}
+{% if operating_systems %}
+- **Operating systems:** {{ operating_systems | join(", ") }}
+{% endif %}
+{% if requirements %}
+- **Requirements:** {{ requirements | join(", ") }}
+{% endif %}
+{% if documentation_url %}
+- **Documentation:** {{ documentation_url }}
+{% endif %}
+
+These are also in `codemeta.json`, beside this README, for tools that read the CodeMeta format.
+{% endif %}
+
 {% include format_template %}
 
 ## Integrity verification
