@@ -6,6 +6,8 @@ import {
   updatesOfForm, type SoftwareForm,
 } from '../softwareMetadata'
 import type { DatapackageSummary, ProductAuthor } from '../types'
+import SectionTabs from './SectionTabs'
+import { tabId, tabPanelClass } from '../sectionTabs'
 import Notice, { StatusIcon } from './Notice'
 import { YoloGrantsEditor, YoloLanguageField } from './YoloDocumentationEditor'
 
@@ -20,6 +22,8 @@ const btnPrimary = 'px-5 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg
 
 type TextKey = 'title' | 'description' | 'license' | 'homepage' | 'repository_code' | 'documentation_url' | 'issue_tracker'
   | 'development_status' | 'keywords' | 'programming_languages' | 'operating_systems' | 'requirements' | 'contact'
+  | 'runtime_platform' | 'application_category' | 'hardware' | 'build_instructions' | 'continuous_integration' | 'installation' | 'usage'
+  | 'contributing' | 'release_notes'
 
 interface Props {
   /** The folder of the clone, where metadata.json is. */
@@ -79,7 +83,7 @@ export default function SoftwareMetadataEditor({ inputDir, summary, onSaved, ses
 
   const status = (index: number): ReactNode => {
     if (index === 0) return form.title.trim() && form.description.trim() && form.license.trim()
-      ? <span role="img" aria-label="Complete" className="text-emerald-500"><StatusIcon kind="success" className="h-6 w-6" /></span>
+      ? <span role="img" aria-label="Complete" className="text-emerald-500"><StatusIcon kind="success" className="h-5 w-5" /></span>
       : <span className="text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">Required</span>
     const count = softwareSectionFilled(form, index)
     return <span className="text-xs px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">{count > 0 ? `${count} filled` : 'Optional'}</span>
@@ -116,31 +120,19 @@ export default function SoftwareMetadataEditor({ inputDir, summary, onSaved, ses
   return (
     <div className="mt-6 space-y-5">
       <h5 className="font-semibold text-zinc-900 dark:text-zinc-100">Describe the software</h5>
-      <div className="space-y-1" role="tablist" aria-label="Sections of the software">
-        {SOFTWARE_SECTIONS.map((item, index) => (
-          <button
-            key={item.id} type="button" role="tab" aria-selected={section === index} onClick={() => setSection(index)}
-            className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-xl border text-left transition-colors ${section === index
-              ? 'border-blue-500/60 bg-blue-500/10' : 'border-transparent hover:bg-zinc-100 dark:hover:bg-zinc-800/60'}`}
-          >
-            <span className="font-mono text-xs text-blue-600 dark:text-blue-400">{String(index + 1).padStart(2, '0')}</span>
-            <span className="flex-1 text-base font-semibold text-zinc-900 dark:text-zinc-100">{item.title}</span>
-            {status(index)}
-          </button>
-        ))}
-      </div>
       <Notice kind="info">
         What you write is saved in the metadata of this publication. The repository is not changed: to keep it, add a <span className="font-mono">software.yaml</span> to it.
       </Notice>
 
-      <div key={section} ref={contentRef} className="section-enter space-y-5">
-        <div>
-          <span className="inline-flex items-center gap-2 px-3 py-1 text-xs font-mono rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
-            <span aria-hidden="true" className="w-2 h-2 rounded-full bg-blue-500" />
-            {String(section + 1).padStart(2, '0')} / {String(SOFTWARE_SECTIONS.length).padStart(2, '0')} · {SOFTWARE_SECTIONS[section].title}
-          </span>
-          <h3 className="mt-2 text-2xl font-bold text-zinc-900 dark:text-zinc-100">{SOFTWARE_SECTIONS[section].title}</h3>
-        </div>
+      <div>
+        <SectionTabs
+          ariaLabel="Sections of the software" section={section} onChange={setSection}
+          tabs={SOFTWARE_SECTIONS.map((item, index) => ({ id: item.id, title: item.title, status: status(index) }))}
+        />
+        <div
+          key={section} ref={contentRef} id="section-tab-panel" role="tabpanel" aria-labelledby={tabId(SOFTWARE_SECTIONS[section].id)}
+          className={`section-enter space-y-5 ${tabPanelClass}`}
+        >
 
         {section === 0 && (
           <div className="space-y-5">
@@ -165,8 +157,25 @@ export default function SoftwareMetadataEditor({ inputDir, summary, onSaved, ses
                   {field('development_status', 'Development status', { placeholder: 'active' })}
                 </>)}
                 {field('requirements', 'Requirements', { rows: 3, hint: 'One per line.', placeholder: 'Python >= 3.11' })}
+                {grid(<>
+                  {field('runtime_platform', 'Runtime platform', { hint: 'Separated by commas.', placeholder: 'Python 3.12' })}
+                  {field('application_category', 'Category', { placeholder: 'ScientificApplication' })}
+                </>)}
+                {field('hardware', 'Hardware', { rows: 2, hint: 'One per line. Only if it needs something special.', placeholder: 'GPU with 8 GB of memory' })}
+                {grid(<>
+                  {field('build_instructions', 'Build instructions', { placeholder: 'https://… or the command' })}
+                  {field('continuous_integration', 'Continuous integration', { placeholder: 'https://github.com/…/actions' })}
+                </>)}
               </div>
             ), 'Zenodo has no field for them: they go to the README and to codemeta.json.')}
+            {group('Install, use and contribute', (
+              <div className="space-y-4">
+                {field('installation', 'Installation', { rows: 3, placeholder: 'pip install my-app' })}
+                {field('usage', 'Minimal example', { rows: 3, placeholder: 'my-app --help' })}
+                {field('contributing', 'How to contribute and report errors', { rows: 3 })}
+                {field('release_notes', 'Release notes', { rows: 3, hint: 'What is new in this version.' })}
+              </div>
+            ), 'They go to the README of the record. Release notes also go to codemeta.json.')}
           </div>
         )}
 
@@ -241,6 +250,7 @@ export default function SoftwareMetadataEditor({ inputDir, summary, onSaved, ses
             ), 'The datasets, models or papers of the ecosystem the software handles or is described in.')}
           </div>
         )}
+        </div>
       </div>
 
       <div className="flex items-center gap-3 pt-2">

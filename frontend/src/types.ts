@@ -116,6 +116,15 @@ export interface DatapackageSummary {
   programming_languages?: string[]
   operating_systems?: string[]
   requirements?: string[]
+  runtime_platform?: string[]
+  application_category?: string | null
+  release_notes?: string | null
+  build_instructions?: string | null
+  continuous_integration?: string | null
+  installation?: string | null
+  usage?: string | null
+  contributing?: string | null
+  hardware?: string[]
 }
 
 /** Someone who took part, with the DataCite role Zenodo shows. */
