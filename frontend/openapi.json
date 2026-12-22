@@ -5712,6 +5712,63 @@
         "title": "Publication",
         "type": "object"
       },
+      "PublicationCheckAnswer": {
+        "additionalProperties": false,
+        "description": "One thing a Camtrap DP must fix, or should, before it is published.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "severity",
+          "code",
+          "message"
+        ],
+        "title": "PublicationCheckAnswer",
+        "type": "object"
+      },
+      "PublicationChecksAnswer": {
+        "additionalProperties": false,
+        "description": "What the checks before publishing a Camtrap DP found.",
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/PublicationCheckAnswer"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "warnings": {
+            "title": "Warnings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "errors",
+          "warnings",
+          "checks"
+        ],
+        "title": "PublicationChecksAnswer",
+        "type": "object"
+      },
       "PublicationStateAnswer": {
         "additionalProperties": false,
         "description": "What was done with a publication.",
@@ -13322,6 +13379,99 @@
           }
         },
         "summary": "Organizations",
+        "tags": [
+          "product"
+        ]
+      }
+    },
+    "/api/product/publication-checks": {
+      "get": {
+        "description": "What a Camtrap DP must fix before it is published.\n\nOnly an error stops a good publication; a warning is advice. Asking for the addresses goes to the network.",
+        "operationId": "publication_checks_api_product_publication_checks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "public_urls",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Public Urls",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "check_urls",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Check Urls",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sample",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "title": "Sample",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationChecksAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
+          }
+        },
+        "summary": "Publication Checks",
         "tags": [
           "product"
         ]

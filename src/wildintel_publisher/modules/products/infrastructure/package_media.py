@@ -1,11 +1,14 @@
 """PackageMedia on the files of a package."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Callable
 
+from wildintel_publisher.modules.products.domain.envelope import MEDIA_MANIFEST_FILENAME
 from wildintel_publisher.modules.products.domain.ports import PackageMedia
 from wildintel_publisher.modules.products.domain.tables import image_bucket
+from wildintel_publisher.shared.documents import Document
 from wildintel_publisher.modules.products.infrastructure import common
 
 
@@ -43,6 +46,26 @@ class FilePackageMedia(PackageMedia):
     def content_hash(self, path: Path) -> str:
         """See ``PackageMedia.content_hash``."""
         return common.sha1_file(path)
+
+    def public_rows(self, package_dir: Path) -> list[dict[str, str]]:
+        """See ``PackageMedia.public_rows``."""
+        fieldnames, rows = common.read_csv(package_dir / common.MEDIA_CSV_FILENAME)
+        if common.FILE_PUBLIC_COLUMN in fieldnames:
+            rows = [r for r in rows if r.get(common.FILE_PUBLIC_COLUMN, "").strip().lower() in common.TRUTHY_VALUES]
+        return [
+            {"mediaID": r.get(common.MEDIA_ID_COLUMN, ""), "fileName": r.get(common.FILE_NAME_COLUMN, ""), "filePath": r.get(common.FILE_PATH_COLUMN, "")}
+            for r in rows
+        ]
+
+    def sha256(self, path: Path) -> str:
+        """See ``PackageMedia.sha256``."""
+        return common.sha256_file(path)
+
+    def write_manifest(self, package_dir: Path, manifest: Document) -> Path:
+        """See ``PackageMedia.write_manifest``."""
+        target = package_dir / MEDIA_MANIFEST_FILENAME
+        target.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        return target
 
     def point_to(self, package_dir: Path, content_hashes: dict[str, str], url_for_hash: Callable[[str], str]) -> int:
         """See ``PackageMedia.point_to``."""

@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from wildintel_publisher.modules.products.domain import camtrapdp_checks
+from wildintel_publisher.modules.products.domain.camtrapdp_checks import Check
 from wildintel_publisher.modules.products.domain.completeness import CHECKS, Finding, Level, check_completeness
 from wildintel_publisher.modules.products.domain.homepage import hfh_repo_id_of
-from wildintel_publisher.modules.products.domain.ports import Desktop, ProductMetadataService, ProductStore
+from wildintel_publisher.modules.products.domain.ports import Desktop, MediaProbe, ProductMetadataService, ProductStore
 
 DATAPACKAGE_FIELDS = ("name", "title", "description", "version", "homepage", "contributors")
 
@@ -13,14 +15,15 @@ DATAPACKAGE_FIELDS = ("name", "title", "description", "version", "homepage", "co
 class MetadataUseCases(ProductMetadataService):
     """The metadata over a store of products and the desktop. See ``ProductMetadataService``."""
 
-    def __init__(self, store: ProductStore, desktop: Desktop) -> None:
+    def __init__(self, store: ProductStore, desktop: Desktop, probe: MediaProbe | None = None) -> None:
         """Puts the use cases together.
 
         Args:
             store: Products on disk.
             desktop: The desktop.
+            probe: Asks addresses what they serve; without it the addresses are not asked for.
         """
-        self._store, self._desktop = store, desktop
+        self._store, self._desktop, self._probe = store, desktop, probe
 
     def product_types(self) -> list[str]:
         """See ``ProductMetadataService.product_types``."""
@@ -41,6 +44,32 @@ class MetadataUseCases(ProductMetadataService):
         if product_type not in CHECKS:
             return []  # nothing to check: the product is not even read
         return check_completeness(product_type, self._store.completeness_data(product_type, input_dir))
+
+    def publication_checks(self, input_dir: Path, *, public_urls: bool = False, check_urls: bool = False, sample: int = 20) -> list[Check]:
+        """See ``ProductMetadataService.publication_checks``."""
+        tables = self._store.camtrapdp_tables(input_dir)
+        found = camtrapdp_checks.check_package(
+            tables["datapackage"], tables["deployments"], tables["media"], tables["observations"], public_urls=public_urls,
+        )
+        if check_urls and self._probe is not None:
+            probe = self._probe
+            answers: dict[str, tuple[int | None, str | None]] = {}
+
+            def answer_of(address: str) -> tuple[int | None, str | None]:
+                """What an address answers, asked once.
+
+                Args:
+                    address: The address.
+
+                Returns:
+                    Its status and ``Content-Type``.
+                """
+                if address not in answers:
+                    answers[address] = probe.head(address)
+                return answers[address]
+
+            found += camtrapdp_checks.check_answers(camtrapdp_checks.sample_addresses(tables["media"], sample), answer_of)
+        return sorted(found, key=lambda c: c.severity != "error")
 
     def read(self, input_dir: Path) -> dict:
         """See ``ProductMetadataService.read``."""

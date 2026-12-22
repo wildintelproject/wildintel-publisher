@@ -5,6 +5,7 @@ from abc import ABC, abstractmethod
 from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Any, Callable, Optional, Protocol
+from wildintel_publisher.modules.products.domain.camtrapdp_checks import Check
 from wildintel_publisher.modules.products.domain.completeness import Finding
 from wildintel_publisher.shared.documents import Document
 
@@ -60,6 +61,40 @@ class PackageMedia(ABC):
 
         Returns:
             It, in hexadecimal.
+        """
+
+    @abstractmethod
+    def public_rows(self, package_dir: Path) -> list[dict[str, str]]:
+        """The public rows of media.csv.
+
+        Args:
+            package_dir: The folder of the package.
+
+        Returns:
+            Each row with ``mediaID``, ``fileName`` and ``filePath``, as they are now: ask before the addresses change.
+        """
+
+    @abstractmethod
+    def sha256(self, path: Path) -> str:
+        """The SHA-256 of the bytes of a file.
+
+        Args:
+            path: The file.
+
+        Returns:
+            It, in hexadecimal.
+        """
+
+    @abstractmethod
+    def write_manifest(self, package_dir: Path, manifest: Document) -> Path:
+        """Writes the record of where each image went, to be published with the package.
+
+        Args:
+            package_dir: The folder of the package.
+            manifest: What to write.
+
+        Returns:
+            The file it wrote.
         """
 
     @abstractmethod
@@ -693,6 +728,24 @@ class ProductMetadataService(ABC):
         """
 
     @abstractmethod
+    def publication_checks(self, input_dir: Path, *, public_urls: bool = False, check_urls: bool = False, sample: int = 20) -> list[Check]:
+        """What a Camtrap DP must still fix before it is published: repeated identifiers, references to what does not exist, a missing
+        license for the images, addresses that are not public or are signed, machine observations that do not say how sure they were.
+
+        Args:
+            input_dir: The package.
+            public_urls: Whether every public media must already have a public http(s) address (it must for GBIF).
+            check_urls: Whether to ask for a sample of those addresses (it goes to the network).
+            sample: How many to ask for.
+
+        Returns:
+            What is wrong, errors first; none if all is well. Nothing is changed.
+
+        Raises:
+            InvalidProduct: it has no datapackage.json or one that is not JSON.
+        """
+
+    @abstractmethod
     def read(self, input_dir: Path) -> Document:
         """The metadata of a product.
 
@@ -869,6 +922,20 @@ class ProductStore(ABC):
         """
 
     @abstractmethod
+    def camtrapdp_tables(self, input_dir: Path) -> Document:
+        """The descriptor and the three tables of a Camtrap DP, as they are on disk.
+
+        Args:
+            input_dir: The package.
+
+        Returns:
+            ``{"datapackage", "deployments", "media", "observations"}``: the JSON, and the rows of each table (none if it is missing).
+
+        Raises:
+            InvalidProduct: no datapackage.json, or it is not JSON.
+        """
+
+    @abstractmethod
     def completeness_data(self, product_type: str, input_dir: Path) -> Document:
         """What a product says of itself, for its completeness; see ``ProductAdapter.completeness_data``.
 
@@ -917,6 +984,21 @@ class ProductStore(ABC):
     @abstractmethod
     def datapackage_path(self, input_dir: Path) -> Path:
         """See ``ProductMetadataService.datapackage_path``."""
+
+
+class MediaProbe(ABC):
+    """Asks a public address what it serves."""
+
+    @abstractmethod
+    def head(self, address: str) -> tuple[int | None, str | None]:
+        """What an address answers to a request for its headers.
+
+        Args:
+            address: A http(s) address.
+
+        Returns:
+            The status, and the ``Content-Type``; the status is None if it could not be reached.
+        """
 
 
 class Desktop(ABC):

@@ -10,11 +10,14 @@ import asyncio
 import threading
 import logging
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from wildintel_publisher.modules.products.domain.ports import PackageMedia
-from wildintel_publisher.modules.s3.domain.objects import Connection, Remote, content_key, public_url, resolve_credentials
+from wildintel_publisher.modules.s3.domain.objects import (
+    Connection, Remote, content_key, media_manifest, public_url, resolve_credentials,
+)
 from wildintel_publisher.modules.s3.domain.ports import ObjectStore, Progress, S3Config, S3Service
 from wildintel_publisher.shared.errors import InvalidRequest, InvalidValue
 from wildintel_publisher.shared import background
@@ -131,6 +134,9 @@ class S3UseCases(S3Service):
         prefix = prefix or ""
         retries = self._config.retries()
 
+        # Before the download: once the addresses are changed, where each image came from is not in media.csv any more.
+        rows = self._media.public_rows(input_dir)
+
         _report(stage="downloading")
         failures = [
             {"file": name, "key": reason, "action": "failed"}
@@ -175,13 +181,29 @@ class S3UseCases(S3Service):
             log.append({"file": path.name, "key": key, "action": "would-upload" if dry_run else "uploaded"})
             _report(uploaded=uploaded, log=list(log))
 
+        def address_of(content_hash: str) -> str:
+            """Where an image with this content is read from.
+
+            Args:
+                content_hash: Its SHA-1.
+
+            Returns:
+                Its public address.
+            """
+            return public_url(
+                content_hash, bucket=bucket, prefix=prefix, endpoint_url=endpoint_url, region=region, public_base_url=public_base_url,
+            )
+
         rewritten = 0
-        # A dry run uploads nothing, so the package is not pointed at addresses where there is nothing.
+        # A dry run uploads nothing, so the package is not pointed at addresses where there is nothing, and no record is kept.
         if not dry_run:
             _report(stage="rewriting")
-            rewritten = self._media.point_to(input_dir, content_hashes, lambda content_hash: public_url(
-                content_hash, bucket=bucket, prefix=prefix, endpoint_url=endpoint_url, region=region,
-                public_base_url=public_base_url,
+            rewritten = self._media.point_to(input_dir, content_hashes, address_of)
+            self._media.write_manifest(input_dir, media_manifest(
+                rows, sha1=content_hashes, sha256={path.name: self._media.sha256(path) for path in files},
+                urls={name: address_of(content_hash) for name, content_hash in content_hashes.items()},
+                actions={e["file"]: e["action"] for e in log if e["action"] != "failed"},
+                failures={e["file"]: e["key"] for e in failures}, created=datetime.now(timezone.utc).isoformat(timespec="seconds"),
             ))
         return {"downloaded_images": len(files), "uploaded": uploaded, "rewritten": rewritten}
 
