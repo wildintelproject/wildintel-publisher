@@ -84,6 +84,7 @@ copyright_holders:
 - WildINTEL Example Institute
 contact:
   name: Jane Researcher
+  email: jane.researcher@example.org
 contributors:
 - name: Jane Researcher
   type: ProjectLeader
@@ -253,11 +254,13 @@ copyright_holders:
 
 #### `contact`
 
-Optional. `name`: who answers about the gallery. It is the contact of the records and of the citation.
+Optional. `name` and `email`: who answers about the gallery. An `email` that does not look like an address (one `@` between two
+parts) makes `gallery.yaml` not valid. Only the name reaches the records and the citation; the email is kept in `gallery.yaml`.
 
 ```yaml
 contact:
   name: Jane Researcher
+  email: jane.researcher@example.org
 ```
 
 #### `contributors`
