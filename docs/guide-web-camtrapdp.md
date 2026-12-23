@@ -1,10 +1,12 @@
 # Web App User Guide — Camtrap DP
 
-The `wildintel-publisher` web app makes it easy to publish a Camtrap DP package — a
-step-by-step wizard, screen by screen, with no commands involved. See the [Publishing
-Guide](publishing-guide.md) for the concepts referenced along the way (media modes,
-locking, the generic pipeline). Before starting, make sure every repository account you
-plan to use is ready — see [Before you start](guide-web.md#before-you-start).
+The `wildintel-publisher` web app makes it easy to publish a Camtrap DP package — a step-by-step wizard, screen by screen, with
+no commands involved. See the [Publishing Guide](publishing-guide.md) for the concepts referenced along the way (publishing
+modes, locking, the generic pipeline), and [Camtrap DP](product-camtrapdp.md) for what this product type actually is. Before
+starting, make sure every repository account you plan to use is ready — see [Before you start](guide-web.md#before-you-start).
+
+The wizard has five steps, shown in a bar at the top: **Product Type**, **Source**, **Metadata**, **Package** and **Publish**.
+Nothing is published until the very last button of the last step.
 
 ---
 
@@ -12,119 +14,179 @@ plan to use is ready — see [Before you start](guide-web.md#before-you-start).
 
 On the wizard's first screen, pick **Camtrap DP**.
 
-![Choosing what to publish](img/web/product-selection.png)
+![Choosing the Camtrap DP product type](img/web/camtrapdp-product-type.png)
 
 ## 2. Choose where it comes from
 
-Pick **Trapper Instance** to fetch a package from a Trapper classification project,
-**Local Directory** if you already have one on this machine, or **Public URL** to fetch
-an already-published Camtrap DP zip archive from a public URL (validated against the
-official schema on the way in — the same URL is then reusable as-is for
-[GBIF](publishing-gbif.md)'s own archive URL, since it's already confirmed public).
+The **Source** step offers four ways to get a package:
 
-![Choosing where the package comes from](img/web/source-selection.png)
+![The four sources of a Camtrap DP package](img/web/camtrapdp-source.png)
 
-Once a source is picked, two optional preprocessing settings appear below it — both off
-by default, applied once (right as the package's common description is generated), and
-safe to leave unchecked if neither concern applies to your dataset:
+- **Local Directory** — a package already on this machine. Type its folder in the *Directory* field, or press **Browse…**.
+- **Trapper Instance** — fetch the package from a Trapper classification project. Connect with the *Trapper URL*, your
+  *Username* and *Password*; then choose the *Research project*, the *Classification project* and, optionally, one
+  *Deployment*. **Include events** (on by default) also generates the event-level observations, and needs the sequences of the
+  project to have been generated.
+- **Agouti Project** — fetch the export of an Agouti project. Give the *Agouti API URL* and the *API key* (the saved key is
+  reused if you leave it blank), press **Connect** and choose the *Project*. The whole project is exported, because Agouti's
+  exports cannot be limited to a deployment; preparing it may take minutes or hours, and if you close the app the same export is
+  picked up when you resume.
+- **Public URL** — an already-published Camtrap DP zip. It is downloaded and validated against the official schema on the way
+  in, and the same address can then be reused as GBIF's archive URL, since it is already confirmed public.
 
-- **Anonymize deployment coordinates** — rounds every deployment's latitude/longitude
-  before publishing, useful for sensitive sites (poaching risk, protected species,
-  private land).
-- **Randomize media IDs** — replaces every `mediaID` that isn't already a UUID with a
-  freshly generated one, keeping `media.csv`/`observations.csv` in sync — guards against
-  leaking the original export's own numbering convention, and keeps ids collision-free if
-  this data is later merged elsewhere.
+For a Local Directory, the app reads the package as soon as you type its folder: a green card with the title and version of the
+package says it is valid, and a red one says what is wrong. **Next** goes on once it is valid.
 
-![Anonymize coordinates and randomize media IDs](img/web/camtrapdp-privacy-options.png)
+![A Local Directory read as a valid package](img/web/camtrapdp-source-local.png)
 
-## 3. Confirm the package and its description
+!!! note "The source is never modified"
+    Your package is never modified: a Local Directory is copied into the session (the four tables; the images stay where they
+    are) and everything is done on that copy. See [the original is never changed](product-camtrapdp.md#the-original-is-never-changed).
 
-**New dataset or new version?** The metadata step first asks whether this is a brand new
-dataset or a new version of one already published. For a new version, pick it from what
-you already published on one repository (**List what I published here**, using the saved
-credentials), or give one identifier you know — a Hugging Face Hub dataset, a Zenodo or B2SHARE record or a GBIF dataset (its id, URL or
-DOI) — and the wizard finds the rest through the links the earlier publish left between
-them, always picking each record's latest version. It then suggests the next version
-number (and refuses one that isn't newer than the last published one), and pre-fills
-every repository's form: the same Hugging Face Hub repository, and the Zenodo/B2SHARE
-record — and the GBIF dataset to update (GBIF datasets have no versions of their own) to create the new version from. For a new dataset, those fields are hidden
-instead, and the Hugging Face Hub form warns if the repository you type already exists.
+## 3. Describe the package
 
-Once the package is ready (downloaded, or already local), the wizard shows where it
-lives. If its common description is missing something required (title, description,
-version, license, authors), a form prompts for exactly what's missing; once complete, a
-summary card shows the title, version, license, authors, and homepage.
+The **Metadata** step has up to three numbered parts, one after the other.
 
-![Confirming the package's description](img/web/confirm-package.png)
+### 3.1 What are you publishing?
 
-## 4. Choose repositories and publish order
+The first part asks two things. **Upload images to a public repository?** *No* leaves `media.csv`'s `filePath` as it is. *Yes*
+downloads every public image and uploads it to an S3-compatible bucket (one of the *images* remotes saved in
+[Settings → S3](guide-web.md#settings)) before anything is published, so every repository published afterwards links to those images
+instead of re-hosting them; this happens when you press **Continue**, and the option **Dry run** shows the name each image
+would get without uploading anything.
 
-For Camtrap DP, the wizard offers all four repositories: **Hugging Face Hub**, **Zenodo**,
-**B2SHARE**, and **GBIF**. **GBIF is mandatory** here — pre-selected and not
-deselectable, so a Camtrap DP dataset always ends up registered with GBIF; the other
-three are all optional alongside it, any combination.
+Then it asks whether this is a **new dataset** or a **new version of an existing dataset**.
 
-If Hugging Face Hub is selected, it always publishes first — this isn't a choice you
-make (there's no manual reordering for that pair with GBIF): GBIF's own configuration
-form depends on knowing what Hugging Face Hub already did. **Archive URL** is the public
-URL of the zip GBIF will download and crawl to build the dataset. This field auto-fills
-and locks to Hugging Face Hub's own copy of it: if Hugging Face Hub was configured as
-**Mirror**, the images inside point to Hugging Face Hub itself; if configured as
-**Link**, they point back to the original repository instead.
+![Images to a public repository, and new or new version](img/web/camtrapdp-metadata-kind.png)
 
-Zenodo/B2SHARE now also generate a Camtrap DP archive of their own usable as GBIF's
-archive URL (see [Zenodo](publishing-zenodo-camtrapdp.md#keeping-camtrapdpzip-under-zenodos-own-size-limit)) —
-but unlike Hugging Face Hub's user-chosen repository name, their own record isn't
-assigned until they actually upload, so this field can't be auto-filled/locked from them
-the way it is from Hugging Face Hub. If Zenodo/B2SHARE are selected without Hugging Face
-Hub, the field is left unlocked with a note explaining this — either come back and
-register GBIF in a separate run afterward, once you know the resulting URL (see
-[GBIF](guide-web-gbif.md)), or type it in by hand if you already know it from an earlier
-publish. Only when GBIF is the only repository selected at all is the field left
-unlocked with the more generic "standalone" note instead.
+For a **new version**, a second part, **Find the previous publication**, asks for the previous publication:
 
-![Choosing repositories and publish order](img/web/repo-selection.png)
+1. Choose the repository where it was published (Hugging Face Hub, Zenodo, B2SHARE or GBIF).
+2. Type the identifier of the previous publication (a record id, its address or its DOI), or pick it from what you already
+   published there (**List what I published here**, using the saved credentials, in the Sandbox or in Production).
 
-## 5. Configure each selected repository
+    ![Listing what was published in a repository](img/web/camtrapdp-previous-list.png)
 
-The wizard walks through your selected repositories one at a time, each with its own
-configuration form — see that repository's own page for the full form, field-by-field,
-with a screenshot: [Hugging Face Hub](guide-web-hfh.md), [GBIF](guide-web-gbif.md).
+3. Press **Find previous publication**. The wizard finds the rest through the links the earlier publish left between the
+   repositories, always picking each record's latest version.
 
-## 6. Confirm and publish
+    ![The previous publication, found](img/web/camtrapdp-previous-found.png)
 
-Once every selected repository is configured, a final summary screen appears, confirming
-nothing has actually been published yet. If you checked **Dry run** back in step 4,
-that's called out here too — the button reads **Start dry run now** instead of
-**Publish**, and simulates the whole flow without uploading or creating anything on
-Hugging Face Hub or GBIF (no token/credentials needed in this mode).
+It then suggests the next version number and refuses one that is not newer than the last published one. The forms of the
+repositories are pre-filled with the records to create the new version from: the same Hugging Face Hub repository, the Zenodo or
+B2SHARE record, and the GBIF dataset to update (GBIF datasets have no versions of their own). For a **new dataset** there is
+nothing to look for, those fields are hidden, and the Hugging Face Hub form warns if the repository you type already exists.
 
-![Ready to publish](img/web/ready-to-publish.png)
+### 3.2 Review the metadata
 
-**Publish** runs the whole sequence on its own: uploading
-to Hugging Face Hub (if selected) and registering the package with GBIF, syncing GBIF's
-DOI (if one was minted) into Hugging Face Hub's citation file, then locking Hugging Face
-Hub — with a single live progress view showing every repository's status as it goes.
-GBIF has no upload/lock of its own to speak of — it's registered with a single Registry
-API call during this same automated sequence, using the archive URL entered in step 5
-(see [Publishing to GBIF](publishing-gbif.md#2-main-characteristics)).
+The last part shows the fields of the package's own `datapackage.json` (see [its fields](product-camtrapdp.md#31-the-datapackagejson-file)):
+the *Name*, *Title*, *Description* (Markdown; a WildINTEL attribution paragraph is always appended), *Homepage* and *Version*.
+Below them, **Contributors**: the *Publisher* and the *Rights holder* are always present and are chosen from the organizations
+configured for the app (`[[PRODUCT.organizations]]` in `settings.toml`;
+one the source names that is not in the list is flagged, and a default one is used unless you choose another), and for everyone else only the role can be changed here. Two optional checkboxes close the form,
+both described in [Preprocessing](product-camtrapdp.md#33-preprocessing):
 
-## 7. When it's done
+- **Anonymize deployment coordinates**, which rounds every deployment's latitude and longitude before publishing;
+- **Randomize media IDs**, which replaces every `mediaID` that is not already a UUID.
 
-![Publish finished — this example used Dry run, see step 6](img/web/all-done.png)
+![Reviewing the metadata of the package](img/web/camtrapdp-review-metadata.png)
 
-The heading reads **All done!** normally (this example used **Dry run**, so it reads
-**Dry run complete!** instead — see step 6). Either way, the wizard confirms which
-repositories were published (or simulated) and, for a real run, lists each one's
-resulting URL directly on this screen — GBIF's own entry also notes that its crawl (and
-so the actual occurrence records) can take a few hours to catch up, even though the
-dataset page itself is already live. Its DOI isn't shown here, though — check the record
-file its own output directory holds (`gbif_linked_dataset_record.json`) for that.
+## 4. Confirm the package
 
-If GBIF was published alongside Hugging Face Hub in the same run and came back with a
-DOI, it's already synced into Hugging Face Hub's `CITATION.cff` automatically — this
-screen just confirms it, with a link back to the export, no extra step needed. GBIF's own
-**Sync DOI** section only shows up as something to fill in by hand when that couldn't
-happen automatically (GBIF published on its own, without Hugging Face Hub in the same
-run) — see [Publishing to GBIF](publishing-gbif.md).
+The **Package** step says *Package ready* with the folder where the working copy lives (**Open folder** opens it), and a summary
+card with the title, description, version, license, authors and home page. If the package is missing something required (title,
+description, version, license, authors), a form asks for exactly that before you go on.
+
+![The package, ready](img/web/camtrapdp-package.png)
+
+## 5. Choose where to publish and in what order
+
+The **Publish** step starts with two parts, one after the other.
+
+**1. Where do you want to publish it?** One card per repository: **Hugging Face Hub**, **Zenodo**, **B2SHARE** and **GBIF**. GBIF
+is **mandatory** (marked *Required*): it is selected from the start and cannot be deselected, so a Camtrap DP always ends up
+registered with GBIF; the other three are optional, in any combination.
+
+![Choosing the repositories](img/web/camtrapdp-publish-repos.png)
+
+**2. In what order?** The first repository publishes your package as it is; each next one continues from what the one before it
+produced, for example with the DOI that Zenodo has just created. Reorder them with the arrows or by dragging. When Hugging Face
+Hub and GBIF are the only two selected, the order is fixed (Hugging Face Hub first, then GBIF) and there is nothing to reorder,
+because GBIF's archive URL is derived from where Hugging Face Hub ends up.
+
+![Choosing the order](img/web/camtrapdp-publish-order.png)
+
+## 6. Check the settings
+
+**Check the settings** has one numbered panel per repository, in the order you chose. The usual choices are already filled in:
+change only what you need. Each panel shows a one-line summary of what it will do, or *Not reviewed yet*; open it, review its
+form and press **Continue**. Each repository's form is described field by field in its own page:
+[Hugging Face Hub](guide-web-hfh.md), [GBIF](guide-web-gbif.md), [Zenodo](guide-web-zenodo.md) and
+[B2SHARE](guide-web-b2share.md). A few things that are specific to Camtrap DP:
+
+- **What gets uploaded** (Hugging Face Hub, Zenodo, B2SHARE). *Self-contained* downloads the images and bundles them in the
+  record; *Link* stores links to where the images already live. See [Publishing modes](publishing-guide.md#publishing-modes).
+  Zenodo and B2SHARE can also resize the images to fit the archive size limit.
+- **What you get back when it finishes.** The *Prepared package* (the four tables with the changes made while preparing, plus the
+  few files needed to sync a DOI later) or an *Unchanged copy*: the next repository starts from this.
+- **GBIF's Archive URL.** The public address of the zip that GBIF downloads and crawls. When Hugging Face Hub publishes first in
+  the same run it is fixed to Hugging Face Hub's own `camtrapdp-remote.zip`; **Validate archive** only makes sense for an address
+  that already exists, so with Hugging Face Hub in the same run it would fail until the publication has finished.
+  The record of Zenodo and B2SHARE is not assigned until they upload, so with them and no Hugging Face Hub the field is left
+  unlocked: type an address you already know, or register GBIF in a later run (see [GBIF](guide-web-gbif.md)). To host the archive in a
+  bucket of your own, see [Hosting the archive in your own bucket](guide-web-gbif.md#hosting-the-archive-in-your-own-bucket).
+
+![The settings of Hugging Face Hub](img/web/camtrapdp-settings-hfh.png)
+
+![The settings of GBIF](img/web/camtrapdp-settings-gbif.png)
+
+![The settings of Zenodo](img/web/camtrapdp-settings-zenodo.png)
+
+## 7. Ready to publish
+
+Below the panels, **Ready to publish** lists the repositories in order, each with its summary. It says *Nothing is published until
+you press the button below*, and it has one more thing:
+
+- **Practice run.** A switch, off by default. When it is on, nothing is uploaded or created, the DOIs are made up and no tokens or
+  credentials are needed: it goes through the whole process to show you what would happen, and leaves the generated files in a
+  folder you can read.
+
+The button reads **Start publishing** (or **Start practice run**) and stays disabled until every repository has been reviewed.
+
+![Ready to publish](img/web/camtrapdp-publish-ready.png)
+
+## 8. Publishing
+
+A live view shows one repository after another, in the order you chose, with the one running now and which one is next. You can
+leave the page open and come back.
+
+- **Stop** ends the run after the step that is running. What was already published stays published, and the repositories that
+  had not started are not touched.
+- **If one fails**, the error is shown with **Back** and **Retry failed repositories**, which runs again only those that did not
+  finish.
+
+GBIF has no upload of its own: it is registered with a single call to its Registry, using the archive URL of step 6 (see
+[Publishing to GBIF](publishing-gbif.md#2-main-characteristics)). If it comes back with a DOI and Hugging Face Hub was in the
+same run, the DOI is synced into Hugging Face Hub's `CITATION.cff` automatically.
+
+![Publishing, repository by repository](img/web/camtrapdp-publishing.png)
+
+## 9. When it is done
+
+The final screen, **All done!** (or **Practice run complete!** for a practice run), says when it finished and how long it took,
+and lists **Where it is now**: for each repository its status (*Published*, or *Simulated*), its address with **Copy link** and
+**Open in…** buttons, and its DOI. GBIF's entry also notes that its crawl, and so the occurrence records, can take a few hours to
+catch up even though the dataset page is already live. It also shows **Your copy of the prepared package**, with an **Open folder**
+button.
+
+![All done](img/web/camtrapdp-done.png)
+
+**Add this DOI to a dataset published earlier** appears when a DOI was created and Hugging Face Hub did not take part in the same
+run: it syncs the DOI into the `CITATION.cff` of a Hugging Face dataset that went online before this record existed (see
+[Publishing to GBIF](publishing-gbif.md)). What you published stays listed under **Published** in the top bar, on this computer.
+
+## References
+
+- [Camtrap DP](product-camtrapdp.md) — the layout, the fields of `datapackage.json`, the preprocessing and what is published.
+- [Camtrap DP standard](https://camtrap-dp.tdwg.org/) — the data model.
+- [GBIF: camera trap data publishing guide](https://docs.gbif.org/camera-trap-guide/en/) — the public addresses of the media.
