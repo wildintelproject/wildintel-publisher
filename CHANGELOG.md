@@ -72,6 +72,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 
 ### Added
 - Publish step: the repositories to choose from are laid out in four columns on a wide screen.
+- Publish step: every step is on one page — the repositories, their order, their settings, a summary of what will be done and the publishing itself — and the summary, the progress and the result follow the style of wildintel-uploader: a choice between publishing and a practice run (no longer a switch), a *You’ll get:* line, a *Back* and a main button, tiles with the totals and a *What next* group ([#250](https://github.com/wildintelproject/wildintel-publisher/issues/250)).
 - Software: one box takes the source — a folder or a zip on this computer, the address of a zip or the address of a git repository,
   told from what is typed — with the same three steps as the AI Dataset (select, choose the checks, results) and three checks: a git tag
   for the version (Must pass), a LICENSE file and the `repository-code` of `CITATION.cff` (Warn). A folder or a zip with no git history has

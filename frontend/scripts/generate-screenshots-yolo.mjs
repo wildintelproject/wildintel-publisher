@@ -205,8 +205,9 @@ async function walk(browser) {
   }
 
   // 6. Ready to publish: a real run first (the live view and the final screen are simulated) ...
-  await page.getByText('Ready to publish').waitFor()
-  await page.getByText('Ready to publish').scrollIntoViewIfNeeded()
+  // The step is locked until every repository is reviewed: its button says when it is open.
+  await page.getByRole('button', { name: /start (publishing|practice run)/i }).waitFor()
+  await page.getByRole('heading', { name: 'Ready to publish' }).scrollIntoViewIfNeeded()
   await shot(page, 'yolo-publish-ready.png')
   await click(page, /start publishing/i)
   await page.getByText('Publishing to').waitFor()

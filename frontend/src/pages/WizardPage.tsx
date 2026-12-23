@@ -227,6 +227,21 @@ function forYoloForm(values: Record<string, unknown>): Partial<YoloDataYamlMetad
 const btnOutline = 'px-4 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50'
 const btnPrimary = 'px-6 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-blue-600 flex items-center gap-2'
 
+/** The spinner of what is running, on a light background (SmallSpinner is the one of a button). */
+function BlueSpinner() {
+  return <span aria-hidden="true" className="inline-block w-5 h-5 shrink-0 border-2 border-blue-200 dark:border-blue-900 border-t-blue-600 dark:border-t-blue-300 rounded-full animate-spin" />
+}
+
+/** A figure with its label, as wildintel-uploader shows the totals of an upload. */
+function Tile({ value, label, tone }: { value: string; label: string; tone?: 'green' | 'amber' }) {
+  return (
+    <div className="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/40 px-4 py-3">
+      <p className={`text-2xl font-bold ${tone === 'green' ? 'text-emerald-600 dark:text-emerald-400' : tone === 'amber' ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-900 dark:text-zinc-100'}`}>{value}</p>
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">{label}</p>
+    </div>
+  )
+}
+
 function SmallSpinner() {
   return <div className="w-4 h-4 border border-white/60 border-t-white rounded-full animate-spin" />
 }
@@ -654,6 +669,8 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   const [openRepo, setOpenRepo] = useState<RepoId | null>(resumeSession?.phase === 'publishing' ? publishOrder[0] ?? null : null)
   // Step 4's two parts: which repositories, then in what order.
   const [repoPart, setRepoPart] = useState<'where' | 'order'>('where')
+  // Reopened the settings once they were all reviewed, to change one.
+  const [settingsEditing, setSettingsEditing] = useState(false)
   const [repoConfigs, setRepoConfigs] = useState<RepoConfigs>(
     () => resumeSession?.phase === 'publishing' ? repoConfigsFromSession(resumeSession) : {},
   )
@@ -852,6 +869,11 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   const softwareSnapshot = productType === 'software' && summary?.source_snapshot === true
   const softwareWithoutTag = productType === 'software' && !!summary && !softwareTag && !softwareSnapshot
   const allConfigured = publishStarted && publishOrder.every((repo) => reviewedRepos.includes(repo))
+  // Where the Publish step is: choosing the repositories, their order, checking their settings, running or done.
+  const publishStage: 'where' | 'order' | 'settings' | 'running' | 'done' =
+    executionDone ? 'done' : executing ? 'running' : publishStarted ? 'settings' : repoPart
+  // The settings are done once every repository has been reviewed, unless one is being changed.
+  const settingsDone = publishStage === 'settings' && allConfigured && !settingsEditing
   // Camtrap DP only — for every other product type, HFH's primary DOI is
   // always Zenodo's if selected, else B2SHARE's (decided by the backend,
   // see publish_orchestrator._default_primary_doi_source).
@@ -924,6 +946,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   }
 
   function startConfiguring() {
+    setSettingsEditing(false)
     setReviewedRepos([])
     setOpenRepo(publishOrder[0] ?? null)
     setRepoConfigs({})
@@ -936,6 +959,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
     setReviewedRepos(reviewed)
     // On to the next card that still needs a look.
     setOpenRepo(publishOrder.find((r) => !reviewed.includes(r)) ?? null)
+    if (publishOrder.every((r) => reviewed.includes(r))) setSettingsEditing(false)
   }
 
   // Back on a repository's settings: the card before it, or the publish order when it is the first.
@@ -991,6 +1015,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
     setOutputDirs({})
     setDryRun(false)
     setPublishStarted(false)
+    setSettingsEditing(false)
     setReviewedRepos([])
     setOpenRepo(null)
     setRepoPart('where')
@@ -2479,7 +2504,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
       )}
 
       {/* ── Step 4: repository selection ── */}
-      {step === 4 && !publishStarted && (
+      {step === 4 && (
         <div>
           {comparison && <div className="mb-4"><ComparisonNotice comparison={comparison} /></div>}
           {download.path && (productType === 'software' || productType === 'ai_model' || productType === 'image_gallery') && (
@@ -2493,7 +2518,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
           ]} />
           <WizardStep
             n={1} title="Where do you want to publish it?" description="Choose one or more repositories to publish the package to."
-            status={repoPart === 'where' ? 'open' : 'done'} canEdit onEdit={() => setRepoPart('where')}
+            status={publishStage === 'where' ? 'open' : 'done'} canEdit={!executing && !executionDone} onEdit={() => { setPublishStarted(false); setRepoPart('where') }}
             summary={publishOrder.map((repoId) => REPO_OPTIONS.find((o) => o.value === repoId)?.title).join(', ')}
           >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -2540,7 +2565,8 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             })}
           </div>
 
-            <div className="flex justify-end mt-4">
+            <div className="flex items-center justify-between gap-3 mt-5">
+              <button type="button" className={`${btnOutline} flex items-center gap-2`} onClick={() => setStep((s) => (skipsPackageStep && s === 4 ? 2 : s - 1))}><span aria-hidden="true">←</span>Back</button>
               <button type="button" aria-label="Continue to the publish order" className={btnPrimary} disabled={selectedRepos.size === 0} onClick={() => setRepoPart('order')}>
                 Continue<span aria-hidden="true"> →</span>
               </button>
@@ -2550,7 +2576,8 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
           <WizardStep
             n={2} title="In what order?"
             description="The first one publishes your dataset as it is. Each next one continues from what the one before it produced, for example with the DOI that Zenodo just created."
-            status={repoPart === 'order' ? 'open' : 'locked'} canEdit onEdit={() => setRepoPart('order')}
+            status={publishStage === 'where' ? 'locked' : publishStage === 'order' ? 'open' : 'done'} canEdit={!executing && !executionDone} onEdit={() => { setPublishStarted(false); setRepoPart('order') }}
+            summary={hfhGbifOrderLocked ? 'Hugging Face Hub, then GBIF' : publishOrder.length > 1 ? publishOrder.map((repoId) => REPO_OPTIONS.find((o) => o.value === repoId)?.title).join(' → ') : 'Only one repository, so there is nothing to order.'}
           >
             {hfhGbifOrderLocked ? (
               <p className="text-zinc-500 dark:text-zinc-400 text-sm">
@@ -2568,24 +2595,26 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             ) : (
               <p className="text-zinc-500 dark:text-zinc-400 text-sm">Only one repository is selected, so there is nothing to order.</p>
             )}
+            <div className="flex items-center justify-between gap-3 mt-5">
+              <button type="button" className={`${btnOutline} flex items-center gap-2`} onClick={() => setRepoPart('where')}><span aria-hidden="true">←</span>Back</button>
+              <button type="button" aria-label="Check the settings" className={btnPrimary} disabled={selectedRepos.size === 0} onClick={startConfiguring}>
+                Check the settings<span aria-hidden="true"> →</span>
+              </button>
+            </div>
           </WizardStep>
-        </div>
-      )}
 
-      {/* ── Step 4 (continued): check every repository's settings, then publish ── */}
-      {step === 4 && publishStarted && !executing && !executionDone && (
-        <div>
-          <h4 className="text-lg font-semibold mb-1">Check the settings</h4>
-          <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-            We filled in the usual choices, in the order you picked. Change only what you need.
-            Nothing is published until you press the button at the bottom.
-          </p>
           {stoppedNotice && (
-            <p className="mb-4 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+            <p className="mt-5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
               You stopped the run. What was already published stays published, and the repositories that hadn't started were not touched.
             </p>
           )}
 
+          <WizardStep
+            n={3} title="Check the settings" description="We filled in the usual choices, in the order you picked. Change only what you need."
+            status={publishStage === 'where' || publishStage === 'order' ? 'locked' : publishStage === 'settings' && !settingsDone ? 'open' : 'done'}
+            canEdit={publishStage === 'settings'} onEdit={() => { setSettingsEditing(true); setOpenRepo(publishOrder[0] ?? null) }}
+            summary={publishOrder.map((repoId) => REPO_OPTIONS.find((o) => o.value === repoId)?.title).join(', ')}
+          >
           {publishOrder.map((repoId, i) => {
             const option = REPO_OPTIONS.find((o) => o.value === repoId)
             if (!option) return null
@@ -2673,9 +2702,29 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             )
           })}
 
-          <section className="rounded-xl border border-zinc-200 dark:border-zinc-700 px-5 py-5 mt-6">
-            <h5 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Ready to publish</h5>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">Nothing is published until you press the button below.</p>
+          </WizardStep>
+
+          <WizardStep
+            n={4} title="Ready to publish" description="Nothing is published until you press the button below."
+            status={publishStage === 'settings' ? (settingsDone ? 'open' : 'locked') : publishStage === 'running' || publishStage === 'done' ? 'done' : 'locked'}
+            canEdit={false} onEdit={() => {}}
+            summary={`${dryRun ? 'Practice run' : 'Publish'} · ${publishOrder.map((repoId) => REPO_OPTIONS.find((o) => o.value === repoId)?.title).join(', ')}`}
+          >
+            <div className="space-y-2" role="radiogroup" aria-label="What to do">
+              {[
+                { dry: false, title: 'Publish', description: 'Uploads the package to the repositories above, in that order, and makes their records and DOIs.' },
+                { dry: true, title: 'Practice run', description: 'Tries the whole process without publishing anything: nothing is uploaded or created, the DOIs are made up and no tokens are needed.' },
+              ].map((m) => (
+                <label key={m.title} className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer ${dryRun === m.dry ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/30' : 'border-zinc-200 dark:border-zinc-700 hover:border-blue-400'}`}>
+                  <input type="radio" name="publish-mode" className="mt-1" checked={dryRun === m.dry} onChange={() => setDryRun(m.dry)} />
+                  <span>
+                    <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{m.title}</span>
+                    <span className="block text-xs text-zinc-500 dark:text-zinc-400">{m.description}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mt-5 mb-2">What will be done</p>
             <ol className="space-y-2">
               {publishOrder.map((repoId, i) => {
                 const option = REPO_OPTIONS.find((o) => o.value === repoId)
@@ -2689,7 +2738,6 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                 )
               })}
             </ol>
-
             {needsPrimaryDoiChoice && (
               <div className="mt-5">
                 <h6 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Which DOI should Hugging Face Hub cite as primary?</h6>
@@ -2709,46 +2757,26 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
               </div>
             )}
 
-            <div className="mt-5 flex items-center justify-between gap-6 rounded-xl border border-zinc-200 dark:border-zinc-700 px-5 py-4">
-              <div className="text-sm">
-                <p id="practice-run-label" className="font-semibold text-zinc-900 dark:text-zinc-100">Practice run</p>
-                <p className="mt-1 text-zinc-500 dark:text-zinc-400">
-                  {dryRun
-                    ? 'On. Nothing is uploaded or created, the DOIs are made up, and no tokens are needed.'
-                    : 'Off. Turn it on to try the process without publishing anything.'}
-                </p>
-              </div>
-              <button
-                type="button" role="switch" aria-checked={dryRun} aria-labelledby="practice-run-label"
-                onClick={() => setDryRun(!dryRun)}
-                className={`relative h-7 w-12 flex-shrink-0 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${dryRun ? 'bg-blue-600' : 'bg-zinc-300 dark:bg-zinc-700'}`}
-              >
-                <span className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white transition-transform ${dryRun ? 'translate-x-5' : ''}`} />
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-3">
+              <strong className="text-zinc-700 dark:text-zinc-300">You’ll get: </strong>
+              {dryRun
+                ? `The files of ${publishOrder.map((repoId) => REPO_OPTIONS.find((o) => o.value === repoId)?.title).join(', ')}, written into folders on this computer. Nothing is sent.`
+                : `A record in ${publishOrder.map((repoId) => REPO_OPTIONS.find((o) => o.value === repoId)?.title).join(', ')}, in that order, each one continuing from the one before it.`}
+            </p>
+            <div className="flex items-center justify-between gap-3 mt-5">
+              <button type="button" className={`${btnOutline} flex items-center gap-2`} onClick={() => { setSettingsEditing(true); setOpenRepo(publishOrder[0] ?? null) }}><span aria-hidden="true">←</span>Back</button>
+              <button type="button" className={btnPrimary} disabled={!readyToConfirm} onClick={runPublishSequence}>
+                {dryRun ? 'Start practice run' : 'Start publishing'}
               </button>
             </div>
-          </section>
-
-          <div className="flex justify-between items-center mt-8">
-            <button type="button" className={btnOutline} onClick={() => setPublishStarted(false)}>
-              <span aria-hidden="true">← </span>Back
-            </button>
-            <button type="button" className={btnPrimary} disabled={!readyToConfirm} onClick={runPublishSequence}>
-              {dryRun ? 'Start practice run' : 'Start publishing'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ── Step 4 (continued): live progress while publishing runs automatically ── */}
-      {step === 4 && executing && !executionDone && (
+          </WizardStep>
+          <WizardStep
+            n={5} title="Publish" description="Publishes to each repository in turn, and tells where it is now."
+            status={executionDone ? 'done' : executing ? (executionError ? 'error' : 'running') : 'locked'}
+            canEdit={false} onEdit={() => {}} expanded badge={dryRun ? 'Practice run' : undefined}
+          >
+      {executing && !executionDone && (
         <div>
-          <h4 className="text-lg font-semibold mb-1 flex items-center gap-2">
-            {dryRun ? 'Practice run…' : 'Publishing…'}
-            {dryRun && <DryRunBadge />}
-          </h4>
-          <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">
-            One repository after another, in the order you chose. You can leave this page open and come back.
-          </p>
 
           {(() => {
             const current = publishOrder.find((repoId) => (progress[repoId] ?? IDLE_PROGRESS).status === 'running')
@@ -2757,21 +2785,27 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             const currentIndex = publishOrder.indexOf(current)
             const next = publishOrder[currentIndex + 1]
             return (
-              <div className="flex items-center gap-4 rounded-xl border border-blue-500/40 bg-blue-50 dark:bg-blue-950/30 px-5 py-4 mb-4">
-                <span className="w-10 h-10 flex-shrink-0 rounded-full bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center"><SmallSpinner /></span>
+              <div role="status" className="flex items-center gap-4 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/40 px-5 py-4 mb-4">
+                <BlueSpinner />
                 <div>
-                  <p className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                    Publishing to {REPO_OPTIONS.find((o) => o.value === current)?.title} ({currentIndex + 1} of {publishOrder.length})
+                  <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+                    {dryRun ? 'Practice run' : 'Publishing'} to {REPO_OPTIONS.find((o) => o.value === current)?.title} ({currentIndex + 1} of {publishOrder.length})…
                   </p>
-                  <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                    {next ? `Next: ${REPO_OPTIONS.find((o) => o.value === next)?.title}.` : 'This is the last one.'}
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                    {next ? `Next: ${REPO_OPTIONS.find((o) => o.value === next)?.title}. ` : 'This is the last one. '}You can leave this page open and come back.
                   </p>
                 </div>
               </div>
             )
           })()}
 
-          <ul className="rounded-xl border border-zinc-200 dark:border-zinc-700 divide-y divide-zinc-200 dark:divide-zinc-700 overflow-hidden">
+          <div className="grid grid-cols-3 gap-3 mb-4">
+            <Tile value={`${publishOrder.filter((r) => (progress[r] ?? IDLE_PROGRESS).status === 'done').length} of ${publishOrder.length}`} label="Repositories published" />
+            <Tile value={String(publishOrder.filter((r) => (progress[r] ?? IDLE_PROGRESS).status === 'running').length)} label="Working now" />
+            <Tile value={String(publishOrder.filter((r) => (progress[r] ?? IDLE_PROGRESS).status === 'pending').length)} label="Waiting" />
+          </div>
+
+          <ul className="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/40 divide-y divide-zinc-200 dark:divide-zinc-700 overflow-hidden mb-4">
             {publishOrder.map((repoId, i) => {
               const option = REPO_OPTIONS.find((o) => o.value === repoId)
               if (!option) return null
@@ -2781,10 +2815,18 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
               const steps = publishSteps(repoId, option.title, repoProgress)
               return (
                 <li key={repoId} className={`px-5 py-4 ${repoProgress.status === 'running' ? 'bg-blue-50/60 dark:bg-blue-950/20' : ''}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 flex w-6 h-6 shrink-0 items-center justify-center">
+                      {repoProgress.status === 'done'
+                        ? <span aria-hidden="true" className="flex w-6 h-6 items-center justify-center rounded-full bg-emerald-600 text-white"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+                        : repoProgress.status === 'running' ? <BlueSpinner />
+                        : repoProgress.status === 'error'
+                          ? <span aria-hidden="true" className="flex w-6 h-6 items-center justify-center rounded-full bg-red-600 text-white text-xs font-bold">✕</span>
+                          : <span aria-hidden="true" className="flex w-6 h-6 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-700 text-xs text-zinc-600 dark:text-zinc-300">{i + 1}</span>}
+                    </span>
+                    <div className="min-w-0 flex-1">
                       <p className={`text-base font-semibold ${repoProgress.status === 'pending' ? 'text-zinc-500 dark:text-zinc-400' : 'text-zinc-900 dark:text-zinc-100'}`}>
-                        {i + 1}. {option.title}
+                        {option.title}
                       </p>
                       {where && <p className="text-sm text-zinc-500 dark:text-zinc-400 font-mono break-all">{where}</p>}
                     </div>
@@ -2827,12 +2869,12 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             })}
           </ul>
           {!executionError && (
-            <div className="mt-6">
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            <div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-4">
                 If you stop, what is already published stays published. The repositories that haven't started won't be touched.
+                {stopping && <> Stopping after this step…</>}
               </p>
-              <div className="mt-8 flex items-center justify-end gap-4">
-                <span className="text-sm text-blue-600 dark:text-blue-400">{stopping ? 'Stopping after this step…' : dryRun ? 'Practice run…' : 'Publishing…'}</span>
+              <div className="flex justify-end">
                 <button type="button" className={btnOutline} disabled={stopping || !publishTaskId} onClick={stopPublishing}>
                   Stop
                 </button>
@@ -2855,8 +2897,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
         </div>
       )}
 
-      {/* ── Step 4 (continued): all repositories published ── */}
-      {step === 4 && executionDone && (() => {
+      {executionDone && (() => {
         const titleOf = (repoId: RepoId) => REPO_OPTIONS.find((o) => o.value === repoId)?.title ?? repoId
         const titles = publishOrder.map(titleOf)
         const joined = titles.length > 1 ? `${titles.slice(0, -1).join(', ')} and ${titles[titles.length - 1]}` : titles[0] ?? ''
@@ -2888,20 +2929,22 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
         )
         return (
           <div>
-            <h4 className="text-xl font-semibold flex items-center gap-2">
-              {dryRun ? 'Practice run complete!' : 'All done!'}
-              {dryRun && <DryRunBadge />}
-            </h4>
-            {(when || took) && <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1 mb-5">{[when, took && `took ${took}`].filter(Boolean).join(' · ')}</p>}
+            {(when || took) && <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">{[when && `Last run ${when}`, took && `took ${took}`].filter(Boolean).join(' · ')}</p>}
 
-            <div className="flex items-start gap-3 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-5 py-4">
-              <span className="w-9 h-9 flex-shrink-0 rounded-full bg-emerald-700 text-white flex items-center justify-center">
+            <div role="status" className="flex items-center gap-4 rounded-xl border border-emerald-300 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 px-5 py-4 mb-4">
+              <span className="w-9 h-9 flex-shrink-0 rounded-full bg-emerald-600 text-white flex items-center justify-center">
                 <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 12.5l4.5 4.5L19 7.5" /></svg>
               </span>
               <div>
-                <p className="text-base font-semibold text-emerald-900 dark:text-emerald-200">{dryRun ? 'Simulated for' : 'Published to'} {joined}</p>
-                {subtitle && <p className="text-sm text-emerald-800/80 dark:text-emerald-300/80">{subtitle}</p>}
+                <p className="font-semibold text-emerald-900 dark:text-emerald-100">{dryRun ? (<>Practice run complete! <DryRunBadge /></>) : 'All done!'}</p>
+                <p className="text-xs text-emerald-800/90 dark:text-emerald-200/80">{dryRun ? 'Simulated for' : 'Published to'} {joined}.{subtitle ? ` ${subtitle}` : ''}</p>
               </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
+              <Tile value={String(publishOrder.length)} label={dryRun ? 'Repositories simulated' : 'Repositories published'} tone="green" />
+              <Tile value={took ?? '—'} label="Time taken" />
+              <Tile value={String(publishOrder.filter((r) => progress[r]?.doi || progress[r]?.pid).length)} label={dryRun ? 'Made-up identifiers' : 'DOIs and PIDs minted'} />
             </div>
 
             <section className="mt-5 rounded-xl border border-zinc-200 dark:border-zinc-700 overflow-hidden">
@@ -3021,16 +3064,21 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
               </section>
             )}
 
-            <div className="flex justify-between items-center mt-8">
-              <button type="button" className={btnOutline} onClick={handlePublishAgain}>Publish again</button>
-              <button type="button" className={btnPrimary} onClick={onFinish ?? handlePublishAgain}>Done</button>
+            {/* what happens next is asked as in wildintel-uploader: the question, then the options — one of them the main one */}
+            <div className="flex flex-wrap items-center gap-3 mt-6" role="group" aria-label="What next">
+              <p className="mr-auto text-sm text-zinc-600 dark:text-zinc-300">Do you want to publish something else?</p>
+              <button type="button" className={btnPrimary} onClick={handlePublishAgain}>Publish more</button>
+              <button type="button" className={btnOutline} onClick={onFinish ?? handlePublishAgain}>Back to the start</button>
             </div>
           </div>
         )
       })()}
+          </WizardStep>
+        </div>
+      )}
 
       {/* Navigation */}
-      {step > 0 && !(step === 1 && refetching && record) && !(step === 4 && publishStarted) && !(step === 1 && (isPickedAsSource(productType) || productType === 'software') && !resumingFetch) && !(step === 2 && metadataSteps && download.status === 'done') && (
+      {step > 0 && !(step === 1 && refetching && record) && step !== 4 && !(step === 1 && (isPickedAsSource(productType) || productType === 'software') && !resumingFetch) && !(step === 2 && metadataSteps && download.status === 'done') && (
         <div className="flex justify-between items-start mt-10">
           <button type="button" className={btnOutline} onClick={() => setStep((s) => (skipsPackageStep && s === 4 ? 2 : s - 1))}>
             Back
@@ -3071,11 +3119,6 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             </button>
           )}
 
-          {step === 4 && !publishStarted && selectedRepos.size > 0 && repoPart === 'order' && (
-            <button type="button" className={btnPrimary} onClick={startConfiguring}>
-              Check the settings<span aria-hidden="true"> →</span>
-            </button>
-          )}
         </div>
       )}
     </div>

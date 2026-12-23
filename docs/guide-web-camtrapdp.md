@@ -101,7 +101,7 @@ description, version, license, authors), a form asks for exactly that before you
 
 ## 5. Choose where to publish and in what order
 
-The **Publish** step starts with two parts, one after the other.
+The **Publish** step shows all its steps on one page, one under the other: *Where do you want to publish it?*, *In what order?*, *Check the settings*, *Ready to publish* and *Publish*. The one you are on is open; the ones before it are summarised in a line, with a pencil to change them; and the ones after it wait, locked, until you get there. The first two are these:
 
 **1. Where do you want to publish it?** One card per repository: **Hugging Face Hub**, **Zenodo**, **B2SHARE** and **GBIF**. GBIF
 is **mandatory** (marked *Required*): it is selected from the start and cannot be deselected, so a Camtrap DP always ends up
@@ -144,20 +144,22 @@ form and press **Continue**. Each repository's form is described field by field 
 
 ## 7. Ready to publish
 
-Below the panels, **Ready to publish** lists the repositories in order, each with its summary. It says *Nothing is published until
-you press the button below*, and it has one more thing:
+The fourth step, **Ready to publish**, opens once every repository has been reviewed (the settings then close, summarised, with a
+pencil to open them again). It says *Nothing is published until you press the button below*, and it has two things:
 
-- **Practice run.** A switch, off by default. When it is on, nothing is uploaded or created, the DOIs are made up and no tokens or
-  credentials are needed: it goes through the whole process to show you what would happen, and leaves the generated files in a
-  folder you can read.
+- **What to do.** Two choices: **Publish** (the default) and **Practice run**. A practice run goes through the whole process without
+  publishing anything: nothing is uploaded or created, the DOIs are made up and no tokens or credentials are needed, and it leaves
+  the generated files in a folder you can read.
+- **What will be done.** The repositories in order, each with its summary, and a line that begins *You’ll get:* and says what you
+  end up with.
 
-The button reads **Start publishing** (or **Start practice run**) and stays disabled until every repository has been reviewed.
+The button reads **Start publishing** (or **Start practice run**). **Back** reopens the settings.
 
 ![Ready to publish](img/web/camtrapdp-publish-ready.png)
 
 ## 8. Publishing
 
-A live view shows one repository after another, in the order you chose, with the one running now and which one is next. You can
+The fifth step, **Publish**, is a live view. A blue banner says it is working, and the tiles count the repositories published, working and waiting. Under them, one repository after another, in the order you chose, with the one running now and which one is next. You can
 leave the page open and come back.
 
 - **Stop** ends the run after the step that is running. What was already published stays published, and the repositories that
@@ -173,7 +175,7 @@ same run, the DOI is synced into Hugging Face Hub's `CITATION.cff` automatically
 
 ## 9. When it is done
 
-The final screen, **All done!** (or **Practice run complete!** for a practice run), says when it finished and how long it took,
+The fifth step ends with **All done!** (or **Practice run complete!** for a practice run), says when it finished and how long it took,
 and lists **Where it is now**: for each repository its status (*Published*, or *Simulated*), its address with **Copy link** and
 **Open in…** buttons, and its DOI. GBIF's entry also notes that its crawl, and so the occurrence records, can take a few hours to
 catch up even though the dataset page is already live. It also shows **Your copy of the prepared package**, with an **Open folder**

@@ -206,7 +206,7 @@ choice. Hugging Face Hub gets `gallery.yaml`, `catalog.csv` and `images/` as loo
 
 ## 5. Check the settings
 
-The screen **Check the settings** has one numbered panel per repository, in the order you chose. The usual choices are already
+The third step, **Check the settings**, has one numbered panel per repository, in the order you chose. The usual choices are already
 filled in: change only what you need. Each panel shows a one-line summary of what it will do, or *Not reviewed yet*; open it,
 review its form and confirm. **Back** returns to the panel before it, or to the publish order from the first one. A panel says
 what gets uploaded (for Zenodo and B2SHARE: *All the images, in one zip. Linking isn't available because they are local files
@@ -221,18 +221,14 @@ form, described field by field, with a screenshot, in its own page: [Hugging Fac
 Below the panels, **Ready to publish** lists the repositories in order, each with its summary. It says *Nothing is published
 until you press the button below*, and it has one more thing:
 
-- **Practice run.** A switch, off by default. When it is on, nothing is uploaded or created, the DOIs are made up and no tokens
-  are needed: it goes through the whole process to show you what would happen, and leaves the generated files in a folder you
-  can read.
 
-The button reads **Start publishing** (or **Start practice run**), and it stays disabled until every repository has been
-reviewed. **Back** returns to the choice of repositories and their order.
+The button reads **Start publishing** (or **Start practice run**). **Back** reopens the settings.
 
 ![Ready to publish](img/web/gallery-publish-ready.png)
 
 ## 7. Publishing
 
-A live view shows one repository after another, in the order you chose, with the one running now ("Publishing to Zenodo (1 of
+The fifth step, **Publish**, is a live view. A blue banner says it is working, and the tiles count the repositories published, working and waiting. Under them, one repository after another, in the order you chose, with the one running now ("Publishing to Zenodo (1 of
 3)") and which one is next, or that it is the last. Each repository goes through three steps with their own progress:
 *Prepare the files*, *Upload to the repository* and, last, *Publish the repository* on Hugging Face Hub or *Get the DOI* on
 Zenodo and B2SHARE. When Zenodo or B2SHARE go before Hugging Face Hub, their DOI is written into its citation file as part of the
@@ -247,7 +243,7 @@ run. You can leave the page open and come back.
 
 ## 8. When it is done
 
-The final screen, **All done!** (or **Practice run complete!** for a practice run), says when it finished and how long it
+The fifth step ends with **All done!** (or **Practice run complete!** for a practice run), says when it finished and how long it
 took, and lists **Where it is now**: for each repository, its status (*Published*, or *Simulated*), its address with **Copy
 link** and **Open in…** buttons, and its DOI or PID. It also shows **Your copy of the prepared package**, with an **Open
 folder** button.

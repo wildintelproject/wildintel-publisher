@@ -1862,11 +1862,13 @@ describe('WizardPage publish order', () => {
     await startPublishing()
 
     expect(screen.getByRole('button', { name: /^2\. gbif/i })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /^start publishing$/i })).toBeDisabled()
+    // "Ready to publish" waits until every repository is reviewed: its button is not there yet.
+    expect(screen.queryByRole('button', { name: /^start publishing$/i })).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /^back$/i }))
+    // Back to the repository choice is the pencil of the first step.
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Where do you want to publish it?' }))
 
-    expect(await screen.findByRole('button', { name: /check the settings/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /continue to the publish order/i })).toBeInTheDocument()
   })
 
   it('prefills the GBIF archive URL from an earlier Hugging Face Hub step in the same order', async () => {
@@ -2329,7 +2331,7 @@ describe('WizardPage publish order', () => {
     await runZenodoPublishToDone()
 
     await waitFor(() => expect(screen.getByText('All done!')).toBeInTheDocument())
-    expect(screen.getByText('Published to Zenodo')).toBeInTheDocument()
+    expect(screen.getByText(/Published to Zenodo/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /open in zenodo/i })).toHaveAttribute('href', 'https://sandbox.zenodo.org/records/1')
   })
 
@@ -2374,6 +2376,38 @@ describe('WizardPage publish order', () => {
     expect(screen.queryByText('Sync DOI to Hugging Face Hub')).not.toBeInTheDocument()
   })
 
+  it('asks what to do in "Ready to publish", with a practice run as an option and the summary of what will be done', async () => {
+    render(<WizardPage />)
+    await reachPublishStepSoftware()
+    await startPublishing()
+    await configureZenodoAndContinue()
+    await screen.findByText('Ready to publish')
+
+    // Publish for real is the default; the practice run is the other choice, and the button says which one it starts.
+    expect(screen.getByRole('radio', { name: /^Publish/ })).toBeChecked()
+    expect(screen.getByRole('button', { name: /^start publishing$/i })).toBeEnabled()
+    expect(screen.getByText(/A record in Zenodo/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: /^Practice run/ }))
+    expect(screen.getByRole('button', { name: /^start practice run$/i })).toBeEnabled()
+    expect(screen.getByText(/Nothing is sent/)).toBeInTheDocument()
+    expect(mockedApi.publishAllStart).not.toHaveBeenCalled()
+  })
+
+  it('reopens the settings with their pencil, and "Ready to publish" waits for them again', async () => {
+    render(<WizardPage />)
+    await reachPublishStepSoftware()
+    await startPublishing()
+    await configureZenodoAndContinue()
+    await screen.findByText('Ready to publish')
+    expect(screen.getByRole('button', { name: /^start publishing$/i })).toBeEnabled()
+
+    // The settings are done, summarised and with a pencil; changing them locks what comes after until they are confirmed again.
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Check the settings' }))
+    expect(screen.queryByRole('button', { name: /^start publishing$/i })).not.toBeInTheDocument()
+    await configureZenodoAndContinue()
+    expect(await screen.findByRole('button', { name: /^start publishing$/i })).toBeEnabled()
+  })
+
   it('resets back to the first step when "Publish again" is clicked', async () => {
     render(<WizardPage />)
     await reachPublishStepSoftware()
@@ -2385,7 +2419,7 @@ describe('WizardPage publish order', () => {
     await runZenodoPublishToDone()
     await waitFor(() => expect(screen.getByText('All done!')).toBeInTheDocument())
 
-    await userEvent.click(screen.getByRole('button', { name: /^publish again$/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^publish more$/i }))
 
     expect(screen.getByText('What do you want to publish?')).toBeInTheDocument()
     expect(screen.queryByText('All done!')).not.toBeInTheDocument()
@@ -2409,8 +2443,8 @@ describe('WizardPage publish order', () => {
     vi.useRealTimers()
 
     expect(await screen.findByText('Working…')).toBeInTheDocument()
-    expect(screen.getByText('Publishing to Zenodo (1 of 1)')).toBeInTheDocument()
-    expect(screen.getByText('This is the last one.')).toBeInTheDocument()
+    expect(screen.getByText(/Publishing to Zenodo \(1 of 1\)/)).toBeInTheDocument()
+    expect(screen.getByText(/This is the last one\./)).toBeInTheDocument()
     expect(screen.getByText('Prepare the files').nextSibling).toHaveTextContent('Done')
     expect(screen.getByText('Upload to Zenodo').nextSibling).toHaveTextContent('Uploading…')
     expect(screen.getByText('Get the DOI').nextSibling).toHaveTextContent('Starts when the step before ends.')
@@ -2464,17 +2498,23 @@ describe('WizardPage publish order', () => {
     expect(mockedApi.openDirectory).toHaveBeenCalledWith('/zenodo/output')
   })
 
-  it('swaps the global Back button for the settings check\'s own once publishing has started', async () => {
+  it('shows every step of the Publish step at once: the first two done and editable, the settings open and the last two waiting', async () => {
     render(<WizardPage />)
     await reachPublishStep()
 
-    expect(screen.getByRole('button', { name: /back/i })).toBeInTheDocument()
+    // Nothing but the first is open; the rest wait.
+    expect(screen.getByRole('button', { name: /continue to the publish order/i })).toBeInTheDocument()
+    expect(screen.getAllByRole('img', { name: 'Locked' })).toHaveLength(4)
 
     await userEvent.click(screen.getByRole('button', { name: /hugging face hub/i }))
     await startPublishing()
 
-    // Only the check's own: one at the foot of the open repository and one at the foot of the page.
-    expect(screen.getAllByRole('button', { name: /back/i })).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Edit Where do you want to publish it?' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit In what order?' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Check the settings' })).toBeInTheDocument()
+    // "Ready to publish" and "Publish" wait for the settings.
+    expect(screen.getAllByRole('img', { name: 'Locked' })).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: /^start publishing$/i })).not.toBeInTheDocument()
   })
 })
 
@@ -2552,7 +2592,7 @@ describe('WizardPage resume', () => {
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
 
     expect(screen.getByRole('heading', { name: /where do you want to publish it\?/i })).toBeInTheDocument()
-    expect(screen.queryByText(/ready to publish|will now start/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /start publishing|start practice run/i })).not.toBeInTheDocument()
     expect(mockedApi.resumePublishStart).not.toHaveBeenCalled()
   })
 
