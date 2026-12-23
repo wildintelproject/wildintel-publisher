@@ -33,6 +33,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Image Gallery, found by an AI review of its documentation: the README lists the grants of the gallery, as the page says; the pages say that the zip can hold `thumbnails/`, that a catalog row matching no image is only a warning, how YAML reads a version, what `taxon_id` is, that the Hub header names the gallery `pretty_name` and ignores the keywords, and that Zenodo is mandatory in the web app ([#224](https://github.com/wildintelproject/wildintel-publisher/issues/224))
 - Web: the working copy of an image gallery dropped the `catalog.csv` of the folder, so the web app ignored it; it is copied now, and a catalog that is not valid is refused when the folder is read (#184).
 - Zenodo: the works a record cites are `References` (they were `IsReferencedBy`, the reverse); the Hugging Face copy of a model is `IsIdenticalTo` and of type model; the summary added to the description starts after a blank line.
 - Zenodo and B2SHARE: `--hfh-repo-id` no longer defaults to the repository of the settings for a product that is not a Camtrap DP: an AI dataset record linked to a Hugging Face dataset that does not hold it (#149).

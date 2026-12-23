@@ -130,8 +130,8 @@ The keys are grouped as follows:
 | Related works | [`related_publications`](#related_publications), [`related_works`](#related_works) |
 | Method and privacy | [`acquisition`](#acquisition), [`selection`](#selection), [`processing`](#processing), [`privacy`](#privacy), [`ethics`](#ethics), [`thumbnails`](#thumbnails) |
 
-A number is read as text (`version: 1.0` is read as `'1.0'`), but a version is better between quotes, or YAML reads it as the
-number 1.
+YAML reads `version: 1.0` as a number, and the app turns it back into text, so `1.0` stays `1.0`; but `1.10` would become `1.1`.
+A version is better between quotes.
 
 ### 3.2 The fields
 
@@ -416,9 +416,9 @@ image has that name, the name alone. The other columns are all optional, and a c
 | `latitude`, `longitude` | Decimal degrees. Say in [`privacy.coordinates`](#privacy) what was done to them |
 | `creator`, `source` | Who made it, and where it comes from (an address, or the name of the collection or the person who gave it) |
 | `credit`, `copyright_holder`, `license` | How to credit it, who holds the rights, and its license (SPDX) if it is not the one of the gallery. They are different things: a credit does not say who holds the rights |
-| `taxon_id`, `camera_make`, `camera_model` | A scientific name or an identifier of the taxon, and the camera, if you want to say them |
+| `taxon_id`, `camera_make`, `camera_model` | The identifier of the taxon (its name is `scientific_name`), and the camera, if you want to say them |
 
-An example of a catalog, the first rows of `examples/image_gallery/cataloged/catalog.csv`:
+An example of a catalog, a row of `examples/image_gallery/cataloged/catalog.csv`:
 
 ```csv
 filename,title,caption,alt_text,tags,captured_at,creator,source,credit,copyright_holder,license
@@ -426,8 +426,8 @@ circle.jpg,Circle,A drawn circle.,A circle on a plain background.,round;test,202
 ```
 
 The species and the tags are descriptive: there is no confidence, no method of classification and no box. A column that is not
-known, a row that matches no image, a file named twice, a date that is not ISO 8601 or a latitude out of range is refused, saying
-which. A catalog that is not UTF-8 is refused too.
+known, a file named twice, a date that is not ISO 8601 or a latitude out of range is refused, saying
+which; a row that matches no image is only a warning (see [4](#4-validation)). A catalog that is not UTF-8 is refused too.
 
 The images without a `license` take the one of the gallery ([`license`](#license)). The record carries only the license of the
 gallery, so an image with another license is said in the quality report, but not in the record itself.
@@ -515,7 +515,8 @@ zenodo-out/
 └── metadata.json                bookkeeping: it stays in this folder, it is not uploaded
 ```
 
-`image_gallery.zip` holds `gallery.yaml`, `catalog.csv` (if there is one) and the images, and nothing else, so that the documents can
+`image_gallery.zip` holds `gallery.yaml`, `catalog.csv` (if there is one), the images and, if thumbnails were asked for, `thumbnails/`,
+and nothing else, so that the documents can
 be read without downloading the images. A document with nothing to say is not made.
 
 #### `README.md` {#file-readme}
@@ -601,7 +602,7 @@ files, not the contents of the zip.
 | Repository | What is stored there | Guide |
 |---|---|---|
 | **Hugging Face Hub** | A **dataset** repository: `gallery.yaml`, `catalog.csv` and `images/` as individual files, and a `documentation/` folder with the documents. A folder with more than 10,000 images is spread over subfolders, which the Hub requires | [What gets stored on Hugging Face Hub](publishing-hfh-image-gallery.md) |
-| **Zenodo** | A record with the files of the export above | [What gets stored in Zenodo](publishing-zenodo-image-gallery.md) |
+| **Zenodo** | A record with the files of the export above. It is mandatory in the web app | [What gets stored in Zenodo](publishing-zenodo-image-gallery.md) |
 | **B2SHARE** | The same files as Zenodo, in a record of EUDAT | [What gets stored in B2SHARE](publishing-b2share-image-gallery.md) |
 | **GBIF** | — | — |
 
@@ -616,7 +617,7 @@ files, not the contents of the zip.
 - [Exif Version 3.0](https://www.cipa.jp/std/documents/e/DC-008-Translation-2023-E.pdf), the standard of the GPS data the images may hold.
 - [ISO 8601](https://www.iso.org/iso-8601-date-and-time-format.html) for `captured_at`, [ISO 639-3](https://iso639-3.sil.org/) for `language` and [SPDX](https://spdx.org/licenses/) for the licenses.
 - [FAIR principles](https://www.go-fair.org/fair-principles/), which the stable identifiers and the data dictionary follow.
-- [Schema.org CreativeWork](https://schema.org/CreativeWork): `creator`, `copyrightHolder`, `license`, `isBasedOn` and `acquireLicensePage`, from which the rights columns of the catalog take their names.
+- [Schema.org CreativeWork](https://schema.org/CreativeWork): `creator`, `copyrightHolder`, `license`, `isBasedOn` and `acquireLicensePage`, from which the rights columns of the catalog (`creator`, `copyright_holder`, `license`, `source`) take their meaning.
 - [Camtrap DP](https://camtrap-dp.tdwg.org/data/#deployments): `deploymentID`, `locationID` and `scientificName`, the camera-trap identifiers the optional columns are compatible with.
 - [IANA media types](https://www.iana.org/assignments/media-types/media-types.xhtml#image) for `mime_type`.
 - [Citation File Format](https://citation-file-format.github.io/): `CITATION.cff`, with the `given-names` and `family-names` of a person.

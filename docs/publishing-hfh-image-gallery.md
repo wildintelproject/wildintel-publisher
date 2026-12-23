@@ -41,8 +41,8 @@ Each file is described in [What gets published](product-image-gallery.md#52-the-
 ## The dataset card
 
 The `README.md` is the card of the dataset: the Hub shows it as the front page of the repository. It starts with a header the Hub
-reads, with the license (its id in lower case), the name of the gallery, its size category (`n<1K` for fewer than a thousand
-images) and two fixed tags, `wildlife` and `images`; the [description](product-image-gallery.md#51-the-description) follows. The
+reads, with the license (its id in lower case), the name of the gallery (`pretty_name`), its size category (`n<1K` for fewer than a thousand
+images) and two fixed tags, `wildlife` and `images` (the `keywords` of the gallery are not written there: they go to Zenodo and B2SHARE); the [description](product-image-gallery.md#51-the-description) follows. The
 header is only written for Hugging Face Hub: Zenodo and B2SHARE get the same README without it.
 
 ## References
