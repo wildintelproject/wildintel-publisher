@@ -176,6 +176,13 @@
         <xhtml:link rel="alternate" hreflang="es" href="https://wildintelproject.github.io/wildintel-publisher/deves/publishing-b2share-image-gallery/"/>
     </url>
     <url>
+        <loc>https://wildintelproject.github.io/wildintel-publisher/dev/publishing-b2share-software/</loc>
+        <lastmod>2026-12-23</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://wildintelproject.github.io/wildintel-publisher/dev/publishing-b2share-software/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://wildintelproject.github.io/wildintel-publisher/deves/publishing-b2share-software/"/>
+    </url>
+    <url>
         <loc>https://wildintelproject.github.io/wildintel-publisher/dev/publishing-b2share-yolo/</loc>
         <lastmod>2026-12-23</lastmod>
         <changefreq>daily</changefreq>
@@ -258,6 +265,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://wildintelproject.github.io/wildintel-publisher/dev/publishing-zenodo-image-gallery/"/>
         <xhtml:link rel="alternate" hreflang="es" href="https://wildintelproject.github.io/wildintel-publisher/deves/publishing-zenodo-image-gallery/"/>
+    </url>
+    <url>
+        <loc>https://wildintelproject.github.io/wildintel-publisher/dev/publishing-zenodo-software/</loc>
+        <lastmod>2026-12-23</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://wildintelproject.github.io/wildintel-publisher/dev/publishing-zenodo-software/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://wildintelproject.github.io/wildintel-publisher/deves/publishing-zenodo-software/"/>
     </url>
     <url>
         <loc>https://wildintelproject.github.io/wildintel-publisher/dev/publishing-zenodo-yolo/</loc>
@@ -449,6 +463,13 @@
         <xhtml:link rel="alternate" hreflang="en" href="https://wildintelproject.github.io/wildintel-publisher/devpublishing-b2share-image-gallery/"/>
     </url>
     <url>
+        <loc>https://wildintelproject.github.io/wildintel-publisher/dev/es/publishing-b2share-software/</loc>
+        <lastmod>2026-12-23</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://wildintelproject.github.io/wildintel-publisher/dev/es/publishing-b2share-software/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://wildintelproject.github.io/wildintel-publisher/devpublishing-b2share-software/"/>
+    </url>
+    <url>
         <loc>https://wildintelproject.github.io/wildintel-publisher/dev/es/publishing-b2share-yolo/</loc>
         <lastmod>2026-12-23</lastmod>
         <changefreq>daily</changefreq>
@@ -531,6 +552,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="es" href="https://wildintelproject.github.io/wildintel-publisher/dev/es/publishing-zenodo-image-gallery/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://wildintelproject.github.io/wildintel-publisher/devpublishing-zenodo-image-gallery/"/>
+    </url>
+    <url>
+        <loc>https://wildintelproject.github.io/wildintel-publisher/dev/es/publishing-zenodo-software/</loc>
+        <lastmod>2026-12-23</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://wildintelproject.github.io/wildintel-publisher/dev/es/publishing-zenodo-software/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://wildintelproject.github.io/wildintel-publisher/devpublishing-zenodo-software/"/>
     </url>
     <url>
         <loc>https://wildintelproject.github.io/wildintel-publisher/dev/es/publishing-zenodo-yolo/</loc>

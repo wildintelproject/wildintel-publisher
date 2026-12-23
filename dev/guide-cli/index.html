@@ -956,6 +956,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../publishing-zenodo-software/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software Application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../publishing-zenodo-ai-model/" class="md-nav__link">
         
   
@@ -1131,6 +1159,34 @@
     
   
     AI Dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../publishing-b2share-software/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software Application
   
 
     
@@ -1779,6 +1835,56 @@
     <span class="md-ellipsis">
       
         5. Cross-reference the DOIs back into Hugging Face Hub
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#software-application" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Software Application
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Software Application">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-generate-its-common-description_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Generate its common description
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-publish-to-zenodo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Publish to Zenodo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-publish-to-b2share" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Publish to B2SHARE
       
     </span>
   </a>
@@ -2655,6 +2761,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#software-application" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Software Application
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Software Application">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-generate-its-common-description_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Generate its common description
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-publish-to-zenodo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Publish to Zenodo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-publish-to-b2share" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Publish to B2SHARE
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3263,6 +3419,62 @@ the gallery's</em>. <code>upload</code> and <code>release</code> print their own
 <h3 id="5-cross-reference-the-dois-back-into-hugging-face-hub_2">5. Cross-reference the DOIs back into Hugging Face Hub</h3>
 <p>The same two commands as for the AI Dataset: <code>zenodo sync-doi</code> and <code>b2share sync-pid</code>, each with <code>--hfh-output-dir
 &lt;hfh-export-dir&gt;</code>, followed by <code>hfh upload</code>, as in the last step of the AI Dataset above.</p>
+<h2 id="software-application">Software Application</h2>
+<p>Identical shape to the other products — just a different <code>--product-type</code>. A Software Application is a <strong>git repository</strong>, with the
+layout of <a href="../product-software/#2-raw-software-layout">the Software Application page</a>; the command line reads a folder that is
+already a clone, with the tag of its version. The web app, in turn, clones it from an address.</p>
+<div class="admonition note">
+<p class="admonition-title"><code>prepare</code> sends nothing</p>
+<p><code>prepare</code> writes the whole export into its output folder and sends nothing, so you can read it before
+running <code>upload</code>. What is in that folder is described in
+<a href="../product-software/#5-what-gets-published">What gets published</a>.</p>
+</div>
+<h3 id="1-generate-its-common-description_3">1. Generate its common description</h3>
+<div class="termy">
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="gp">$ </span>wildintel-publisher<span class="w"> </span>product<span class="w"> </span>generate-metadata<span class="w"> </span>--input-dir<span class="w"> </span>&lt;repository-dir&gt;<span class="w"> </span>--product-type<span class="w"> </span>software
+<a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a><span class="go">✓ Checked out tag &#39;v1.0.0&#39; (CITATION.cff version &#39;1.0.0&#39;).</span>
+<a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a><span class="go">✔  metadata.json written to &lt;repository-dir&gt; (software):</span>
+<a id="__codelineno-32-4" name="__codelineno-32-4" href="#__codelineno-32-4"></a><span class="go">   title: &lt;software title&gt;</span>
+<a id="__codelineno-32-5" name="__codelineno-32-5" href="#__codelineno-32-5"></a><span class="go">   license: MIT</span>
+<a id="__codelineno-32-6" name="__codelineno-32-6" href="#__codelineno-32-6"></a><span class="go">   authors: &lt;author 1&gt;</span>
+<a id="__codelineno-32-7" name="__codelineno-32-7" href="#__codelineno-32-7"></a><span class="go">   completeness: required 6/6, recommended 10/10, advanced 11/11</span>
+</code></pre></div>
+
+</div>
+
+<p>The first line says which tag was checked out, or that none matched: without one, publishing is refused (see <a href="../product-software/#the-git-tag">the git
+tag</a>). The last lines say how complete the description is, and what is missing (see <a href="../publishing-guide/#how-complete-is-the-description">How
+complete is the description</a>).</p>
+<h3 id="2-publish-to-zenodo">2. Publish to Zenodo</h3>
+<div class="termy">
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="gp">$ </span><span class="nb">export</span><span class="w"> </span><span class="nv">ZENODO_TOKEN</span><span class="o">=</span><span class="s1">&#39;xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx&#39;</span>
+<a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a><span class="gp">$ </span>wildintel-publisher<span class="w"> </span>zenodo<span class="w"> </span>prepare<span class="w"> </span>--input-dir<span class="w"> </span>&lt;repository-dir&gt;<span class="w"> </span>--output-dir<span class="w"> </span>&lt;zenodo-export-dir&gt;
+<a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a><span class="go">  Wrote codemeta.json</span>
+<a id="__codelineno-33-4" name="__codelineno-33-4" href="#__codelineno-33-4"></a><span class="go">  Removed the loose software files (already bundled inside software.zip).</span>
+<a id="__codelineno-33-5" name="__codelineno-33-5" href="#__codelineno-33-5"></a><span class="go">✔  Zenodo record prepared in &lt;zenodo-export-dir&gt;</span>
+<a id="__codelineno-33-6" name="__codelineno-33-6" href="#__codelineno-33-6"></a><span class="gp">$ </span>wildintel-publisher<span class="w"> </span>zenodo<span class="w"> </span>upload<span class="w"> </span>--output-dir<span class="w"> </span>&lt;zenodo-export-dir&gt;
+<a id="__codelineno-33-7" name="__codelineno-33-7" href="#__codelineno-33-7"></a><span class="gp">$ </span>wildintel-publisher<span class="w"> </span>zenodo<span class="w"> </span>release<span class="w"> </span>--output-dir<span class="w"> </span>&lt;zenodo-export-dir&gt;<span class="w">   </span><span class="c1"># irreversible</span>
+</code></pre></div>
+
+</div>
+
+<p>The code is archived in <code>software.zip</code> by default. With <code>--no-self-contained</code> nothing of the code is copied and the record only
+cites the repository. What reaches the record is in <a href="../publishing-zenodo-software/">Zenodo — Software Application</a>.</p>
+<h3 id="3-publish-to-b2share">3. Publish to B2SHARE</h3>
+<div class="termy">
+
+<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="gp">$ </span><span class="nb">export</span><span class="w"> </span><span class="nv">B2SHARE_TOKEN</span><span class="o">=</span><span class="s1">&#39;xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx&#39;</span>
+<a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a><span class="gp">$ </span>wildintel-publisher<span class="w"> </span>b2share<span class="w"> </span>prepare<span class="w"> </span>--input-dir<span class="w"> </span>&lt;repository-dir&gt;<span class="w"> </span>--output-dir<span class="w"> </span>&lt;b2share-export-dir&gt;
+<a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a><span class="gp">$ </span>wildintel-publisher<span class="w"> </span>b2share<span class="w"> </span>upload<span class="w"> </span>--output-dir<span class="w"> </span>&lt;b2share-export-dir&gt;<span class="w"> </span>--community-id<span class="w"> </span>&lt;community-uuid&gt;
+<a id="__codelineno-34-4" name="__codelineno-34-4" href="#__codelineno-34-4"></a><span class="gp">$ </span>wildintel-publisher<span class="w"> </span>b2share<span class="w"> </span>release<span class="w"> </span>--output-dir<span class="w"> </span>&lt;b2share-export-dir&gt;<span class="w">   </span><span class="c1"># submits for review, not immediate</span>
+</code></pre></div>
+
+</div>
+
+<p>What reaches the record is in <a href="../publishing-b2share-software/">B2SHARE — Software Application</a>. A software application has no Hugging
+Face Hub export, so there is nothing to cross-reference its DOI into.</p>
 
 
 
