@@ -29,11 +29,13 @@ select the dataset, choose the checks and read their results.
 
 ### 2.1 Select the dataset
 
-Type the path or the address in the *Folder, zip file or URL* field, or use **Browse…** (a folder) or
-**ZIP / NDJSON…** (a file). Your original files are never modified: the app works on a copy of `data.yaml`, and the
-images and labels stay where they are.
+Choose the dataset in the dashed box with **Select folder** (a folder) or **Select file** (a zip or an NDJSON file), or give the
+address of a zip or of an NDJSON file under *Import from a direct URL* and press **Import**. The window that opens is the one of
+your system; where this computer cannot open it, the app shows its own list of folders. Dropping a folder on the box is not
+possible, because a browser does not tell where on the disk it was. Your original files are never modified: the app works on a
+copy of `data.yaml`, and the images and labels stay where they are.
 
-The app then reads the structure and lists each requirement: that `data.yaml` is there and valid, that the splits
+As soon as the dataset is chosen, the app reads the structure and lists each requirement: that `data.yaml` is there and valid, that the splits
 point to `images/<split>` and the classes are listed, that `nc` matches the declared classes, that the splits have
 images, and that the label files are well formed. Anything wrong is shown with its reason.
 

@@ -114,6 +114,14 @@ async function installMocks(page) {
   })
 }
 
+/** Chooses a folder or a file with the buttons of the source step: the system's window is not opened, the answer it would give is. */
+async function pick(page, kind, chosen) {
+  const endpoint = kind === 'file' ? '**/api/fs/pick-zip' : '**/api/fs/pick-directory'
+  await page.route(endpoint, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ path: chosen }) }))
+  await page.getByRole('button', { name: kind === 'file' ? /^select file$/i : /^select folder$/i }).click()
+  await page.unroute(endpoint)
+}
+
 async function walk(browser) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   await installMocks(page)
@@ -128,8 +136,7 @@ async function walk(browser) {
   await click(page, /^continue/i)
 
   // 2. Source: the dataset, its checks, the results
-  await page.getByLabel(/folder, zip file or url/i).fill(DATASET)
-  await click(page, /check the structure/i)
+  await pick(page, 'folder', DATASET)
   await page.getByText('Label files well formed').waitFor()
   await shot(page, 'yolo-source-folder.png')
   await click(page, /continue to the checks/i)

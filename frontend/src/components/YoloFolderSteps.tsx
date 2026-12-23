@@ -2,18 +2,14 @@ import { useRef, useState } from 'react'
 import { api } from '../api'
 import type { StructureCheck } from '../types'
 import ChecksSteps, { useChecks, type CheckDef, type CheckStepNumber } from './ChecksSteps'
-import DirectoryPicker from './DirectoryPicker'
+import SourceSelector from './SourceSelector'
 import Notice, { BadgeIcon, StatusIcon } from './Notice'
 import WizardStep from './WizardStep'
 import type { LocalSourceSelection } from './LocalDirectoryForm'
 
-const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono'
-const labelClass = 'block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300'
 const btnPrimary = 'px-4 py-2 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
 const btnOutline = 'px-4 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50'
 
-const PICKER_TITLE = 'Select the directory'
-const ZIP_PICKER_TITLE = 'Select the zip or NDJSON file'
 
 /** What a text stands for, as the backend reads it (see products/domain/yolo_source.py). */
 function sourceKind(text: string): 'folder' | 'zip' | 'url' {
@@ -77,8 +73,6 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
   // The furthest step reached by going on: the ones after it stay locked, the ones before it are done (and editable).
   const [reached, setReached] = useState<StepNumber>(1)
   const [path, setPath] = useState(initialPath ?? '')
-  const [browsing, setBrowsing] = useState(false)
-  const [picker, setPicker] = useState<'folder' | 'zip' | null>(null)
   const sessionTaskIdRef = useRef<string | undefined>(initialSessionTaskId)
 
   const [reading, setReading] = useState(false)
@@ -133,19 +127,9 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
     }
   }
 
-  async function handleBrowse(kind: 'folder' | 'zip') {
-    setBrowsing(true)
-    // Start where what is written is, unless it is an address.
-    const start = path && sourceKind(path) !== 'url' ? path : undefined
-    try {
-      const { path: chosen } = kind === 'zip'
-        ? await api.fsPickZip(start, ZIP_PICKER_TITLE, true) : await api.fsPickDirectory(start, PICKER_TITLE)
-      if (chosen) { setPath(chosen); forget(); void read(chosen) }
-    } catch {
-      setPicker(kind)
-    } finally {
-      setBrowsing(false)
-    }
+  /** A folder or a file chosen, or an address imported: read it. */
+  function choose(source: string) {
+    setPath(source); forget(); void read(source)
   }
 
   const status = (n: StepNumber) => {
@@ -167,17 +151,9 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
           Your original folder is never modified: the app works on a copy of data.yaml, and the images and labels stay where they are.
         </Notice>
         <div className="mb-4">
-          <label className={labelClass} htmlFor="yolo-source-dir">Folder, zip file or URL</label>
-          <div className="flex gap-2">
-            <input id="yolo-source-dir" className={`${inputClass} flex-1`} placeholder="/path/to/dataset  ·  /path/to/dataset.zip  ·  /path/to/dataset.ndjson  ·  https://…/dataset.zip" value={path}
-                   onChange={(e) => { setPath(e.target.value); forget() }} />
-            <button type="button" className={`${btnOutline} flex items-center gap-2`} disabled={browsing || reading} onClick={() => void handleBrowse('folder')}>
-              {browsing && <SmallSpinner />}
-              Folder…
-            </button>
-            <button type="button" className={btnOutline} disabled={browsing || reading} onClick={() => void handleBrowse('zip')}>ZIP / NDJSON…</button>
-          </div>
-          {path.trim() && <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">{isNdjson(path) ? NDJSON_HINT : KIND_HINT[sourceKind(path)]}</p>}
+          <SourceSelector value={path} onType={(text) => { setPath(text); forget() }} onChoose={choose} busy={reading} ndjson what="the folder with the dataset">
+            {path.trim() ? (isNdjson(path) ? NDJSON_HINT : KIND_HINT[sourceKind(path)]) : 'A folder, a zip file or an Ultralytics NDJSON file on this computer, or the address of a zip or of an NDJSON file.'}
+          </SourceSelector>
         </div>
         {reading ? (
           <div className="flex items-center gap-3 rounded border border-zinc-300 dark:border-zinc-700 px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
@@ -230,11 +206,6 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
                    chooseDescription="Deeper checks over every image and label file, and how strict each one should be."
                    onContinue={onContinue} />
 
-      {picker && (
-        <DirectoryPicker initialPath={path && sourceKind(path) !== 'url' ? path : undefined} zip={picker === 'zip'} ndjson
-                         title={picker === 'zip' ? ZIP_PICKER_TITLE : PICKER_TITLE}
-                         onSelect={(chosen) => { setPath(chosen); forget(); void read(chosen) }} onClose={() => setPicker(null)} />
-      )}
     </div>
   )
 }
