@@ -1775,13 +1775,52 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-choose-where-it-comes-from" class="md-nav__link">
+  <a href="#2-select-the-software-and-check-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Choose where it comes from
+        2. Select the software and check it
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="2. Select the software and check it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-select-the-software" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Select the software
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-choose-the-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Choose the checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Results
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2139,13 +2178,52 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-choose-where-it-comes-from" class="md-nav__link">
+  <a href="#2-select-the-software-and-check-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Choose where it comes from
+        2. Select the software and check it
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="2. Select the software and check it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-select-the-software" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Select the software
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-choose-the-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Choose the checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Results
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2268,18 +2346,58 @@ Nothing is published until the very last button of the last step.</p>
 <h2 id="1-choose-what-to-publish">1. Choose what to publish</h2>
 <p>On the wizard's first screen, pick <strong>Software Application</strong>.</p>
 <p><img alt="Choosing the Software Application product type" src="../img/web/software-product-type.png" /></p>
-<h2 id="2-choose-where-it-comes-from">2. Choose where it comes from</h2>
-<p>Only <strong>Git Repository</strong> is offered. Pick it and type the address of the repository in the <em>Git repository URL</em> field. The address
-can be <code>https://…</code>, <code>http://…</code>, <code>git://…</code>, <code>ssh://…</code> or the <code>git@host:path</code> form. If the address of the remote has a user and a token in it, they are removed before
-anything is written. Nothing is published at this point:
-<strong>Next</strong> clones a shallow copy into a folder of the app's own, to read its <code>CITATION.cff</code> and package it afterwards. If the clone
-fails, the message of git is shown in red under the field.</p>
+<h2 id="2-select-the-software-and-check-it">2. Select the software and check it</h2>
+<p>The code already exists: the app does not produce it, it only reads it. You can give it as a folder or a zip file on this
+computer, as the address of a zip, or as the address of a git repository (see <a href="../product-software/#1-what-is-a-software-application">what it can be given as</a>).
+A folder on this computer is read where it is; for an address, the app downloads or clones it into a folder of its own. This step
+has three parts: select the software, choose the checks and read their results.</p>
+<h3 id="21-select-the-software">2.1 Select the software</h3>
+<p>Choose it in the dashed box with <strong>Select folder</strong> (a folder) or <strong>Select file</strong> (a zip), or type an address under <em>Import from a URL</em>
+and press <strong>Import</strong>. The app tells what the address is from the address itself: one that ends in <code>.zip</code> is downloaded as a zip, and
+any other one (<code>https://github.com/user/repo</code>, <code>git@host:path</code>…) is cloned. The window that opens is the one of your system; where
+this computer cannot open it, the app shows its own list of folders. Dropping a folder on the box is not possible, because a browser
+does not tell where on the disk it was.</p>
 <div class="admonition note">
 <p class="admonition-title">The source is never modified</p>
-<p>Your repository is never modified: the app works on its own clone. What you write in the next steps is saved in the
-metadata of this publication, not in the repository.</p>
+<p>Your folder, your zip and your repository are never modified: the app works on a copy, or on its own clone. What you write in the
+next steps is saved in the metadata of this publication, not in the source. If the address of a repository has a user and a
+token in it, they are removed before anything is written.</p>
 </div>
-<p><img alt="Choosing where it comes from" src="../img/web/software-source.png" /></p>
+<p>The app reads the source as soon as it is chosen: it needs <code>CITATION.cff</code> at the root (a zip may hold it inside its only folder). If
+the clone or the download fails, or there is no <code>CITATION.cff</code>, the reason is shown in red under the box.</p>
+<p><img alt="Selecting the software" src="../img/web/software-source.png" /></p>
+<h3 id="22-choose-the-checks">2.2 Choose the checks</h3>
+<p>Three checks over the code, each one set to <strong>Skip</strong>, <strong>Warn</strong> or <strong>Must pass</strong> (see
+<a href="../product-software/#source-checks">Source checks</a> for what each one looks at). All of them start as in the table; change any of
+them before running the checks.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The version has a git tag</td>
+<td>Must pass</td>
+</tr>
+<tr>
+<td>The code has a LICENSE file</td>
+<td>Warn</td>
+</tr>
+<tr>
+<td>CITATION.cff says where the repository is</td>
+<td>Warn</td>
+</tr>
+</tbody>
+</table>
+<p>A folder or a zip with no git history has no tag, so the first one passes for it: its snapshot is taken as the code of the version in
+its <code>CITATION.cff</code>.</p>
+<p><img alt="Choosing the checks" src="../img/web/software-source-checks.png" /></p>
+<h3 id="23-results">2.3 Results</h3>
+<p>How each check went, with what failed it. <strong>Continue</strong> goes on to the next step.</p>
+<p><img alt="The results of the checks" src="../img/web/software-source-results.png" /></p>
 <h2 id="3-is-it-new-or-a-new-version">3. Is it new or a new version?</h2>
 <p>The <strong>Metadata</strong> step asks whether this is a brand new publication or a new version of one already published. The cards say
 <em>dataset</em> because they are the same for every product type: for a software they mean a new software or a new version of one.</p>
@@ -2302,16 +2420,17 @@ metadata of this publication, not in the repository.</p>
 forms are pre-filled with the record to create the new version from. For a <strong>new software</strong> there is nothing to look for:
 <strong>Continue</strong> goes straight on, and the forms hide the fields about a previous publication.</p>
 <h2 id="4-confirm-the-package-and-describe-the-software">4. Confirm the package and describe the software</h2>
-<p>The <strong>Package</strong> step shows <em>Package downloaded</em> with the folder where the clone lives (<strong>Open folder</strong> opens it). Then it shows a
+<p>The <strong>Package</strong> step shows <em>Package ready</em> with the folder the app works in (<strong>Open folder</strong> opens it). Then it shows a
 summary card with the title, version, license, authors and home page that the app read from <code>CITATION.cff</code> (see
 <a href="../product-software/#31-the-citationcff-file">its keys</a>). If something required (title, description, version, license, authors)
 is missing, a form asks for exactly that.</p>
-<p>Before this screen is drawn, the wizard has already tried to switch the clone to the git tag with the name of the <code>version</code> of
+<p>When the source has git history, before this screen is drawn the wizard has already tried to switch the clone to the git tag with the name of the <code>version</code> of
 <code>CITATION.cff</code> (<code>1.2.0</code>, then <code>v1.2.0</code>), so that what is published matches the cited release rather than whatever commit was at
 the tip of the default branch. The result is shown under the card: a green <em>Checked out tag …</em> if one matched, or a red message
 if none did. A software application is published <strong>only at the tag of its version</strong>, so without one the <strong>Next</strong> button stays
 disabled: tag the release in the repository, change the version of <code>CITATION.cff</code> if it is wrong, and read the repository again
-(see <a href="../product-software/#the-git-tag">the git tag</a>).</p>
+(see <a href="../product-software/#the-git-tag">the git tag</a>). A folder or a zip with no git history has no tag to look for: the card says
+<em>This code has no git history</em>, that it is taken as the code of the version in its <code>CITATION.cff</code>, and the step does not stop.</p>
 <p>Below it, <strong>Describe the software</strong> is an editor in three tabs. The open tab is joined to its panel and says where you are; each
 tab shows a tick when what it requires is there, or how many fields are filled. Each field is explained, with its example, in
 <a href="../product-software/#33-the-softwareyaml-file">the fields of <code>software.yaml</code></a>.</p>

@@ -1015,6 +1015,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#source-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Source checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#how-complete-the-description-is" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3137,6 +3148,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#source-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Source checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#how-complete-the-description-is" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3306,27 +3328,36 @@
 
 
 <h1 id="software-application">Software Application</h1>
-<p>This guide describes the <strong>Software Application</strong> product type — source code in its own git repository — what it is, how it is
-laid out, the metadata that describes it, and what gets published. See the <a href="../publishing-guide/">Publishing Guide</a> (plus the
+<p>This guide describes the <strong>Software Application</strong> product type — source code, with the <code>CITATION.cff</code> that describes it — what it
+is, how it is laid out, the metadata that describes it, and what gets published. See the <a href="../publishing-guide/">Publishing Guide</a> (plus the
 per-repository guides it links to) for how the publishing process itself works.</p>
 <hr />
 <h2 id="1-what-is-a-software-application">1. What is a software application</h2>
-<p>A software application is source code that lives in its own git repository — a WildINTEL tool, script, or library that is worth
-archiving as its own citable artifact, separately from any dataset it might produce or consume.</p>
-<p>It is given to the web app as the address of a git repository (<code>https://…</code>, <code>http://…</code>, <code>git://…</code>, <code>ssh://…</code> or the <code>git@host:path</code>
-form), and the web app clones a shallow copy into a folder of its own before anything else happens. The command line reads a
-folder that is already a clone.</p>
+<p>A software application is source code — a WildINTEL tool, script, or library that is worth archiving as its own citable artifact,
+separately from any dataset it might produce or consume.</p>
+<p>It can be given to the web app as:</p>
+<ul>
+<li>a folder on this computer, with or without its git history;</li>
+<li>a zip file on this computer, such as the one GitHub makes of a release;</li>
+<li>the address of a zip, a direct link (<code>https://…/code-1.2.0.zip</code>) that the app downloads and extracts into a folder of its own;</li>
+<li>the address of a git repository (<code>https://…</code>, <code>http://…</code>, <code>git://…</code>, <code>ssh://…</code> or the <code>git@host:path</code> form), which the app clones
+  into a folder of its own.</li>
+</ul>
+<p>There is one box for all of them, and the app tells which is which from what is given: an address whose path ends in <code>.zip</code> is a
+file to download, any other address is a repository to clone. A zip must hold <code>CITATION.cff</code> at its root or inside the only folder
+it contains. The command line reads a folder in place.</p>
 <div class="admonition note">
 <p class="admonition-title">The source is never modified</p>
-<p>Your repository is never modified: the app works on its own clone. If the address of the remote carries a user and a token,
-they are removed before anything is written. What you write in the editor is not saved back to the repository.</p>
+<p>Your folder, your zip and your repository are never modified: the app works on a copy, or on its own clone, in a folder of
+its own. If the address of the remote carries a user and a token, they are removed before anything is written. What you write in
+the editor is not saved back to the source.</p>
 </div>
 <p>It can be published to Zenodo and B2SHARE, which mint a DOI for the code itself (see <a href="#6-where-it-can-be-published">6</a>). The
 <a href="../guide-web-software/">web guide</a> goes through the app step by step.</p>
 <hr />
 <h2 id="2-raw-software-layout">2. Raw software layout</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>my-tool/                 a git repository, at the tag of the version
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── .git/                removed before publishing: never part of the export
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── .git/                optional, only in a clone or a folder that has it: removed before publishing, never part of the export
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── CITATION.cff         required: the source of the title, the description, the version, the license and the authors
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── codemeta.json        optional: the technical data of the software
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── software.yaml        optional: what the two others cannot say
@@ -3339,8 +3370,8 @@ they are removed before anything is written. What you write in the editor is not
 is read for the technical data it says). The <code>examples/software/make_repos.py</code> script makes a git repository of each example, tagged
 with its version.</p>
 <h3 id="the-git-tag">The git tag</h3>
-<p>A software application is published <strong>only at the git tag of its version</strong>. The initial clone fetches the tip of the default
-branch, but once the <code>version</code> of <code>CITATION.cff</code> is known the clone is switched to the tag with that name (<code>1.2.0</code> or <code>v1.2.0</code>,
+<p>A software application taken from <strong>git</strong> (a repository address, or a folder that has <code>.git/</code>) is published <strong>only at the git tag
+of its version</strong>. The initial clone fetches the tip of the default branch, but once the <code>version</code> of <code>CITATION.cff</code> is known the clone is switched to the tag with that name (<code>1.2.0</code> or <code>v1.2.0</code>,
 whichever exists; a tag the repository itself has counts as well as one on its remote) before anything is packaged. The tag is
 what makes the record say which code it is: the Zenodo record is related to the repository at that tag, the link to its
 documentation is fixed to it and the archive holds that version.</p>
@@ -3349,6 +3380,10 @@ documentation is fixed to it and the archive holds that version.</p>
 <code>product generate-metadata</code> still writes the metadata and says that no tag matched, so that the problem can be seen before
 publishing; in <code>product completeness</code> the tag is a <em>required</em> check, and it counts as found once <code>metadata.json</code> says the tag the
 clone was switched to.</p>
+<p>A folder or a zip <strong>with no git history</strong> has no tag to look for. Its snapshot is taken as the exact code of the version in its
+<code>CITATION.cff</code>, <code>metadata.json</code> says <code>source_snapshot: true</code>, and the rule above does not apply to it. The record then has no tag:
+its links point at the repository of <code>CITATION.cff</code> without one, and the documentation link is not fixed to a version. If you want the
+record tied to a tag, give the repository.</p>
 <hr />
 <h2 id="3-metadata">3. Metadata</h2>
 <p>Three sources are read. When two say the same thing, <code>software.yaml</code> wins over <code>CITATION.cff</code>, and this over <code>codemeta.json</code>.</p>
@@ -3574,10 +3609,6 @@ grants it knows.</p>
 </thead>
 <tbody>
 <tr>
-<td>The folder is a git clone (it has <code>.git/</code>)</td>
-<td>error</td>
-</tr>
-<tr>
 <td><code>CITATION.cff</code> exists and is valid</td>
 <td>error: <em>has no CITATION.cff</em></td>
 </tr>
@@ -3590,12 +3621,41 @@ grants it knows.</p>
 <td>asked for in the wizard, which does not go on without them (the version is fixed in <code>CITATION.cff</code>, which is read again)</td>
 </tr>
 <tr>
-<td>A git tag with the name of the version (<code>1.0.0</code> or <code>v1.0.0</code>)</td>
-<td>error when publishing; a warning when generating the metadata</td>
+<td>A git tag with the name of the version (<code>1.0.0</code> or <code>v1.0.0</code>), when the source has git history</td>
+<td>error when publishing; a warning when generating the metadata. A source with no git history passes: its snapshot is the version</td>
 </tr>
 <tr>
 <td>The version is newer than the last one published</td>
 <td>refused in the wizard</td>
+</tr>
+</tbody>
+</table>
+<h3 id="source-checks">Source checks</h3>
+<p>When the source is read, the web app offers three checks over it, each one set to <strong>Skip</strong>, <strong>Warn</strong> (shows the problem but lets you
+continue) or <strong>Must pass</strong> (blocks you until it passes). They are also listed by <code>GET /api/product/source-checks?product_type=software</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Default</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The version has a git tag</td>
+<td>Must pass</td>
+<td>A source with git history is published only at the tag of its version (<code>1.2.0</code> or <code>v1.2.0</code>). The check only looks for the tag with <code>git tag --list</code>: nothing is checked out. A folder or a zip with no git history passes, because its snapshot is the version.</td>
+</tr>
+<tr>
+<td>The code has a LICENSE file</td>
+<td>Warn</td>
+<td>The record says the license of the code; the text of it should travel with the code. <code>LICENSE</code>, <code>LICENCE</code> and <code>COPYING</code> count, with or without an extension.</td>
+</tr>
+<tr>
+<td>CITATION.cff says where the repository is</td>
+<td>Warn</td>
+<td>Without <code>repository-code</code> the record cannot link to the code, and its documentation link is not fixed to a version.</td>
 </tr>
 </tbody>
 </table>
