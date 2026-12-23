@@ -193,7 +193,7 @@ async function walk(browser) {
   await shot(page, 'camtrapdp-publish-repos.png')
   await click(page, /continue to the publish order/i)
   await shot(page, 'camtrapdp-publish-order.png')
-  await click(page, /check the settings/i)
+  await click(page, /set the settings/i)
 
   // 6. Settings of each repository (the tokens come from the settings; "Test token" is simulated)
   await page.getByText('What gets uploaded').first().waitFor()
@@ -206,9 +206,10 @@ async function walk(browser) {
   await shot(page, 'camtrapdp-settings-zenodo.png')
   await click(page, /^continue/i)
 
-  // 7. Ready to publish: the live view and the final screen are simulated
-  await page.getByText('Ready to publish').waitFor()
-  await page.getByText('Ready to publish').scrollIntoViewIfNeeded()
+  // 7. Review and publish: the live view and the final screen are simulated
+  // The step is locked until every repository is reviewed: its button says when it is open.
+  await page.getByRole('button', { name: /start (publishing|practice run)/i }).waitFor()
+  await page.getByRole('heading', { name: 'Review and publish' }).scrollIntoViewIfNeeded()
   await shot(page, 'camtrapdp-publish-ready.png')
   await click(page, /start publishing/i)
   await page.getByText('Publishing to').waitFor()

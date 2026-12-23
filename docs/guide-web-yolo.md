@@ -201,9 +201,9 @@ Between repositories nothing is copied: the images stay in your dataset's folder
 `data.yaml`, the extra files and the folder to read the images from. The last repository hands nothing on, so it
 gets no output folder.
 
-## 5. Check the settings
+## 5. Set the settings
 
-The screen **Check the settings** has one numbered panel per repository, in the order you chose. The usual choices
+The third step, **Set the settings**, has one numbered panel per repository, in the order you chose. The usual choices
 are already filled in: change only what you need. Each panel shows a one-line summary of what it will do, or *Not
 reviewed yet*; open it, review its form and confirm. **Back** returns to the panel before it, or to the publish order
 from the first one. Each repository has its own form, described field by field, with a screenshot, in its own
@@ -211,26 +211,26 @@ page: [Hugging Face Hub](guide-web-hfh.md), [Zenodo](guide-web-zenodo.md), [B2SH
 
 ![Checking the settings of each repository](img/web/yolo-publish-settings.png)
 
-## 6. Ready to publish
+## 6. Review and publish
 
-Below the panels, **Ready to publish** lists the repositories in order, each with its summary. It says *Nothing is
-published until you press the button below*, and it has two more things:
+The fourth step, **Review and publish**, opens once every repository has been reviewed (the settings then close, summarised, with a
+pencil to open them again). It says *Nothing is published until you press the button below*, and it has two things:
 
-- **Practice run.** A switch, off by default. When it is on, nothing is uploaded or created, the DOIs are made up and
-  no tokens are needed: it goes through the whole process to show you what would happen, and leaves the generated
-  files in a folder you can read.
+- **What to do.** Two choices: **Publish** (the default) and **Practice run**.
+  A practice run goes through the whole process without publishing anything: nothing is uploaded or created, the DOIs are made
+  up and no tokens are needed, and it leaves the generated files in a folder you can read.
 - **Which DOI to cite.** The app does not get a DOI for Hugging Face Hub (the Hub can [generate one](https://huggingface.co/docs/hub/doi) on request), so its citation
   file cites another repository's: Zenodo's, which is mandatory for this product type, with B2SHARE's added as an alternate identifier when it is
   selected too. Unlike Camtrap DP, there is no question to answer here.
 
-The button reads **Start publishing** (or **Start practice run**), and it stays disabled until every repository has
-been reviewed. **Back** returns to the choice of repositories and their order.
+Under the choice, a panel **What is going to be published** lists the product, its version, a small flow diagram of the repositories in order and, in a *You’ll get* row, what you end up with, repository by repository. The diagram starts at *Your package* and puts one box per repository. Over each arrow goes what is handed on to the next one: the package as the one before prepared it, or unchanged, depending on what you chose in its settings under *What you get back when it finishes*. The DOIs do not go along the line: when there is more than one repository, a note says that, before any of them is released, they cross their identifiers, so each one cites the DOIs of the others, and is uploaded again if its files changed. A note below it says what pressing the button does: for a real publication, that it creates the records and that a later change is a new version; for a practice run, that nothing is published.
 
-![Ready to publish](img/web/yolo-publish-ready.png)
+The bar has **Back**, which reopens the settings, and the main button, which reads **Start publishing** (or **Start practice run**).
+![Review and publish](img/web/yolo-publish-ready.png)
 
 ## 7. Publishing
 
-A live view shows one repository after another, in the order you chose, with the one running now ("Publishing to
+The fifth step, **Publish**, is a live view. A blue banner says it is working, and the tiles count the repositories published, working and waiting. Under them, one repository after another, in the order you chose, with the one running now ("Publishing to
 Zenodo (1 of 3)") and which one is next, or that it is the last. Each repository goes through three steps with their
 own progress: *Prepare the files*, *Upload to the repository* and, last, *Publish the repository* on Hugging Face
 Hub or *Get the DOI* on Zenodo and B2SHARE. When Zenodo or B2SHARE go before Hugging Face Hub, their DOI is
@@ -245,10 +245,12 @@ written into its citation file as part of the run. You can leave the page open a
 
 ## 8. When it is done
 
-The final screen, **All done!** (or **Practice run complete!** for a practice run), says when it finished and how
-long it took, and lists **Where it is now**: for each repository, its status (*Published*, or *Simulated*), its
+The fifth step ends with **All done!** (or **Practice run complete!** for a practice run), says when it finished and how
+long it took, shows three tiles (the repositories published, the time taken and the DOIs and PIDs minted) and lists **Where it is now**: for each repository, its status (*Published*, or *Simulated*), its
 address with **Copy link** and **Open in…** buttons, and its DOI or PID. It also shows **Your copy of the prepared
 package**, with an **Open folder** button.
+
+The screen ends with a **What next** panel that asks whether you want to publish something else: **Publish more** goes back to choosing repositories, and **Back to the start** returns to the first step.
 
 ![All done](img/web/yolo-done.png)
 

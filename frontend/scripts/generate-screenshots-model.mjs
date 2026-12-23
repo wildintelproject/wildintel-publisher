@@ -216,7 +216,7 @@ async function walk(browser) {
   await shot(page, 'model-publish-repos.png')
   await click(page, /continue to the publish order/i)
   await shot(page, 'model-publish-order.png')
-  await click(page, /check the settings/i)
+  await click(page, /set the settings/i)
 
   // 5. Settings of each repository (the tokens come from the settings; "Test token" is simulated)
   await shot(page, 'model-publish-settings.png')
@@ -229,9 +229,10 @@ async function walk(browser) {
     await page.waitForTimeout(500)
   }
 
-  // 6. Ready to publish: a real run first (the live view and the final screen are simulated) ...
-  await page.getByText('Ready to publish').waitFor()
-  await page.getByText('Ready to publish').scrollIntoViewIfNeeded()
+  // 6. Review and publish: a real run first (the live view and the final screen are simulated) ...
+  // The step is locked until every repository is reviewed: its button says when it is open.
+  await page.getByRole('button', { name: /start (publishing|practice run)/i }).waitFor()
+  await page.getByRole('heading', { name: 'Review and publish' }).scrollIntoViewIfNeeded()
   await shot(page, 'model-publish-ready.png')
   await click(page, /start publishing/i)
   await page.getByText('Publishing to').waitFor()
