@@ -2128,8 +2128,8 @@ stores the same product: there, public images travel one by one, as real files, 
 everything into one zip and the media reference becomes a path <em>inside</em> that zip.</p>
 <h2 id="keeping-camtrapdpzip-under-b2shares-own-size-limit">Keeping <code>camtrapdp.zip</code> under B2SHARE's own size limit</h2>
 <p>Same mechanism as <a href="../publishing-zenodo-camtrapdp/#keeping-camtrapdpzip-under-zenodos-own-size-limit">Zenodo</a>,
-just against B2SHARE's own (lower) real per-file limit — <code>DEFAULT_MAX_ZIP_BYTES</code> defaults
-to 20 GiB here instead of Zenodo's 50 GiB. Same flags: <code>--fit-archive-size</code>/
+just against B2SHARE's own (lower) real per-file limit — the limit is
+20 GiB here instead of Zenodo's 50 GiB. Same flags: <code>--fit-archive-size</code>/
 <code>--no-fit-archive-size</code> (default: enabled), <code>--max-zip-file</code> (GiB), <code>--min-image-edge</code>
 (pixels, default 640) — all Camtrap DP + <code>--self-contained</code> only.</p>
 

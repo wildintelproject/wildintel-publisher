@@ -2128,8 +2128,8 @@ with <code>media.csv</code> pointing at real per-file URLs. Here, self-contained
 compresses everything into one zip and the media reference becomes a path <em>inside</em> that
 zip, not a URL at all.</p>
 <h2 id="keeping-camtrapdpzip-under-zenodos-own-size-limit">Keeping <code>camtrapdp.zip</code> under Zenodo's own size limit</h2>
-<p>Zenodo caps how big a single uploaded file can be (<code>DEFAULT_MAX_ZIP_BYTES</code>, 50 GiB by
-default — matches Zenodo's own real limit). Once the images are already downloaded to
+<p>Zenodo caps how big a single uploaded file can be (50 GiB by
+default — Zenodo's own real limit). Once the images are already downloaded to
 <code>output_dir/images/</code>, and only for Camtrap DP, <code>zenodo prepare --self-contained</code> checks
 their combined size before bundling them into <code>camtrapdp.zip</code>:</p>
 <ul>

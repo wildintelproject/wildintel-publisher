@@ -2468,11 +2468,11 @@ data exchange standard for structuring and sharing camera-trap data, maintained 
 deployments, the media (images/videos) they captured, and the observations
 (species/individual identifications) derived from that media, as a small set of
 tabular files tied together by one JSON metadata descriptor.</p>
-<p>A Camtrap DP package can be given to the app in one of three ways: fetched from a <a href="https://gitlab.com/trapper-project/trapper">Trapper</a>
+<p>A Camtrap DP package can be given to the app in one of four ways: fetched from a <a href="https://gitlab.com/trapper-project/trapper">Trapper</a>
 classification project (the platform researchers use to manage camera-trap deployments
 and classify the media they capture — an export of a given project, optionally scoped
-to a single deployment, is generated, downloaded, and extracted locally), pointed at an
-already-local directory, or fetched from a <strong>public URL</strong> to a zip archive of an
+to a single deployment, is generated, downloaded, and extracted locally), fetched from an
+<a href="https://www.agouti.eu/">Agouti</a> project (its whole export), pointed at an already-local directory, or fetched from a <strong>public URL</strong> to a zip archive of an
 already-published Camtrap DP (downloaded and validated against the official schema the
 same way a real publish would validate it — useful when re-registering an
 already-hosted package with <a href="../publishing-gbif/">GBIF</a>, since the same URL used to fetch
@@ -2491,7 +2491,7 @@ default, once a deployment is selected in the web wizard's Trapper source form).
 </div>
 <hr />
 <h2 id="2-raw-package-layout">2. Raw package layout</h2>
-<p>A Camtrap DP package is four files at the root of a directory:</p>
+<p>A Camtrap DP package is four files at the root of a directory (the images, if they travel with it, are in an <code>images/</code> folder beside them):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>.
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── datapackage.json    ← metadata descriptor (title, license, contributors, resource schemas)
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── deployments.csv     ← one row per camera deployment (location, start/end dates)
@@ -2547,7 +2547,7 @@ carries, regardless of its own underlying format:</p>
 </tr>
 <tr>
 <td>License (id, name, URL)</td>
-<td><code>datapackage.json</code>'s license entry</td>
+<td>the first real entry of <code>datapackage.json</code>'s <code>licenses</code> (Trapper's placeholders, such as <code>private</code>, are skipped); a different license for the media stays in the <code>datapackage.json</code></td>
 </tr>
 <tr>
 <td>Authors (name, affiliation)</td>
@@ -2555,7 +2555,8 @@ carries, regardless of its own underlying format:</p>
 </tr>
 </tbody>
 </table>
-<p>Title, description, version, license and authors are <strong>required</strong>.</p>
+<p>Title, description, version, license and authors are <strong>required</strong>. The <em>Name</em> (a short, url-usable name of the package) is edited with them in the
+web app, and a WildINTEL attribution paragraph is always appended to the description when the package is published.</p>
 <h3 id="33-preprocessing">3.3 Preprocessing</h3>
 <p>Two optional steps change the data. Both are <strong>product-level</strong>: they are applied once, when <code>metadata.json</code> is generated, so that
 every repository inherits the result.</p>
@@ -2568,13 +2569,13 @@ at the equator) — deliberately deterministic rather than a random offset, so t
 deployment ends up with identical rounded coordinates on every repository it's
 published to.</p>
 <p>This is a <strong>product-level preprocessing step</strong>, applied once — as part of
-<a href="../publishing-guide/">generating <code>metadata.json</code></a>, right after the raw package is
-obtained, in <code>--input-dir</code> itself — rather than something each repository's own
+<a href="../publishing-guide/">generating <code>metadata.json</code></a> (the common description of the product, not to be confused with its <code>datapackage.json</code>), right after the raw package is
+obtained, on the working copy (see <a href="#the-original-is-never-changed">the original is never changed</a>) — rather than something each repository's own
 prepare step decides independently. Every repository that later prepares its own
 export from that same <code>--input-dir</code> (directly, or chained from another repository's
 own already-prepared output) inherits the already-anonymized coordinates
 automatically, with nothing extra to pass at that point. In the web app's wizard, the
-option appears once a Camtrap DP source is picked (Step 1); on the CLI, it's
+option is in <a href="../guide-web-camtrapdp/#32-review-the-metadata">the review of the metadata</a> (step 3); on the CLI, it's
 <code>--anonymize-coordinates</code>/<code>--coordinate-decimals</code> on <code>product generate-metadata</code>. It's
 off by default — coordinates are published exactly as provided unless explicitly
 enabled.</p>
@@ -2589,16 +2590,15 @@ sync so the two tables stay linked.</p>
 <p>Same shape as coordinate anonymization above — a <strong>product-level preprocessing step</strong>,
 applied once as part of generating <code>metadata.json</code>, so every repository that later
 prepares its own export inherits the already-randomized ids automatically. In the web
-app's wizard, the option appears right below "Anonymize deployment coordinates" (Step
-1); on the CLI, it's <code>--randomize-media-ids</code> on <code>product generate-metadata</code>. It's off by
+app's wizard, the option appears right below "Anonymize deployment coordinates" (the same place); on the CLI, it's <code>--randomize-media-ids</code> on <code>product generate-metadata</code>. It's off by
 default, and safe to run more than once — a <code>mediaID</code> that's already a UUID is left
 alone, so re-running it never changes an id a second time.</p>
 <h4 id="the-original-is-never-changed">The original is never changed</h4>
 <p>Rounding coordinates and replacing ids cannot be undone, so they are never done on your original package:</p>
 <ul>
-<li><strong>Web app.</strong> A Local Directory source is copied into the session first (the four tables; the images stay where they are), and
+<li><strong>Web app.</strong> A Local Directory source is copied into the session first (the descriptor and the three tables; the images stay where they are), and
   everything is done on that copy.</li>
-<li><strong>Command line.</strong> <code>product generate-metadata --work-dir &lt;empty folder&gt;</code> makes the copy for you: the four tables are copied, the
+<li><strong>Command line.</strong> <code>product generate-metadata --work-dir &lt;empty folder&gt;</code> makes the copy for you: the descriptor and the three tables are copied, the
   images are <em>linked</em> (hard links, which take no space), and the options and <code>metadata.json</code> apply there. <code>--input-dir</code> is left
   byte for byte as it was, and every later command takes the work folder as its <code>--input-dir</code>. The folder must be empty and is never
   emptied for you, and it cannot be inside the package.</li>
@@ -2676,7 +2676,7 @@ package is prepared. These are the things the schema does not say, and that make
 </tr>
 </tbody>
 </table>
-<p>Use <code>--public-urls</code> once the images are hosted (see below): before that, the addresses are still the temporary ones of Trapper.
+<p>Use <code>--public-urls</code> once the images are hosted (see <a href="#51-where-each-image-went-media_manifestjson">5.1</a>): before that, the addresses are still the temporary ones of Trapper.
 In the wizard, the same checks are available through the API; they are advice and do not block the publication.</p>
 <hr />
 <h2 id="5-what-gets-published">5. What gets published</h2>
