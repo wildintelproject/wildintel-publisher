@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 
 /** One repository on the settings check: a card with its state (a tick once reviewed), a one-line summary and a chevron.
- * Opens to show its form. The form is mounted the first time the card opens and stays mounted, so what was typed
+ * Opens to show its form, and while it is open its header is grey with a line under it, as the header of a step of the wizard is. The form is mounted the first time the card opens and stays mounted, so what was typed
  * is kept while the card is closed. */
 export default function RepoPanel({ n, title, summary, reviewed, locked = false, open, onToggle, children }: {
   /** Its place in the publish order — in the circle until reviewed, then in front of the title. */
@@ -18,10 +18,10 @@ export default function RepoPanel({ n, title, summary, reviewed, locked = false,
   const [everOpened, setEverOpened] = useState(open)
   if (open && !everOpened) setEverOpened(true)
   return (
-    <section className="rounded-xl border border-zinc-200 dark:border-zinc-700 mb-3">
+    <section className="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900/60 overflow-hidden mb-3">
       <button
         type="button" disabled={locked} aria-expanded={open && !locked} onClick={onToggle}
-        className="w-full flex items-center gap-3 px-5 py-4 text-left disabled:cursor-not-allowed"
+        className={`w-full flex items-center gap-3 px-5 py-4 text-left disabled:cursor-not-allowed ${open && !locked ? 'bg-zinc-100 dark:bg-zinc-800/70 border-b border-zinc-200 dark:border-zinc-700' : ''}`}
       >
         <span className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${reviewed ? 'bg-emerald-700 text-white' : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400'}`}>
           {reviewed ? (
@@ -44,7 +44,7 @@ export default function RepoPanel({ n, title, summary, reviewed, locked = false,
           <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
         </svg>}
       </button>
-      {everOpened && !locked && <div hidden={!open} className="px-5 pb-5">{children}</div>}
+      {everOpened && !locked && <div hidden={!open} className="p-5">{children}</div>}
     </section>
   )
 }
