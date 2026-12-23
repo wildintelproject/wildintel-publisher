@@ -30,7 +30,41 @@ def test_readme_context_reports_hf_discovery_fields_sized_from_media_csv(tmp_pat
         "task_categories": ["image-classification"],
         "tags": ["wildlife", "camera-trap", "camtrap-dp"],
         "size_category": "n<1K",
+        "sources": [],
+        "other_licenses": [],
     }
+
+
+def test_readme_context_names_the_sources_and_the_licenses_that_are_not_the_main_one(tmp_path):
+    (tmp_path / common.MEDIA_CSV_FILENAME).write_text("mediaID\n", encoding="utf-8")
+    (tmp_path / "datapackage.json").write_text(json.dumps({
+        "licenses": [{"name": "CC0-1.0", "scope": "data"}, {"name": "CC-BY-4.0", "scope": "media"}],
+        "sources": [{"title": "A Trapper project", "path": "https://x.example/p"}, {"email": "no title or path"}],
+    }), encoding="utf-8")
+
+    context = _adapter().readme_context(tmp_path)
+
+    assert context["other_licenses"] == [{"name": "CC-BY-4.0", "scope": "media"}]
+    assert context["sources"] == [{"title": "A Trapper project", "path": "https://x.example/p"}]
+
+
+def test_the_readme_does_not_say_where_the_package_comes_from_unless_it_says_so(tmp_path):
+    with (tmp_path / common.MEDIA_CSV_FILENAME).open("w", newline="", encoding="utf-8") as f:
+        csv.DictWriter(f, fieldnames=["mediaID"]).writeheader()
+    (tmp_path / "datapackage.json").write_text(json.dumps({
+        "licenses": [{"name": "CC0-1.0", "scope": "data"}, {"name": "CC-BY-4.0", "scope": "media"}],
+    }), encoding="utf-8")
+
+    path = wiring.build_zenodo().write_readme(
+        tmp_path, "1.0.0", product.CAMTRAPDP, title="T", description="A dataset.", license_id="CC0-1.0",
+        authors=[{"given_names": "Jane", "family_names": "Doe"}], date_released="2026-01-01", hfh_repo_id=None,
+        self_contained=False,
+    )
+
+    text = path.read_text(encoding="utf-8")
+    assert "Trapper" not in text
+    assert "Prepared with [wildintel-publisher]" in text
+    assert "`CC-BY-4.0` (media)" in text
 
 
 def _write_minimal_datapackage(root: Path, *, description) -> Path:
