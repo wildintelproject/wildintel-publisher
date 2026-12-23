@@ -66,6 +66,7 @@ example per product type — see:
 |---|---|
 | [Camtrap DP](publishing-b2share-camtrapdp.md) | ✅ Available |
 | [AI Dataset](publishing-b2share-yolo.md) | ✅ Available |
+| [Software Application](publishing-b2share-software.md) | ✅ Available |
 | [AI Model](publishing-b2share-ai-model.md) | ✅ Available |
 | [Image Gallery](product-image-gallery.md) | ✅ Available |
 

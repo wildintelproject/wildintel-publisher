@@ -132,11 +132,13 @@ nav:
           - Overview: publishing-zenodo.md
           - Camtrap DP: publishing-zenodo-camtrapdp.md
           - AI Dataset: publishing-zenodo-yolo.md
+          - Software Application: publishing-zenodo-software.md
           - AI Model: publishing-zenodo-ai-model.md
       - B2SHARE:
           - Overview: publishing-b2share.md
           - Camtrap DP: publishing-b2share-camtrapdp.md
           - AI Dataset: publishing-b2share-yolo.md
+          - Software Application: publishing-b2share-software.md
           - AI Model: publishing-b2share-ai-model.md
       - GBIF: publishing-gbif.md
   - Features: features.md

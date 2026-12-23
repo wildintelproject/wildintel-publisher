@@ -576,3 +576,69 @@ What reaches the record is in [B2SHARE — AI Model](publishing-b2share-ai-model
 
 The same two commands as for the AI Dataset: `zenodo sync-doi` and `b2share sync-pid`, each with `--hfh-output-dir
 <hfh-export-dir>`, followed by `hfh upload`, as in the last step of the AI Dataset above.
+
+## Software Application
+
+Identical shape to the other products — just a different `--product-type`. A Software Application is a **git repository**, with the
+layout of [the Software Application page](product-software.md#2-raw-software-layout); the command line reads a folder that is
+already a clone, with the tag of its version. The web app, in turn, clones it from an address.
+
+!!! note "`prepare` sends nothing"
+    `prepare` writes the whole export into its output folder and sends nothing, so you can read it before
+    running `upload`. What is in that folder is described in
+    [What gets published](product-software.md#5-what-gets-published).
+
+### 1. Generate its common description
+
+<div class="termy">
+
+```console
+$ wildintel-publisher product generate-metadata --input-dir <repository-dir> --product-type software
+✓ Checked out tag 'v1.0.0' (CITATION.cff version '1.0.0').
+✔  metadata.json written to <repository-dir> (software):
+   title: <software title>
+   license: MIT
+   authors: <author 1>
+   completeness: required 6/6, recommended 10/10, advanced 11/11
+```
+
+</div>
+
+The first line says which tag was checked out, or that none matched: without one, publishing is refused (see [the git
+tag](product-software.md#the-git-tag)). The last lines say how complete the description is, and what is missing (see [How
+complete is the description](publishing-guide.md#how-complete-is-the-description)).
+
+### 2. Publish to Zenodo
+
+<div class="termy">
+
+```console
+$ export ZENODO_TOKEN='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+$ wildintel-publisher zenodo prepare --input-dir <repository-dir> --output-dir <zenodo-export-dir>
+  Wrote codemeta.json
+  Removed the loose software files (already bundled inside software.zip).
+✔  Zenodo record prepared in <zenodo-export-dir>
+$ wildintel-publisher zenodo upload --output-dir <zenodo-export-dir>
+$ wildintel-publisher zenodo release --output-dir <zenodo-export-dir>   # irreversible
+```
+
+</div>
+
+The code is archived in `software.zip` by default. With `--no-self-contained` nothing of the code is copied and the record only
+cites the repository. What reaches the record is in [Zenodo — Software Application](publishing-zenodo-software.md).
+
+### 3. Publish to B2SHARE
+
+<div class="termy">
+
+```console
+$ export B2SHARE_TOKEN='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+$ wildintel-publisher b2share prepare --input-dir <repository-dir> --output-dir <b2share-export-dir>
+$ wildintel-publisher b2share upload --output-dir <b2share-export-dir> --community-id <community-uuid>
+$ wildintel-publisher b2share release --output-dir <b2share-export-dir>   # submits for review, not immediate
+```
+
+</div>
+
+What reaches the record is in [B2SHARE — Software Application](publishing-b2share-software.md). A software application has no Hugging
+Face Hub export, so there is nothing to cross-reference its DOI into.
