@@ -577,6 +577,101 @@ What reaches the record is in [B2SHARE — AI Model](publishing-b2share-ai-model
 The same two commands as for the AI Dataset: `zenodo sync-doi` and `b2share sync-pid`, each with `--hfh-output-dir
 <hfh-export-dir>`, followed by `hfh upload`, as in the last step of the AI Dataset above.
 
+## Image Gallery
+
+Identical shape to the AI Dataset and the AI Model — just a different `--product-type`. An Image Gallery (its images, and
+optionally a `gallery.yaml` and a `catalog.csv`) is already a local directory, with the layout of
+[the Image Gallery page](product-image-gallery.md#2-raw-gallery-layout). The command line reads it in place, so it asks for a
+folder; the zip and the address of a zip are handled by the web app.
+
+!!! note "`prepare` sends nothing"
+    `prepare` writes the whole export into its output folder and sends nothing, so you can read it before
+    running `upload`. What is in that folder is described in
+    [What gets published](product-image-gallery.md#5-what-gets-published).
+
+### 1. Generate its common description
+
+<div class="termy">
+
+```console
+$ wildintel-publisher product generate-metadata --input-dir <gallery-dir> --product-type image_gallery
+✔  metadata.json written to <gallery-dir> (image_gallery):
+   title: <gallery title>
+   license: CC0-1.0
+   authors: <author 1>
+   completeness: required 5/5, recommended 11/11, advanced 8/9
+   advanced still missing: what was done to the images
+```
+
+</div>
+
+The last lines say how complete the description is, and what is missing (see [How complete is the
+description](publishing-guide.md#how-complete-is-the-description)).
+
+### 2. Publish to Hugging Face Hub
+
+<div class="termy">
+
+```console
+$ export HF_TOKEN='hf_xxxxxxxxxxxxxxxxxxxxxxxxx'
+$ wildintel-publisher hfh prepare --input-dir <gallery-dir> --output-dir <hfh-export-dir>
+  Removed the GPS position of 0 image(s).
+  Wrote documentation/image_catalog.csv
+  Wrote documentation/gallery_metadata.json
+  Wrote documentation/data_dictionary.md
+  Wrote documentation/quality_report.md
+  Wrote documentation/methodology.md
+  Wrote documentation/preview_contact_sheet.jpg
+✔  HuggingFace Hub export prepared in <hfh-export-dir>
+$ wildintel-publisher hfh upload --output-dir <hfh-export-dir> --repo-id <your-user>/<gallery-slug>
+$ wildintel-publisher hfh release --output-dir <hfh-export-dir> --repo-id <your-user>/<gallery-slug>
+```
+
+</div>
+
+It is a *dataset* repository: its address has `datasets/` in it. The lines before the ✔ depend on the gallery: *Removed the GPS
+position of N image(s)* only appears with `privacy.strip_gps`, and the checks that do not agree (see
+[Validation](product-image-gallery.md#4-validation)) are listed as warnings, for example *1 image(s) have a license other than
+the gallery's*. `upload` and `release` print their own lines, which are not copied here.
+
+### 3. Publish to Zenodo
+
+<div class="termy">
+
+```console
+$ export ZENODO_TOKEN='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+$ wildintel-publisher zenodo prepare --input-dir <gallery-dir> --output-dir <zenodo-export-dir>
+✔  Zenodo record prepared in <zenodo-export-dir>
+$ wildintel-publisher zenodo upload --output-dir <zenodo-export-dir>
+$ wildintel-publisher zenodo release --output-dir <zenodo-export-dir>   # irreversible
+```
+
+</div>
+
+The images have nowhere else to link to, so a gallery is always published with them inside `image_gallery.zip`:
+`--self-contained` is not needed. What reaches the record is in [Zenodo — Image Gallery](publishing-zenodo-image-gallery.md).
+
+### 4. Publish to B2SHARE
+
+<div class="termy">
+
+```console
+$ export B2SHARE_TOKEN='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+$ wildintel-publisher b2share prepare --input-dir <gallery-dir> --output-dir <b2share-export-dir>
+✔  B2SHARE record prepared in <b2share-export-dir> (self-contained (with images, exactly like zenodo)).
+$ wildintel-publisher b2share upload --output-dir <b2share-export-dir> --community-id <community-uuid>
+$ wildintel-publisher b2share release --output-dir <b2share-export-dir>   # submits for review, not immediate
+```
+
+</div>
+
+What reaches the record is in [B2SHARE — Image Gallery](publishing-b2share-image-gallery.md).
+
+### 5. Cross-reference the DOIs back into Hugging Face Hub
+
+The same two commands as for the AI Dataset: `zenodo sync-doi` and `b2share sync-pid`, each with `--hfh-output-dir
+<hfh-export-dir>`, followed by `hfh upload`, as in the last step of the AI Dataset above.
+
 ## Software Application
 
 Identical shape to the other products — just a different `--product-type`. A Software Application is a **git repository**, with the

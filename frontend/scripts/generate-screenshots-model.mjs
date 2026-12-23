@@ -15,7 +15,8 @@
  */
 import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -27,6 +28,9 @@ const BASE_URL = `http://127.0.0.1:${PORT}`
 const WORK = '/tmp/wildintel-docs-model'
 const HOME = path.join(WORK, 'home')
 const MODEL = path.join(WORK, 'shape-detector')
+const NOT_A_MODEL = path.join(WORK, 'notes') // a folder with no weights
+const MODEL_ZIP = path.join(WORK, 'shape-detector.zip')
+const ZIP_PORT = Number(process.env.SCREENSHOTS_ZIP_PORT ?? 8798) // serves the zip, to show the address route
 const PYTHON = process.env.PYTHON ?? 'python'
 
 // The settings of the throwaway home: the wizard reads the tokens from here. All made up, none is ever sent anywhere.
@@ -127,8 +131,21 @@ async function walk(browser) {
   await shot(page, 'model-product-type.png')
   await click(page, /^continue/i)
 
-  // 2. Source: the model, read from a folder
-  await page.getByLabel(/folder, zip file or url/i).fill(MODEL)
+  // 2. Source: what is not a model (the error), a zip, the address of a zip, and the folder the walk goes on with
+  const source = page.getByLabel(/folder, zip file or url/i)
+  await source.fill(NOT_A_MODEL)
+  await click(page, /^read$/i)
+  await page.getByRole('alert').first().waitFor()
+  await shot(page, 'model-source-error.png')
+  await source.fill(MODEL_ZIP)
+  await click(page, /^read$/i)
+  await page.getByText('Model read.').waitFor()
+  await shot(page, 'model-source-zip.png')
+  await source.fill(`http://127.0.0.1:${ZIP_PORT}/shape-detector.zip`)
+  await click(page, /^read$/i)
+  await page.getByText('Model read.').waitFor()
+  await shot(page, 'model-source-address.png')
+  await source.fill(MODEL)
   await click(page, /^read$/i)
   await page.getByText('Model read.').waitFor()
   await shot(page, 'model-source.png')
@@ -157,6 +174,22 @@ async function walk(browser) {
   await shot(page, 'model-describe-overview.png')
   for (const [file, tab] of [['credits', /credits & rights/i], ['funding', /funding & notes/i], ['documentation', /documentation/i]]) {
     await page.getByRole('tab', { name: tab }).click()
+    if (file === 'credits') {
+      // An author with only one of the two names is refused: the red fields and the message. Then both, as the picture of the section.
+      await page.getByLabel('Author 1 given names').fill('Jane')
+      await page.keyboard.press('Escape')
+      await page.evaluate(() => document.activeElement?.blur())
+      await shot(page, 'model-error-author.png')
+      await page.getByLabel('Author 1 family names').fill('Researcher')
+    }
+    if (file === 'funding') {
+      // A field that is wrong says what is expected, and Continue waits.
+      await page.getByLabel('Link to the code').fill('github.com/x')
+      await page.keyboard.press('Escape')
+      await page.evaluate(() => document.activeElement?.blur())
+      await shot(page, 'model-error-field.png')
+      await page.getByLabel('Link to the code').fill('https://github.com/wildintelproject/wildintel-publisher')
+    }
     // The cursor goes to the first field of a section and may open its suggestions: close them for the picture.
     await page.keyboard.press('Escape')
     await page.evaluate(() => document.activeElement?.blur())
@@ -204,6 +237,17 @@ async function main() {
   await mkdir(path.join(HOME, '.config', 'wildintel-publisher'), { recursive: true })
   await writeFile(path.join(HOME, '.config', 'wildintel-publisher', 'settings.toml'), SETTINGS)
   await cp(path.join(REPO, 'examples/ai_model/full'), MODEL, { recursive: true })
+  await mkdir(NOT_A_MODEL, { recursive: true })
+  await writeFile(path.join(NOT_A_MODEL, 'notes.txt'), 'A folder with no weights/ in it.\n')
+  await new Promise((resolve, reject) => {
+    const zip = spawn('zip', ['-qr', MODEL_ZIP, 'shape-detector'], { cwd: WORK, stdio: 'ignore' })
+    zip.on('exit', (code) => (code === 0 ? resolve() : reject(new Error('zip failed'))))
+  })
+  // The address of a zip, served from this computer: the app downloads it into a folder of its own.
+  const zipServer = createServer(async (_req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/zip' })
+    res.end(await readFile(MODEL_ZIP))
+  }).listen(ZIP_PORT, '127.0.0.1')
 
   console.log(`Starting the backend on ${BASE_URL} (home: ${HOME}) ...`)
   const env = { ...process.env, HOME, XDG_CONFIG_HOME: path.join(HOME, '.config'), XDG_STATE_HOME: path.join(HOME, '.local/state'), APPDATA: path.join(HOME, 'AppData') }
@@ -220,6 +264,7 @@ async function main() {
     await browser.close()
     console.log(`\nDone — screenshots written to ${OUT_DIR}`)
   } finally {
+    zipServer.close()
     server.kill()
     await rm(WORK, { recursive: true, force: true })
   }

@@ -77,7 +77,7 @@ that happens, and Hugging Face Hub was published in the same run, its DOI is
 automatically synced into Hugging Face Hub's `CITATION.cff` — no extra step needed. A
 **Sync DOI** section only appears as a manual fallback for whenever GBIF was registered
 standalone (without Hugging Face Hub in the same run). See the "When it's done" step of
-the [walkthrough](guide-web-camtrapdp.md#7-when-its-done) for where this shows up once
+the [walkthrough](guide-web-camtrapdp.md#9-when-it-is-done) for where this shows up once
 publishing finishes.
 
 ## Hosting the archive in your own bucket

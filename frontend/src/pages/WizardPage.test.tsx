@@ -2677,7 +2677,8 @@ describe('WizardPage AI model', () => {
     await type(/^License/, 'AGPL-3.0')
     await type(/^Metrics/, 'F1: 0.9')
     await userEvent.click(screen.getByRole('tab', { name: /Credits & Rights/ }))
-    await type('Name of author 1', 'Ana')
+    await type('Author 1 given names', 'Ana')
+    await type('Author 1 family names', 'López')
     await type('ROR of the affiliation of author 1', 'https://ror.org/03a1kt624')
     await userEvent.click(screen.getByRole('tab', { name: /Funding & Notes/ }))
     await type('Link to the code', 'github.com/x')
@@ -2687,7 +2688,7 @@ describe('WizardPage AI model', () => {
 
     await waitFor(() => expect(mockedApi.updateModelCard).toHaveBeenCalledWith('/work/model', expect.objectContaining({
       title: 'My detector', version: '1.0', license: 'AGPL-3.0', metrics: { F1: '0.9' }, code_url: null,
-      authors: [{ name: 'Ana', affiliation: '', ror: 'https://ror.org/03a1kt624' }],
+      authors: [{ name: 'Ana López', given_names: 'Ana', family_names: 'López', affiliation: '', ror: 'https://ror.org/03a1kt624' }],
     })))
     expect(await screen.findByText('Where do you want to publish it?')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /zenodo/i })).toHaveTextContent(/required/i)
