@@ -39,8 +39,8 @@ B2SHARE gets fewer fields than Zenodo. They come from [`CITATION.cff`](product-s
 | `keywords` | The subjects of the record |
 | [`authors`](product-software.md#authors) (or [those of `software.yaml`](product-software.md#authors-1)) | The creators. One with given and family names apart is a person, with its ORCID if it has one; one with only a `name` is an organization, so write a person as `given_names` and `family_names`. The affiliation goes with it |
 
-The record also says that its publisher is *EUDAT B2SHARE* and the day it was published. Its resource type is *Dataset*, whatever
-the product: B2SHARE is not told that it is software.
+The record also says that its publisher is *EUDAT B2SHARE* and the day it was published. Its resource type is *Software*, as in
+Zenodo.
 
 The rest (the language, the grants, the references, the contact, the contributors, the related works, the link to the repository
 at the tag and to the documentation) is not sent as fields of the record: it is in the files of the record, in the README and in

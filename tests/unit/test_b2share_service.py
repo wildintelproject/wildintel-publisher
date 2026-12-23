@@ -166,3 +166,16 @@ def test_build_b2share_metadata_sends_the_datasets_own_version_when_known():
         title="T", description="D", authors=[{"name": "A"}], license_id="MIT", related_identifier_url=None, version="3.0",
     )
     assert body["metadata"]["version"] == "3.0"
+
+
+def test_build_b2share_metadata_has_the_resource_type_of_the_product():
+    def kind(product_type):
+        body = build_b2share_metadata(
+            title="T", description="D", authors=[{"name": "A"}], license_id="MIT", related_identifier_url=None, product_type=product_type,
+        )
+        return body["metadata"]["resource_types"]
+
+    assert kind("ai_model") == [{"id": "model"}]
+    assert kind("software") == [{"id": "software"}]
+    for other in ("camtrapdp", "yolo", "image_gallery", None):
+        assert kind(other) == [{"id": "dataset"}]

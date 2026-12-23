@@ -25,6 +25,9 @@ DEFAULT_MIN_IMAGE_EDGE = 640
 PLACEHOLDER_CITATION_URL = "(DOI assigned by B2SHARE upon publication)"
 PLACEHOLDER_REPO_ID = "REPLACE_WITH_HF_USER/dataset"
 
+# The resource type of the record, by product: the vocabulary of B2SHARE has them (checked on the sandbox and on production); the rest is a dataset.
+RESOURCE_TYPES = {"ai_model": "model", "software": "software"}
+
 SEARCH_PAGE_SIZE = 100
 SEARCH_MAX_PAGES = 50
 
@@ -157,6 +160,7 @@ def draft_checksums(record: dict) -> dict[str, str]:
 def build_b2share_metadata(
     *, title: str, description: str, authors: list, license_id: str,
     related_identifier_url: Optional[str], version: Optional[str] = None, keywords: Optional[list] = None,
+    product_type: Optional[str] = None,
 ) -> dict:
     """The whole body of a new record, not only its metadata: B2SHARE also wants ``access`` and ``files``.
 
@@ -170,6 +174,7 @@ def build_b2share_metadata(
         related_identifier_url: An address the record is identical to.
         version: The version of the dataset.
         keywords: The keywords of the record, which are its subjects.
+        product_type: The product: a model or a software application has its own resource type, the rest are datasets.
 
     Returns:
         The body.
@@ -179,6 +184,11 @@ def build_b2share_metadata(
         ...                               related_identifier_url=None)
         >>> body["metadata"]["creators"], body["metadata"]["rights"]
         ([{'person_or_org': {'type': 'organizational', 'name': 'WildINTEL'}}], [{'id': 'cc-by-4.0'}])
+        >>> body["metadata"]["resource_types"]
+        [{'id': 'dataset'}]
+        >>> build_b2share_metadata(title="T", description="D", authors=[{"name": "W"}], license_id="MIT", related_identifier_url=None,
+        ...                        product_type="ai_model")["metadata"]["resource_types"]
+        [{'id': 'model'}]
     """
     creators = []
     for author in authors:
@@ -199,7 +209,7 @@ def build_b2share_metadata(
         creators.append(entry)
 
     metadata = {
-        "resource_types": [{"id": "dataset"}],
+        "resource_types": [{"id": RESOURCE_TYPES.get(product_type or "", "dataset")}],
         "title": title,
         "description": description,
         "creators": creators,

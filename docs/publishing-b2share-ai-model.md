@@ -46,7 +46,7 @@ B2SHARE gets fewer fields than Zenodo. They come from the [`model.yaml`](product
 | [`authors`](product-ai-model.md#authors) | The creators. One with given and family names apart is a person, with its ORCID if it has one; one with a single name is an organization. The affiliation goes with it |
 
 The record also says that its publisher is *EUDAT B2SHARE*, the day it was published, and, if Hugging Face Hub is published
-first in the same run, that it is identical to its repository. Its resource type is *Dataset*, whatever the product.
+first in the same run, that it is identical to its repository. Its resource type is *Model*, as in Zenodo.
 
 The rest of `model.yaml` (the language, the grants, the related publications, the contact, the training dataset, the link to the
 code and the base model) is not sent as fields of the record: it is in the files of the record, in the README and in
