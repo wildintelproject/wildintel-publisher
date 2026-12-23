@@ -83,7 +83,7 @@ The last part shows the fields of the package's own `datapackage.json` (see [its
 the *Name*, *Title*, *Description* (Markdown; a WildINTEL attribution paragraph is always appended), *Homepage* and *Version*.
 Below them, **Contributors**: the *Publisher* and the *Rights holder* are always present and are chosen from the organizations
 configured for the app (`[[PRODUCT.organizations]]` in `settings.toml`;
-one the source names that is not in the list is flagged, and a default one is used unless you choose another), and for everyone else only the role can be changed here. Two optional checkboxes close the form,
+an organization that the source names and that is not in the list is flagged, and a default one is used unless you choose another), and for everyone else only the role can be changed here. Two optional checkboxes close the form,
 both described in [Preprocessing](product-camtrapdp.md#33-preprocessing):
 
 - **Anonymize deployment coordinates**, which rounds every deployment's latitude and longitude before publishing;
