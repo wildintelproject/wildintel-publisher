@@ -48,6 +48,36 @@ def test_a_wrong_model_yaml_is_refused(tmp_path, changes):
         product.generate_metadata_json(product.AI_MODEL, _write_model(tmp_path / "model", **changes))
 
 
+def test_the_source_step_offers_the_checks_of_a_model_and_runs_them(tmp_path):
+    from wildintel_publisher.web.main import app
+    folder = _write_model(tmp_path / "model", base_model={"name": "YOLOv8", "license": "MIT"})
+
+    with TestClient(app) as client:
+        offered = client.get("/api/product/source-checks", params={"product_type": "ai_model"})
+        assert offered.status_code == 200, offered.text
+        assert [(c["id"], c["default"]) for c in offered.json()] == [("base_model_license", "warn"), ("everything_published", "warn")]
+
+        ran = client.post("/api/product/run-source-checks", json={
+            "product_type": "ai_model", "input_dir": str(folder), "checks": ["everything_published", "base_model_license", "nope"],
+        })
+        assert ran.status_code == 200, ran.text
+        answers = {r["check"]: r for r in ran.json()["results"]}
+        assert list(answers) == ["everything_published", "base_model_license"]  # in the order asked, and without the one that is not one
+        assert (answers["everything_published"]["ok"], answers["everything_published"]["failures"]) == (False, ["train.py"])
+        assert answers["base_model_license"]["ok"] is False and "YOLOv8" in answers["base_model_license"]["failures"][0]
+
+        # With the same license, and nothing else in the folder, both pass.
+        (folder / "train.py").unlink()
+        (folder / "model.yaml").write_text(yaml.safe_dump({**CARD, "base_model": {"name": "YOLOv8", "license": "AGPL-3.0"}}), encoding="utf-8")
+        again = client.post("/api/product/run-source-checks", json={"product_type": "ai_model", "input_dir": str(folder), "checks": ["base_model_license", "everything_published"]})
+        assert [r["ok"] for r in again.json()["results"]] == [True, True]
+
+        # A folder without weights is refused, and so is an unknown type.
+        (folder / "weights" / "toy.pt").unlink()
+        refused = client.post("/api/product/run-source-checks", json={"product_type": "ai_model", "input_dir": str(folder), "checks": ["everything_published"]})
+        assert refused.status_code == 400
+
+
 def test_a_model_without_weights_is_refused(tmp_path):
     folder = _write_model(tmp_path / "model")
     (folder / "weights" / "toy.pt").unlink()

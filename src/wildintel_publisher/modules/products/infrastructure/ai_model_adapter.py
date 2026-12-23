@@ -217,6 +217,20 @@ def read_model_card(directory: Path) -> ModelCard:
         raise InvalidProduct(f"{path} is not valid: {exc}") from exc
 
 
+# The checks the source step of a model offers: the two warnings the tool had, one by one.
+# {id: (label, what it looks over, how failures are counted, how strict it is by default)}
+SOURCE_CHECKS: dict[str, tuple[str, str, tuple[str, str], str]] = {
+    "base_model_license": (
+        "The license is the one of the base model", "A model trained from another may only be published under terms its base allows; this only points at a difference",
+        ("difference", "differences"), "warn",
+    ),
+    "everything_published": (
+        "Everything in the folder is published", "Only model.yaml, weights/ and additional_info/ are taken: anything else, such as source code, is left out",
+        ("entry", "entries"), "warn",
+    ),
+}
+
+
 def _published_files(directory: Path) -> list[Path]:
     """The files of a model that are published.
 
@@ -377,6 +391,36 @@ class AIModelAdapter(ProductAdapter):
             (target / name).write_text(texts[name] or "", encoding="utf-8")
             written.append(name)
         return written
+
+    def source_checks(self) -> list[dict]:
+        """See ``ProductAdapter.source_checks``."""
+        return [
+            {"id": check, "label": label, "description": description, "unit": {"one": unit[0], "many": unit[1]}, "default": default}
+            for check, (label, description, unit, default) in SOURCE_CHECKS.items()
+        ]
+
+    def run_source_checks(self, input_dir: Path, checks: list[str]) -> list[dict]:
+        """See ``ProductAdapter.run_source_checks``: the folder is read, and not modified."""
+        self.validate(input_dir)
+        failures: dict[str, list[str]] = {
+            "base_model_license": [w] if (w := documentation.license_warning(read_model_card(input_dir))) else [],
+            "everything_published": sorted(
+                entry.name for entry in input_dir.iterdir()
+                if entry.name not in PUBLISHED_ENTRIES and entry.name != product.METADATA_FILENAME
+            ),
+        }
+        results = []
+        for check in checks:
+            if check not in SOURCE_CHECKS:
+                continue
+            label, _, unit, _ = SOURCE_CHECKS[check]
+            found = failures[check]
+            results.append({
+                "check": check, "label": label, "ok": not found, "total": len(found), "failures": found[:200], "truncated": len(found) > 200,
+                "message": "Passed." if not found else f"{len(found)} {unit[0] if len(found) == 1 else unit[1]} fail it.",
+                "failure_message": "What fails it.",
+            })
+        return results
 
     def completeness_data(self, input_dir: Path) -> dict:
         """See ``ProductAdapter.completeness_data``: what the metadata says and the whole model card."""

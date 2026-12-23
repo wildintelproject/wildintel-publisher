@@ -2704,6 +2704,34 @@ describe('WizardPage AI model', () => {
     await screen.findByLabelText(/^Title/)
   }
 
+  it('gives the source of a model the three steps of a dataset, and a check set to Must pass stops it', async () => {
+    mockedApi.sourceChecks.mockResolvedValue([
+      { id: 'base_model_license', label: 'The license is the one of the base model', description: 'A difference', unit: { one: 'difference', many: 'differences' }, default: 'warn' },
+      { id: 'everything_published', label: 'Everything in the folder is published', description: 'Only some entries are taken', unit: { one: 'entry', many: 'entries' }, default: 'warn' },
+    ])
+    mockedApi.runSourceChecks.mockResolvedValue({
+      results: [
+        { check: 'base_model_license', label: 'The license is the one of the base model', ok: true, message: 'Passed.', total: 0, failures: [], truncated: false, failure_message: '' },
+        { check: 'everything_published', label: 'Everything in the folder is published', ok: false, message: '1 entry fail it.', total: 1, failures: ['train.py'], truncated: false, failure_message: 'What fails it.' },
+      ],
+      report_id: null,
+    })
+    mockedApi.modelResolveSource.mockResolvedValue({ status: 'valid', workingDir: '/work/model', sourceDir: '/data/model', taskId: 't-m', error: null })
+    render(<WizardPage />)
+    await chooseProduct(/ai model/i)
+    await userEvent.type(await screen.findByLabelText('Folder, zip file or URL'), '/data/model')
+    await userEvent.click(screen.getByRole('button', { name: 'Read' }))
+    await screen.findByText(/Model read/)
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to the checks' }))
+    // Choosing Must pass for the one that fails stops the step; the Warn it has by default would let it go on.
+    await userEvent.click(within(screen.getByRole('radiogroup', { name: 'How strict: Everything in the folder is published' })).getByRole('radio', { name: 'Must pass' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Run checks' }))
+    expect(await screen.findByText(/set to Must pass/)).toBeInTheDocument()
+    expect(mockedApi.runSourceChecks).toHaveBeenCalledWith('ai_model', '/work/model', ['base_model_license', 'everything_published'], 't-m',
+                                                         { base_model_license: 'warn', everything_published: 'must' })
+    expect(screen.getByRole('button', { name: 'Continue to the metadata' })).toBeDisabled()
+  })
+
   const type = (label: RegExp | string, text: string) => userEvent.type(screen.getByLabelText(label), text)
 
   it('writes what the editor holds to model.yaml and offers the repositories that take a model', async () => {
