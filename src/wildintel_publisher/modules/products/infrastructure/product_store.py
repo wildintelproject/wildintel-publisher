@@ -36,6 +36,14 @@ class DiskProductStore(ProductStore):
             tables[key] = common.read_csv(path)[1] if path.is_file() else []
         return {"datapackage": datapackage, **tables}
 
+    def source_checks(self, product_type: str) -> list[dict]:
+        """See ``ProductStore.source_checks``."""
+        return product.get_adapter(product_type).source_checks()
+
+    def run_source_checks(self, product_type: str, input_dir: Path, checks: list[str]) -> list[dict]:
+        """See ``ProductStore.run_source_checks``."""
+        return product.get_adapter(product_type).run_source_checks(input_dir, checks)
+
     def completeness_data(self, product_type: str, input_dir: Path) -> dict:
         """See ``ProductStore.completeness_data``.
 

@@ -35,6 +35,12 @@ class YoloDeepChecksRequest(YoloStructureCheckRequest):
     strictness: Optional[dict[str, Literal["skip", "warn", "must"]]] = None
 
 
+class RunSourceChecksRequest(YoloDeepChecksRequest):
+    # Ids of the source_checks of the type to run, over the product the input_dir holds.
+    """The checks of the source step of a product to run on it."""
+    product_type: str
+
+
 class LocalSourceResolveRequest(BaseModel):
     # Raw path the user typed/picked for a local Camtrap DP source — never
     # used directly as input_dir afterwards (see CamtrapSourceService.
@@ -246,6 +252,15 @@ class DeepChecksAnswer(ExactAnswer):
     """The deeper checks and their report."""
     results: list[DeepCheckAnswer]
     report_id: str | None
+
+
+class SourceCheckAnswer(Answer):
+    """A check the source step offers."""
+    id: str
+    label: str
+    description: str
+    unit: dict[str, str]
+    default: Literal["skip", "warn", "must"]
 
 
 class OrganizationAnswer(Answer):

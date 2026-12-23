@@ -16,17 +16,21 @@ On the wizard's first screen, pick **Image Gallery**.
 
 ![Choosing the Image Gallery product type](img/web/gallery-product-type.png)
 
-## 2. Select the gallery
+## 2. Select the gallery and check it
 
-The images already exist: the app does not make them, it only reads them. You can give them as a folder or a zip file on this
-computer, or as the address of a zip (see [the layout they must have](product-image-gallery.md#2-raw-gallery-layout)). A folder
-on this computer is read where it is; for an address, the app downloads the zip into a folder of its own, and refuses an address
-that carries a user and a password.
+The images already exist: the app does not make them, it only reads them. This step has three parts, the same as for an
+[AI Dataset](guide-web-yolo.md#2-select-the-dataset-and-check-it): select the gallery, choose the checks, and read the results.
+
+### 2.1 Select the gallery
+
+You can give the images as a folder or a zip file on this computer, or as the address of a zip (see
+[the layout they must have](product-image-gallery.md#2-raw-gallery-layout)). A folder on this computer is read where it is; for an
+address, the app downloads the zip into a folder of its own, and refuses an address that carries a user and a password.
 
 Type the path or the address in the *Folder, zip file or URL* field, or use **Folder…** or **ZIP…** to choose it, and press
 **Read**. The app looks for the images, in `images/` or, if there is no such folder, anywhere in the folder; `gallery.yaml` and
 `catalog.csv` are optional. If the folder has no images, the reason is shown in red under the field. When it is read, the message
-*Images read. Go on to describe them.* appears and **Next** is enabled.
+*Images read. Go on to describe them.* appears and **Continue** is enabled.
 
 !!! note "The source is never modified"
     Your original files are never modified: the app works on a copy of `gallery.yaml` and `catalog.csv`, and the images stay
@@ -34,8 +38,35 @@ Type the path or the address in the *Folder, zip file or URL* field, or use **Fo
 
 ![Selecting the gallery](img/web/gallery-source.png)
 
-Unlike an AI Dataset, there are no checks to choose or run at this step. What is checked in `gallery.yaml` and in `catalog.csv`
-(see [Validation](product-image-gallery.md#4-validation)) is checked when they are read and as you fill in the form.
+### 2.2 Choose the checks
+
+Eight checks look over the images, `catalog.csv` and `gallery.yaml` together, and say where they contradict each other. For each
+one you choose how strict it is, as for an AI Dataset:
+
+- **Skip** does not run the check.
+- **Warn** shows the problems and lets you go on. It is the default of all eight, because the gallery can be published with them.
+- **Must pass** does not let you continue while the check fails.
+
+The checks are: every row of the catalog matches an image; every image has a row in the catalog (only when there is a catalog);
+every image has its own `image_id`; no image is there twice; every file can be read as an image; every image was taken within the
+period of acquisition; no image carries the GPS that `privacy` says is not published; and every image has the license of the
+gallery. What each one means is in [Validation](product-image-gallery.md#4-validation). What is wrong in itself (a column that is not
+known, a file named twice, a date that is not a date) is not a choice: it stops the gallery when the files are read.
+
+![Choosing the checks](img/web/gallery-source-checks.png)
+
+### 2.3 Results
+
+**Run checks** runs the ones that are not skipped, and the results appear in a table with how each one went and, for a failed
+one, how many images or rows fail it. Open a failed one to see the first of them. A failed check set to **Must pass** is shown in
+red and blocks **Continue**; one set to **Warn** is shown in amber and does not. In the example, one image carries a license
+other than the gallery's, and since that check only warns, you can go on. **Run again** repeats the checks after you correct the
+source.
+
+![The results of the checks](img/web/gallery-source-results.png)
+
+There is no report to download for a gallery yet: the same findings are listed under *Checks* at the top of `quality_report.md`
+when the record is prepared.
 
 ## 3. Describe the gallery
 

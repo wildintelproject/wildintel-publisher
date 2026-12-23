@@ -5,7 +5,7 @@ import type {
   YoloDataYamlFields, YoloDataYamlMetadata, PreviousVersion, ProductAuthor, ModelCard, GalleryCard, Completeness, ProductType,
   AppliedChanges, PublicationComparison, PublicationRecord, BackupContents, Restoration,
   Flow, FlowDecisions,
-  ConfigInfo, VersionCheck, Report, ReportSummary, StructureCheck, DeepCheckResult, GBIFInstallation, OutputMode, PublishRepoConfig, ResearchProject, S3Remote, SessionSummary,
+  ConfigInfo, VersionCheck, Report, ReportSummary, StructureCheck, DeepCheckResult, SourceCheckDef, GBIFInstallation, OutputMode, PublishRepoConfig, ResearchProject, S3Remote, SessionSummary,
 } from './types'
 import { ACCESS_REFUSED, isNotOpenedByTheApp } from './access'
 
@@ -308,6 +308,13 @@ export const api = {
     post<{ status: 'valid' | 'invalid'; workingDir: string | null; sourceDir: string; datasetDir?: string | null; taskId: string; error: string | null }>(
       '/api/image-gallery/resolve-source', { path, session_task_id: sessionTaskId },
     ),
+  // The checks the source step offers for a type of product, and running some of them over its working copy.
+  sourceChecks: (productType: string) =>
+    req<SourceCheckDef[]>(`/api/product/source-checks?product_type=${encodeURIComponent(productType)}`),
+  runSourceChecks: (productType: string, inputDir: string, checks: string[], sessionTaskId?: string, strictness?: Record<string, string>) =>
+    post<{ results: DeepCheckResult[]; report_id: string | null }>('/api/product/run-source-checks', {
+      product_type: productType, input_dir: inputDir, checks, session_task_id: sessionTaskId, strictness,
+    }),
   completeness: (path: string, productType: string) =>
     req<Completeness>(`/api/product/completeness?path=${encodeURIComponent(path)}&product_type=${encodeURIComponent(productType)}`),
   galleryCard: (path: string) =>

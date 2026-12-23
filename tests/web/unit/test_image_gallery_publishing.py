@@ -176,6 +176,39 @@ def test_the_wizard_can_ask_how_complete_a_gallery_is(tmp_path):
         assert missing.status_code == 400
 
 
+def test_the_source_step_offers_the_checks_of_a_gallery_and_runs_them(tmp_path):
+    from wildintel_publisher.web.main import app
+    folder = _write_gallery(tmp_path / "toy", privacy={"coordinates": "omitted"})
+    _image(folder / "images" / "located.jpg", gps=True)
+    (folder / "catalog.csv").write_text("filename,title\nimages/a.jpg,A\nimages/gone.jpg,Gone\n", encoding="utf-8")
+
+    with TestClient(app) as client:
+        offered = client.get("/api/product/source-checks", params={"product_type": "image_gallery"})
+        assert offered.status_code == 200, offered.text
+        ids = [c["id"] for c in offered.json()]
+        assert ids[:3] == ["catalog_rows", "catalog_coverage", "image_ids"] and "gps_privacy" in ids
+        assert all({"id", "label", "description", "unit", "default"} == set(c) for c in offered.json())
+        # A type without checks offers none, and a type that is not one is refused.
+        assert client.get("/api/product/source-checks", params={"product_type": "yolo"}).json() == []
+        assert client.get("/api/product/source-checks", params={"product_type": "nothing"}).status_code == 400
+
+        ran = client.post("/api/product/run-source-checks", json={
+            "product_type": "image_gallery", "input_dir": str(folder), "checks": ["catalog_rows", "catalog_coverage", "gps_privacy", "image_ids", "nope"],
+        })
+        assert ran.status_code == 200, ran.text
+        answers = {r["check"]: r for r in ran.json()["results"]}
+        assert list(answers) == ["catalog_rows", "catalog_coverage", "gps_privacy", "image_ids"]  # an id that is not one is left out
+        assert (answers["catalog_rows"]["ok"], answers["catalog_rows"]["failures"]) == (False, ["images/gone.jpg"])
+        assert answers["catalog_coverage"]["ok"] is False and answers["catalog_coverage"]["total"] == 2
+        assert (answers["gps_privacy"]["ok"], answers["gps_privacy"]["failures"]) == (False, ["images/located.jpg"])
+        assert answers["image_ids"]["ok"] is True and answers["image_ids"]["message"] == "Passed."
+        assert ran.json()["report_id"] is None
+
+        # A folder that is not a gallery is refused with what is wrong.
+        refused = client.post("/api/product/run-source-checks", json={"product_type": "image_gallery", "input_dir": str(tmp_path / "none"), "checks": ["catalog_rows"]})
+        assert refused.status_code == 400
+
+
 def test_the_catalog_of_the_folder_reaches_the_editor_and_what_it_writes_is_checked(tmp_path):
     from wildintel_publisher.web.main import app
     folder = _write_gallery(tmp_path / "toy")

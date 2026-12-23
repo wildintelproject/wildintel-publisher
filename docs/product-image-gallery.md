@@ -467,6 +467,10 @@ in the quality report.
 
 The warnings are listed under **Checks** at the top of `quality_report.md`, and said when preparing. The gallery is still published.
 
+In the web app these eight warnings are the checks of the second part of the source step (*Choose the checks*, then *Results*; see
+[2.2](guide-web-image-gallery.md#22-choose-the-checks)). Each one can be skipped, kept as a warning (the default) or required to pass
+before the process goes on.
+
 ### How complete the description is
 
 Besides the five required keys, the tool counts how much of the description is there, at three levels (required, recommended and
