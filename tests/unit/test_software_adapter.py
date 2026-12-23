@@ -47,10 +47,10 @@ def test_validate_passes_when_git_dir_and_citation_cff_present(tmp_path):
     _adapter().validate(root)  # must not raise
 
 
-def test_validate_fails_when_git_dir_missing(tmp_path):
+def test_validate_accepts_a_folder_with_no_git_history(tmp_path):
+    # A folder or a zip given as source has no .git: its snapshot is the version.
     root = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF, with_git_dir=False)
-    with pytest.raises(RuntimeError, match=r"\.git"):
-        _adapter().validate(root)
+    _adapter().validate(root)
 
 
 def test_validate_fails_when_citation_cff_missing(tmp_path):

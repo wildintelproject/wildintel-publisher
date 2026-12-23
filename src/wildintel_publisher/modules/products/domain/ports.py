@@ -1683,3 +1683,54 @@ class GalleryFolders(ABC):
         Returns:
             ``count``, ``size`` in bytes and ``with_gps``.
         """
+
+
+class SoftwareFolders(ABC):
+    """What a software application's folders do with a source that is not a git address: a folder or a zip."""
+
+    @abstractmethod
+    def extract_source(self, source: str, target: Path) -> Path:
+        """Extracts a zip, replacing what an earlier attempt left.
+
+        Args:
+            source: The zip file, or its address.
+            target: The folder to extract into.
+
+        Returns:
+            The folder of the application: the root of the zip or the only folder it holds, the one with ``CITATION.cff``.
+
+        Raises:
+            InvalidProduct: it is not a zip, or it holds no ``CITATION.cff``.
+        """
+
+    @abstractmethod
+    def create_working_copy(self, source: Path, target: Path) -> Path:
+        """Makes the session's own copy of the application, which the app may write to (``metadata.json``) and move to a tag.
+
+        Args:
+            source: The folder of the application.
+            target: The folder to make; what it had is replaced.
+
+        Returns:
+            ``target``.
+
+        Raises:
+            InvalidProduct: the folder has no ``CITATION.cff``.
+        """
+
+
+class SoftwareService(ABC):
+    """A software application given as a folder, a zip or the address of a zip, which is never modified: the session holds a copy."""
+
+    @abstractmethod
+    def resolve_source(self, path: str, *, task_id: str | None = None) -> Document:
+        """Makes or refreshes the working copy of an application.
+
+        Args:
+            path: A folder, a zip file or the address of a zip.
+            task_id: The session of an earlier attempt, or None.
+
+        Returns:
+            ``{"status", "workingDir", "sourceDir", "datasetDir", "taskId", "error"}``; a source that is not valid is told in
+            ``error``.
+        """

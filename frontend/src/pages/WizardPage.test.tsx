@@ -22,6 +22,7 @@ vi.mock('../api', () => ({
     yoloResolveLocalSource: vi.fn(),
     yoloStructureCheck: vi.fn(),
     modelResolveSource: vi.fn(),
+    softwareResolveSource: vi.fn(),
     modelCard: vi.fn(),
     updateModelCard: vi.fn(),
     galleryResolveSource: vi.fn(),
@@ -202,6 +203,17 @@ async function pickFolder(path: string) {
   await userEvent.click(await screen.findByRole('button', { name: 'Select folder' }))
 }
 
+/** Gives the address of a git repository as the source of a software application and goes on from it: the clone is polled every 1.5 s. */
+async function readSoftware(address = 'https://github.com/user/repo.git') {
+  await userEvent.type(await screen.findByLabelText('Import from a URL'), address)
+  vi.useFakeTimers()
+  fireEvent.click(screen.getByRole('button', { name: 'Import' }))
+  await vi.advanceTimersByTimeAsync(2000)
+  vi.useRealTimers()
+  await screen.findByText(/Application read/)
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+}
+
 /** The three steps a YOLO dataset goes through before its metadata: the folder, the checks, and their results. */
 async function passYoloFolderSteps(folder = '/data/yolo') {
   await pickFolder(folder)
@@ -286,7 +298,7 @@ describe('WizardPage', () => {
 
     expect(screen.getByText('Source: TRAPPER')).toBeInTheDocument()
     expect(screen.getByText('Source: YOLO folder, zip or URL')).toBeInTheDocument()
-    expect(screen.getByText('Source: Git repository')).toBeInTheDocument()
+    expect(screen.getByText('Source: Git repository, folder or zip')).toBeInTheDocument()
   })
 
   it('has a Back button on the first step only when there is somewhere to go back to', async () => {
@@ -1441,14 +1453,7 @@ async function reachPublishStepSoftware() {
   })
 
   await chooseProduct(/software application/i)
-  await userEvent.click(screen.getByRole('button', { name: /git repository/i }))
-  await userEvent.type(screen.getByLabelText(/git repository url/i), 'https://github.com/user/repo.git')
-  await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
-
-  vi.useFakeTimers()
-  fireEvent.click(screen.getByRole('button', { name: /^next$/i }))
-  await vi.advanceTimersByTimeAsync(2000)
-  vi.useRealTimers()
+  await readSoftware('https://github.com/user/repo.git')
 
   await answerNewDataset()
   await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
@@ -1469,14 +1474,7 @@ describe('WizardPage metadata errors', () => {
     render(<WizardPage />)
 
     await chooseProduct(/software application/i)
-    await userEvent.click(screen.getByRole('button', { name: /git repository/i }))
-    await userEvent.type(screen.getByLabelText(/git repository url/i), 'https://github.com/user/repo.git')
-    await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
-
-    vi.useFakeTimers()
-    fireEvent.click(screen.getByRole('button', { name: /^next$/i }))
-    await vi.advanceTimersByTimeAsync(2000)
-    vi.useRealTimers()
+    await readSoftware('https://github.com/user/repo.git')
 
     await answerNewDataset()
     await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
@@ -1494,14 +1492,7 @@ describe('WizardPage metadata errors', () => {
     render(<WizardPage />)
 
     await chooseProduct(/software application/i)
-    await userEvent.click(screen.getByRole('button', { name: /git repository/i }))
-    await userEvent.type(screen.getByLabelText(/git repository url/i), 'https://github.com/user/repo.git')
-    await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
-
-    vi.useFakeTimers()
-    fireEvent.click(screen.getByRole('button', { name: /^next$/i }))
-    await vi.advanceTimersByTimeAsync(2000)
-    vi.useRealTimers()
+    await readSoftware('https://github.com/user/repo.git')
 
     await answerNewDataset()
     await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
@@ -2692,6 +2683,44 @@ describe('WizardPage new version of a published product', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Read it again' }))
     await waitFor(() => expect(mockedApi.trapperStartDownload).toHaveBeenCalledWith('https://trapper.example', '', '', 7, 'd1', false, true))
+  })
+})
+
+describe('WizardPage software source', () => {
+  it('copies a folder or a zip with no git, and clones an address of a repository, from the one box that asks for it', async () => {
+    mockedApi.softwareResolveSource.mockResolvedValue({ status: 'valid', workingDir: '/work/code', sourceDir: '/data/code', taskId: 't-s', error: null })
+    mockedApi.generateProductMetadata.mockResolvedValue({
+      title: 'My Software', description: 'A software application.', version: '1.0',
+      license: { id: 'MIT', name: 'MIT', url: '' }, authors: [{ name: 'Alice', affiliation: '' }], source_snapshot: true,
+    })
+    render(<WizardPage />)
+    await chooseProduct(/software application/i)
+
+    // No card of a git repository: what is given says what it is.
+    expect(screen.queryByRole('button', { name: /git repository/i })).not.toBeInTheDocument()
+    await pickFolder('/data/code')
+    await screen.findByText(/Application read/)
+    expect(mockedApi.softwareResolveSource).toHaveBeenCalledWith('/data/code', undefined)
+    expect(mockedApi.softwareCloneStart).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await answerNewDataset()
+    await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
+
+    // A code with no history has no tag to look for: the snapshot is the version, and the step does not stop.
+    expect(await screen.findByText(/has no git history/i)).toBeInTheDocument()
+    expect(screen.queryByText(/No git tag matches/i)).not.toBeInTheDocument()
+  })
+
+  it('sends an address of a zip to be downloaded, not cloned', async () => {
+    mockedApi.softwareResolveSource.mockResolvedValue({ status: 'invalid', workingDir: null, sourceDir: 'x', taskId: 't-s', error: 'It is not a zip.' })
+    render(<WizardPage />)
+    await chooseProduct(/software application/i)
+    await userEvent.type(await screen.findByLabelText('Import from a URL'), 'https://example.org/code-1.0.zip')
+    await userEvent.click(screen.getByRole('button', { name: 'Import' }))
+
+    expect(await screen.findByText('It is not a zip.')).toBeInTheDocument()
+    expect(mockedApi.softwareResolveSource).toHaveBeenCalledWith('https://example.org/code-1.0.zip', undefined)
+    expect(mockedApi.softwareCloneStart).not.toHaveBeenCalled()
   })
 })
 

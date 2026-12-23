@@ -10,11 +10,50 @@ const btnPrimary = 'px-4 py-2 text-sm rounded bg-blue-600 text-white hover:bg-bl
 const btnOutline = 'px-4 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50'
 
 
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+/** Whether an address is that of a git repository, which is cloned, and not that of a zip, which is downloaded.
+ * What is given says which it is: an address whose path ends in .zip is a zip; ssh, git and scp-like addresses, and any other
+ * http(s) address (github.com/user/repo, with or without .git), are repositories. */
+export function isGitAddress(text: string): boolean {
+  const value = text.trim()
+  if (/^(git|ssh):\/\/\S+$/i.test(value) || /^[\w.-]+@[\w.-]+:\S+$/.test(value)) return true
+  if (!/^https?:\/\//i.test(value)) return false
+  try {
+    return !new URL(value).pathname.toLowerCase().endsWith('.zip')
+  } catch {
+    return false
+  }
+}
+
+/** Takes a software application from what is given: a repository is cloned, and a folder, a zip or the address of a zip is copied. */
+async function resolveSoftware(path: string, sessionTaskId?: string) {
+  if (!isGitAddress(path)) return api.softwareResolveSource(path, sessionTaskId)
+  const source = path.trim()
+  try {
+    const { task_id } = await api.softwareCloneStart(source)
+    for (;;) {
+      await pause(1500)
+      const status = await api.softwareCloneStatus(task_id)
+      if (status.status === 'done' && status.path) return { status: 'valid' as const, workingDir: status.path, sourceDir: source, taskId: task_id, error: null }
+      if (status.status === 'error') return { status: 'invalid' as const, workingDir: null, sourceDir: source, taskId: task_id, error: status.error ?? 'The clone failed.' }
+    }
+  } catch (e) {
+    return { status: 'invalid' as const, workingDir: null, sourceDir: source, taskId: sessionTaskId ?? '', error: e instanceof Error ? e.message : 'Could not start the clone.' }
+  }
+}
+
 const KINDS = {
   ai_model: {
     resolve: api.modelResolveSource, noun: 'model', what: 'the folder with the model', read: 'Model read. Go on to describe it.', example: '/path/to/my-model',
     notIt: 'That does not hold an AI model.',
     hint: <>It needs the weights in <code>weights/</code>. <code>model.yaml</code> and <code>additional_info/</code> are optional; nothing else is published.</>,
+  },
+  software: {
+    resolve: resolveSoftware, noun: 'application', what: 'the folder with the code', read: 'Application read. Go on to describe it.', example: '/path/to/my-code',
+    notIt: 'That does not hold a software application.',
+    address: { label: 'Import from a URL', placeholder: 'https://github.com/user/repo.git  ·  https://example.org/code.zip' },
+    hint: <>It needs a <code>CITATION.cff</code> at its root. A git repository (a folder with <code>.git</code> or an address) is published at the tag of its version; a folder or a zip with no git history is taken as the code of that version.</>,
   },
   image_gallery: {
     resolve: api.galleryResolveSource, noun: 'gallery', what: 'the folder with the images', read: 'Images read. Go on to describe them.', example: '/path/to/my-images',
@@ -85,7 +124,7 @@ function SourceFields({ source }: { source: Source }) {
   const { product, path, reading, error, read, change, resolve, choose } = source
   return (
     <>
-      <SourceSelector value={path} onType={change} onChoose={choose} busy={reading} what={product.what}>{product.hint}</SourceSelector>
+      <SourceSelector value={path} onType={change} onChoose={choose} busy={reading} what={product.what} address={'address' in product ? product.address : undefined}>{product.hint}</SourceSelector>
       {reading && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400 mt-3">Reading the {product.noun}…</p>}
       {error && <Notice kind="error" role="alert" className="mt-3">{error}</Notice>}
       {read && <Notice kind="info" role="status" className="mt-3">{product.read}</Notice>}
@@ -136,7 +175,7 @@ function ThreeSteps({ checks, ...props }: Props & { checks: CheckDef[] }) {
     <div>
       <div className="border-t border-zinc-200 dark:border-zinc-700" />
       <WizardStep n={1} title={`Select the ${product.noun}`} status={status(1)} canEdit={!reading && !running} onEdit={() => setOpen(1)}
-                  description="A folder or a zip file on this computer, or the address of a zip."
+                  description={kind === 'software' ? 'A folder or a zip file on this computer, or the address of a zip or of a git repository.' : 'A folder or a zip file on this computer, or the address of a zip.'}
                   summary={<>{name}<br />{product.read.split('.')[0]}.</>}>
         <Notice kind="info" className="mb-4">Your own files are never modified: the app works on a copy of them.</Notice>
         <SourceFields source={source} />

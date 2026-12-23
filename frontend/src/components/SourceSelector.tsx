@@ -23,6 +23,8 @@ interface Props {
   ndjson?: boolean
   /** What is looked for in a folder, said in the box: "a folder with the images". */
   what: string
+  /** The label and the example of the address field, where the address may be of something else than a zip. */
+  address?: { label: string; placeholder: string }
   /** What goes under the box. */
   children?: ReactNode
 }
@@ -31,7 +33,7 @@ interface Props {
  *
  * The box is only a frame: a browser does not tell where a dropped folder is on the disk, and the app works on paths of this computer,
  * so nothing is dropped on it. */
-export default function SourceSelector({ value, onType, onChoose, busy, ndjson = false, what, children }: Props) {
+export default function SourceSelector({ value, onType, onChoose, busy, ndjson = false, what, address: addressText, children }: Props) {
   const [picker, setPicker] = useState<'folder' | 'zip' | null>(null)
   const [browsing, setBrowsing] = useState(false)
   const [address, setAddress] = useState(isAddress(value) ? value : '')
@@ -86,9 +88,9 @@ export default function SourceSelector({ value, onType, onChoose, busy, ndjson =
         <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-700" /> or <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-700" />
       </div>
 
-      <label htmlFor="source-address" className="block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300">Import from a direct URL</label>
+      <label htmlFor="source-address" className="block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300">{addressText?.label ?? 'Import from a direct URL'}</label>
       <div className="flex gap-2">
-        <input id="source-address" type="text" className={inputClass} value={address} placeholder="https://example.com/dataset.zip"
+        <input id="source-address" type="text" className={inputClass} value={address} placeholder={addressText?.placeholder ?? 'https://example.com/dataset.zip'}
                onChange={(e) => { setAddress(e.target.value); onType(e.target.value) }}
                onKeyDown={(e) => { if (e.key === 'Enter' && address.trim()) choose(address.trim()) }} />
         <button type="button" className={btnOutline} disabled={busy || !address.trim()} onClick={() => choose(address.trim())}>Import</button>

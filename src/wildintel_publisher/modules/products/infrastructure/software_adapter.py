@@ -64,6 +64,43 @@ def _git_remote_url(input_dir: Path) -> str | None:
     return url or None
 
 
+def _has_tag(input_dir: Path, version: str) -> bool:
+    """Whether a clone has the tag of a version, as ``1.2.0`` or ``v1.2.0``; nothing is moved.
+
+    Args:
+        input_dir: The clone.
+        version: The version of ``CITATION.cff``.
+
+    Returns:
+        Whether a tag is there.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(input_dir), "tag", "--list", version, f"v{version}"], capture_output=True, text=True, timeout=10, check=True,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return bool(result.stdout.strip())
+
+
+# The checks the source step of a software application offers.
+# {id: (label, what it looks over, how failures are counted, how strict it is by default)}
+SOURCE_CHECKS: dict[str, tuple[str, str, tuple[str, str], str]] = {
+    "release_tag": (
+        "The version has a git tag", "A source taken from git is published only at the tag of its version (1.2.0 or v1.2.0). A folder or a zip with no git history has no tag: its snapshot is taken as the version",
+        ("version", "versions"), "must",
+    ),
+    "license_file": (
+        "The code has a LICENSE file", "The record says the license of the code; the text of it should travel with the code",
+        ("file", "files"), "warn",
+    ),
+    "repository_code": (
+        "CITATION.cff says where the repository is", "Without repository-code the record cannot link to the code, and its documentation link is not fixed to a version",
+        ("key", "keys"), "warn",
+    ),
+}
+
+
 def _parse_citation_cff(path: Path) -> dict:
     """Reads the metadata of a CITATION.cff.
 
@@ -133,11 +170,6 @@ class SoftwareAdapter(ProductAdapter):
 
     def validate(self, input_dir: Path) -> None:
         """See ``ProductAdapter.validate``."""
-        if not (input_dir / GIT_DIRNAME).is_dir():
-            raise InvalidProduct(
-                f"{input_dir} has no {GIT_DIRNAME}/ — a software application product must come "
-                "from a git clone."
-            )
         if not (input_dir / CITATION_CFF_FILENAME).is_file():
             raise InvalidProduct(
                 f"{input_dir} has no {CITATION_CFF_FILENAME} — a software application product must "
@@ -162,6 +194,39 @@ class SoftwareAdapter(ProductAdapter):
         if not metadata.get("repository_code") and remote and remote.startswith("http"):
             metadata["repository_code"] = remote
         return metadata
+
+    def source_checks(self) -> list[dict]:
+        """See ``ProductAdapter.source_checks``."""
+        return [
+            {"id": check, "label": label, "description": description, "unit": {"one": unit[0], "many": unit[1]}, "default": default}
+            for check, (label, description, unit, default) in SOURCE_CHECKS.items()
+        ]
+
+    def run_source_checks(self, input_dir: Path, checks: list[str]) -> list[dict]:
+        """See ``ProductAdapter.run_source_checks``: the folder is read, and no tag is checked out."""
+        self.validate(input_dir)
+        cff = _parse_citation_cff(input_dir / CITATION_CFF_FILENAME)
+        version = str(cff.get("version") or "")
+        failures: dict[str, list[str]] = {
+            # Only a source with git history has tags to look for; the snapshot of one without is the version.
+            "release_tag": [f"{version} (looked for {version} and v{version})"]
+            if version and (input_dir / GIT_DIRNAME).is_dir() and not _has_tag(input_dir, version) else [],
+            "license_file": [] if any(p.is_file() and p.name.upper().split(".")[0] in ("LICENSE", "LICENCE", "COPYING") for p in input_dir.iterdir())
+            else ["LICENSE"],
+            "repository_code": [] if cff.get("repository_code") else ["repository-code"],
+        }
+        results = []
+        for check in checks:
+            if check not in SOURCE_CHECKS:
+                continue
+            label, _, unit, _ = SOURCE_CHECKS[check]
+            found = failures[check]
+            results.append({
+                "check": check, "label": label, "ok": not found, "total": len(found), "failures": found, "truncated": False,
+                "message": "Passed." if not found else f"{len(found)} {unit[0] if len(found) == 1 else unit[1]} fail it.",
+                "failure_message": "What fails it.",
+            })
+        return results
 
     def checkout_release(self, input_dir: Path, *, version: Optional[str]) -> Optional[str]:
         """See ``ProductAdapter.checkout_release``."""

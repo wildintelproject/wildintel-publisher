@@ -303,6 +303,12 @@ export const api = {
   updateModelCard: (inputDir: string, card: ModelCard) =>
     post<{ ok: boolean }>('/api/ai-model/update-card', { input_dir: inputDir, card }),
 
+  // A software application given as a folder, a zip or the address of a zip (a git address goes through softwareCloneStart).
+  softwareResolveSource: (path: string, sessionTaskId?: string) =>
+    post<{ status: 'valid' | 'invalid'; workingDir: string | null; sourceDir: string; datasetDir?: string | null; taskId: string; error: string | null }>(
+      '/api/software/resolve-source', { path, session_task_id: sessionTaskId },
+    ),
+
   // Image gallery: the same, with gallery.yaml.
   galleryResolveSource: (path: string, sessionTaskId?: string) =>
     post<{ status: 'valid' | 'invalid'; workingDir: string | null; sourceDir: string; datasetDir?: string | null; taskId: string; error: string | null }>(

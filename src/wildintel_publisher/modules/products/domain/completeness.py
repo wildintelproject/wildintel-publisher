@@ -119,7 +119,9 @@ def evaluate(checks: list[Check], data: dict) -> list[Finding]:
         >>> [f.present for f in evaluate([Check(Level.RECOMMENDED, "keywords", "k", 3)], {"keywords": ["a", "b"]})]
         [False]
     """
-    return [Finding(c.level, c.key, c.label, _count(data, c.key) >= c.minimum) for c in checks]
+    # A snapshot of the code with no git history (a folder or a zip) has no tag to have: it is the version of its CITATION.cff.
+    snapshot = bool(data.get("source_snapshot"))
+    return [Finding(c.level, c.key, c.label, (snapshot and c.key == "release_tag") or _count(data, c.key) >= c.minimum) for c in checks]
 
 
 _REQUIRED = [Check(Level.REQUIRED, key, key) for key in REQUIRED_METADATA_FIELDS]

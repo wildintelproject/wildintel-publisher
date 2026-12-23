@@ -16,19 +16,53 @@ On the wizard's first screen, pick **Software Application**.
 
 ![Choosing the Software Application product type](img/web/software-product-type.png)
 
-## 2. Choose where it comes from
+## 2. Select the software and check it
 
-Only **Git Repository** is offered. Pick it and type the address of the repository in the *Git repository URL* field. The address
-can be `https://…`, `http://…`, `git://…`, `ssh://…` or the `git@host:path` form. If the address of the remote has a user and a token in it, they are removed before
-anything is written. Nothing is published at this point:
-**Next** clones a shallow copy into a folder of the app's own, to read its `CITATION.cff` and package it afterwards. If the clone
-fails, the message of git is shown in red under the field.
+The code already exists: the app does not produce it, it only reads it. You can give it as a folder or a zip file on this
+computer, as the address of a zip, or as the address of a git repository (see [what it can be given as](product-software.md#1-what-is-a-software-application)).
+A folder on this computer is read where it is; for an address, the app downloads or clones it into a folder of its own. This step
+has three parts: select the software, choose the checks and read their results.
+
+### 2.1 Select the software
+
+Choose it in the dashed box with **Select folder** (a folder) or **Select file** (a zip), or type an address under *Import from a URL*
+and press **Import**. The app tells what the address is from the address itself: one that ends in `.zip` is downloaded as a zip, and
+any other one (`https://github.com/user/repo`, `git@host:path`…) is cloned. The window that opens is the one of your system; where
+this computer cannot open it, the app shows its own list of folders. Dropping a folder on the box is not possible, because a browser
+does not tell where on the disk it was.
 
 !!! note "The source is never modified"
-    Your repository is never modified: the app works on its own clone. What you write in the next steps is saved in the
-    metadata of this publication, not in the repository.
+    Your folder, your zip and your repository are never modified: the app works on a copy, or on its own clone. What you write in the
+    next steps is saved in the metadata of this publication, not in the source. If the address of a repository has a user and a
+    token in it, they are removed before anything is written.
 
-![Choosing where it comes from](img/web/software-source.png)
+The app reads the source as soon as it is chosen: it needs `CITATION.cff` at the root (a zip may hold it inside its only folder). If
+the clone or the download fails, or there is no `CITATION.cff`, the reason is shown in red under the box.
+
+![Selecting the software](img/web/software-source.png)
+
+### 2.2 Choose the checks
+
+Three checks over the code, each one set to **Skip**, **Warn** or **Must pass** (see
+[Source checks](product-software.md#source-checks) for what each one looks at). All of them start as in the table; change any of
+them before running the checks.
+
+| Check | Default |
+|---|---|
+| The version has a git tag | Must pass |
+| The code has a LICENSE file | Warn |
+| CITATION.cff says where the repository is | Warn |
+
+A folder or a zip with no git history has no tag, so the first one passes for it: its snapshot is taken as the code of the version in
+its `CITATION.cff`.
+
+![Choosing the checks](img/web/software-source-checks.png)
+
+### 2.3 Results
+
+How each check went, with what failed it. **Continue** goes on to the next step.
+
+![The results of the checks](img/web/software-source-results.png)
 
 ## 3. Is it new or a new version?
 
@@ -56,17 +90,18 @@ forms are pre-filled with the record to create the new version from. For a **new
 
 ## 4. Confirm the package and describe the software
 
-The **Package** step shows *Package downloaded* with the folder where the clone lives (**Open folder** opens it). Then it shows a
+The **Package** step shows *Package ready* with the folder the app works in (**Open folder** opens it). Then it shows a
 summary card with the title, version, license, authors and home page that the app read from `CITATION.cff` (see
 [its keys](product-software.md#31-the-citationcff-file)). If something required (title, description, version, license, authors)
 is missing, a form asks for exactly that.
 
-Before this screen is drawn, the wizard has already tried to switch the clone to the git tag with the name of the `version` of
+When the source has git history, before this screen is drawn the wizard has already tried to switch the clone to the git tag with the name of the `version` of
 `CITATION.cff` (`1.2.0`, then `v1.2.0`), so that what is published matches the cited release rather than whatever commit was at
 the tip of the default branch. The result is shown under the card: a green *Checked out tag …* if one matched, or a red message
 if none did. A software application is published **only at the tag of its version**, so without one the **Next** button stays
 disabled: tag the release in the repository, change the version of `CITATION.cff` if it is wrong, and read the repository again
-(see [the git tag](product-software.md#the-git-tag)).
+(see [the git tag](product-software.md#the-git-tag)). A folder or a zip with no git history has no tag to look for: the card says
+*This code has no git history*, that it is taken as the code of the version in its `CITATION.cff`, and the step does not stop.
 
 Below it, **Describe the software** is an editor in three tabs. The open tab is joined to its panel and says where you are; each
 tab shows a tick when what it requires is there, or how many fields are filled. Each field is explained, with its example, in

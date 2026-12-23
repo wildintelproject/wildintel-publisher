@@ -24,6 +24,7 @@ from wildintel_publisher.entrypoints.wiring.publishing import PublishingProvider
 from wildintel_publisher.entrypoints.wiring.products import (
     ProductsProvider,
     build_galleries,
+    build_software,
     build_models,
     build_product_metadata,
     build_yolo,
@@ -36,5 +37,5 @@ from wildintel_publisher.entrypoints.wiring.flows import FlowsProvider, build_fl
 from wildintel_publisher.entrypoints.wiring.files import FilesProvider, build_files
 from wildintel_publisher.entrypoints.wiring.updates import UpdatesProvider, build_updates
 
-__all__ = ["FilesProvider", "build_files", "UpdatesProvider", "build_updates", "FlowsProvider", "build_flows", "BackupProvider", "build_backup", "ProductsProvider", "build_product_metadata", "build_yolo", "build_models", "build_galleries", "PublicationsProvider", "build_publications", "build_agouti", "PublishingProvider", "build_publishing", "B2ShareProvider", "build_b2share", "ZenodoProvider", "build_zenodo", "HFHProvider", "build_hfh", "SourcesProvider", "build_camtrap_source", "build_software_source", "build_trapper", "GBIFProvider", "build_gbif", "ReportsProvider", "S3Provider", "SessionsProvider", "SettingsProvider", "build_reports", "build_s3", "build_sessions",
+__all__ = ["FilesProvider", "build_files", "UpdatesProvider", "build_updates", "FlowsProvider", "build_flows", "BackupProvider", "build_backup", "ProductsProvider", "build_product_metadata", "build_yolo", "build_models", "build_galleries", "build_software", "PublicationsProvider", "build_publications", "build_agouti", "PublishingProvider", "build_publishing", "B2ShareProvider", "build_b2share", "ZenodoProvider", "build_zenodo", "HFHProvider", "build_hfh", "SourcesProvider", "build_camtrap_source", "build_software_source", "build_trapper", "GBIFProvider", "build_gbif", "ReportsProvider", "S3Provider", "SessionsProvider", "SettingsProvider", "build_reports", "build_s3", "build_sessions",
            "build_settings", "make_app_container"]
