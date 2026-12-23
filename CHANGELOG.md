@@ -48,6 +48,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 - The README of an AI Dataset thanks for fieldwork, collection and annotation only if the dataset declares them.
 
 ### Changed
+- The source step of an AI Model has the same three steps as an AI Dataset, with its two warnings (the license of the base model, and what the folder holds that is not published) as the checks ([#241](https://github.com/wildintelproject/wildintel-publisher/issues/241))
 - The source step of an Image Gallery has the same three steps as an AI Dataset: *Select the gallery*, *Choose the checks* (Skip, Warn or Must pass) and *Results*. Its eight warnings between the images, `catalog.csv` and `gallery.yaml` are the checks; a type without checks keeps its one screen. New `GET /api/product/source-checks` and `POST /api/product/run-source-checks` ([#241](https://github.com/wildintelproject/wildintel-publisher/issues/241))
 - The steps *Choose the checks* and *Results* of the source of an AI Dataset are components of their own (`ChecksSteps`), so that the other products can have the same three steps; the AI Dataset behaves as before ([#241](https://github.com/wildintelproject/wildintel-publisher/issues/241))
 - AI Dataset: the README shows the `limitations` of the dataset in its limitations section, before the general reminder (#201).

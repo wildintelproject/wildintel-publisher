@@ -149,7 +149,13 @@ async function walk(browser) {
   await click(page, /^read$/i)
   await page.getByText('Model read.').waitFor()
   await shot(page, 'model-source.png')
-  await click(page, /^next$/i)
+  await click(page, /continue to the checks/i)
+  await page.getByRole('button', { name: /run checks/i }).waitFor()
+  await shot(page, 'model-source-checks.png')
+  await click(page, /run checks/i)
+  await page.getByText('Checks passed').waitFor()
+  await shot(page, 'model-source-results.png')
+  await click(page, /continue to the metadata/i)
 
   // 3. Metadata: new dataset, then the form in four sections
   await page.getByText('New dataset', { exact: true }).click()

@@ -618,6 +618,10 @@ The model is validated before anything is published. Errors stop the process; wa
 | The license of the weights is not the one of the `base_model` | warning |
 | Entries in the folder that are not published | warning, naming them |
 
+In the web app the last two warnings are the checks of the second part of the source step (see
+[2.2](guide-web-ai-model.md#22-choose-the-checks)): each can be skipped, kept as a warning (the default) or required to pass before
+the process goes on.
+
 ### How complete the description is
 
 Besides the five required keys, the tool counts how much of the description is there, at three levels (required, recommended

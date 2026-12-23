@@ -16,16 +16,24 @@ On the wizard's first screen, pick **AI Model**.
 
 ![Choosing the AI Model product type](img/web/model-product-type.png)
 
-## 2. Select the model
+## 2. Select the model and check it
 
-The model already exists: the app does not train it, it only reads it. You can give it as a folder or a zip file on this
-computer, or as the address of a zip (see [the layout it must have](product-ai-model.md#2-raw-model-layout)). A folder on
-this computer is read where it is; for an address, the app downloads the zip into a folder of its own, and refuses an
-address that carries a user and a password.
+The model already exists: the app does not train it, it only reads it. This step has three parts, the same as for an
+[AI Dataset](guide-web-yolo.md#2-select-the-dataset-and-check-it): select the model, choose the checks, and read the results.
+
+### 2.1 Select the model
+
+You can give the model as a folder or a zip file on this computer, or as the address of a zip (see
+[the layout it must have](product-ai-model.md#2-raw-model-layout)). A folder on this computer is read where it is; for an
+address, the app downloads the zip into a folder of its own, and refuses an address that carries a user and a password.
 
 Type the path or the address in the *Folder, zip file or URL* field, or use **Folder…** or **ZIP…** to choose it, and press
 **Read**. The app looks for the weights in `weights/`; `model.yaml` and `additional_info/` are optional, and nothing else is
-published. When it is read, the message *Model read. Go on to describe it.* appears and **Next** is enabled.
+published. When it is read, the message *Model read. Go on to describe it.* appears and **Continue** is enabled.
+
+!!! note "The source is never modified"
+    Your original files are never modified: the app works on a copy of `model.yaml` and links the weights from where they
+    are. What you write in the next step is saved to that copy, not to your folder.
 
 ![Selecting the model](img/web/model-source.png)
 
@@ -38,18 +46,38 @@ own, and it refuses an address with a user and a password in it.
 
 ![The address of a zip](img/web/model-source-address.png)
 
-If what you give does not hold a model, the reason is shown in red under the field, and **Next** stays disabled. A folder with
-no files in `weights/` is the usual case:
+If what you give does not hold a model, the reason is shown in red under the field, and **Continue** stays disabled. A folder
+with no files in `weights/` is the usual case:
 
 ![What is not a model](img/web/model-source-error.png)
 
-!!! note "The source is never modified"
-    Your original files are never modified: the app works on a copy of `model.yaml` and links the weights from where they
-    are. What you write in the next step is saved to that copy, not to your folder.
+### 2.2 Choose the checks
 
-Unlike an AI Dataset, there are no checks to choose or run: the weights are never opened, so there is nothing in them to
-check. What is checked in `model.yaml` (see [Validation](product-ai-model.md#4-validation)) is checked as you fill in the
-form and when you leave it.
+Two checks look over the folder, and say what the tool would otherwise only have said on the console when preparing the record.
+For each one you choose how strict it is, as for an AI Dataset:
+
+- **Skip** does not run the check.
+- **Warn** shows the problems and lets you go on. It is the default of both, because the model can be published with them.
+- **Must pass** does not let you continue while the check fails.
+
+The checks are: the license of the model is the one of its `base_model` (a model trained from another may only be published
+under terms its base allows; the tool cannot know them, so it only points at a difference), and everything in the folder is
+published (only `model.yaml`, `weights/` and `additional_info/` are taken: anything else, such as source code, is left out and named).
+What is wrong in itself, such as a `model.yaml` with a key that is not listed or a folder with no weights, is not a choice: it
+stops the model when it is read. The weights are never opened, so there is nothing in them to check. See
+[Validation](product-ai-model.md#4-validation).
+
+![Choosing the checks](img/web/model-source-checks.png)
+
+### 2.3 Results
+
+**Run checks** runs the ones that are not skipped, and the results appear in a table with how each one went. Open a failed one to
+see what fails it. A failed check set to **Must pass** is shown in red and blocks **Continue**; one set to **Warn** is shown in
+amber and does not. In the example, both pass. **Run again** repeats the checks after you correct the source.
+
+![The results of the checks](img/web/model-source-results.png)
+
+There is no report to download for a model yet.
 
 ## 3. Describe the model
 
