@@ -1747,13 +1747,52 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-select-the-gallery" class="md-nav__link">
+  <a href="#2-select-the-gallery-and-check-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Select the gallery
+        2. Select the gallery and check it
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="2. Select the gallery and check it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-select-the-gallery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Select the gallery
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-choose-the-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Choose the checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Results
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2173,13 +2212,52 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-select-the-gallery" class="md-nav__link">
+  <a href="#2-select-the-gallery-and-check-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Select the gallery
+        2. Select the gallery and check it
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="2. Select the gallery and check it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-select-the-gallery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Select the gallery
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-choose-the-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Choose the checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Results
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2336,23 +2414,46 @@ published until the very last button of the last step.</p>
 <h2 id="1-choose-what-to-publish">1. Choose what to publish</h2>
 <p>On the wizard's first screen, pick <strong>Image Gallery</strong>.</p>
 <p><img alt="Choosing the Image Gallery product type" src="../../img/web/gallery-product-type.png" /></p>
-<h2 id="2-select-the-gallery">2. Select the gallery</h2>
-<p>The images already exist: the app does not make them, it only reads them. You can give them as a folder or a zip file on this
-computer, or as the address of a zip (see <a href="../product-image-gallery/#2-raw-gallery-layout">the layout they must have</a>). A folder
-on this computer is read where it is; for an address, the app downloads the zip into a folder of its own, and refuses an address
-that carries a user and a password.</p>
+<h2 id="2-select-the-gallery-and-check-it">2. Select the gallery and check it</h2>
+<p>The images already exist: the app does not make them, it only reads them. This step has three parts, the same as for an
+<a href="../guide-web-yolo/#2-select-the-dataset-and-check-it">AI Dataset</a>: select the gallery, choose the checks, and read the results.</p>
+<h3 id="21-select-the-gallery">2.1 Select the gallery</h3>
+<p>You can give the images as a folder or a zip file on this computer, or as the address of a zip (see
+<a href="../product-image-gallery/#2-raw-gallery-layout">the layout they must have</a>). A folder on this computer is read where it is; for an
+address, the app downloads the zip into a folder of its own, and refuses an address that carries a user and a password.</p>
 <p>Type the path or the address in the <em>Folder, zip file or URL</em> field, or use <strong>Folder…</strong> or <strong>ZIP…</strong> to choose it, and press
 <strong>Read</strong>. The app looks for the images, in <code>images/</code> or, if there is no such folder, anywhere in the folder; <code>gallery.yaml</code> and
 <code>catalog.csv</code> are optional. If the folder has no images, the reason is shown in red under the field. When it is read, the message
-<em>Images read. Go on to describe them.</em> appears and <strong>Next</strong> is enabled.</p>
+<em>Images read. Go on to describe them.</em> appears and <strong>Continue</strong> is enabled.</p>
 <div class="admonition note">
 <p class="admonition-title">The source is never modified</p>
 <p>Your original files are never modified: the app works on a copy of <code>gallery.yaml</code> and <code>catalog.csv</code>, and the images stay
 where they are. What you write in the next step is saved to that copy, not to your folder.</p>
 </div>
 <p><img alt="Selecting the gallery" src="../../img/web/gallery-source.png" /></p>
-<p>Unlike an AI Dataset, there are no checks to choose or run at this step. What is checked in <code>gallery.yaml</code> and in <code>catalog.csv</code>
-(see <a href="../product-image-gallery/#4-validation">Validation</a>) is checked when they are read and as you fill in the form.</p>
+<h3 id="22-choose-the-checks">2.2 Choose the checks</h3>
+<p>Eight checks look over the images, <code>catalog.csv</code> and <code>gallery.yaml</code> together, and say where they contradict each other. For each
+one you choose how strict it is, as for an AI Dataset:</p>
+<ul>
+<li><strong>Skip</strong> does not run the check.</li>
+<li><strong>Warn</strong> shows the problems and lets you go on. It is the default of all eight, because the gallery can be published with them.</li>
+<li><strong>Must pass</strong> does not let you continue while the check fails.</li>
+</ul>
+<p>The checks are: every row of the catalog matches an image; every image has a row in the catalog (only when there is a catalog);
+every image has its own <code>image_id</code>; no image is there twice; every file can be read as an image; every image was taken within the
+period of acquisition; no image carries the GPS that <code>privacy</code> says is not published; and every image has the license of the
+gallery. What each one means is in <a href="../product-image-gallery/#4-validation">Validation</a>. What is wrong in itself (a column that is not
+known, a file named twice, a date that is not a date) is not a choice: it stops the gallery when the files are read.</p>
+<p><img alt="Choosing the checks" src="../../img/web/gallery-source-checks.png" /></p>
+<h3 id="23-results">2.3 Results</h3>
+<p><strong>Run checks</strong> runs the ones that are not skipped, and the results appear in a table with how each one went and, for a failed
+one, how many images or rows fail it. Open a failed one to see the first of them. A failed check set to <strong>Must pass</strong> is shown in
+red and blocks <strong>Continue</strong>; one set to <strong>Warn</strong> is shown in amber and does not. In the example, one image carries a license
+other than the gallery's, and since that check only warns, you can go on. <strong>Run again</strong> repeats the checks after you correct the
+source.</p>
+<p><img alt="The results of the checks" src="../../img/web/gallery-source-results.png" /></p>
+<p>There is no report to download for a gallery yet: the same findings are listed under <em>Checks</em> at the top of <code>quality_report.md</code>
+when the record is prepared.</p>
 <h2 id="3-describe-the-gallery">3. Describe the gallery</h2>
 <p>The metadata step has two parts, one after the other: <strong>1. What are you publishing?</strong> and <strong>Describe your gallery</strong>. For a new
 version of a gallery there is one more in between, <strong>Find the previous publication</strong>. Each part stays locked until the one
