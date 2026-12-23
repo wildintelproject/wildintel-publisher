@@ -1224,6 +1224,44 @@ describe('WizardPage contributors editor', () => {
     }), 'local-session'))
   })
 
+  it('asks for the given and the family names of an author, and sends them with the contributor', async () => {
+    mockedApi.datapackageFields.mockResolvedValue({
+      name: null, title: null, description: null, version: null, homepage: null,
+      contributors: [
+        { title: 'Alice', role: 'contact' },
+        { title: 'Bob Roe', role: 'contributor' },
+      ],
+    })
+    mockedApi.generateProductMetadata.mockResolvedValue({
+      title: 'My Camtrap DP', description: 'A local package.', version: '1.0',
+      license: { id: 'CC-BY-4.0', name: 'CC BY 4.0', url: '' },
+      authors: [{ name: 'Bob Roe', affiliation: '' }],
+    })
+    render(<WizardPage />)
+    await chooseProduct(/camtrap dp/i)
+    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
+    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
+    await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
+    await answerNewDataset()
+
+    await screen.findByText('Bob Roe')
+    expect(screen.queryByLabelText('Given names of Alice')).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Given names of Bob Roe'), 'Bob')
+    expect(screen.getByRole('alert')).toHaveTextContent(/Both are needed/)
+    await userEvent.type(screen.getByLabelText('Family names of Bob Roe'), 'Roe')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
+
+    await waitFor(() => expect(mockedApi.updateDatapackageFields).toHaveBeenCalledWith('/data/camtrapdp', expect.objectContaining({
+      contributors: expect.arrayContaining([
+        { title: 'Alice', role: 'contact' },
+        { title: 'Bob Roe', role: 'contributor', givenName: 'Bob', familyName: 'Roe' },
+      ]),
+    }), 'local-session'))
+  })
+
   it('demotes any other publisher/rightsHolder from the source, and pre-selects a matching known rights holder', async () => {
     mockedApi.datapackageFields.mockResolvedValue({
       name: null, title: null, description: null, version: null, homepage: null,
