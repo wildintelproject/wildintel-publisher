@@ -2141,14 +2141,21 @@ this computer is read where it is; for an address, the app downloads the zip int
 address that carries a user and a password.</p>
 <p>Type the path or the address in the <em>Folder, zip file or URL</em> field, or use <strong>Folder…</strong> or <strong>ZIP…</strong> to choose it, and press
 <strong>Read</strong>. The app looks for the weights in <code>weights/</code>; <code>model.yaml</code> and <code>additional_info/</code> are optional, and nothing else is
-published. If the folder does not hold a model, the reason is shown in red under the field. When it is read, the message
-<em>Model read. Go on to describe it.</em> appears and <strong>Next</strong> is enabled.</p>
+published. When it is read, the message <em>Model read. Go on to describe it.</em> appears and <strong>Next</strong> is enabled.</p>
+<p><img alt="Selecting the model" src="../img/web/model-source.png" /></p>
+<p>The same field takes a zip file, with the weights in <code>weights/</code> at its root or inside the only folder it holds:</p>
+<p><img alt="A zip file" src="../img/web/model-source-zip.png" /></p>
+<p>and the address of a zip: a direct link that serves the zip itself, not a web page. The app downloads it into a folder of its
+own, and it refuses an address with a user and a password in it.</p>
+<p><img alt="The address of a zip" src="../img/web/model-source-address.png" /></p>
+<p>If what you give does not hold a model, the reason is shown in red under the field, and <strong>Next</strong> stays disabled. A folder with
+no files in <code>weights/</code> is the usual case:</p>
+<p><img alt="What is not a model" src="../img/web/model-source-error.png" /></p>
 <div class="admonition note">
 <p class="admonition-title">The source is never modified</p>
 <p>Your original files are never modified: the app works on a copy of <code>model.yaml</code> and links the weights from where they
 are. What you write in the next step is saved to that copy, not to your folder.</p>
 </div>
-<p><img alt="Selecting the model" src="../img/web/model-source.png" /></p>
 <p>Unlike an AI Dataset, there are no checks to choose or run: the weights are never opened, so there is nothing in them to
 check. What is checked in <code>model.yaml</code> (see <a href="../product-ai-model/#4-validation">Validation</a>) is checked as you fill in the
 form and when you leave it.</p>
@@ -2201,9 +2208,11 @@ filled in for the rest. Each field is explained, with its example, in <a href=".
 <p><img alt="Overview &amp; Core" src="../img/web/model-describe-overview.png" /></p>
 </li>
 <li>
-<p><strong>Credits &amp; Rights:</strong> the <a href="../product-ai-model/#authors">authors</a>, each with a name, an affiliation, an ORCID and the ROR
-   of the affiliation (<strong>+ Add an author</strong> adds a row and <strong>Remove</strong> takes one out), and the
-   <a href="../product-ai-model/#contact">contact</a> (name and email).</p>
+<p><strong>Credits &amp; Rights:</strong> the <a href="../product-ai-model/#authors">authors</a>, each with its given names and its family names apart, an
+   affiliation, an ORCID and the ROR of the affiliation (<strong>+ Add an author</strong> adds a row and <strong>Remove</strong> takes one out), and the
+   <a href="../product-ai-model/#contact">contact</a> (name and email). The name is written from the given and the family names (<code>Ana María
+   López Pérez</code>), and the repositories and the citation use the two parts. An author that <code>model.yaml</code> gives as a single name
+   is kept as it is until you fill in both fields, and the editor says so.</p>
 <p><img alt="Credits &amp; Rights" src="../img/web/model-describe-credits.png" /></p>
 </li>
 <li>
@@ -2225,7 +2234,10 @@ filled in for the rest. Each field is explained, with its example, in <a href=".
 </ol>
 <p>A field that is wrong is marked, with what is expected: a metric must be written as <code>name: value</code>, the training dataset must be
 a DOI or a web address, the link to the code and the address of the base model must be web addresses, the contact email must
-be an email, and each grant needs the DOI of its funder and its code.</p>
+be an email, and each grant needs the DOI of its funder and its code. An author needs both its given names and its family
+names, or neither of the two if <code>model.yaml</code> gives it as a single name.</p>
+<p><img alt="An author with only one of the two names" src="../img/web/model-error-author.png" /></p>
+<p><img alt="A link to the code that is not a web address" src="../img/web/model-error-field.png" /></p>
 <p>The <strong>Continue</strong> button, at the bottom, leaves the step: it waits until what is required is there (a title, a description, a
 version newer than the last published one, a license and at least one author with a name) and nothing is marked as wrong. It saves
 the description to the working copy and goes straight on to choosing the repositories. <strong>Back</strong> returns to the part before it.</p>
