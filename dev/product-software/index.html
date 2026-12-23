@@ -3313,9 +3313,9 @@ per-repository guides it links to) for how the publishing process itself works.<
 <h2 id="1-what-is-a-software-application">1. What is a software application</h2>
 <p>A software application is source code that lives in its own git repository — a WildINTEL tool, script, or library that is worth
 archiving as its own citable artifact, separately from any dataset it might produce or consume.</p>
-<p>It is given as the address of a git repository (an <code>https://</code> address, or a <code>file://</code> one for a repository on this computer). The
-web app clones a shallow copy into a folder of its own before anything else happens; the command line reads a folder that is
-already a clone.</p>
+<p>It is given to the web app as the address of a git repository (<code>https://…</code>, <code>http://…</code>, <code>git://…</code>, <code>ssh://…</code> or the <code>git@host:path</code>
+form), and the web app clones a shallow copy into a folder of its own before anything else happens. The command line reads a
+folder that is already a clone.</p>
 <div class="admonition note">
 <p class="admonition-title">The source is never modified</p>
 <p>Your repository is never modified: the app works on its own clone. If the address of the remote carries a user and a token,
@@ -3335,8 +3335,9 @@ they are removed before anything is written. What you write in the editor is not
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>└── ...                  the rest of the files of the repository
 </code></pre></div>
 <p><code>CITATION.cff</code> is explained in <a href="#31-the-citationcff-file">3.1</a>, <code>codemeta.json</code> in <a href="#32-the-codemetajson-file">3.2</a> and
-<code>software.yaml</code> in <a href="#33-the-softwareyaml-file">3.3</a>; a repository with the three is <code>examples/software/full</code> (the
-<code>examples/software/make_repos.py</code> script makes a git repository of each example, tagged with its version).</p>
+<code>software.yaml</code> in <a href="#33-the-softwareyaml-file">3.3</a>; a repository with the first and the last is <code>examples/software/full</code>, and <code>codemeta.json</code> is optional (a repository may have one; it
+is read for the technical data it says). The <code>examples/software/make_repos.py</code> script makes a git repository of each example, tagged
+with its version.</p>
 <h3 id="the-git-tag">The git tag</h3>
 <p>A software application is published <strong>only at the git tag of its version</strong>. The initial clone fetches the tip of the default
 branch, but once the <code>version</code> of <code>CITATION.cff</code> is known the clone is switched to the tag with that name (<code>1.2.0</code> or <code>v1.2.0</code>,
@@ -3353,8 +3354,8 @@ clone was switched to.</p>
 <p>Three sources are read. When two say the same thing, <code>software.yaml</code> wins over <code>CITATION.cff</code>, and this over <code>codemeta.json</code>.</p>
 <h3 id="31-the-citationcff-file">3.1 The <code>CITATION.cff</code> file</h3>
 <p><code>CITATION.cff</code> is <strong>required</strong>: a file at the root of the repository, in the <a href="https://citation-file-format.github.io/">Citation File Format</a>
-that GitHub, Zenodo and Zotero read. It is the sole source of the five things a software needs to be published (its <strong>required</strong>
-keys are the first five below), and it supplies others. Next is the <code>CITATION.cff</code> of <code>examples/software/full</code>:</p>
+that GitHub, Zenodo and Zotero read. It is the default source of the five things a software needs to be published (its <strong>required</strong>
+keys are the first five below), and it supplies others; <a href="#33-the-softwareyaml-file"><code>software.yaml</code></a> can replace them. Next is the <code>CITATION.cff</code> of <code>examples/software/full</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">cff-version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.2.0</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">If you use this software, please cite it as below.</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Example Shape Counter</span>
@@ -3390,7 +3391,7 @@ keys are the first five below), and it supplies others. Next is the <code>CITATI
 tag</a>). It is also the version of the record; when you publish a new version of a software already published, the
 wizard refuses a version that is not newer than the last one.</p>
 <h4 id="license"><code>license</code></h4>
-<p><strong>Required.</strong> An <a href="https://spdx.org/licenses/">SPDX</a> identifier (<code>MIT</code>, <code>Apache-2.0</code>, <code>AGPL-3.0</code>), as text (the first, if it is a list). It is the license of the
+<p><strong>Required.</strong> An <a href="https://spdx.org/licenses/">SPDX</a> identifier (<code>MIT</code>, <code>Apache-2.0</code>, <code>AGPL-3.0-or-later</code>), as text (the first, if it is a list). It is the license of the
 record and of the generated <code>LICENSE</code>.</p>
 <h4 id="authors"><code>authors</code></h4>
 <p><strong>Required</strong>, at least one. A list; each is a <em>person</em>, with <code>given-names</code> and <code>family-names</code> (they are read as one name), or an <em>entity</em> (an
@@ -3398,7 +3399,9 @@ organization), with just a <code>name</code>. They can have an <code>affiliation
 <a href="#authors-1"><code>authors</code></a>) to add the ROR of the affiliation.</p>
 <h4 id="repository-code-url"><code>repository-code</code>, <code>url</code></h4>
 <p>The address of the code and of the home page. The first is the homepage of the record, and the repository the record is related
-to; without it, the home page is <code>url</code> and, without that too, the address of the remote of the clone (without credentials).</p>
+to; without it, the home page is <code>url</code> and, without that too, the address of the remote of the clone (without credentials). That
+home page is also the <code>url</code> of <code>codemeta.json</code>, so a <code>url</code> that differs from <code>repository-code</code> is not carried over while there is a
+<code>repository-code</code>.</p>
 <h4 id="keywords"><code>keywords</code></h4>
 <p>A list of words. They go to the record and to <code>codemeta.json</code>.</p>
 <h4 id="contact"><code>contact</code></h4>
@@ -3408,7 +3411,7 @@ to; without it, the home page is <code>url</code> and, without that too, the add
 publication; one of another type with a DOI is a publication of the record. A dependency is better said in
 <a href="#related_works"><code>related_works</code></a> with the relation <code>requires</code>.</p>
 <h4 id="date-released"><code>date-released</code></h4>
-<p>Not used: the record takes the day it was published.</p>
+<p>Not used as it is: the record, and the <code>CITATION.cff</code> and <code>preferred-citation</code> that are generated, take the day it was published.</p>
 <h3 id="32-the-codemetajson-file">3.2 The <code>codemeta.json</code> file</h3>
 <p>Optional. A <a href="https://codemeta.github.io/">CodeMeta</a> file at the root of the repository. These of its terms are read (they are the
 lowest priority): <code>programmingLanguage</code>, <code>operatingSystem</code>, <code>softwareRequirements</code>, <code>keywords</code>, <code>issueTracker</code> and
@@ -3442,28 +3445,29 @@ that is not listed here is <strong>refused</strong>, so that a misspelt one is n
 <a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="w">  </span><span class="no">shape-counter drawing.png</span>
 <a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="nt">contributing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Open an issue first; pull requests are welcome.</span>
 <a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="nt">authors</span><span class="p">:</span>
-<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jane Researcher</span>
-<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="w">    </span><span class="nt">affiliation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WildINTEL Example Institute</span>
-<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="w">    </span><span class="nt">orcid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0000-0002-1825-0097</span>
-<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="w">    </span><span class="nt">ror</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://ror.org/03a1kt624</span>
-<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a><span class="nt">contact</span><span class="p">:</span>
-<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jane Researcher</span>
-<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="w">  </span><span class="nt">email</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">jane.researcher@example.org</span>
-<a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a><span class="nt">contributors</span><span class="p">:</span>
-<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WildINTEL Example Institute</span>
-<a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RightsHolder</span>
-<a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jane Researcher</span>
-<a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ProjectLeader</span>
-<a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a><span class="w">    </span><span class="nt">affiliation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WildINTEL Example Institute</span>
-<a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a><span class="nt">grants</span><span class="p">:</span>
-<a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">funder_doi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.13039/501100000780</span>
-<a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a><span class="w">    </span><span class="nt">code</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;101052342&#39;</span>
-<a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a><span class="w">    </span><span class="nt">funder</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">European Commission</span>
-<a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a><span class="w">    </span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WildINTEL</span>
-<a id="__codelineno-2-42" name="__codelineno-2-42" href="#__codelineno-2-42"></a><span class="nt">related_works</span><span class="p">:</span>
-<a id="__codelineno-2-43" name="__codelineno-2-43" href="#__codelineno-2-43"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">identifier</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.5072/zenodo.668896</span>
-<a id="__codelineno-2-44" name="__codelineno-2-44" href="#__codelineno-2-44"></a><span class="w">    </span><span class="nt">relation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">isSupplementedBy</span>
-<a id="__codelineno-2-45" name="__codelineno-2-45" href="#__codelineno-2-45"></a><span class="w">    </span><span class="nt">resource_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model</span>
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">given_names</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jane</span>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="w">    </span><span class="nt">family_names</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Researcher</span>
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="w">    </span><span class="nt">affiliation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WildINTEL Example Institute</span>
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="w">    </span><span class="nt">orcid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0000-0002-1825-0097</span>
+<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a><span class="w">    </span><span class="nt">ror</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://ror.org/03a1kt624</span>
+<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="nt">contact</span><span class="p">:</span>
+<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jane Researcher</span>
+<a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a><span class="w">  </span><span class="nt">email</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">jane.researcher@example.org</span>
+<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a><span class="nt">contributors</span><span class="p">:</span>
+<a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WildINTEL Example Institute</span>
+<a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RightsHolder</span>
+<a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Jane Researcher</span>
+<a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ProjectLeader</span>
+<a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a><span class="w">    </span><span class="nt">affiliation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WildINTEL Example Institute</span>
+<a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a><span class="nt">grants</span><span class="p">:</span>
+<a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">funder_doi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.13039/501100000780</span>
+<a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a><span class="w">    </span><span class="nt">code</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;101052342&#39;</span>
+<a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a><span class="w">    </span><span class="nt">funder</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">European Commission</span>
+<a id="__codelineno-2-42" name="__codelineno-2-42" href="#__codelineno-2-42"></a><span class="w">    </span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">WildINTEL</span>
+<a id="__codelineno-2-43" name="__codelineno-2-43" href="#__codelineno-2-43"></a><span class="nt">related_works</span><span class="p">:</span>
+<a id="__codelineno-2-44" name="__codelineno-2-44" href="#__codelineno-2-44"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">identifier</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.5072/zenodo.668896</span>
+<a id="__codelineno-2-45" name="__codelineno-2-45" href="#__codelineno-2-45"></a><span class="w">    </span><span class="nt">relation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">isSupplementedBy</span>
+<a id="__codelineno-2-46" name="__codelineno-2-46" href="#__codelineno-2-46"></a><span class="w">    </span><span class="nt">resource_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model</span>
 </code></pre></div>
 <p>The keys are grouped as follows:</p>
 <table>
@@ -3509,8 +3513,9 @@ the organization, not of the person). Each has a <code>name</code> (or <code>giv
 language of the record.</p>
 <h4 id="documentation_url"><code>documentation_url</code></h4>
 <p>The address of the documentation. It is in the <em>Technical details</em> of the README, and the record <em>is documented by</em> it. An address on a branch (<code>.../tree/main/docs</code>) is changed to
-the tag of the version in the record (<code>.../tree/v1.0.0/docs</code>), so that it shows what that version had; any other address is left
-as it is, so use one that does not change.</p>
+the tag of the version in the <em>is documented by</em> link of the Zenodo record (<code>.../tree/v1.0.0/docs</code>), so that it shows what that
+version had; the README and <code>codemeta.json</code> keep the address as you wrote it, and so does any other address, so use one that does
+not change.</p>
 <h4 id="issue_tracker"><code>issue_tracker</code></h4>
 <p>Where to report problems. It goes to <code>codemeta.json</code> (<code>issueTracker</code>) and to the README, as <em>Report a problem</em>.</p>
 <h4 id="development_status"><code>development_status</code></h4>
@@ -3581,8 +3586,8 @@ grants it knows.</p>
 <td>error</td>
 </tr>
 <tr>
-<td><code>title</code>, <code>description</code>, <code>version</code>, <code>license</code> and at least one author are there</td>
-<td>asked for in the wizard, which does not go on without them</td>
+<td>the title, the description (<code>abstract</code> in <code>CITATION.cff</code>, <code>description</code> in <code>software.yaml</code>), the version, the license and at least one author are there</td>
+<td>asked for in the wizard, which does not go on without them (the version is fixed in <code>CITATION.cff</code>, which is read again)</td>
 </tr>
 <tr>
 <td>A git tag with the name of the version (<code>1.0.0</code> or <code>v1.0.0</code>)</td>
@@ -3608,8 +3613,10 @@ written into a folder, and nothing is sent yet.</p>
 <h3 id="51-the-description">5.1 The description</h3>
 <p>The <code>README.md</code> has the title and the version, the description, and then the sections of the software: installation, usage, the
 technical details (programming language, operating systems, requirements, runtime, hardware, category, documentation, release
-notes, build instructions, continuous integration and where to report a problem), how to contribute, how the record is laid out,
-how to verify the files, the source, the funding, the license and how to cite it. It says that the code is in the zip
+notes, build instructions, continuous integration and where to report a problem), how the record is laid out, how to verify
+the files, the source, how to contribute (the <code>contributing</code> text, followed by the address of the repository for issues and pull
+requests), the funding (the text about WildINTEL that every product carries, followed by the grants of the software), the
+license and how to cite it. It says that the code is in the zip
 when it is. It cites the software as such: <code>CITATION.cff</code> has <code>type: software</code> and the citation says <code>[Computer software]</code>, as the
 APA style does for a program.</p>
 <h3 id="52-the-files-of-the-export">5.2 The files of the export</h3>
@@ -3631,14 +3638,18 @@ command line archives the code too; only <code>--no-self-contained</code> leaves
 <h4 id="file-readme"><code>README.md</code></h4>
 <p><em>Built from:</em> <code>CITATION.cff</code> and <a href="#33-the-softwareyaml-file"><code>software.yaml</code></a>. See <a href="#51-the-description">5.1</a>.</p>
 <h4 id="file-citation"><code>CITATION.cff</code></h4>
-<p><em>Built from:</em> the title, the authors, the version, the license, the keywords and the contact of the metadata.</p>
-<p>How to cite the software, in the Citation File Format, with <code>type: software</code>.</p>
+<p><em>Built from:</em> the title, the authors, the contact, the version, the license, the keywords, the repository, the copyright holders
+and the publication date of the metadata.</p>
+<p>How to cite the software, in the Citation File Format, with <code>type: software</code>, and a <code>preferred-citation</code> of the same software.
+The <code>date-released</code> is the day it was published, and the abstract, the <code>url</code> and the <code>references</code> of the repository's own
+<code>CITATION.cff</code> are not copied: the first goes to the description of the record, the last to its references and related works.</p>
 <h4 id="file-license"><code>LICENSE</code></h4>
 <p><em>Built from:</em> <a href="#license"><code>license</code></a>.</p>
 <p>The text of the license.</p>
 <h4 id="file-codemeta"><code>codemeta.json</code></h4>
 <p><em>Built from:</em> all of the above.</p>
-<p>A generated <a href="https://codemeta.github.io/">CodeMeta 3.0</a> file with the technical data that Zenodo has no field for: the programming
+<p>A generated <a href="https://codemeta.github.io/">CodeMeta 3.0</a> file (<code>continuousIntegration</code> is its 3.0 name; the <code>contIntegration</code> of version 2
+is still read from a file the repository has) with the technical data that Zenodo has no field for: the programming
 language, the operating systems, the requirements, the runtime platform, the category, the release notes, the build
 instructions, the continuous integration, the authors with their ORCID and ROR, the contributors, the funding, the issue
 tracker, the status, the related links and <code>readme</code>, the address of the README at the tag of the version (on GitHub and GitLab).</p>
