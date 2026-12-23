@@ -1,6 +1,6 @@
 // The editor of the metadata of a software application: what the form holds and how it goes to metadata.json (see ProductMetadata).
 import type { DatapackageSummary, ProductAuthor, ProductContributor, ProductRelatedWork, YoloGrant, YoloPublication } from './types'
-import { withoutBlankOrcid } from './yoloMetadata'
+import { authorIsBlank, withoutBlankOrcid } from './yoloMetadata'
 import { grantIsBlank, grantIsInvalid } from './yoloDocumentation'
 
 /** The roles of a contributor and the relations and kinds of a related work are those of the DataCite Metadata Schema. */
@@ -75,7 +75,7 @@ export function formOfSummary(summary: DatapackageSummary): SoftwareForm {
     hardware: (summary.hardware ?? []).join('\n'), build_instructions: summary.build_instructions ?? '',
     continuous_integration: summary.continuous_integration ?? '', installation: summary.installation ?? '', usage: summary.usage ?? '',
     contributing: summary.contributing ?? '', release_notes: summary.release_notes ?? '',
-    authors: (summary.authors?.length ? summary.authors : [{ name: '' }]).map((a) => ({ name: a.name ?? '', affiliation: a.affiliation ?? '', orcid: a.orcid ?? '', ror: a.ror ?? '' })),
+    authors: (summary.authors?.length ? summary.authors : [{ name: '' }]).map((a) => ({ name: a.name ?? '', given_names: a.given_names ?? '', family_names: a.family_names ?? '', affiliation: a.affiliation ?? '', orcid: a.orcid ?? '', ror: a.ror ?? '' })),
     contact: summary.contact?.[0]?.name ?? '',
     contributors: (summary.contributors ?? []).map((c) => ({ name: c.name, type: c.type, affiliation: c.affiliation ?? '', orcid: c.orcid ?? '' })),
     grants: (summary.grants ?? []).map((g) => ({ funder_doi: g.funder_doi ?? '', code: g.code ?? '', funder: g.funder ?? '', title: g.title ?? '' })),
@@ -97,7 +97,7 @@ export function updatesOfForm(form: SoftwareForm) {
     runtime_platform: words(form.runtime_platform), application_category: text(form.application_category), hardware: lines(form.hardware),
     build_instructions: text(form.build_instructions), continuous_integration: text(form.continuous_integration),
     installation: text(form.installation), usage: text(form.usage), contributing: text(form.contributing), release_notes: text(form.release_notes),
-    authors: form.authors.filter((a) => (a.name ?? '').trim()).map(withoutBlankOrcid),
+    authors: form.authors.filter((a) => !authorIsBlank(a)).map(withoutBlankOrcid),
     contact: text(form.contact) ? [{ name: text(form.contact) }] : [],
     contributors: form.contributors.filter((c) => c.name.trim()).map((c) => ({
       name: c.name.trim(), type: c.type, ...(c.affiliation?.trim() ? { affiliation: c.affiliation.trim() } : {}), ...(c.orcid?.trim() ? { orcid: c.orcid.trim() } : {}),

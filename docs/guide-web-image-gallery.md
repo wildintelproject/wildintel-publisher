@@ -90,8 +90,9 @@ as they are unless the positions are removed, as asked in *Method & Privacy*.
 
     ![Overview & Core](img/web/gallery-describe-overview.png)
 
-2. **Credits & Rights:** the [authors](product-image-gallery.md#authors), each with a name, an affiliation, an ORCID and the
-   ROR of the affiliation (**+ Add an author** adds a row and **Remove** takes one out), the
+2. **Credits & Rights:** the [authors](product-image-gallery.md#authors), each with its given names and its family names (both are needed), an
+   affiliation, an ORCID and the ROR of the affiliation (**+ Add an author** adds a row and **Remove** takes one out; an author
+   that `gallery.yaml` gives as a single name stays as it is, with a note that says how to split it), the
    [contact](product-image-gallery.md#contact) (name and email) and the
    [other contributors](product-image-gallery.md#contributors), each with a name, a role and an affiliation.
 

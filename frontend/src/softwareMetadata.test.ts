@@ -34,3 +34,19 @@ describe('the technical and documentation keys of a software', () => {
     expect(softwareSectionFilled(formOfSummary(summary), 0) - softwareSectionFilled(empty, 0)).toBe(9)
   })
 })
+
+describe('the authors of a software', () => {
+  it('keeps the given and the family names of a person, and an author given as a single name', () => {
+    const form = formOfSummary({ ...summary, authors: [{ name: 'Ana Ruiz', given_names: 'Ana', family_names: 'Ruiz' }, { name: 'The Lab' }] } as unknown as DatapackageSummary)
+    expect(form.authors[0]).toMatchObject({ given_names: 'Ana', family_names: 'Ruiz' })
+    expect(updatesOfForm(form).authors).toEqual([
+      expect.objectContaining({ name: 'Ana Ruiz', given_names: 'Ana', family_names: 'Ruiz' }), expect.objectContaining({ name: 'The Lab' }),
+    ])
+  })
+
+  it('drops an author left blank', () => {
+    const form = formOfSummary(summary)
+    const blank = { name: '', given_names: '', family_names: '', affiliation: '', orcid: '', ror: '' }
+    expect(updatesOfForm({ ...form, authors: [...form.authors, blank] }).authors).toEqual([expect.objectContaining({ name: 'Jane' })])
+  })
+})
