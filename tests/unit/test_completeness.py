@@ -59,3 +59,22 @@ def test_every_check_is_in_one_level_with_a_label_and_no_key_twice(product_type:
     keys = [c.key for c in CHECKS[product_type]]
     assert len(keys) == len(set(keys))
     assert all(c.label for c in CHECKS[product_type])
+
+
+def test_the_tag_a_software_was_checked_out_at_counts_for_its_completeness(tmp_path: Path, monkeypatch) -> None:
+    """The tag is only in metadata.json, written after the checkout: the completeness has to read it from there."""
+    from wildintel_publisher.modules.products.infrastructure import product
+    from wildintel_publisher.modules.products.infrastructure.product import write_metadata_json
+    from wildintel_publisher.modules.products.infrastructure.software_adapter import SoftwareAdapter
+    from wildintel_publisher.modules.products.infrastructure.product_store import DiskProductStore
+
+    monkeypatch.setitem(product._ADAPTERS, "software", SoftwareAdapter(checkout_tag=lambda *_: None))
+    shutil.copytree(EXAMPLES / "software" / "python-cli", tmp_path / "s")
+    store = DiskProductStore()
+    before = check_completeness("software", store.completeness_data("software", tmp_path / "s"))
+    assert "release_tag" in _by_level(before)[Level.REQUIRED]
+    write_metadata_json(tmp_path / "s", {"product_type": "software", "title": "T", "description": "D", "version": "1.0.0",
+                                         "license": {"id": "MIT", "name": "MIT", "url": "https://spdx.org/licenses/MIT.html"},
+                                         "authors": [{"name": "A"}], "release_tag": "v1.0.0"})
+    after = check_completeness("software", store.completeness_data("software", tmp_path / "s"))
+    assert "release_tag" not in _by_level(after)[Level.REQUIRED]

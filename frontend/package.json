@@ -13,6 +13,9 @@
     "screenshots": "node scripts/generate-screenshots.mjs",
     "screenshots:yolo": "node scripts/generate-screenshots-yolo.mjs",
     "screenshots:model": "node scripts/generate-screenshots-model.mjs",
+    "screenshots:camtrapdp": "node scripts/generate-screenshots-camtrapdp.mjs",
+    "screenshots:software": "node scripts/generate-screenshots-software.mjs",
+    "screenshots:gallery": "node scripts/generate-screenshots-gallery.mjs",
     "api:types": "openapi-typescript openapi.json -o src/api.generated.ts"
   },
   "dependencies": {
