@@ -2381,7 +2381,7 @@ nothing to look for, those fields are hidden, and the Hugging Face Hub form warn
 the <em>Name</em>, <em>Title</em>, <em>Description</em> (Markdown; a WildINTEL attribution paragraph is always appended), <em>Homepage</em> and <em>Version</em>.
 Below them, <strong>Contributors</strong>: the <em>Publisher</em> and the <em>Rights holder</em> are always present and are chosen from the organizations
 configured for the app (<code>[[PRODUCT.organizations]]</code> in <code>settings.toml</code>;
-an organization that the source names and that is not in the list is flagged, and a default one is used unless you choose another), and for everyone else only the role can be changed here. Two optional checkboxes close the form,
+an organization that the source names and that is not in the list is flagged, and a default one is used unless you choose another), and for everyone else the role can be changed here and, for those who are authors (role <code>contributor</code> or <code>principalInvestigator</code>), the <em>given names</em> and the <em>family names</em>: both are needed, and with them the author is a person in <code>CITATION.cff</code> and in the records, and not an entity (see <a href="../product-camtrapdp/#32-the-fields-the-app-reads">the authors</a>). Two optional checkboxes close the form,
 both described in <a href="../product-camtrapdp/#33-preprocessing">Preprocessing</a>:</p>
 <ul>
 <li><strong>Anonymize deployment coordinates</strong>, which rounds every deployment's latitude and longitude before publishing;</li>

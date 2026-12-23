@@ -2551,12 +2551,17 @@ carries, regardless of its own underlying format:</p>
 </tr>
 <tr>
 <td>Authors (name, affiliation)</td>
-<td><code>datapackage.json</code>'s contributors</td>
+<td><code>datapackage.json</code>'s contributors with the role <code>principalInvestigator</code>, <code>contributor</code> or none; the <em>title</em> is the name, the <em>organization</em> the affiliation</td>
 </tr>
 </tbody>
 </table>
 <p>Title, description, version, license and authors are <strong>required</strong>. The <em>Name</em> (a short, url-usable name of the package) is edited with them in the
 web app, and a WildINTEL attribution paragraph is always appended to the description when the package is published.</p>
+<p>The title of a contributor is one text, so an author is written as an <em>entity</em> (in <code>CITATION.cff</code> and in B2SHARE) unless the contributor says
+who it is: a contributor can carry <code>givenName</code> and <code>familyName</code>, the properties Data Package v2 gives its contributors, and with both an
+author is a <em>person</em>, with its given names and its family names told apart. One of the two alone is not used. The name is not split by
+guessing, because <code>Ana María López Pérez</code> cannot be told apart from a title. The web app asks for the two (<a href="../guide-web-camtrapdp/#32-review-the-metadata">3.2 of its guide</a>);
+on the command line they are written in the contributor.</p>
 <h3 id="33-preprocessing">3.3 Preprocessing</h3>
 <p>Two optional steps change the data. Both are <strong>product-level</strong>: they are applied once, when <code>metadata.json</code> is generated, so that
 every repository inherits the result.</p>
@@ -2750,6 +2755,7 @@ GBIF — which doesn't host the package itself, just registers wherever you've a
 <li><a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html">Amazon S3 signed URLs</a>: why an address with <code>X-Amz-Signature</code> expires and is not a public one.</li>
 <li><a href="https://git-scm.com/book/en/v2/Git-Internals-Git-Objects">Git objects</a>: the way an image is named by the SHA-1 of its content.</li>
 <li><a href="https://specs.frictionlessdata.io/data-package/#descriptor">Data Package: the descriptor</a>: it may carry properties of its own, which is where <code>wildintelPublisher</code> lives.</li>
+<li><a href="https://datapackage.org/standard/data-package/#contributors">Data Package v2: contributors</a>: the <code>givenName</code> and <code>familyName</code> of a contributor.</li>
 </ul>
 
 
