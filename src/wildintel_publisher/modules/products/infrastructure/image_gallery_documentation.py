@@ -633,6 +633,88 @@ def render_data_dictionary(used: list[str], filled: dict[str, int], total: int) 
     return out + _table(rows, ("Column", "Description"))
 
 
+# The checks the source step of a gallery offers: what is wrong between the images, the catalog and the card, one by one.
+# {id: (label, what it looks over, how failures are counted, how strict it is by default)}
+SOURCE_CHECKS: dict[str, tuple[str, str, tuple[str, str], str]] = {
+    "catalog_rows": (
+        "Every row of the catalog matches an image", "A row of catalog.csv whose file is not in the gallery describes nothing",
+        ("row", "rows"), "warn",
+    ),
+    "catalog_coverage": (
+        "Every image has a row in the catalog", "With a catalog, an image without a row is published with nothing said of it",
+        ("image", "images"), "warn",
+    ),
+    "image_ids": (
+        "Every image has its own image_id", "Two images with the same identifier cannot be told apart in the catalog",
+        ("identifier", "identifiers"), "warn",
+    ),
+    "repeated_files": (
+        "No image is there twice", "Files with the same content weigh in the record twice and count twice",
+        ("group", "groups"), "warn",
+    ),
+    "readable_images": (
+        "Every file can be read as an image", "A file that is not an image is published as it is, with nothing computed from it",
+        ("file", "files"), "warn",
+    ),
+    "acquisition_period": (
+        "Every image was taken within the period of acquisition", "The description and the catalog contradict each other",
+        ("image", "images"), "warn",
+    ),
+    "gps_privacy": (
+        "No image carries the GPS that the privacy says is not published", "With coordinates omitted or generalized, the exact position stays in the EXIF data of the image",
+        ("image", "images"), "warn",
+    ),
+    "image_licenses": (
+        "Every image has the license of the gallery", "The record carries only the license of the gallery, not the one of an image",
+        ("image", "images"), "warn",
+    ),
+}
+
+
+def coherence_failures(card: Any, entries: list[dict[str, Any]], used: list[str], lost: list[str]) -> dict[str, list[str]]:
+    """What does not agree between the images, the catalog and the card, check by check.
+
+    Args:
+        card: The ``GalleryCard``.
+        entries: What ``build_catalog`` gave.
+        used: The columns of the authors in use.
+        lost: The rows of the catalog that match no image.
+
+    Returns:
+        For each check of ``SOURCE_CHECKS``, the things that fail it; empty if it passes. A check that does not apply is empty.
+
+    Examples:
+        >>> from types import SimpleNamespace as N
+        >>> card = N(license="CC0-1.0", privacy=None, acquisition=None)
+        >>> e = {"filename": "images/a.jpg", "image_id": "i1", "checksum_sha256": "x", "has_gps": False, "_in_catalog": True}
+        >>> coherence_failures(card, [e], [], ["gone.jpg"])["catalog_rows"]
+        ['gone.jpg']
+    """
+    failures: dict[str, list[str]] = {check: [] for check in SOURCE_CHECKS}
+    failures["catalog_rows"] = list(lost)
+    if any(e["_in_catalog"] for e in entries):
+        failures["catalog_coverage"] = [e["filename"] for e in entries if not e["_in_catalog"]]
+    ids: dict[str, list[str]] = {}
+    for e in entries:
+        ids.setdefault(e["image_id"], []).append(e["filename"])
+    failures["image_ids"] = [f"{i} ({', '.join(f)})" for i, f in ids.items() if len(f) > 1]
+    by_hash: dict[str, list[str]] = {}
+    for e in entries:
+        by_hash.setdefault(e["checksum_sha256"], []).append(e["filename"])
+    failures["repeated_files"] = [", ".join(f[:3]) for f in by_hash.values() if len(f) > 1]
+    failures["readable_images"] = [e["filename"] for e in entries if e.get("error")]
+    period = card.acquisition
+    if period and period.period_start and period.period_end:
+        start, end = period.period_start[:10], period.period_end[:10]
+        failures["acquisition_period"] = [e["filename"] for e in entries if e.get("captured_at") and not start <= e["captured_at"][:10] <= end]
+    policy = card.privacy.coordinates if card.privacy else None
+    if policy in ("omitted", "generalized") and not card.privacy.strip_gps:
+        failures["gps_privacy"] = [e["filename"] for e in entries if e["has_gps"]]
+    if "license" in used:
+        failures["image_licenses"] = [e["filename"] for e in entries if e.get("license") and e["license"] != card.license]
+    return failures
+
+
 def coherence_problems(card: Any, entries: list[dict[str, Any]], used: list[str], lost: list[str]) -> list[str]:
     """What does not agree between the images, the catalog and the card.
 
@@ -658,52 +740,34 @@ def coherence_problems(card: Any, entries: list[dict[str, Any]], used: list[str]
          '1 image(s) were taken outside the period of acquisition (2024-03-01 to 2024-09-30): images/a.jpg.',
          "1 image(s) have a license other than the gallery's (CC0-1.0): the record carries only the one of the gallery."]
     """
-    problems: list[str] = []
+    failures = coherence_failures(card, entries, used, lost)
 
     def names(items: list[str]) -> str:
         return ", ".join(items[:MAX_EXAMPLES]) + (" …" if len(items) > MAX_EXAMPLES else "")
 
-    if lost:
-        problems.append(f"{len(lost)} row(s) of catalog.csv match no image: {names(lost)}.")
-    if any(e["_in_catalog"] for e in entries):
-        bare = [e["filename"] for e in entries if not e["_in_catalog"]]
-        if bare:
-            problems.append(f"{len(bare)} image(s) have no row in catalog.csv: {names(bare)}.")
-    ids: dict[str, list[str]] = {}
-    for e in entries:
-        ids.setdefault(e["image_id"], []).append(e["filename"])
-    repeated = [f"{i} ({', '.join(f)})" for i, f in ids.items() if len(f) > 1]
-    if repeated:
-        problems.append(f"{len(repeated)} image_id(s) are given to more than one image: {names(repeated)}.")
-    by_hash: dict[str, list[str]] = {}
-    for e in entries:
-        by_hash.setdefault(e["checksum_sha256"], []).append(e["filename"])
-    same = [f for f in by_hash.values() if len(f) > 1]
-    if same:
-        problems.append(f"{len(same)} group(s) of images have the same content: {names([', '.join(f[:3]) for f in same])}.")
-    broken = [e["filename"] for e in entries if e.get("error")]
-    if broken:
-        problems.append(f"{len(broken)} file(s) cannot be read as images: {names(broken)}.")
-    period = card.acquisition
-    if period and period.period_start and period.period_end:
-        start, end = period.period_start[:10], period.period_end[:10]
-        outside = [e["filename"] for e in entries if e.get("captured_at") and not start <= e["captured_at"][:10] <= end]
-        if outside:
-            problems.append(f"{len(outside)} image(s) were taken outside the period of acquisition ({start} to {end}): {names(outside)}.")
-    policy = card.privacy.coordinates if card.privacy else None
-    if policy in ("omitted", "generalized") and not card.privacy.strip_gps:
-        located = [e["filename"] for e in entries if e["has_gps"]]
-        if located:
-            problems.append(
-                f"The catalog says coordinates are {policy}, but {len(located)} image(s) still carry their exact GPS position in the EXIF "
-                f"data: set privacy.strip_gps to remove it ({names(located)})."
-            )
-    if "license" in used:
-        other = [e["filename"] for e in entries if e.get("license") and e["license"] != card.license]
-        if other:
-            problems.append(
-                f"{len(other)} image(s) have a license other than the gallery's ({card.license or 'none'}): the record carries only the one of the gallery."
-            )
+    problems: list[str] = []
+    if found := failures["catalog_rows"]:
+        problems.append(f"{len(found)} row(s) of catalog.csv match no image: {names(found)}.")
+    if found := failures["catalog_coverage"]:
+        problems.append(f"{len(found)} image(s) have no row in catalog.csv: {names(found)}.")
+    if found := failures["image_ids"]:
+        problems.append(f"{len(found)} image_id(s) are given to more than one image: {names(found)}.")
+    if found := failures["repeated_files"]:
+        problems.append(f"{len(found)} group(s) of images have the same content: {names(found)}.")
+    if found := failures["readable_images"]:
+        problems.append(f"{len(found)} file(s) cannot be read as images: {names(found)}.")
+    if found := failures["acquisition_period"]:
+        start, end = card.acquisition.period_start[:10], card.acquisition.period_end[:10]
+        problems.append(f"{len(found)} image(s) were taken outside the period of acquisition ({start} to {end}): {names(found)}.")
+    if found := failures["gps_privacy"]:
+        problems.append(
+            f"The catalog says coordinates are {card.privacy.coordinates}, but {len(found)} image(s) still carry their exact GPS position in "
+            f"the EXIF data: set privacy.strip_gps to remove it ({names(found)})."
+        )
+    if found := failures["image_licenses"]:
+        problems.append(
+            f"{len(found)} image(s) have a license other than the gallery's ({card.license or 'none'}): the record carries only the one of the gallery."
+        )
     return problems
 
 

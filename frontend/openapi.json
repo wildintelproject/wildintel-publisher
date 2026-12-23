@@ -6920,6 +6920,63 @@
         "title": "ResumePublishRequest",
         "type": "object"
       },
+      "RunSourceChecksRequest": {
+        "description": "The checks of the source step of a product to run on it.",
+        "properties": {
+          "checks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "input_dir": {
+            "title": "Input Dir",
+            "type": "string"
+          },
+          "product_type": {
+            "title": "Product Type",
+            "type": "string"
+          },
+          "session_task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Task Id"
+          },
+          "strictness": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "enum": [
+                    "skip",
+                    "warn",
+                    "must"
+                  ],
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strictness"
+          }
+        },
+        "required": [
+          "input_dir",
+          "checks",
+          "product_type"
+        ],
+        "title": "RunSourceChecksRequest",
+        "type": "object"
+      },
       "S3ArchiveAnswer": {
         "additionalProperties": false,
         "description": "Where the zip that GBIF reads is, or would be.",
@@ -7689,6 +7746,49 @@
           "params"
         ],
         "title": "SourceAnswer",
+        "type": "object"
+      },
+      "SourceCheckAnswer": {
+        "additionalProperties": true,
+        "description": "A check the source step offers.",
+        "properties": {
+          "default": {
+            "enum": [
+              "skip",
+              "warn",
+              "must"
+            ],
+            "title": "Default",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "unit": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Unit",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "description",
+          "unit",
+          "default"
+        ],
+        "title": "SourceCheckAnswer",
         "type": "object"
       },
       "StepAnswer": {
@@ -13659,6 +13759,135 @@
           }
         },
         "summary": "Publication Checks",
+        "tags": [
+          "product"
+        ]
+      }
+    },
+    "/api/product/run-source-checks": {
+      "post": {
+        "description": "Runs some checks of the source step over a product.",
+        "operationId": "run_source_checks_api_product_run_source_checks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunSourceChecksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeepChecksAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
+          }
+        },
+        "summary": "Run Source Checks",
+        "tags": [
+          "product"
+        ]
+      }
+    },
+    "/api/product/source-checks": {
+      "get": {
+        "description": "The checks the source step offers for a type of product.",
+        "operationId": "source_checks_api_product_source_checks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "product_type",
+            "required": true,
+            "schema": {
+              "title": "Product Type",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SourceCheckAnswer"
+                  },
+                  "title": "Response Source Checks Api Product Source Checks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
+          }
+        },
+        "summary": "Source Checks",
         "tags": [
           "product"
         ]

@@ -722,6 +722,15 @@ export interface StructureCheck {
 }
 
 /** The outcome of one of the deeper checks, run over every image. */
+/** A check the source step of a product offers (see ``ProductAdapter.source_checks``). */
+export interface SourceCheckDef {
+  id: string
+  label: string
+  description: string
+  unit: { one: string; many: string }
+  default: 'skip' | 'warn' | 'must'
+}
+
 export interface DeepCheckResult {
   check: string
   label: string

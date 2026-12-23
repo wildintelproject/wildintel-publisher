@@ -385,6 +385,34 @@ class ImageGalleryAdapter(ProductAdapter):
             written.append(name)
         return written
 
+    def source_checks(self) -> list[dict]:
+        """See ``ProductAdapter.source_checks``: what the images, the catalog and the card must agree on."""
+        return [
+            {"id": check, "label": label, "description": description, "unit": {"one": unit[0], "many": unit[1]}, "default": default}
+            for check, (label, description, unit, default) in documentation.SOURCE_CHECKS.items()
+        ]
+
+    def run_source_checks(self, input_dir: Path, checks: list[str]) -> list[dict]:
+        """See ``ProductAdapter.run_source_checks``: the images are read, and not modified."""
+        self.validate(input_dir)
+        card = read_gallery_card(input_dir) if (input_dir / GALLERY_YAML_FILENAME).is_file() else GalleryCard()
+        root = images_root(input_dir)
+        images = [(p.relative_to(root).as_posix(), p) for p in gallery_images(input_dir)]
+        entries, used, lost = documentation.build_catalog(images, self._read_catalog(input_dir))
+        failures = documentation.coherence_failures(card, entries, used, lost)
+        results = []
+        for check in checks:
+            if check not in documentation.SOURCE_CHECKS:
+                continue
+            label, _, unit, _ = documentation.SOURCE_CHECKS[check]
+            found = failures[check]
+            results.append({
+                "check": check, "label": label, "ok": not found, "total": len(found), "failures": found[:200], "truncated": len(found) > 200,
+                "message": "Passed." if not found else f"{len(found)} {unit[0] if len(found) == 1 else unit[1]} fail it.",
+                "failure_message": "What fails it, and where.",
+            })
+        return results
+
     def completeness_data(self, input_dir: Path) -> dict:
         """See ``ProductAdapter.completeness_data``: the card and, under ``catalog``, how many images each column describes."""
         card = read_gallery_card(input_dir)

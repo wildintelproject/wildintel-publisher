@@ -45,6 +45,14 @@ class MetadataUseCases(ProductMetadataService):
             return []  # nothing to check: the product is not even read
         return check_completeness(product_type, self._store.completeness_data(product_type, input_dir))
 
+    def source_checks(self, product_type: str) -> list[dict]:
+        """See ``ProductMetadataService.source_checks``."""
+        return self._store.source_checks(product_type)
+
+    def run_source_checks(self, product_type: str, input_dir: Path, checks: list[str]) -> list[dict]:
+        """See ``ProductMetadataService.run_source_checks``."""
+        return self._store.run_source_checks(product_type, input_dir, checks)
+
     def publication_checks(self, input_dir: Path, *, public_urls: bool = False, check_urls: bool = False, sample: int = 20) -> list[Check]:
         """See ``ProductMetadataService.publication_checks``."""
         tables = self._store.camtrapdp_tables(input_dir)

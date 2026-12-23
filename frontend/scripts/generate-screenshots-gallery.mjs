@@ -127,12 +127,18 @@ async function walk(browser) {
   await shot(page, 'gallery-product-type.png')
   await click(page, /^continue/i)
 
-  // 2. Source: the gallery, read from a folder
+  // 2. Source: the gallery, read from a folder, its checks and the results
   await page.getByLabel(/folder, zip file or url/i).fill(GALLERY)
   await click(page, /^read$/i)
   await page.getByText('Images read.').waitFor()
   await shot(page, 'gallery-source.png')
-  await click(page, /^next$/i)
+  await click(page, /continue to the checks/i)
+  await page.getByRole('button', { name: /run checks/i }).waitFor()
+  await shot(page, 'gallery-source-checks.png')
+  await click(page, /run checks/i)
+  await page.getByText('Checks passed').waitFor()
+  await shot(page, 'gallery-source-results.png')
+  await click(page, /continue to the metadata/i)
 
   // 3. Metadata: new dataset, then the form in four sections
   await page.getByText('New dataset', { exact: true }).click()

@@ -11,10 +11,14 @@ from wildintel_publisher.modules.settings.domain.ports import SettingsService
 from wildintel_publisher.modules.products.infrastructure.api_schemas import (
     AuthorAnswer,
     CompletenessAnswer,
+    DeepChecksAnswer,
     PublicationChecksAnswer,
     OrganizationAnswer,
+    RunSourceChecksRequest,
+    SourceCheckAnswer,
 )
-from wildintel_publisher.shared.errors import InvalidProduct
+from wildintel_publisher.modules.publications.domain.ports import PublicationsService
+from wildintel_publisher.shared.errors import InvalidProduct, InvalidRequest
 
 router = APIRouter(prefix="/api/product", tags=["product"], route_class=DishkaSyncRoute)
 
@@ -76,6 +80,56 @@ def completeness(path: str, product_type: str, products: FromDishka[ProductMetad
         "levels": [{"level": level.value, "met": met, "total": total} for level, (met, total) in summarize(findings).items()],
         "findings": [{"level": f.level.value, "key": f.key, "label": f.label, "present": f.present} for f in findings],
     }
+
+
+@router.get("/source-checks", response_model=list[SourceCheckAnswer], response_model_exclude_unset=True)
+def source_checks(product_type: str, products: FromDishka[ProductMetadataService]) -> list[dict]:
+    """The checks the source step offers for a type of product.
+
+    \f
+
+    Args:
+        product_type: The type.
+        products: The metadata use cases.
+
+    Returns:
+        Them; none for a type without checks.
+
+    Raises:
+        HTTPException: 400, the type is not known.
+    """
+    try:
+        return products.source_checks(product_type)
+    except InvalidRequest as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/run-source-checks", response_model=DeepChecksAnswer, response_model_exclude_unset=True)
+def run_source_checks(
+    req: RunSourceChecksRequest, products: FromDishka[ProductMetadataService], publications: FromDishka[PublicationsService],
+) -> dict:
+    """Runs some checks of the source step over a product.
+
+    \f
+
+    Args:
+        req: The request.
+        products: The metadata use cases.
+        publications: The record of publications.
+
+    Returns:
+        The results; there is no report of them to download yet.
+
+    Raises:
+        HTTPException: 400.
+    """
+    try:
+        results = products.run_source_checks(req.product_type, Path(req.input_dir), req.checks)
+        if req.session_task_id and req.strictness:
+            publications.note_checks(req.session_task_id, dict(req.strictness))
+    except (InvalidRequest, InvalidProduct, OSError, RuntimeError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"results": results, "report_id": None}
 
 
 @router.get("/publication-checks", response_model=PublicationChecksAnswer, response_model_exclude_unset=True)

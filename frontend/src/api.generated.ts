@@ -1189,6 +1189,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/product/run-source-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Source Checks
+         * @description Runs some checks of the source step over a product.
+         */
+        post: operations["run_source_checks_api_product_run_source_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/product/source-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Source Checks
+         * @description The checks the source step offers for a type of product.
+         */
+        get: operations["source_checks_api_product_source_checks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/publications": {
         parameters: {
             query?: never;
@@ -4866,6 +4906,24 @@ export interface components {
             version?: string | null;
         };
         /**
+         * RunSourceChecksRequest
+         * @description The checks of the source step of a product to run on it.
+         */
+        RunSourceChecksRequest: {
+            /** Checks */
+            checks: string[];
+            /** Input Dir */
+            input_dir: string;
+            /** Product Type */
+            product_type: string;
+            /** Session Task Id */
+            session_task_id?: string | null;
+            /** Strictness */
+            strictness?: {
+                [key: string]: "skip" | "warn" | "must";
+            } | null;
+        };
+        /**
          * S3ArchiveAnswer
          * @description Where the zip that GBIF reads is, or would be.
          */
@@ -5217,6 +5275,29 @@ export interface components {
             /** Params */
             params: {
                 [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * SourceCheckAnswer
+         * @description A check the source step offers.
+         */
+        SourceCheckAnswer: {
+            /**
+             * Default
+             * @enum {string}
+             */
+            default: "skip" | "warn" | "must";
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Unit */
+            unit: {
+                [key: string]: string;
             };
         } & {
             [key: string]: unknown;
@@ -8838,6 +8919,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicationChecksAnswer"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    run_source_checks_api_product_run_source_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunSourceChecksRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeepChecksAnswer"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    source_checks_api_product_source_checks_get: {
+        parameters: {
+            query: {
+                product_type: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceCheckAnswer"][];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */

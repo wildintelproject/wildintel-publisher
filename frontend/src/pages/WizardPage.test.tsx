@@ -25,6 +25,8 @@ vi.mock('../api', () => ({
     modelCard: vi.fn(),
     updateModelCard: vi.fn(),
     galleryResolveSource: vi.fn(),
+    sourceChecks: vi.fn(),
+    runSourceChecks: vi.fn(),
     completeness: vi.fn(),
     galleryCard: vi.fn(),
     galleryCatalog: vi.fn(),
@@ -186,6 +188,7 @@ beforeEach(() => {
     has_credentials_by_environment: { sandbox: true, production: false },
   })
   mockedApi.gbifInstallations.mockResolvedValue([])
+  mockedApi.sourceChecks.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -2693,7 +2696,7 @@ describe('WizardPage AI model', () => {
     mockedApi.updateModelCard.mockResolvedValue({ ok: true })
     render(<WizardPage />)
     await chooseProduct(/ai model/i)
-    await userEvent.type(screen.getByLabelText('Folder, zip file or URL'), '/data/model')
+    await userEvent.type(await screen.findByLabelText('Folder, zip file or URL'), '/data/model')
     await userEvent.click(screen.getByRole('button', { name: 'Read' }))
     await screen.findByText(/Model read/)
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
@@ -2751,7 +2754,7 @@ describe('WizardPage AI model', () => {
     mockedApi.updateModelCard.mockResolvedValue({ ok: true })
     render(<WizardPage />)
     await chooseProduct(/ai model/i)
-    await userEvent.type(screen.getByLabelText('Folder, zip file or URL'), '/data/model')
+    await userEvent.type(await screen.findByLabelText('Folder, zip file or URL'), '/data/model')
     await userEvent.click(screen.getByRole('button', { name: 'Read' }))
     await screen.findByText(/Model read/)
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
@@ -2789,12 +2792,27 @@ describe('WizardPage image gallery', () => {
     mockedApi.galleryResolveSource.mockResolvedValue({ status: 'valid', workingDir: '/work/gallery', sourceDir: '/data/photos', datasetDir: '/data/photos', taskId: 't-g', error: null })
     mockedApi.galleryCard.mockResolvedValue({ card: { title: 'Doñana', version: '1.0' }, images: { count: 12, size: 3_000_000, with_gps: 2 } })
     mockedApi.updateGalleryCard.mockResolvedValue({ ok: true })
+    mockedApi.sourceChecks.mockResolvedValue([
+      { id: 'catalog_rows', label: 'Every row of the catalog matches an image', description: 'A row with no image', unit: { one: 'row', many: 'rows' }, default: 'warn' },
+      { id: 'gps_privacy', label: 'No image carries the GPS that the privacy says is not published', description: 'The EXIF data', unit: { one: 'image', many: 'images' }, default: 'warn' },
+    ])
+    mockedApi.runSourceChecks.mockResolvedValue({
+      results: [
+        { check: 'catalog_rows', label: 'Every row of the catalog matches an image', ok: true, message: 'Passed.', total: 0, failures: [], truncated: false, failure_message: '' },
+        { check: 'gps_privacy', label: 'No image carries the GPS that the privacy says is not published', ok: false, message: '2 images fail it.', total: 2, failures: ['images/a.jpg', 'images/b.jpg'], truncated: false, failure_message: 'What fails it, and where.' },
+      ],
+      report_id: null,
+    })
     render(<WizardPage />)
     await chooseProduct(/image gallery/i)
-    await userEvent.type(screen.getByLabelText('Folder, zip file or URL'), '/data/photos')
+    await userEvent.type(await screen.findByLabelText('Folder, zip file or URL'), '/data/photos')
     await userEvent.click(screen.getByRole('button', { name: 'Read' }))
     await screen.findByText(/Images read/)
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to the checks' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Run checks' }))
+    expect(await screen.findByText('2 images fail it.')).toBeInTheDocument()
+    expect(mockedApi.runSourceChecks).toHaveBeenCalledWith('image_gallery', '/work/gallery', ['catalog_rows', 'gps_privacy'], 't-g', { catalog_rows: 'warn', gps_privacy: 'warn' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue to the metadata' }))
     await answerNewDataset()
 
     expect(await screen.findByText(/12 images/)).toBeInTheDocument()

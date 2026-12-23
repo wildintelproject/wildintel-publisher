@@ -750,6 +750,33 @@ class ProductMetadataService(ABC):
         """
 
     @abstractmethod
+    def source_checks(self, product_type: str) -> list[Document]:
+        """The checks the source step offers for a type of product; none for a type without them.
+
+        Args:
+            product_type: The type of the product.
+
+        Returns:
+            Each with its ``id``, ``label``, ``description``, ``unit`` and ``default``.
+        """
+
+    @abstractmethod
+    def run_source_checks(self, product_type: str, input_dir: Path, checks: list[str]) -> list[Document]:
+        """Runs some of the checks of ``source_checks`` over a product.
+
+        Args:
+            product_type: The type of the product.
+            input_dir: The product.
+            checks: The ids to run.
+
+        Returns:
+            One answer for each, as the checks of a YOLO dataset give.
+
+        Raises:
+            InvalidProduct: the product cannot be read.
+        """
+
+    @abstractmethod
     def publication_checks(self, input_dir: Path, *, public_urls: bool = False, check_urls: bool = False, sample: int = 20) -> list[Check]:
         """What a Camtrap DP must still fix before it is published: repeated identifiers, references to what does not exist, a missing
         license for the images, addresses that are not public or are signed, machine observations that do not say how sure they were.
@@ -956,6 +983,14 @@ class ProductStore(ABC):
         Raises:
             InvalidProduct: no datapackage.json, or it is not JSON.
         """
+
+    @abstractmethod
+    def source_checks(self, product_type: str) -> list[Document]:
+        """See ``ProductAdapter.source_checks``."""
+
+    @abstractmethod
+    def run_source_checks(self, product_type: str, input_dir: Path, checks: list[str]) -> list[Document]:
+        """See ``ProductAdapter.run_source_checks``."""
 
     @abstractmethod
     def completeness_data(self, product_type: str, input_dir: Path) -> Document:
@@ -1325,6 +1360,28 @@ class ProductAdapter(ABC):
             By default what ``extract_metadata`` reads; a type whose description is in other files adds them.
         """
         return self.extract_metadata(input_dir)
+
+    def source_checks(self) -> list[Document]:
+        """The checks that the source step of the web app offers for this type, each one over the whole product.
+
+        Returns:
+            For each: ``id``, ``label``, ``description``, ``unit`` (``one`` and ``many``, what its failures are counted in) and
+            ``default`` (``skip``, ``warn`` or ``must``); none by default.
+        """
+        return []
+
+    def run_source_checks(self, input_dir: Path, checks: list[str]) -> list[Document]:
+        """Runs some of the checks of ``source_checks``.
+
+        Args:
+            input_dir: The product.
+            checks: The ids to run.
+
+        Returns:
+            One answer for each: ``check``, ``label``, ``ok``, ``message``, ``total``, ``failures`` (the first of them),
+            ``truncated`` and ``failure_message``.
+        """
+        return []
 
     def record_summary(self, output_dir: Path) -> str:
         """What the page of a record says of the product beyond its description, as HTML: its classes, its files, how to cite.
