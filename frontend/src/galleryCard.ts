@@ -1,6 +1,6 @@
 // The editor of an image gallery's gallery.yaml: what the form holds and how it goes to the file (see ImageGalleryAdapter).
 import type { GalleryCard, ProductAuthor, ProductContributor, ProductRelatedWork, YoloGrant, YoloPublication } from './types'
-import { withoutBlankOrcid } from './yoloMetadata'
+import { authorIsBlank, authorIsInvalid, withoutBlankOrcid } from './yoloMetadata'
 import { grantIsBlank, grantIsInvalid } from './yoloDocumentation'
 
 /** The decimals kept when the coordinates are generalized, if none is said (the same as the back end). */
@@ -76,7 +76,7 @@ export function formOfGallery(card: GalleryCard): GalleryForm {
   return {
     rest,
     title: card.title ?? '', description: card.description ?? '', version: card.version ?? '', license: card.license ?? '',
-    authors: card.authors?.length ? card.authors.map((a) => ({ name: a.name ?? '', affiliation: a.affiliation ?? '', orcid: a.orcid ?? '', ror: a.ror ?? '' })) : [{ name: '', affiliation: '', orcid: '', ror: '' }],
+    authors: card.authors?.length ? card.authors.map((a) => ({ name: a.name ?? '', given_names: a.given_names ?? '', family_names: a.family_names ?? '', affiliation: a.affiliation ?? '', orcid: a.orcid ?? '', ror: a.ror ?? '' })) : [{ name: '', given_names: '', family_names: '', affiliation: '', orcid: '', ror: '' }],
     publisher: card.publisher ?? null, copyright_holders: card.copyright_holders ?? [],
     language: card.language ?? '', keywords: (card.keywords ?? []).join(', '), credit: card.credit ?? '',
     contactName: card.contact?.name ?? '', contactEmail: card.contact?.email ?? '',
@@ -106,7 +106,7 @@ export function galleryOfForm(form: GalleryForm): GalleryCard {
   return {
     ...form.rest,
     title: text(form.title), description: text(form.description), version: text(form.version), license: text(form.license),
-    authors: form.authors.filter((a) => a.name?.trim()).map(withoutBlankOrcid),
+    authors: form.authors.filter((a) => !authorIsBlank(a)).map(withoutBlankOrcid),
     publisher: form.publisher, copyright_holders: form.copyright_holders,
     language: text(form.language), keywords: words(form.keywords), credit: text(form.credit),
     contact: form.contactName.trim() || form.contactEmail.trim() ? { name: text(form.contactName), email: text(form.contactEmail) } : null,
@@ -139,7 +139,7 @@ export function thumbnailSizeIsValid(text: string): boolean {
 /** Whether everything publishing needs is there. */
 export function galleryFormComplete(form: GalleryForm): boolean {
   return [form.title, form.description, form.version, form.license].every((value) => value.trim())
-    && form.authors.some((a) => a.name?.trim())
+    && form.authors.some((a) => !authorIsBlank(a)) && !form.authors.some(authorIsInvalid)
     && !form.grants.some(grantIsInvalid) && thumbnailSizeIsValid(form.thumbnailSize)
 }
 

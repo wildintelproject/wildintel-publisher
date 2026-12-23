@@ -221,6 +221,12 @@ Publishing a Camtrap DP package generates, on top of its own files, a `README.md
 file and a checksums manifest covering everything, so every published copy is self-describing and citable, independent of the
 repository it ends up in. What each repository stores is in its own page (see [6](#6-where-it-can-be-published)).
 
+The README names where the package comes from only if its `datapackage.json` says so, in `sources` (the title and the address of each
+one); otherwise it says it was prepared with wildintel-publisher and nothing else. It names the license of the package, the first
+real one of `licenses` (a placeholder such as `private` is skipped), as does `CITATION.cff` and the `LICENSE` file, and it lists the
+others that the `datapackage.json` has with their scope, such as the license of the media (`CC-BY-4.0 (media)`). The citation is the
+one of the dataset, so it has a single license.
+
 ### 5.1 Where each image went: `media_manifest.json`
 
 When the public images are uploaded to a bucket (see the `s3` module), a `media_manifest.json` is written beside

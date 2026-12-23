@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { formOfGallery, type GalleryForm } from '../galleryCard'
+import { galleryOfForm, formOfGallery, galleryFormComplete, type GalleryForm } from '../galleryCard'
 import GalleryCardEditor from './GalleryCardEditor'
 
 vi.mock('../api', () => ({ api: { galleryCatalog: vi.fn(), updateGalleryCatalog: vi.fn() } }))
@@ -86,5 +86,32 @@ describe('the catalog tab of the gallery editor', () => {
     render(<GalleryCardEditor value={formOfGallery({ title: 'T' } as never)} onChange={() => {}} images={{ count: 1, size: 1, with_gps: 0 }} previousVersion={null} />)
     expect(screen.queryByRole('tab', { name: /Catalog/ })).not.toBeInTheDocument()
     expect(mocked.galleryCatalog).not.toHaveBeenCalled()
+  })
+})
+
+describe('the authors of the gallery editor', () => {
+  const card = { title: 'T', description: 'D', version: '1', license: 'CC0-1.0', authors: [{ name: 'Ana Ruiz', affiliation: 'Lab' }] } as never
+
+  function Authors({ onChange }: { onChange: (form: GalleryForm) => void }) {
+    const [form, setForm] = useState<GalleryForm>(() => formOfGallery(card))
+    return <GalleryCardEditor value={form} onChange={(next) => { setForm(next); onChange(next) }} images={{ count: 3, size: 1000, with_gps: 0 }} previousVersion={null} inputDir="/work/g" onCatalogDirty={() => {}} />
+  }
+
+  async function openCredits() {
+    await userEvent.click(await screen.findByRole('tab', { name: /Credits & Rights/ }))
+  }
+
+  it('asks for the given and the family names apart, and keeps an author given as a single name', async () => {
+    let last = formOfGallery(card)
+    render(<Authors onChange={(form) => { last = form }} />)
+    await openCredits()
+    expect(screen.getByText(/Saved as “Ana Ruiz”/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Author 1 given names'), 'Ana')
+    expect(screen.getByRole('alert')).toHaveTextContent('Every author needs both its given names and its family names.')
+    expect(galleryFormComplete(last)).toBe(false)
+    await userEvent.type(screen.getByLabelText('Author 1 family names'), 'Ruiz')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(galleryFormComplete(last)).toBe(true)
+    expect(galleryOfForm(last).authors).toEqual([expect.objectContaining({ name: 'Ana Ruiz', given_names: 'Ana', family_names: 'Ruiz' })])
   })
 })

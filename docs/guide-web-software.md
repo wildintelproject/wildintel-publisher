@@ -79,7 +79,7 @@ tab shows a tick when what it requires is there, or how many fields are filled. 
    systems, development status, requirements, runtime platform, category, hardware, build instructions and continuous
    integration. *Install, use and contribute* holds the installation, a minimal example, how to contribute and report errors, and
    the release notes. The version is not edited here: it comes from `CITATION.cff` and is tied to the git tag.
-2. **Credits & Rights:** the authors (with the ROR of the affiliation and the ORCID), the contact and the contributors with their
+2. **Credits & Rights:** the authors (each with its given names and its family names, both needed, and the ROR of the affiliation and the ORCID; an author given as a single name stays as it is, with a note that says how to split it), the contact and the contributors with their
    DataCite role.
 
     ![Credits & Rights](img/web/software-describe-credits.png)
