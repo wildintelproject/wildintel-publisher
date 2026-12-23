@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import B2SharePublishForm, { SyncPidSection } from '../components/B2SharePublishForm'
 import type { B2SharePublishConfig } from '../components/B2SharePublishForm'
@@ -230,6 +230,16 @@ const btnPrimary = 'px-6 py-2 text-sm bg-blue-600 text-white rounded hover:bg-bl
 /** The spinner of what is running, on a light background (SmallSpinner is the one of a button). */
 function BlueSpinner() {
   return <span aria-hidden="true" className="inline-block w-5 h-5 shrink-0 border-2 border-blue-200 dark:border-blue-900 border-t-blue-600 dark:border-t-blue-300 rounded-full animate-spin" />
+}
+
+/** The card and the heading of a review, as wildintel-uploader draws "What is going to be saved". */
+const REVIEW_CARD = 'rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-800/30 p-5'
+const REVIEW_HEAD = 'flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-700 pb-3 mb-4 text-sm font-bold uppercase tracking-wide text-zinc-800 dark:text-zinc-100'
+const BTN_BIG = '!h-14 !px-6 text-lg flex items-center justify-center gap-2'
+
+/** A line icon, 24x24, drawn with the colour of the text around it. */
+function Glyph({ className = 'h-5 w-5', children }: { className?: string; children: ReactNode }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" className={`${className} fill-none stroke-current`} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
 }
 
 /** A figure with its label, as wildintel-uploader shows the totals of an upload. */
@@ -2597,8 +2607,8 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             )}
             <div className="flex items-center justify-between gap-3 mt-5">
               <button type="button" className={`${btnOutline} flex items-center gap-2`} onClick={() => setRepoPart('where')}><span aria-hidden="true">←</span>Back</button>
-              <button type="button" aria-label="Check the settings" className={btnPrimary} disabled={selectedRepos.size === 0} onClick={startConfiguring}>
-                Check the settings<span aria-hidden="true"> →</span>
+              <button type="button" aria-label="Set the settings" className={btnPrimary} disabled={selectedRepos.size === 0} onClick={startConfiguring}>
+                Set the settings<span aria-hidden="true"> →</span>
               </button>
             </div>
           </WizardStep>
@@ -2610,7 +2620,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
           )}
 
           <WizardStep
-            n={3} title="Check the settings" description="We filled in the usual choices, in the order you picked. Change only what you need."
+            n={3} title="Set the settings" description="We filled in the usual choices, in the order you picked. Change only what you need."
             status={publishStage === 'where' || publishStage === 'order' ? 'locked' : publishStage === 'settings' && !settingsDone ? 'open' : 'done'}
             canEdit={publishStage === 'settings'} onEdit={() => { setSettingsEditing(true); setOpenRepo(publishOrder[0] ?? null) }}
             summary={publishOrder.map((repoId) => REPO_OPTIONS.find((o) => o.value === repoId)?.title).join(', ')}
@@ -2705,7 +2715,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
           </WizardStep>
 
           <WizardStep
-            n={4} title="Ready to publish" description="Nothing is published until you press the button below."
+            n={4} title="Review and publish" description="Nothing is published until you press the button below."
             status={publishStage === 'settings' ? (settingsDone ? 'open' : 'locked') : publishStage === 'running' || publishStage === 'done' ? 'done' : 'locked'}
             canEdit={false} onEdit={() => {}}
             summary={`${dryRun ? 'Practice run' : 'Publish'} · ${publishOrder.map((repoId) => REPO_OPTIONS.find((o) => o.value === repoId)?.title).join(', ')}`}
@@ -2743,25 +2753,89 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
               </div>
             )}
 
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-3">
-              <strong className="text-zinc-700 dark:text-zinc-300">You’ll get: </strong>
+            <section aria-label="What is going to be published" className={`${REVIEW_CARD} mt-4`}>
+              <h6 className={REVIEW_HEAD}>
+                <Glyph className="h-5 w-5 text-emerald-400"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></Glyph>
+                What is going to be published
+              </h6>
               {(() => {
                 // Each repository with where it goes, as its settings say.
                 const where = publishOrder.map((repoId) => {
                   const title = REPO_OPTIONS.find((o) => o.value === repoId)?.title ?? repoId
                   const at = repoSummary(repoId)?.split(' · ')[0]
-                  return at ? `${title} (${at})` : title
+                  return { repoId, title, at }
                 })
-                const list = where.length > 1 ? `${where.slice(0, -1).join(', ')} and ${where[where.length - 1]}` : where[0] ?? ''
-                return dryRun
-                  ? `The files for ${list}, written into folders on this computer. Nothing is sent.`
-                  : `A record in ${list}${where.length > 1 ? ', in that order, each one continuing from the one before it' : ''}.`
+                const names = where.map((w) => (w.at ? `${w.title} (${w.at})` : w.title))
+                const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? ''
+                const title = productType === 'yolo' ? yoloMetadata.title : summary?.title
+                const version = productType === 'yolo' ? yoloMetadata.version : summary?.version
+                const rows: [string, ReactNode][] = [
+                  ['Product', [productLabel, title].filter(Boolean).join(' · ')],
+                  ['Version', version ? <span className="font-mono">{version}</span> : ''],
+                  ['Where', (
+                    // The flow: where the package comes from and what each repository hands on to the next one.
+                    <ol aria-label="How the package flows" className="flex flex-wrap items-center gap-y-3">
+                      <li className="rounded-lg border border-dashed border-zinc-400 dark:border-zinc-500 px-3 py-2">
+                        <span className="block font-semibold">Your package</span>
+                        <span className="block text-xs text-zinc-500 dark:text-zinc-400">{folderName ?? 'prepared here'}</span>
+                      </li>
+                      {where.map((w, i) => {
+                        const before = i === 0 ? null : where[i - 1].repoId
+                        const hands = i === 0 ? 'the package' : before === 'hfh' ? 'its address' : 'its DOI'
+                        return (
+                          <Fragment key={w.repoId}>
+                            <li aria-hidden="true" className="flex flex-col items-center px-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                              <span>{hands}</span>
+                              <Glyph className="h-5 w-8"><path d="M3 12h18M16 7l5 5-5 5" /></Glyph>
+                            </li>
+                            <li className="rounded-lg border border-zinc-300 dark:border-zinc-600 bg-white/60 dark:bg-zinc-900/40 px-3 py-2">
+                              <span className="block"><span className="text-blue-500 dark:text-blue-400 font-semibold">{i + 1}.</span> <span className="font-semibold">{w.title}</span></span>
+                              {w.at && <span className="block text-xs text-zinc-500 dark:text-zinc-400">{w.at}</span>}
+                            </li>
+                          </Fragment>
+                        )
+                      })}
+                    </ol>
+                  )],
+                  ['You’ll get', dryRun
+                    ? `The files for ${list}, written into folders on this computer. Nothing is sent.`
+                    : `A record in ${list}${where.length > 1 ? ', in that order, each one continuing from the one before it' : ''}.`],
+                ]
+                return (
+                  <dl className="divide-y divide-zinc-200 dark:divide-zinc-700 text-sm">
+                    {rows.filter(([, value]) => value !== '').map(([term, value]) => (
+                      <div key={term} className="grid grid-cols-[7rem_1fr] gap-4 py-4">
+                        <dt className="text-zinc-500 dark:text-zinc-400">{term}</dt>
+                        <dd className="text-zinc-900 dark:text-zinc-100">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )
               })()}
-            </p>
+            </section>
+            {dryRun ? (
+              <div role="note" className="mt-4 flex items-start gap-4 rounded-2xl border border-blue-300 dark:border-blue-900/60 bg-blue-50 dark:bg-blue-950/30 px-6 py-5 text-blue-900 dark:text-blue-200">
+                <span className="mt-0.5 text-blue-500"><Glyph className="h-6 w-6"><circle cx="12" cy="12" r="9" /><path d="M12 8h.01M11 12h1v5h1" /></Glyph></span>
+                <div>
+                  <p className="text-lg font-semibold">A practice run publishes nothing</p>
+                  <p className="text-base leading-relaxed">It goes through every step and leaves the files it would have sent in a folder you can read. No account is used and no record is made.</p>
+                </div>
+              </div>
+            ) : (
+              <div role="note" className="mt-4 flex items-start gap-4 rounded-2xl border border-amber-300 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 px-6 py-5 text-amber-900 dark:text-amber-200">
+                <span className="mt-0.5 text-amber-500"><Glyph className="h-6 w-6"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></Glyph></span>
+                <div>
+                  <p className="text-lg font-semibold">Publishing creates the records</p>
+                  <p className="text-base leading-relaxed">Each repository gets a record of this package, with its DOI where it has one. You can still go back and change anything until you press the button; once it is published, a change is a new version.</p>
+                </div>
+              </div>
+            )}
             <div className="flex items-center justify-between gap-3 mt-5">
-              <button type="button" className={`${btnOutline} flex items-center gap-2`} onClick={() => { setSettingsEditing(true); setOpenRepo(publishOrder[0] ?? null) }}><span aria-hidden="true">←</span>Back</button>
-              <button type="button" className={btnPrimary} disabled={!readyToConfirm} onClick={runPublishSequence}>
-                {dryRun ? 'Start practice run' : 'Start publishing'}<span aria-hidden="true"> →</span>
+              <button type="button" className={`${btnOutline} ${BTN_BIG}`} onClick={() => { setSettingsEditing(true); setOpenRepo(publishOrder[0] ?? null) }}>
+                <Glyph><path d="M19 12H5M11 6l-6 6 6 6" /></Glyph>Back
+              </button>
+              <button type="button" className={`${btnPrimary} ${BTN_BIG}`} disabled={!readyToConfirm} onClick={runPublishSequence}>
+                <Glyph><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></Glyph>{dryRun ? 'Start practice run' : 'Start publishing'}
               </button>
             </div>
           </WizardStep>
@@ -2942,9 +3016,12 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
               <Tile value={String(publishOrder.filter((r) => progress[r]?.doi || progress[r]?.pid).length)} label={dryRun ? 'Made-up identifiers' : 'DOIs and PIDs minted'} />
             </div>
 
-            <section className="mt-5 rounded-xl border border-zinc-200 dark:border-zinc-700 overflow-hidden">
-              <h5 className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/60">Where it is now</h5>
-              <ul className="divide-y divide-zinc-200 dark:divide-zinc-700">
+            <section aria-label="Where it is now" className={`${REVIEW_CARD} mt-5`}>
+              <h5 className={REVIEW_HEAD}>
+                <Glyph className="h-5 w-5 text-emerald-400"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></Glyph>
+                Where it is now
+              </h5>
+              <ul className="divide-y divide-zinc-200 dark:divide-zinc-700 -mb-4">
                 {publishOrder.map((repoId) => {
                   const option = REPO_OPTIONS.find((o) => o.value === repoId)
                   if (!option) return null
@@ -2952,7 +3029,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                   const repoUrl = repoProgress?.repoUrl ?? null
                   const identifier = repoProgress?.doi ?? repoProgress?.pid ?? null
                   return (
-                    <li key={repoId} className="px-5 py-4">
+                    <li key={repoId} className="py-4">
                       <div className="flex items-start gap-3">
                         <span className="w-9 h-9 flex-shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-lg">{option.emoji}</span>
                         <div className="min-w-0 flex-1">
@@ -2988,21 +3065,26 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             </section>
 
             {packageDir && (
-              <section className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-zinc-200 dark:border-zinc-700 px-5 py-4">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{dryRun ? 'The files of the practice run' : 'Your copy of the prepared package'}</p>
-                  <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400 break-all" title={packageDir}>{shortDir}</p>
-                  {openFolderError && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{openFolderError}</p>}
+              <section aria-label="The prepared package" className={`${REVIEW_CARD} mt-4`}>
+                <h5 className={REVIEW_HEAD}>
+                  <Glyph className="h-5 w-5 text-emerald-400"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></Glyph>
+                  {dryRun ? 'The files of the practice run' : 'Your copy of the prepared package'}
+                </h5>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400 break-all" title={packageDir}>{shortDir}</p>
+                    {openFolderError && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{openFolderError}</p>}
+                  </div>
+                  <button
+                    type="button" className={btnPrimary}
+                    onClick={() => {
+                      setOpenFolderError(null)
+                      api.openDirectory(packageDir).catch(() => setOpenFolderError("This computer can't open the folder from here — it is at the path above."))
+                    }}
+                  >
+                    Open folder
+                  </button>
                 </div>
-                <button
-                  type="button" className={btnPrimary}
-                  onClick={() => {
-                    setOpenFolderError(null)
-                    api.openDirectory(packageDir).catch(() => setOpenFolderError("This computer can't open the folder from here — it is at the path above."))
-                  }}
-                >
-                  Open folder
-                </button>
               </section>
             )}
 
@@ -3060,11 +3142,21 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             )}
 
             {/* what happens next is asked as in wildintel-uploader: the question, then the options — one of them the main one */}
-            <div className="flex flex-wrap items-center gap-3 mt-6" role="group" aria-label="What next">
-              <p className="mr-auto text-sm text-zinc-600 dark:text-zinc-300">Do you want to publish something else?</p>
-              <button type="button" className={btnPrimary} onClick={handlePublishAgain}>Publish more</button>
-              <button type="button" className={btnOutline} onClick={onFinish ?? handlePublishAgain}>Back to the start</button>
-            </div>
+            <section aria-label="After publishing" className={`${REVIEW_CARD} mt-6`}>
+              <h5 className={REVIEW_HEAD}>
+                <Glyph className="h-5 w-5 text-blue-400"><path d="M5 12h14M13 6l6 6-6 6" /></Glyph>
+                What next
+              </h5>
+              <p className="text-sm text-zinc-600 dark:text-zinc-300 mb-4">Do you want to publish something else?</p>
+              <div role="group" aria-label="What next" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button type="button" className={`${btnPrimary} ${BTN_BIG}`} onClick={handlePublishAgain}>
+                  <Glyph><path d="M12 5v14M5 12h14" /></Glyph>Publish more
+                </button>
+                <button type="button" className={`${btnOutline} ${BTN_BIG}`} onClick={onFinish ?? handlePublishAgain}>
+                  <Glyph><path d="M19 12H5M11 6l-6 6 6 6" /></Glyph>Back to the start
+                </button>
+              </div>
+            </section>
           </div>
         )
       })()}

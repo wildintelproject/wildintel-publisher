@@ -1742,7 +1742,7 @@ async function configureGbifAndContinue() {
 async function startPublishing() {
   const toOrder = screen.queryByRole('button', { name: 'Continue to the publish order' })
   if (toOrder) await userEvent.click(toOrder)
-  await userEvent.click(screen.getByRole('button', { name: /check the settings/i }))
+  await userEvent.click(screen.getByRole('button', { name: /set the settings/i }))
 }
 
 // Zenodo is mandatory for both YOLO and Software Application — used as the
@@ -1820,8 +1820,8 @@ describe('WizardPage publish order', () => {
     await configureGbifAndContinue()
     expect(mockedApi.publishAllStart).not.toHaveBeenCalled()
 
-    // Both reviewed — "Ready to publish" lists them and Start publishing is enabled, still nothing published.
-    expect(await screen.findByText('Ready to publish')).toBeInTheDocument()
+    // Both reviewed — "Review and publish" lists them and Start publishing is enabled, still nothing published.
+    expect(await screen.findByText('Review and publish')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^start publishing$/i })).toBeEnabled()
     expect(mockedApi.publishAllStart).not.toHaveBeenCalled()
   })
@@ -1835,7 +1835,7 @@ describe('WizardPage publish order', () => {
     await startPublishing()
     await configureHfhAndContinue()
     await configureGbifAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
 
     await userEvent.click(screen.getByRole('button', { name: /^2\. gbif/i }))
 
@@ -1862,7 +1862,7 @@ describe('WizardPage publish order', () => {
     await startPublishing()
 
     expect(screen.getByRole('button', { name: /^2\. gbif/i })).toBeDisabled()
-    // "Ready to publish" waits until every repository is reviewed: its button is not there yet.
+    // "Review and publish" waits until every repository is reviewed: its button is not there yet.
     expect(screen.queryByRole('button', { name: /^start publishing$/i })).not.toBeInTheDocument()
 
     // Back to the repository choice is the pencil of the first step.
@@ -1956,7 +1956,7 @@ describe('WizardPage publish order', () => {
     await act(async () => {})
     await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
 
-    expect(await screen.findByText('Ready to publish')).toBeInTheDocument()
+    expect(await screen.findByText('Review and publish')).toBeInTheDocument()
     expect(screen.queryByText(/Which DOI should Hugging Face Hub cite as primary\?/)).not.toBeInTheDocument()
 
     mockedApi.publishAllStart.mockResolvedValue({ task_id: 'publish-task' })
@@ -2013,7 +2013,7 @@ describe('WizardPage publish order', () => {
     await screen.findByRole('button', { name: /^2\. /, expanded: true })
     await configureGbifAndContinue()
 
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
 
     mockedApi.publishAllStart.mockResolvedValue({ task_id: 'publish-task' })
     mockedApi.publishAllStatus.mockResolvedValue({
@@ -2110,7 +2110,7 @@ describe('WizardPage publish order', () => {
     await configureHfhAndContinue()
     await screen.findByRole('button', { name: /^2\. /, expanded: true })
     await configureGbifAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
 
     mockedApi.publishAllStart.mockResolvedValue({ task_id: 'publish-task' })
     mockedApi.publishAllStatus.mockResolvedValue({
@@ -2147,7 +2147,7 @@ describe('WizardPage publish order', () => {
     await configureHfhAndContinue()
     await screen.findByRole('button', { name: /^2\. /, expanded: true })
     await configureGbifAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
 
     mockedApi.publishAllStart.mockResolvedValue({ task_id: 'publish-task' })
     mockedApi.publishAllStatus.mockResolvedValue({
@@ -2189,7 +2189,7 @@ describe('WizardPage publish order', () => {
     await configureHfhAndContinue()
     await screen.findByRole('button', { name: /^2\. /, expanded: true })
     await configureGbifAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
 
     mockedApi.publishAllStart.mockResolvedValue({ task_id: 'publish-task' })
     mockedApi.publishAllStatus.mockResolvedValue({
@@ -2226,7 +2226,7 @@ describe('WizardPage publish order', () => {
     await configureHfhAndContinue()
     await screen.findByRole('button', { name: /^2\. /, expanded: true })
     await configureGbifAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
 
     mockedApi.publishAllStart.mockResolvedValue({ task_id: 'publish-task' })
     mockedApi.publishAllStatus.mockResolvedValue({
@@ -2260,7 +2260,7 @@ describe('WizardPage publish order', () => {
     await configureHfhAndContinue()
     await screen.findByRole('button', { name: /^2\. /, expanded: true })
     await configureGbifAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
 
     mockedApi.publishAllStart.mockResolvedValueOnce({ task_id: 'publish-task-1' })
     mockedApi.publishAllStatus.mockResolvedValueOnce({
@@ -2326,7 +2326,7 @@ describe('WizardPage publish order', () => {
 
     await startPublishing()
     await configureZenodoAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
 
     await runZenodoPublishToDone()
 
@@ -2341,7 +2341,7 @@ describe('WizardPage publish order', () => {
 
     await startPublishing()
     await configureZenodoAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
     await runZenodoPublishToDone()
 
     await waitFor(() => expect(screen.getByText('All done!')).toBeInTheDocument())
@@ -2357,7 +2357,7 @@ describe('WizardPage publish order', () => {
     await configureZenodoAndContinue()
     await screen.findByRole('button', { name: /^2\. /, expanded: true })
     await configureHfhAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
 
     mockedApi.publishAllStart.mockResolvedValue({ task_id: 'publish-task' })
     mockedApi.publishAllStatus.mockResolvedValue({
@@ -2376,12 +2376,12 @@ describe('WizardPage publish order', () => {
     expect(screen.queryByText('Sync DOI to Hugging Face Hub')).not.toBeInTheDocument()
   })
 
-  it('asks what to do in "Ready to publish", with a practice run as an option and the summary of what will be done', async () => {
+  it('asks what to do in "Review and publish", with a practice run as an option and the summary of what will be done', async () => {
     render(<WizardPage />)
     await reachPublishStepSoftware()
     await startPublishing()
     await configureZenodoAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
 
     // Publish for real is the default; the practice run is the other choice, and the button says which one it starts.
     expect(screen.getByRole('radio', { name: /^Publish/ })).toBeChecked()
@@ -2393,16 +2393,16 @@ describe('WizardPage publish order', () => {
     expect(mockedApi.publishAllStart).not.toHaveBeenCalled()
   })
 
-  it('reopens the settings with their pencil, and "Ready to publish" waits for them again', async () => {
+  it('reopens the settings with their pencil, and "Review and publish" waits for them again', async () => {
     render(<WizardPage />)
     await reachPublishStepSoftware()
     await startPublishing()
     await configureZenodoAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
     expect(screen.getByRole('button', { name: /^start publishing$/i })).toBeEnabled()
 
     // The settings are done, summarised and with a pencil; changing them locks what comes after until they are confirmed again.
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Check the settings' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Set the settings' }))
     expect(screen.queryByRole('button', { name: /^start publishing$/i })).not.toBeInTheDocument()
     await configureZenodoAndContinue()
     expect(await screen.findByRole('button', { name: /^start publishing$/i })).toBeEnabled()
@@ -2414,7 +2414,7 @@ describe('WizardPage publish order', () => {
 
     await startPublishing()
     await configureZenodoAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
 
     await runZenodoPublishToDone()
     await waitFor(() => expect(screen.getByText('All done!')).toBeInTheDocument())
@@ -2430,7 +2430,7 @@ describe('WizardPage publish order', () => {
     await reachPublishStepSoftware()
     await startPublishing()
     await configureZenodoAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
 
     mockedApi.publishAllStart.mockResolvedValue({ task_id: 'publish-task' })
     mockedApi.publishAllStatus.mockResolvedValue({
@@ -2455,7 +2455,7 @@ describe('WizardPage publish order', () => {
     await reachPublishStepSoftware()
     await startPublishing()
     await configureZenodoAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
 
     mockedApi.publishAllStart.mockResolvedValue({ task_id: 'publish-task' })
     mockedApi.publishCancel.mockResolvedValue({ status: 'cancelling' })
@@ -2484,7 +2484,7 @@ describe('WizardPage publish order', () => {
     await reachPublishStepSoftware()
     await startPublishing()
     await configureZenodoAndContinue()
-    await screen.findByText('Ready to publish')
+    await screen.findByText('Review and publish')
 
     await runZenodoPublishToDone()
     await screen.findByText('All done!')
@@ -2511,8 +2511,8 @@ describe('WizardPage publish order', () => {
 
     expect(screen.getByRole('button', { name: 'Edit Where do you want to publish it?' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit In what order?' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Check the settings' })).toBeInTheDocument()
-    // "Ready to publish" and "Publish" wait for the settings.
+    expect(screen.getByRole('heading', { name: 'Set the settings' })).toBeInTheDocument()
+    // "Review and publish" and "Publish" wait for the settings.
     expect(screen.getAllByRole('img', { name: 'Locked' })).toHaveLength(2)
     expect(screen.queryByRole('button', { name: /^start publishing$/i })).not.toBeInTheDocument()
   })

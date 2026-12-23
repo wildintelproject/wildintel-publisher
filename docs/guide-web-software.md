@@ -144,9 +144,9 @@ produced, for example with the DOI that Zenodo has just created. Reorder them by
 
 ![Choosing the order](img/web/software-publish-order.png)
 
-## 6. Check the settings
+## 6. Set the settings
 
-The third step, **Check the settings**, has one numbered panel per repository, in the order you chose. The usual choices are already
+The third step, **Set the settings**, has one numbered panel per repository, in the order you chose. The usual choices are already
 filled in: change only what you need. Each panel shows a one-line summary of what it will do, or *Not reviewed yet*; open it,
 review its form and confirm. Each repository has its own form, described field by field, with a screenshot, in its own page:
 [Zenodo](guide-web-zenodo.md) and [B2SHARE](guide-web-b2share.md).
@@ -160,20 +160,20 @@ written for Camtrap DP. It offers two choices:
 
 ![Checking the settings of each repository](img/web/software-publish-settings.png)
 
-## 7. Ready to publish
+## 7. Review and publish
 
-The fourth step, **Ready to publish**, opens once every repository has been reviewed (the settings then close, summarised, with a
+The fourth step, **Review and publish**, opens once every repository has been reviewed (the settings then close, summarised, with a
 pencil to open them again). It says *Nothing is published until you press the button below*, and it has one thing to ask:
 
 - **What to do.** Two choices: **Publish** (the default) and **Practice run**. A practice run goes through the whole process without
   publishing anything: nothing is uploaded or created, the DOIs are made up and no tokens are needed, and it leaves the generated files
   in a folder you can read.
 
-Under them, a line that begins *You’ll get:* says what you end up with, repository by repository.
+Under the choice, a panel **What is going to be published** lists the product, its version, a small flow diagram of the repositories in order and, in a *You’ll get* row, what you end up with, repository by repository. The diagram starts at *Your package* and puts one box per repository, with what each one hands on to the next over the arrow: the package for the first, then its DOI (or its address, for Hugging Face Hub). A note below it says what pressing the button does: for a real publication, that it creates the records and that a later change is a new version; for a practice run, that nothing is published.
 
-The button reads **Start publishing** (or **Start practice run**). **Back** reopens the settings.
+The bar has **Back**, which reopens the settings, and the main button, which reads **Start publishing** (or **Start practice run**).
 
-![Ready to publish](img/web/software-publish-ready.png)
+![Review and publish](img/web/software-publish-ready.png)
 
 ## 8. Publishing
 
@@ -195,6 +195,8 @@ lists **Where it is now**: for each repository, its status (*Published*, or *Sim
 **Open in…** buttons, and its DOI or PID. If B2SHARE is still waiting for its moderators, that is shown too: its final PID is
 known only once they approve the submission, which happens outside the wizard. It also shows **Your copy of the prepared
 package**, with an **Open folder** button.
+
+The screen ends with a **What next** panel that asks whether you want to publish something else: **Publish more** goes back to choosing repositories, and **Back to the start** returns to the first step.
 
 ![All done](img/web/software-done.png)
 
