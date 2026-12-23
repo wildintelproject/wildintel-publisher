@@ -25,14 +25,27 @@ address that carries a user and a password.
 
 Type the path or the address in the *Folder, zip file or URL* field, or use **Folder…** or **ZIP…** to choose it, and press
 **Read**. The app looks for the weights in `weights/`; `model.yaml` and `additional_info/` are optional, and nothing else is
-published. If the folder does not hold a model, the reason is shown in red under the field. When it is read, the message
-*Model read. Go on to describe it.* appears and **Next** is enabled.
+published. When it is read, the message *Model read. Go on to describe it.* appears and **Next** is enabled.
+
+![Selecting the model](img/web/model-source.png)
+
+The same field takes a zip file, with the weights in `weights/` at its root or inside the only folder it holds:
+
+![A zip file](img/web/model-source-zip.png)
+
+and the address of a zip: a direct link that serves the zip itself, not a web page. The app downloads it into a folder of its
+own, and it refuses an address with a user and a password in it.
+
+![The address of a zip](img/web/model-source-address.png)
+
+If what you give does not hold a model, the reason is shown in red under the field, and **Next** stays disabled. A folder with
+no files in `weights/` is the usual case:
+
+![What is not a model](img/web/model-source-error.png)
 
 !!! note "The source is never modified"
     Your original files are never modified: the app works on a copy of `model.yaml` and links the weights from where they
     are. What you write in the next step is saved to that copy, not to your folder.
-
-![Selecting the model](img/web/model-source.png)
 
 Unlike an AI Dataset, there are no checks to choose or run: the weights are never opened, so there is nothing in them to
 check. What is checked in `model.yaml` (see [Validation](product-ai-model.md#4-validation)) is checked as you fill in the
@@ -93,9 +106,11 @@ filled in for the rest. Each field is explained, with its example, in [the field
 
     ![Overview & Core](img/web/model-describe-overview.png)
 
-2. **Credits & Rights:** the [authors](product-ai-model.md#authors), each with a name, an affiliation, an ORCID and the ROR
-   of the affiliation (**+ Add an author** adds a row and **Remove** takes one out), and the
-   [contact](product-ai-model.md#contact) (name and email).
+2. **Credits & Rights:** the [authors](product-ai-model.md#authors), each with its given names and its family names apart, an
+   affiliation, an ORCID and the ROR of the affiliation (**+ Add an author** adds a row and **Remove** takes one out), and the
+   [contact](product-ai-model.md#contact) (name and email). The name is written from the given and the family names (`Ana María
+   López Pérez`), and the repositories and the citation use the two parts. An author that `model.yaml` gives as a single name
+   is kept as it is until you fill in both fields, and the editor says so.
 
     ![Credits & Rights](img/web/model-describe-credits.png)
 
@@ -117,7 +132,12 @@ filled in for the rest. Each field is explained, with its example, in [the field
 
 A field that is wrong is marked, with what is expected: a metric must be written as `name: value`, the training dataset must be
 a DOI or a web address, the link to the code and the address of the base model must be web addresses, the contact email must
-be an email, and each grant needs the DOI of its funder and its code.
+be an email, and each grant needs the DOI of its funder and its code. An author needs both its given names and its family
+names, or neither of the two if `model.yaml` gives it as a single name.
+
+![An author with only one of the two names](img/web/model-error-author.png)
+
+![A link to the code that is not a web address](img/web/model-error-field.png)
 
 The **Continue** button, at the bottom, leaves the step: it waits until what is required is there (a title, a description, a
 version newer than the last published one, a license and at least one author with a name) and nothing is marked as wrong. It saves

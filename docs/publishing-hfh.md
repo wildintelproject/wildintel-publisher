@@ -52,7 +52,7 @@ example per product type — see:
 | [Camtrap DP](publishing-hfh-camtrapdp.md) | ✅ Available |
 | [AI Dataset](publishing-hfh-yolo.md) | ✅ Available |
 | [AI Model](publishing-hfh-ai-model.md) | ✅ Available (as a model repository) |
-| [Image Gallery](product-image-gallery.md) | ✅ Available |
+| [Image Gallery](publishing-hfh-image-gallery.md) | ✅ Available |
 
 Each link details exactly what ends up stored on Hugging Face Hub for that product type,
 and how the choice of [publishing mode](publishing-guide.md#publishing-modes) changes it.

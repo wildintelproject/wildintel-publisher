@@ -60,7 +60,7 @@ example per product type — see:
 | [AI Dataset](publishing-zenodo-yolo.md) | ✅ Available |
 | [Software Application](publishing-zenodo-software.md) | ✅ Available |
 | [AI Model](publishing-zenodo-ai-model.md) | ✅ Available |
-| [Image Gallery](product-image-gallery.md) | ✅ Available |
+| [Image Gallery](publishing-zenodo-image-gallery.md) | ✅ Available |
 
 Each link details exactly what ends up stored in the Zenodo record for that product
 type, and how the choice of [publishing mode](publishing-guide.md#publishing-modes) changes it.
