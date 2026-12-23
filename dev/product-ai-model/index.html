@@ -1479,6 +1479,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../publishing-hfh-ai-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1618,6 +1646,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../publishing-zenodo-ai-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1744,6 +1800,34 @@
     
   
     AI Dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../publishing-b2share-ai-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Model
   
 
     
@@ -3731,7 +3815,7 @@ size, base model and number of classes) with the classes, and then the intended 
 data, the code, the limitations and the list of the documents that go beside it. It ends with how the record is laid out, how
 to verify the files, the funding of the project and the grants of the model, the license and how to cite it. On Hugging Face Hub it starts with a
 header with the license, the name and the keywords of the model, which the Hub reads; in the export for Zenodo and B2SHARE it does not, so that
-the description of the record starts with the title. A section whose key is missing is not written.</p>
+it starts with the title. A section whose key is missing is not written.</p>
 <h3 id="52-the-files-of-the-export">5.2 The files of the export</h3>
 <p>The export for Zenodo and B2SHARE, built from <code>examples/ai_model/full</code>, is the following. Hugging Face Hub lays the same files out
 differently, see <a href="#6-where-it-can-be-published">6</a>.</p>
@@ -3754,7 +3838,8 @@ documents can be read without downloading the weights. A document with nothing t
 <p><em>Built from:</em> the keys above, mainly <a href="#title"><code>title</code></a>, <a href="#description"><code>description</code></a>, <a href="#version"><code>version</code></a>, <a href="#license"><code>license</code></a>,
 <a href="#task"><code>task</code></a>, <a href="#architecture"><code>architecture</code></a>, <a href="#classes"><code>classes</code></a>, <a href="#intended_use"><code>intended_use</code></a>, <a href="#metrics"><code>metrics</code></a>,
 <a href="#training_dataset"><code>training_dataset</code></a>, <a href="#code_url"><code>code_url</code></a>, <a href="#limitations"><code>limitations</code></a> and <a href="#grants"><code>grants</code></a>.</p>
-<p>The description of the record, see <a href="#51-the-description">5.1</a>.</p>
+<p>The main document of the record, see <a href="#51-the-description">5.1</a>. The <code>description</code> field of the records of Zenodo and B2SHARE is the
+<a href="#description"><code>description</code></a> key, not this file.</p>
 <h4 id="file-citation"><code>CITATION.cff</code></h4>
 <p><em>Built from:</em> <a href="#title"><code>title</code></a>, <a href="#authors"><code>authors</code></a>, <a href="#version"><code>version</code></a>, <a href="#license"><code>license</code></a>, <a href="#keywords"><code>keywords</code></a>,
 <a href="#contact"><code>contact</code></a> (its name) and <a href="#code_url"><code>code_url</code></a> (as the address of the code).</p>
@@ -3805,17 +3890,17 @@ files, not the contents of the zip.</p>
 <tr>
 <td><strong>Hugging Face Hub</strong></td>
 <td>A <strong>model</strong> repository (not a dataset one): the files as they are (<code>model.yaml</code>, <code>weights/</code>, <code>additional_info/</code>) and a <code>documentation/</code> folder with the documents, plus the README as its model card</td>
-<td><a href="../publishing-hfh/">Publishing to Hugging Face Hub</a></td>
+<td><a href="../publishing-hfh-ai-model/">What gets stored on Hugging Face Hub</a></td>
 </tr>
 <tr>
 <td><strong>Zenodo</strong></td>
 <td>A record of the type <em>Model</em> with the files of the export above. The record links to the training dataset (<em>isDerivedFrom</em>), to the code (<em>isSupplementedBy</em>) and to its base model (<em>isDerivedFrom</em>), if <code>model.yaml</code> names them</td>
-<td><a href="../publishing-zenodo/">Publishing to Zenodo</a></td>
+<td><a href="../publishing-zenodo-ai-model/">What gets stored in Zenodo</a></td>
 </tr>
 <tr>
 <td><strong>B2SHARE</strong></td>
 <td>The same files as Zenodo, in a record of EUDAT</td>
-<td><a href="../publishing-b2share/">Publishing to B2SHARE</a></td>
+<td><a href="../publishing-b2share-ai-model/">What gets stored in B2SHARE</a></td>
 </tr>
 <tr>
 <td><strong>GBIF</strong></td>
