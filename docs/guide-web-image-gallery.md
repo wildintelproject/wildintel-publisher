@@ -27,8 +27,8 @@ You can give the images as a folder or a zip file on this computer, or as the ad
 [the layout they must have](product-image-gallery.md#2-raw-gallery-layout)). A folder on this computer is read where it is; for an
 address, the app downloads the zip into a folder of its own, and refuses an address that carries a user and a password.
 
-Type the path or the address in the *Folder, zip file or URL* field, or use **Folder…** or **ZIP…** to choose it, and press
-**Read**. The app looks for the images, in `images/` or, if there is no such folder, anywhere in the folder; `gallery.yaml` and
+Choose the images in the dashed box with **Select folder** or **Select file** (a zip), or give the address of a zip under
+*Import from a direct URL* and press **Import**; they are read as soon as they are chosen. The app looks for the images, in `images/` or, if there is no such folder, anywhere in the folder; `gallery.yaml` and
 `catalog.csv` are optional. If the folder has no images, the reason is shown in red under the field. When it is read, the message
 *Images read. Go on to describe them.* appears and **Continue** is enabled.
 

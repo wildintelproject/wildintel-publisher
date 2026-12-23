@@ -1,27 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import ChecksSteps, { useChecks, type CheckDef, type CheckStepNumber } from './ChecksSteps'
-import DirectoryPicker from './DirectoryPicker'
+import SourceSelector from './SourceSelector'
 import Notice from './Notice'
 import WizardStep from './WizardStep'
 import type { LocalSourceSelection } from './LocalDirectoryForm'
 
-const inputClass = 'w-full px-3 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-mono'
 const btnPrimary = 'px-4 py-2 text-sm rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
 const btnOutline = 'px-4 py-2 text-sm border border-zinc-300 dark:border-zinc-600 text-zinc-700 dark:text-zinc-300 rounded hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50'
 
-const PICKER_TITLE = 'Select the directory'
-const ZIP_PICKER_TITLE = 'Select the zip file'
-const isAddress = (text: string) => /^https?:\/\//i.test(text.trim())
 
 const KINDS = {
   ai_model: {
-    resolve: api.modelResolveSource, noun: 'model', read: 'Model read. Go on to describe it.', example: '/path/to/my-model',
+    resolve: api.modelResolveSource, noun: 'model', what: 'the folder with the model', read: 'Model read. Go on to describe it.', example: '/path/to/my-model',
     notIt: 'That does not hold an AI model.',
     hint: <>It needs the weights in <code>weights/</code>. <code>model.yaml</code> and <code>additional_info/</code> are optional; nothing else is published.</>,
   },
   image_gallery: {
-    resolve: api.galleryResolveSource, noun: 'gallery', read: 'Images read. Go on to describe them.', example: '/path/to/my-images',
+    resolve: api.galleryResolveSource, noun: 'gallery', what: 'the folder with the images', read: 'Images read. Go on to describe them.', example: '/path/to/my-images',
     notIt: 'That does not hold images.',
     hint: <>A folder of images, or one with them in <code>images/</code>. <code>gallery.yaml</code> is optional; only the images and it are published.</>,
   },
@@ -46,7 +42,6 @@ function useCardSource(kind: keyof typeof KINDS, props: Pick<Props, 'onSelection
   const [error, setError] = useState<string | null>(null)
   const [read, setRead] = useState(false)
   const [workingDir, setWorkingDir] = useState<string | null>(null)
-  const [picker, setPicker] = useState<'folder' | 'zip' | null>(null)
   const sessionTaskIdRef = useRef<string | undefined>(initialSessionTaskId)
 
   function change(text: string) {
@@ -80,70 +75,40 @@ function useCardSource(kind: keyof typeof KINDS, props: Pick<Props, 'onSelection
     void resolve(chosen)
   }
 
-  async function browse(chooser: 'folder' | 'zip') {
-    const start = path && !isAddress(path) ? path : undefined
-    try {
-      const { path: chosen } = chooser === 'zip' ? await api.fsPickZip(start, ZIP_PICKER_TITLE) : await api.fsPickDirectory(start, PICKER_TITLE)
-      if (chosen) choose(chosen)
-    } catch {
-      setPicker(chooser)
-    }
-  }
-
-  return { product, path, reading, error, read, workingDir, picker, setPicker, sessionTaskIdRef, change, resolve, choose, browse }
+  return { product, path, reading, error, read, workingDir, sessionTaskIdRef, change, resolve, choose }
 }
 
 type Source = ReturnType<typeof useCardSource>
 
-/** The field with the source and what was found of it, the same in the one step of a type without checks and in the first of three. */
+/** What chooses the source and what was found of it, the same in the one step of a type without checks and in the first of three. */
 function SourceFields({ source }: { source: Source }) {
-  const { product, path, reading, error, read, change, resolve, browse } = source
+  const { product, path, reading, error, read, change, resolve, choose } = source
   return (
     <>
-      <label htmlFor="card-source" className="block text-sm font-semibold mb-1 text-zinc-700 dark:text-zinc-300">Folder, zip file or URL</label>
-      <div className="flex gap-2">
-        <input
-          id="card-source" type="text" className={inputClass} value={path} placeholder={product.example}
-          onChange={(e) => change(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void resolve(path) }}
-        />
-        <button type="button" className={btnOutline} disabled={reading} onClick={() => browse('folder')}>Folder…</button>
-        <button type="button" className={btnOutline} disabled={reading} onClick={() => browse('zip')}>ZIP…</button>
-      </div>
-      <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-        {product.hint}
-      </p>
-
+      <SourceSelector value={path} onType={change} onChoose={choose} busy={reading} what={product.what}>{product.hint}</SourceSelector>
       {reading && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400 mt-3">Reading the {product.noun}…</p>}
       {error && <Notice kind="error" role="alert" className="mt-3">{error}</Notice>}
       {read && <Notice kind="info" role="status" className="mt-3">{product.read}</Notice>}
+      {!read && !reading && !error && path.trim() && (
+        <button type="button" className={`${btnOutline} mt-3`} onClick={() => resolve(path)}>Read</button>
+      )}
     </>
   )
-}
-
-function SourcePicker({ source }: { source: Source }) {
-  const { path, picker, setPicker, choose } = source
-  return picker ? (
-    <DirectoryPicker initialPath={path && !isAddress(path) ? path : undefined} zip={picker === 'zip'}
-                     title={picker === 'zip' ? ZIP_PICKER_TITLE : PICKER_TITLE}
-                     onSelect={choose} onClose={() => setPicker(null)} />
-  ) : null
 }
 
 /** The first step of a type without checks: one screen, with Back, Read and Next. */
 function SingleStep({ kind, onSelectionChange, onContinue, onBack, initialPath, initialSessionTaskId }: Props) {
   const source = useCardSource(kind, { onSelectionChange, initialPath, initialSessionTaskId }, () => undefined)
-  const { path, reading, read, resolve } = source
+  const { reading, read } = source
   return (
     <div>
       <SourceFields source={source} />
       <div className="flex items-center justify-between gap-3 mt-8">
         <button type="button" className={btnOutline} disabled={reading} onClick={onBack}>Back</button>
         <div className="flex gap-2">
-          <button type="button" className={btnOutline} disabled={reading || !path.trim() || read} onClick={() => resolve(path)}>Read</button>
           <button type="button" className={btnPrimary} disabled={!read} onClick={onContinue}>Next</button>
         </div>
       </div>
-      <SourcePicker source={source} />
     </div>
   )
 }
@@ -158,7 +123,7 @@ function ThreeSteps({ checks, ...props }: Props & { checks: CheckDef[] }) {
   const source = useCardSource(kind, props, () => { checksRef.current.forgetResults(); setOpen(1); setReached(1) })
   const checksState = useChecks(checks, (ids, strictness) => api.runSourceChecks(kind, source.workingDir ?? '', ids, source.sessionTaskIdRef.current, strictness))
   checksRef.current = checksState
-  const { path, reading, read, resolve, product } = source
+  const { path, reading, read, product } = source
   const { running } = checksState
   const status = (n: CheckStepNumber) => {
     if (n > reached) return 'locked'
@@ -178,7 +143,6 @@ function ThreeSteps({ checks, ...props }: Props & { checks: CheckDef[] }) {
         <div className="flex items-center justify-between gap-3 mt-6">
           <button type="button" className={btnOutline} disabled={reading} onClick={onBack}><span aria-hidden="true">← </span>Back</button>
           <div className="flex gap-2">
-            <button type="button" className={btnOutline} disabled={reading || !path.trim() || read} onClick={() => resolve(path)}>Read</button>
             <button type="button" aria-label="Continue to the checks" className={btnPrimary} disabled={!read || reading}
                     onClick={() => { setReached((r) => (r < 2 ? 2 : r)); setOpen(2) }}>
               Continue<span aria-hidden="true"> →</span>
@@ -191,7 +155,6 @@ function ThreeSteps({ checks, ...props }: Props & { checks: CheckDef[] }) {
                    onStarted={() => { setOpen(3); setReached(3) }} looking={`Going over the ${product.noun}…`}
                    chooseDescription={`Checks over the ${product.noun}, and how strict each one should be.`}
                    onContinue={onContinue} />
-      <SourcePicker source={source} />
     </div>
   )
 }

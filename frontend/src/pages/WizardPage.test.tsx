@@ -25,6 +25,7 @@ vi.mock('../api', () => ({
     modelCard: vi.fn(),
     updateModelCard: vi.fn(),
     galleryResolveSource: vi.fn(),
+    fsPickDirectory: vi.fn(),
     sourceChecks: vi.fn(),
     runSourceChecks: vi.fn(),
     completeness: vi.fn(),
@@ -195,10 +196,15 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+/** Chooses a folder with the button of the source step, as the system's window would give its path. */
+async function pickFolder(path: string) {
+  mockedApi.fsPickDirectory.mockResolvedValue({ path })
+  await userEvent.click(await screen.findByRole('button', { name: 'Select folder' }))
+}
+
 /** The three steps a YOLO dataset goes through before its metadata: the folder, the checks, and their results. */
 async function passYoloFolderSteps(folder = '/data/yolo') {
-  await userEvent.type(screen.getByLabelText('Folder, zip file or URL'), folder)
-  await userEvent.click(screen.getByRole('button', { name: 'Check the structure' }))
+  await pickFolder(folder)
   await userEvent.click(await screen.findByRole('button', { name: 'Continue to the checks' }))
   await userEvent.click(screen.getByRole('button', { name: 'Run checks' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Continue to the metadata' }))
@@ -2696,8 +2702,7 @@ describe('WizardPage AI model', () => {
     mockedApi.updateModelCard.mockResolvedValue({ ok: true })
     render(<WizardPage />)
     await chooseProduct(/ai model/i)
-    await userEvent.type(await screen.findByLabelText('Folder, zip file or URL'), '/data/model')
-    await userEvent.click(screen.getByRole('button', { name: 'Read' }))
+    await pickFolder('/data/model')
     await screen.findByText(/Model read/)
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
     await answerNewDataset()
@@ -2719,8 +2724,7 @@ describe('WizardPage AI model', () => {
     mockedApi.modelResolveSource.mockResolvedValue({ status: 'valid', workingDir: '/work/model', sourceDir: '/data/model', taskId: 't-m', error: null })
     render(<WizardPage />)
     await chooseProduct(/ai model/i)
-    await userEvent.type(await screen.findByLabelText('Folder, zip file or URL'), '/data/model')
-    await userEvent.click(screen.getByRole('button', { name: 'Read' }))
+    await pickFolder('/data/model')
     await screen.findByText(/Model read/)
     await userEvent.click(screen.getByRole('button', { name: 'Continue to the checks' }))
     // Choosing Must pass for the one that fails stops the step; the Warn it has by default would let it go on.
@@ -2782,8 +2786,7 @@ describe('WizardPage AI model', () => {
     mockedApi.updateModelCard.mockResolvedValue({ ok: true })
     render(<WizardPage />)
     await chooseProduct(/ai model/i)
-    await userEvent.type(await screen.findByLabelText('Folder, zip file or URL'), '/data/model')
-    await userEvent.click(screen.getByRole('button', { name: 'Read' }))
+    await pickFolder('/data/model')
     await screen.findByText(/Model read/)
     await userEvent.click(screen.getByRole('button', { name: 'Next' }))
     await answerNewDataset()
@@ -2833,8 +2836,7 @@ describe('WizardPage image gallery', () => {
     })
     render(<WizardPage />)
     await chooseProduct(/image gallery/i)
-    await userEvent.type(await screen.findByLabelText('Folder, zip file or URL'), '/data/photos')
-    await userEvent.click(screen.getByRole('button', { name: 'Read' }))
+    await pickFolder('/data/photos')
     await screen.findByText(/Images read/)
     await userEvent.click(screen.getByRole('button', { name: 'Continue to the checks' }))
     await userEvent.click(screen.getByRole('button', { name: 'Run checks' }))

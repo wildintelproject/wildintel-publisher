@@ -118,6 +118,14 @@ async function installMocks(page) {
   })
 }
 
+/** Chooses a folder or a file with the buttons of the source step: the system's window is not opened, the answer it would give is. */
+async function pick(page, kind, chosen) {
+  const endpoint = kind === 'file' ? '**/api/fs/pick-zip' : '**/api/fs/pick-directory'
+  await page.route(endpoint, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ path: chosen }) }))
+  await page.getByRole('button', { name: kind === 'file' ? /^select file$/i : /^select folder$/i }).click()
+  await page.unroute(endpoint)
+}
+
 async function walk(browser) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   await installMocks(page)
@@ -132,21 +140,17 @@ async function walk(browser) {
   await click(page, /^continue/i)
 
   // 2. Source: what is not a model (the error), a zip, the address of a zip, and the folder the walk goes on with
-  const source = page.getByLabel(/folder, zip file or url/i)
-  await source.fill(NOT_A_MODEL)
-  await click(page, /^read$/i)
+  await pick(page, 'folder', NOT_A_MODEL)
   await page.getByRole('alert').first().waitFor()
   await shot(page, 'model-source-error.png')
-  await source.fill(MODEL_ZIP)
-  await click(page, /^read$/i)
+  await pick(page, 'file', MODEL_ZIP)
   await page.getByText('Model read.').waitFor()
   await shot(page, 'model-source-zip.png')
-  await source.fill(`http://127.0.0.1:${ZIP_PORT}/shape-detector.zip`)
-  await click(page, /^read$/i)
+  await page.getByLabel(/import from a direct url/i).fill(`http://127.0.0.1:${ZIP_PORT}/shape-detector.zip`)
+  await click(page, /^import$/i)
   await page.getByText('Model read.').waitFor()
   await shot(page, 'model-source-address.png')
-  await source.fill(MODEL)
-  await click(page, /^read$/i)
+  await pick(page, 'folder', MODEL)
   await page.getByText('Model read.').waitFor()
   await shot(page, 'model-source.png')
   await click(page, /continue to the checks/i)

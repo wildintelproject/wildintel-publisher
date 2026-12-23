@@ -27,8 +27,8 @@ You can give the model as a folder or a zip file on this computer, or as the add
 [the layout it must have](product-ai-model.md#2-raw-model-layout)). A folder on this computer is read where it is; for an
 address, the app downloads the zip into a folder of its own, and refuses an address that carries a user and a password.
 
-Type the path or the address in the *Folder, zip file or URL* field, or use **Folder…** or **ZIP…** to choose it, and press
-**Read**. The app looks for the weights in `weights/`; `model.yaml` and `additional_info/` are optional, and nothing else is
+Choose the model in the dashed box with **Select folder** or **Select file** (a zip), or give the address of a zip under
+*Import from a direct URL* and press **Import**; it is read as soon as it is chosen. The app looks for the weights in `weights/`; `model.yaml` and `additional_info/` are optional, and nothing else is
 published. When it is read, the message *Model read. Go on to describe it.* appears and **Continue** is enabled.
 
 !!! note "The source is never modified"

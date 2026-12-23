@@ -178,7 +178,7 @@ The first line describes the dataset (task, name, class names; it is shortened h
 split, its size, its boxes (`[class_id, x_center, y_center, width, height]`) and the address it is downloaded
 from. The addresses of an export from the Ultralytics Platform are signed and expire: if one has, the error
 names the image and asks you to export the dataset again. A folder with no `data.yaml` and a single `.ndjson`
-file is read through that file; the "ZIP / NDJSON…" button lists such files. The files of the example are in
+file is read through that file; the **Select file** button lists such files. The files of the example are in
 `examples/ai_datasets/ndjson/basic` (its README explains how to serve the images locally to try it for real).
 
 ## 3. Metadata
