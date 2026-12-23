@@ -16,32 +16,70 @@ On the wizard's first screen, pick **Camtrap DP**.
 
 ![Choosing the Camtrap DP product type](img/web/camtrapdp-product-type.png)
 
-## 2. Choose where it comes from
+## 2. Select the package and check it
 
-The **Source** step offers four ways to get a package:
+The **Source** step offers three ways to get a package:
 
-![The four sources of a Camtrap DP package](img/web/camtrapdp-source.png)
+![The three sources of a Camtrap DP package](img/web/camtrapdp-source.png)
 
-- **Local Directory** — a package already on this machine. Type its folder in the *Directory* field, or press **Browse…**.
-- **Trapper Instance** — fetch the package from a Trapper classification project. Connect with the *Trapper URL*, your
+- **Folder, zip or URL**: a package that is already available, as a folder or a zip file on this computer, or as the address of
+  a zip. It is read and checked in the three parts described below.
+- **Trapper Instance**: fetch the package from a Trapper classification project. Connect with the *Trapper URL*, your
   *Username* and *Password*; then choose the *Research project*, the *Classification project* and, optionally, one
   *Deployment*. **Include events** (on by default) also generates the event-level observations, and needs the sequences of the
   project to have been generated.
-- **Agouti Project** — fetch the export of an Agouti project. Give the *Agouti API URL* and the *API key* (the saved key is
+- **Agouti Project**: fetch the export of an Agouti project. Give the *Agouti API URL* and the *API key* (the saved key is
   reused if you leave it blank), press **Connect** and choose the *Project*. The whole project is exported, because Agouti's
   exports cannot be limited to a deployment; preparing it may take minutes or hours, and if you close the app the same export is
   picked up when you resume.
-- **Public URL** — an already-published Camtrap DP zip. It is downloaded and validated against the official schema on the way
-  in, and the same address can then be reused as GBIF's archive URL, since it is already confirmed public.
 
-For a Local Directory, the app reads the package as soon as you type its folder: a green card with the title and version of the
-package says it is valid, and a red one says what is wrong. **Next** goes on once it is valid.
+A package from a folder, a zip or an address goes through three parts, the same as for an
+[AI Dataset](guide-web-yolo.md#2-select-the-dataset-and-check-it): select the package, choose the checks, and read the results.
+A package fetched from Trapper or Agouti goes straight on to the metadata, without the checks.
 
-![A Local Directory read as a valid package](img/web/camtrapdp-source-local.png)
+### 2.1 Select the package
+
+Give the package in the dashed box: **Select folder** for a folder, **Select file** for a zip, or give the address of a zip under
+*Import from a direct URL* and press **Import**. The package is read as soon as it is chosen. It needs `datapackage.json` and its
+three tables (`deployments.csv`, `media.csv` and `observations.csv`), in the folder or at the root of the zip (or inside the only
+folder the zip holds); the images are not copied, they stay where `media.csv` says they are. An address must serve the zip
+itself, not a web page, and it is validated against the official schema on the way in; the same address can then be reused as
+GBIF's archive URL, since it is already confirmed public.
+
+If the package is not valid, the reason is shown in red under the field. When it is read, the message *Package read. Go on to
+describe it.* appears and **Continue** is enabled.
+
+![A folder read as a valid package](img/web/camtrapdp-source-local.png)
 
 !!! note "The source is never modified"
-    Your package is never modified: a Local Directory is copied into the session (the four tables; the images stay where they
+    Your package is never modified: a folder or a zip is copied into the session (the four tables; the images stay where they
     are) and everything is done on that copy. See [the original is never changed](product-camtrapdp.md#the-original-is-never-changed).
+
+### 2.2 Choose the checks
+
+Ten checks look over the package before you describe it, and say where it contradicts itself or would not be accepted by
+GBIF. For each one you choose how strict it is, as for an AI Dataset:
+
+- **Skip** does not run the check. It is the default of the two that ask the network, which are slow.
+- **Warn** shows the problems and lets you go on.
+- **Must pass** does not let you continue while the check fails. It is the default of the checks that find an identifier given
+  twice, a deployment or a media that is referred to and does not exist, and images with no license.
+
+What each check means, and which ones are the default of which level, is in
+[Validation](product-camtrapdp.md#4-validation). The checks that ask the network take a sample of the addresses of the images
+(20 by default) and look that each answers with an image or a video.
+
+![Choosing the checks](img/web/camtrapdp-source-checks.png)
+
+### 2.3 Results
+
+**Run checks** runs the ones that are not skipped, and the results appear in a table with how each one went and, for a failed
+one, how many kinds of problem it found. Open a failed one to see what fails and where. A failed check set to **Must pass** is
+shown in red and blocks **Continue**; one set to **Warn** is shown in amber and does not. In the example, the images are
+referred to by a path on this computer and not by a public address; since that check only warns, you can go on, but GBIF would
+not be able to show them. **Run again** repeats the checks after you correct the source.
+
+![The results of the checks](img/web/camtrapdp-source-results.png)
 
 ## 3. Describe the package
 

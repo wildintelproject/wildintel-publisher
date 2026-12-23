@@ -75,6 +75,27 @@ class CamtrapSourceUseCases(CamtrapSourceService):
         self._package.validate(destination)
         return destination
 
+    def copy_local_zip(self, archive: Path, output_dir: Path) -> Path:
+        """Takes the package of a zip on this computer, as the one at an address is.
+
+        Args:
+            archive: The zip.
+            output_dir: Where the working copy goes; what an earlier attempt left there is replaced.
+
+        Returns:
+            ``output_dir``.
+
+        Raises:
+            InvalidProduct: it is not a zip, or it holds no Camtrap DP.
+        """
+        with self._files.extracted(archive) as extracted:
+            root = self._package.root(extracted)
+            self._package.decompress(root)
+            self._fix_license(root)
+            self._package.validate(root)
+            self._files.move(root, output_dir)
+        return output_dir
+
     def _fetch(self, task_id: str, params: dict, output_dir: Path, *, record_start: bool) -> None:
         """Launches a fetch.
 
@@ -112,7 +133,12 @@ class CamtrapSourceUseCases(CamtrapSourceService):
         output_dir = self._sessions.session_dir(task_id) / "source"
         fetch = self._locals.fetch_record({"path": path}, output_dir)
         try:
-            working_dir = self.copy_local_source(Path(path), output_dir, use_hash_subdir=False)
+            source = Path(path).expanduser()
+            # A zip on this computer is taken as the one at an address is, and anything else is a folder.
+            if source.suffix.lower() == ".zip" and not self._files.is_directory(source):
+                working_dir = self.copy_local_zip(source, output_dir)
+            else:
+                working_dir = self.copy_local_source(Path(path), output_dir, use_hash_subdir=False)
             fetch["input_dir"] = str(working_dir)
             self._locals.record(task_id, fetch, "done")
             return {"status": "valid", "workingDir": str(working_dir), "sourceDir": path, "taskId": task_id, "error": None}

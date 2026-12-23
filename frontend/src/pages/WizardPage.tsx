@@ -128,10 +128,9 @@ interface SourceOption {
 // a single flat list.
 const SOURCE_OPTIONS_BY_PRODUCT_TYPE: Record<ProductType, SourceOption[]> = {
   camtrapdp: [
-    { value: 'local', emoji: '📁', title: 'Local Directory', description: 'Use a Camtrap DP package already available on this machine.', available: true },
+    { value: 'local', emoji: '📁', title: 'Folder, zip or URL', description: 'Use a Camtrap DP package that is a folder or a zip on this machine, or the address of a zip.', available: true },
     { value: 'trapper', emoji: '🌐', title: 'Trapper Instance', description: 'Fetch a Camtrap DP package from a Trapper classification project.', available: true },
     { value: 'agouti', emoji: '🦌', title: 'Agouti Project', description: 'Fetch the Camtrap DP export of an Agouti project.', available: true },
-    { value: 'archive', emoji: '🔗', title: 'Public URL', description: 'Fetch an already-published Camtrap DP zip archive from a public URL.', available: true },
   ],
   yolo: [
     { value: 'local', emoji: '📁', title: 'Local Directory', description: 'Use a YOLO dataset already available on this machine.', available: true },
@@ -477,6 +476,8 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   // it's already confirmed public and a valid Camtrap DP by the same fetch
   // (see WizardPage's suggestedArchiveUrl for the GBIF form).
   const [archiveSourceUrl, setArchiveSourceUrl] = useState<string | null>(null)
+  // The address a Camtrap DP was fetched from, whether it was given as the one of a zip in the source box or fetched by the older way.
+  const fetchedAddress = sourceType === 'archive' ? archiveSourceUrl : productType === 'camtrapdp' ? localSelection?.address ?? null : null
   // The session this run's source came from (see the backend's
   // services.session_store) — seeded from an earlier interruption's own
   // task_id when resuming ANY phase, set fresh the moment a Trapper/git/
@@ -1209,11 +1210,11 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
     if (sourceType === 'trapper' && trapperSelection?.url) {
       const host = urlToHost(trapperSelection.url)
       if (host) setMediaIdDomain(host)
-    } else if (sourceType === 'archive' && archiveSourceUrl) {
-      const host = urlToHost(archiveSourceUrl)
+    } else if (fetchedAddress) {
+      const host = urlToHost(fetchedAddress)
       if (host) setMediaIdDomain(host)
     }
-  }, [sourceType, trapperSelection, archiveSourceUrl, mediaIdDomainEdited])
+  }, [sourceType, trapperSelection, fetchedAddress, mediaIdDomainEdited])
 
   // Camtrap DP and YOLO — settings.toml's own selectable publisher/
   // rightsHolder organizations (see organizationOptions above), fetched
@@ -1928,7 +1929,20 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             </div>
           )}
 
-          {sourceType === 'local' && productType && (
+          {sourceType === 'local' && productType === 'camtrapdp' && (
+            <div className="mt-8">
+              <CardSourceStep
+                kind="camtrapdp"
+                onSelectionChange={(selection) => { setSourceType('local'); setLocalSelection(selection) }}
+                onContinue={handleNext}
+                onBack={() => { setSourceType(null); setLocalSelection(null) }}
+                initialPath={localSelection?.sourcePath ?? (resumeSession?.source_type === 'local' ? String(sessionFetch(resumeSession)?.params.path ?? '') : undefined)}
+                initialSessionTaskId={localSelection?.sessionTaskId ?? (resumeSession?.source_type === 'local' ? resumeSession.task_id : undefined)}
+              />
+            </div>
+          )}
+
+          {sourceType === 'local' && productType && productType !== 'camtrapdp' && (
             <div className="mt-8">
               <div className="border-t border-zinc-200 dark:border-zinc-700 mb-6" />
               <LocalDirectoryForm
@@ -2691,16 +2705,14 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                       // is already confirmed public and a valid Camtrap DP (the
                       // fetch step validates it the same way GBIF itself would
                       // need it to be), so it's directly reusable here as-is.
-                      : sourceType === 'archive' && archiveSourceUrl
-                        ? archiveSourceUrl
-                        : undefined
+                      : fetchedAddress ?? undefined
                   }
                   archiveUrlLocked={hfhWillProduceRemoteZip}
                   archiveNotPublishedYet={hfhWillProduceRemoteZip}
                   // The "this isn't the local copy" note only makes sense for a
                   // local/Trapper source — a Public URL source IS already the
                   // real archive, nothing to clarify.
-                  standaloneRegistration={!hfhWillProduceRemoteZip && !zenodoOrB2shareWithoutHfh && sourceType !== 'archive'}
+                  standaloneRegistration={!hfhWillProduceRemoteZip && !zenodoOrB2shareWithoutHfh && sourceType !== 'archive' && !fetchedAddress}
                   pendingFromOtherRepo={zenodoOrB2shareWithoutHfh}
                   packageDir={download.path ?? undefined}
                   initialConfig={repoConfigs.gbif}
@@ -3180,7 +3192,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
       )}
 
       {/* Navigation */}
-      {step > 0 && !(step === 1 && refetching && record) && step !== 4 && !(step === 1 && (isPickedAsSource(productType) || productType === 'software') && !resumingFetch) && !(step === 2 && metadataSteps && download.status === 'done') && (
+      {step > 0 && !(step === 1 && refetching && record) && step !== 4 && !(step === 1 && (isPickedAsSource(productType) || productType === 'software' || (productType === 'camtrapdp' && sourceType === 'local')) && !resumingFetch) && !(step === 2 && metadataSteps && download.status === 'done') && (
         <div className="flex justify-between items-start mt-10">
           <button type="button" className={btnOutline} onClick={() => setStep((s) => (skipsPackageStep && s === 4 ? 2 : s - 1))}>
             Back

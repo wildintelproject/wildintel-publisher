@@ -156,3 +156,33 @@ def test_the_command_exits_with_an_error_when_something_is_wrong(tmp_path: Path)
     assert runner.invoke(app, ["product", "publication-checks", "--input-dir", str(good), "--public-urls"]).exit_code == 0
     result = runner.invoke(app, ["product", "publication-checks", "--input-dir", str(bad)])
     assert result.exit_code == 1 and "mediaID" in result.output
+
+
+def test_the_source_step_offers_the_checks_with_their_levels() -> None:
+    offered = MetadataUseCases(DiskProductStore(), NoDesktop()).source_checks("camtrapdp")
+    levels = {c["id"]: c["default"] for c in offered}
+    # What stops a good publication must pass, the advice is a warning, and what goes to the network is not run unless asked.
+    assert levels["identifiers_unique"] == levels["media_license"] == "must"
+    assert levels["data_license"] == levels["public_addresses"] == levels["media_types"] == "warn"
+    assert levels["addresses_answer"] == levels["addresses_type"] == "skip"
+    assert all({"id", "label", "description", "unit", "default"} == set(c) for c in offered)
+
+
+def test_the_source_checks_answer_one_by_one_and_ask_the_network_only_for_its_own(tmp_path: Path) -> None:
+    package = write_package(tmp_path / "p", [media_row(1), media_row(1)])
+    probe = FakeProbe()
+    use_cases = MetadataUseCases(DiskProductStore(), NoDesktop(), probe)
+    answers = {a["check"]: a for a in use_cases.run_source_checks("camtrapdp", package, ["identifiers_unique", "media_exist", "data_license", "nonsense"])}
+    assert list(answers) == ["identifiers_unique", "media_exist", "data_license"]  # an id that is not one is left out
+    assert answers["identifiers_unique"]["ok"] is False and "mediaID" in answers["identifiers_unique"]["failures"][0]
+    assert answers["media_exist"]["ok"] is True and answers["media_exist"]["failures"] == []
+    assert probe.asked == []  # none of them is about the addresses
+
+    asked = use_cases.run_source_checks("camtrapdp", package, ["addresses_answer", "addresses_type"])
+    assert [a["check"] for a in asked] == ["addresses_answer", "addresses_type"] and sorted(set(probe.asked)) == ["https://m.org/1.jpg"]
+    assert [a["ok"] for a in asked] == [True, True]
+
+    # An address that does not answer 200 fails the first of them (the fake probe does so for a png).
+    broken = write_package(tmp_path / "q", [media_row(2, "png")])
+    failed = {a["check"]: a for a in use_cases.run_source_checks("camtrapdp", broken, ["addresses_answer", "addresses_type"])}
+    assert failed["addresses_answer"]["ok"] is False and "did not answer 200" in failed["addresses_answer"]["failures"][0]

@@ -214,6 +214,16 @@ async function readSoftware(address = 'https://github.com/user/repo.git') {
   await userEvent.click(screen.getByRole('button', { name: 'Next' }))
 }
 
+/** Gives the address of a zip as the source of a Camtrap DP: it is fetched, and the fetch is polled every 1.5 s. */
+async function importCamtrapDPAddress(address: string) {
+  await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
+  await userEvent.type(await screen.findByLabelText('Import from a URL'), address)
+  vi.useFakeTimers()
+  fireEvent.click(screen.getByRole('button', { name: 'Import' }))
+  await vi.advanceTimersByTimeAsync(2000)
+  vi.useRealTimers()
+}
+
 /** The three steps a YOLO dataset goes through before its metadata: the folder, the checks, and their results. */
 async function passYoloFolderSteps(folder = '/data/yolo') {
   await pickFolder(folder)
@@ -258,9 +268,11 @@ describe('WizardPage', () => {
     await chooseProduct(/camtrap dp/i)
 
     expect(screen.getByText('Where is it located?')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /local directory/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /folder, zip or url/i })).toBeEnabled()
     expect(screen.getByRole('button', { name: /trapper instance/i })).toBeEnabled()
-    expect(screen.getByRole('button', { name: /public url/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /agouti project/i })).toBeEnabled()
+    // A folder, a zip and the address of a zip are one source: there is no card of its own for the address.
+    expect(screen.queryByRole('button', { name: /public url/i })).not.toBeInTheDocument()
   })
 
   it('offers only the products Settings left on', () => {
@@ -279,7 +291,7 @@ describe('WizardPage', () => {
 
     expect(screen.queryByRole('button', { name: /trapper instance/i })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /agouti project/i })).toBeEnabled()
-    expect(screen.getByRole('button', { name: /local directory/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /folder, zip or url/i })).toBeEnabled()
   })
 
   it('only selects a product when its card is clicked: Continue stays disabled until one is chosen and then names it', async () => {
@@ -431,12 +443,12 @@ describe('WizardPage local directory flow', () => {
     render(<WizardPage />)
 
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
 
     expect(screen.getByRole('button', { name: /^next$/i })).toBeDisabled()
 
     mockedApi.generateProductMetadata.mockResolvedValue({ title: 'My Camtrap DP', authors: [] })
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await pickFolder('/data/camtrapdp')
 
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
   })
@@ -445,12 +457,12 @@ describe('WizardPage local directory flow', () => {
     render(<WizardPage />)
 
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
 
     mockedApi.generateProductMetadata.mockResolvedValue({
       title: 'My Camtrap DP', description: 'A local package.', version: '1.0', authors: [],
     })
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await pickFolder('/data/camtrapdp')
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
 
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
@@ -469,9 +481,9 @@ describe('WizardPage local directory flow', () => {
     render(<WizardPage />)
 
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
     mockedApi.generateProductMetadata.mockResolvedValue({ title: 'My Camtrap DP', authors: [] })
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await pickFolder('/data/camtrapdp')
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
     await answerNewDataset()
@@ -479,9 +491,10 @@ describe('WizardPage local directory flow', () => {
 
     // The first Back is the one of "What are you publishing?", which leaves the metadata step.
     await userEvent.click(screen.getAllByRole('button', { name: /^back$/i })[0])
-    // Re-mounts LocalDirectoryForm with the path it already had — this
+    // Re-mounts the source step with the path it already had, to be read again — this
     // must reuse the very first call's own session (taskId
     // 'local-session', from the default mock), never mint a fresh one.
+    await userEvent.click(await screen.findByRole('button', { name: 'Read' }))
     await waitFor(() => expect(mockedApi.resolveLocalSource).toHaveBeenLastCalledWith('/data/camtrapdp', 'local-session'))
 
     const sessionTaskIdsUsed = mockedApi.resolveLocalSource.mock.calls.map((call) => call[1])
@@ -492,10 +505,10 @@ describe('WizardPage local directory flow', () => {
     render(<WizardPage />)
 
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
 
     mockedApi.generateProductMetadata.mockResolvedValue({ title: 'My Dataset', authors: [] })
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await pickFolder('/data/camtrapdp')
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
     await answerNewDataset()
@@ -531,8 +544,8 @@ async function reachPublishStep() {
   })
 
   await chooseProduct(/camtrap dp/i)
-  await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
-  await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+  await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
+  await pickFolder('/data/camtrapdp')
   await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
   await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
   await answerNewDataset()
@@ -575,8 +588,8 @@ describe('WizardPage coordinate anonymization', () => {
   it('shows the anonymize-coordinates option in the metadata step', async () => {
     render(<WizardPage />)
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
+    await pickFolder('/data/camtrapdp')
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
     await answerNewDataset()
@@ -597,8 +610,8 @@ describe('WizardPage coordinate anonymization', () => {
   it('does not show the decimal places field until the checkbox is checked', async () => {
     render(<WizardPage />)
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
+    await pickFolder('/data/camtrapdp')
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
     await answerNewDataset()
@@ -619,8 +632,8 @@ describe('WizardPage coordinate anonymization', () => {
     })
     render(<WizardPage />)
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
+    await pickFolder('/data/camtrapdp')
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
     await answerNewDataset()
@@ -1129,8 +1142,8 @@ describe('WizardPage contributors editor', () => {
   it('always shows the fixed publisher and rights holder rows, even with no other contributors', async () => {
     render(<WizardPage />)
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
+    await pickFolder('/data/camtrapdp')
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
     await answerNewDataset()
@@ -1158,8 +1171,8 @@ describe('WizardPage contributors editor', () => {
     })
     render(<WizardPage />)
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
+    await pickFolder('/data/camtrapdp')
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
     await answerNewDataset()
@@ -1180,8 +1193,8 @@ describe('WizardPage contributors editor', () => {
     })
     render(<WizardPage />)
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
+    await pickFolder('/data/camtrapdp')
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
     await answerNewDataset()
@@ -1221,8 +1234,8 @@ describe('WizardPage contributors editor', () => {
     })
     render(<WizardPage />)
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
+    await pickFolder('/data/camtrapdp')
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
     await answerNewDataset()
@@ -1260,8 +1273,8 @@ describe('WizardPage contributors editor', () => {
     })
     render(<WizardPage />)
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
+    await pickFolder('/data/camtrapdp')
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
     await answerNewDataset()
@@ -1299,8 +1312,8 @@ describe('WizardPage contributors editor', () => {
     })
     render(<WizardPage />)
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
+    await pickFolder('/data/camtrapdp')
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
     await answerNewDataset()
@@ -1333,8 +1346,8 @@ describe('WizardPage contributors editor', () => {
     })
     render(<WizardPage />)
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
+    await pickFolder('/data/camtrapdp')
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
     await answerNewDataset()
@@ -1350,54 +1363,39 @@ describe('WizardPage contributors editor', () => {
 
 describe('WizardPage Camtrap DP archive flow', () => {
   it('fetches the archive and shows the resulting path', async () => {
-    render(<WizardPage />)
-    await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /public url/i }))
-    await userEvent.type(
-      screen.getByLabelText(/camtrap dp archive url/i),
-      'https://huggingface.co/datasets/alice/dataset/resolve/main/camtrapdp-remote.zip',
-    )
-    await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
-
     mockedApi.camtrapdpFetchArchiveStart.mockResolvedValue({ task_id: 'fetch-task-1' })
     mockedApi.camtrapdpFetchArchiveStatus.mockResolvedValue({
       status: 'done', path: '/home/user/Documents/wildintel-publisher/camtrapdp-archive/camtrapdp-remote', error: null,
     })
+    render(<WizardPage />)
+    await chooseProduct(/camtrap dp/i)
+    await importCamtrapDPAddress('https://huggingface.co/datasets/alice/dataset/resolve/main/camtrapdp-remote.zip')
 
-    vi.useFakeTimers()
-    fireEvent.click(screen.getByRole('button', { name: /^next$/i }))
-    await vi.advanceTimersByTimeAsync(2000)
-    vi.useRealTimers()
-
+    await screen.findByText(/Package read/)
+    await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
     await answerNewDataset()
     await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
 
-    await waitFor(() => expect(screen.getByText('Package downloaded')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Package ready')).toBeInTheDocument())
     expect(screen.getByText('/home/user/Documents/wildintel-publisher/camtrapdp-archive/camtrapdp-remote')).toBeInTheDocument()
     expect(mockedApi.camtrapdpFetchArchiveStart).toHaveBeenCalledWith(
       'https://huggingface.co/datasets/alice/dataset/resolve/main/camtrapdp-remote.zip',
     )
+    expect(mockedApi.resolveLocalSource).not.toHaveBeenCalled() // an address is fetched, not copied
   })
 
   it('shows an error and stays on the source step if the fetch fails', async () => {
-    render(<WizardPage />)
-    await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /public url/i }))
-    await userEvent.type(screen.getByLabelText(/camtrap dp archive url/i), 'https://example.org/datapackage.json')
-    await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
-
     mockedApi.camtrapdpFetchArchiveStart.mockResolvedValue({ task_id: 'fetch-task-2' })
     mockedApi.camtrapdpFetchArchiveStatus.mockResolvedValue({
       status: 'error', path: null, error: 'https://example.org/datapackage.json is not a valid zip archive.',
     })
-
-    vi.useFakeTimers()
-    fireEvent.click(screen.getByRole('button', { name: /^next$/i }))
-    await vi.advanceTimersByTimeAsync(2000)
-    vi.useRealTimers()
+    render(<WizardPage />)
+    await chooseProduct(/camtrap dp/i)
+    await importCamtrapDPAddress('https://example.org/datapackage.json')
 
     expect(await screen.findByText(/is not a valid zip archive/i)).toBeInTheDocument()
     expect(screen.getByText('Where is it located?')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^next$/i })).toBeDisabled()
   })
 
   it('reuses the fetched archive URL as GBIF\'s own, without the standalone-copy note, when GBIF publishes alone', async () => {
@@ -1414,14 +1412,9 @@ describe('WizardPage Camtrap DP archive flow', () => {
 
     render(<WizardPage />)
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /public url/i }))
-    await userEvent.type(screen.getByLabelText(/camtrap dp archive url/i), fetchedUrl)
-    await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
-
-    vi.useFakeTimers()
-    fireEvent.click(screen.getByRole('button', { name: /^next$/i }))
-    await vi.advanceTimersByTimeAsync(2000)
-    vi.useRealTimers()
+    await importCamtrapDPAddress(fetchedUrl)
+    await screen.findByText(/Package read/)
+    await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
 
     await answerNewDataset()
     await userEvent.click(screen.getByRole('button', { name: /^continue$/i }))
@@ -2060,8 +2053,8 @@ describe('WizardPage publish order', () => {
 
     render(<WizardPage />)
     await chooseProduct(/camtrap dp/i)
-    await userEvent.click(screen.getByRole('button', { name: /local directory/i }))
-    await userEvent.type(screen.getByLabelText('Directory'), '/data/camtrapdp')
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
+    await pickFolder('/data/camtrapdp')
     await waitFor(() => expect(screen.getByRole('button', { name: /^next$/i })).toBeEnabled())
     await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
 
@@ -2714,7 +2707,7 @@ describe('WizardPage new version of a published product', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No datapackage.json there.')
 
     await userEvent.click(screen.getByRole('button', { name: 'Choose a different source' }))
-    expect(screen.getByRole('button', { name: /local directory/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /folder, zip or url/i })).toBeInTheDocument()
   })
 
   it('asks Trapper to package it again, with the recorded project and deployment', async () => {
@@ -2932,5 +2925,36 @@ describe('WizardPage image gallery', () => {
     expect(screen.getByRole('button', { name: /zenodo/i })).toHaveTextContent(/required/i)
     expect(screen.getByRole('button', { name: /hugging face/i })).toBeEnabled()
     expect(screen.getByRole('button', { name: /b2share/i })).toBeEnabled()
+  })
+})
+
+describe('WizardPage Camtrap DP source with checks', () => {
+  it('reads the package, offers its checks with their levels and goes on to the metadata', async () => {
+    mockedApi.sourceChecks.mockResolvedValue([
+      { id: 'identifiers_unique', label: 'No identifier is given twice', description: 'GBIF refuses repeats', unit: { one: 'kind of identifier', many: 'kinds of identifiers' }, default: 'must' },
+      { id: 'data_license', label: 'The data have a license', description: 'No license with the scope data', unit: { one: 'license', many: 'licenses' }, default: 'warn' },
+      { id: 'addresses_answer', label: 'The addresses of the images answer', description: 'Asks for a sample', unit: { one: 'kind of problem', many: 'kinds of problems' }, default: 'skip' },
+    ])
+    mockedApi.resolveLocalSource.mockResolvedValue({ status: 'valid', workingDir: '/work/package', sourceDir: '/data/package', taskId: 't-c', error: null })
+    mockedApi.runSourceChecks.mockResolvedValue({
+      results: [
+        { check: 'identifiers_unique', label: 'No identifier is given twice', ok: true, message: 'Passed.', total: 0, failures: [], truncated: false, failure_message: '' },
+        { check: 'data_license', label: 'The data have a license', ok: false, message: '1 license fail it.', total: 1, failures: ['datapackage.json has no license with scope "data".'], truncated: false, failure_message: 'What fails it, and where.' },
+      ],
+      report_id: null,
+    })
+    render(<WizardPage />)
+    await chooseProduct(/camtrap dp/i)
+    await userEvent.click(screen.getByRole('button', { name: /folder, zip or url/i }))
+    await pickFolder('/data/package')
+    await screen.findByText(/Package read/)
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to the checks' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Run checks' }))
+
+    expect(await screen.findByText('1 license fail it.')).toBeInTheDocument()
+    // What asks the network starts as Skip, so it is not run unless the user changes it.
+    expect(mockedApi.runSourceChecks).toHaveBeenCalledWith('camtrapdp', '/work/package', ['identifiers_unique', 'data_license'], 't-c', { identifiers_unique: 'must', data_license: 'warn', addresses_answer: 'skip' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue to the metadata' }))
+    expect(await screen.findByRole('radio', { name: /^new dataset/i })).toBeInTheDocument()
   })
 })

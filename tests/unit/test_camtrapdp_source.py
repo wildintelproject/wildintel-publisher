@@ -7,6 +7,7 @@ import csv
 import hashlib
 import json
 import zipfile
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -272,3 +273,32 @@ def test_fetch_clear_cache_forces_a_fresh_download(camtrapdp_dir, tmp_path):
 
     assert not (result / "stale.txt").exists()
     assert (result / "datapackage.json").is_file()
+
+
+def _zip_of(input_dir, zip_path, *, folder: str = ""):
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        for filename in ["datapackage.json", "deployments.csv", "media.csv", "observations.csv"]:
+            zf.write(input_dir / filename, f"{folder}{filename}")
+    return zip_path
+
+
+def test_resolve_local_source_takes_a_zip_on_this_computer_as_an_address_does(camtrapdp_dir, tmp_path):
+    archive = _zip_of(camtrapdp_dir(), tmp_path / "package.zip")
+    answer = wiring.build_camtrap_source().resolve_local_source(str(archive), task_id=None)
+    assert answer["status"] == "valid" and answer["error"] is None and answer["sourceDir"] == str(archive)
+    working = Path(answer["workingDir"])
+    assert sorted(p.name for p in working.iterdir()) == ["datapackage.json", "deployments.csv", "media.csv", "observations.csv"]
+    assert archive.is_file()  # the zip of the user is not touched
+
+
+def test_resolve_local_source_finds_the_package_inside_a_single_folder_of_the_zip(camtrapdp_dir, tmp_path):
+    archive = _zip_of(camtrapdp_dir(), tmp_path / "package.zip", folder="export-2026/")
+    answer = wiring.build_camtrap_source().resolve_local_source(str(archive), task_id=None)
+    assert answer["status"] == "valid" and (Path(answer["workingDir"]) / "datapackage.json").is_file()
+
+
+def test_resolve_local_source_says_when_a_zip_is_not_one(tmp_path):
+    not_a_zip = tmp_path / "package.zip"
+    not_a_zip.write_text("this is not a zip", encoding="utf-8")
+    answer = wiring.build_camtrap_source().resolve_local_source(str(not_a_zip), task_id=None)
+    assert answer["status"] == "invalid" and answer["workingDir"] is None and "zip" in answer["error"]

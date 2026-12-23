@@ -35,7 +35,7 @@ differs between the two:
   `media.csv`'s `filePath` — and therefore `camtrapdp-remote.zip`'s own copy of it too —
   is left exactly as the source gave it: Trapper's temporary, one-shot URL (expires), a
   local path (meaningless to an external crawler), or an already-public URL if the
-  product's own source was a [Public URL](product-camtrapdp.md#1-what-is-camtrap-dp)
+  product's own source was the address of a zip (see [the source step](guide-web-camtrapdp.md#21-select-the-package))
   archive (in which case the reference stays valid). The zip archive itself is still
   fetchable and decompressible by GBIF either way — only whether its *internal* media
   references stay resolvable afterwards depends on the source.
