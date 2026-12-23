@@ -74,13 +74,6 @@ Version: `{{ version }}`
 
 These are also in `codemeta.json`, beside this README, for tools that read the CodeMeta format.
 {% endif %}
-{% if contributing %}
-
-## Contributing
-
-{{ contributing }}
-{% endif %}
-
 {% include format_template %}
 
 ## Integrity verification
@@ -93,6 +86,10 @@ nothing was corrupted or truncated after downloading.
 Generated via [wildintel-publisher](https://github.com/wildintelproject/wildintel-publisher).
 
 ## Contributing
+{% if contributing %}
+
+{{ contributing }}
+{% endif %}
 
 {% if repository_code %}
 Issues and pull requests are welcome in the source code repository: {{ repository_code }}

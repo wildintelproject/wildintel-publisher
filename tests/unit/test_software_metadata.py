@@ -47,6 +47,12 @@ def test_a_citation_cff_alone_gives_its_keywords_contact_and_repository(tmp_path
     assert meta["keywords"] == ["a", "b"] and meta["contact"] == [{"name": "Ana Ruiz"}]
     assert meta["repository_code"] == "https://github.com/o/r" and meta["title"] == "Tool"
 
+def test_a_codemeta_of_the_repository_with_the_term_of_version_2_is_still_read(tmp_path):
+    repo = _repo(tmp_path, codemeta={"contIntegration": "https://x/old-ci"})
+    assert _adapter().extract_metadata(repo)["continuous_integration"] == "https://x/old-ci"
+    repo = _repo(tmp_path, codemeta={"continuousIntegration": "https://x/new-ci"})
+    assert _adapter().extract_metadata(repo)["continuous_integration"] == "https://x/new-ci"
+
 
 def test_software_yaml_wins_over_the_citation_cff_and_this_over_codemeta(tmp_path):
     repo = _repo(
@@ -136,7 +142,7 @@ def test_the_new_keys_of_software_yaml_reach_the_metadata_the_codemeta_and_the_r
     codemeta = json.loads(software_manifest.build_codemeta({**meta, "release_tag": "v1.0.0"}))
     assert codemeta["runtimePlatform"] == ["Python 3.11"] and codemeta["applicationCategory"] == "Research software"
     assert codemeta["releaseNotes"] == "https://x/notes" and codemeta["buildInstructions"] == "https://x/build"
-    assert codemeta["contIntegration"] == "https://x/ci"
+    assert codemeta["continuousIntegration"] == "https://x/ci" and "contIntegration" not in codemeta
     assert codemeta["readme"] == "https://github.com/o/r/blob/v1.0.0/README.md"
 
 

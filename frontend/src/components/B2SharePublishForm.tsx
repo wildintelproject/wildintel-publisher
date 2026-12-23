@@ -318,7 +318,7 @@ export default function B2SharePublishForm({ dryRun, productType, publication, o
             onChoose={(mode) => setMirrorImages(mode === 'self-contained')}
             options={productType === 'software' ? [
               { value: 'self-contained', title: 'Self-contained', description: 'Bundles the whole repository (at the version cited in CITATION.cff) into a single zip.' },
-              { value: 'link', title: 'Reference only', description: 'Only README.md and CITATION.cff are uploaded, citing the GitHub repository directly — the source code itself is not copied here.' },
+              { value: 'link', title: 'Reference only', description: 'The generated README.md, CITATION.cff, LICENSE, codemeta.json and checksums are uploaded, citing the GitHub repository directly — the source code itself is not copied here.' },
             ] : [
               { value: 'self-contained', title: 'Self-contained', description: "Downloads the public images and bundles them inside B2SHARE's own camtrapdp.zip." },
               { value: 'link', title: 'Link', description: "The repository stores links to where the product's items (the images) already live on Hugging Face Hub, instead of a copy." },

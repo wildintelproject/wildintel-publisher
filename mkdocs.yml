@@ -128,16 +128,21 @@ nav:
           - Camtrap DP: publishing-hfh-camtrapdp.md
           - AI Dataset: publishing-hfh-yolo.md
           - AI Model: publishing-hfh-ai-model.md
+          - Image Gallery: publishing-hfh-image-gallery.md
       - Zenodo:
           - Overview: publishing-zenodo.md
           - Camtrap DP: publishing-zenodo-camtrapdp.md
           - AI Dataset: publishing-zenodo-yolo.md
+          - Software Application: publishing-zenodo-software.md
           - AI Model: publishing-zenodo-ai-model.md
+          - Image Gallery: publishing-zenodo-image-gallery.md
       - B2SHARE:
           - Overview: publishing-b2share.md
           - Camtrap DP: publishing-b2share-camtrapdp.md
           - AI Dataset: publishing-b2share-yolo.md
+          - Software Application: publishing-b2share-software.md
           - AI Model: publishing-b2share-ai-model.md
+          - Image Gallery: publishing-b2share-image-gallery.md
       - GBIF: publishing-gbif.md
   - Features: features.md
   - API errors: errors.md
@@ -150,6 +155,7 @@ nav:
               - Camtrap DP: guide-web-camtrapdp.md
               - AI Dataset: guide-web-yolo.md
               - AI Model: guide-web-ai-model.md
+              - Image Gallery: guide-web-image-gallery.md
               - Software Application: guide-web-software.md
           - Config:
               - Hugging Face Hub: guide-web-hfh.md

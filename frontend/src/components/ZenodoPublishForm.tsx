@@ -212,7 +212,7 @@ export default function ZenodoPublishForm({ dryRun, productType, publication, on
     { value: 'link', title: 'Link', description: 'Not available: the images are local files with no other host to link to.', disabled: true },
   ] : productType === 'software' ? [
     { value: 'self-contained', title: 'Self-contained', description: 'Bundles the whole repository (at the version cited in CITATION.cff) into a single zip.' },
-    { value: 'link', title: 'Reference only', description: 'Only README.md and CITATION.cff are uploaded, citing the GitHub repository directly — the source code itself is not copied here.' },
+    { value: 'link', title: 'Reference only', description: 'The generated README.md, CITATION.cff, LICENSE, codemeta.json and checksums are uploaded, citing the GitHub repository directly — the source code itself is not copied here.' },
   ] : [
     { value: 'self-contained', title: 'Self-contained', description: "Downloads the public images and bundles them inside Zenodo's own camtrapdp.zip, so the record doesn't depend on any other host." },
     { value: 'link', title: 'Link', description: "The repository stores links to where the product's items (the images) already live on Hugging Face Hub, instead of a copy." },

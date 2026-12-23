@@ -21,7 +21,8 @@ usage: |
   shape-counter drawing.png
 contributing: Open an issue first; pull requests are welcome.
 authors:
-  - name: Jane Researcher
+  - given_names: Jane
+    family_names: Researcher
     affiliation: WildINTEL Example Institute
     orcid: 0000-0002-1825-0097
     ror: https://ror.org/03a1kt624
