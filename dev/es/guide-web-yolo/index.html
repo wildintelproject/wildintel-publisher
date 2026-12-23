@@ -2412,10 +2412,12 @@ in</a>). A folder on this computer is read where it is; for an address, the app
 downloads the file into a folder of its own. This step has three parts, like the folder step of wildintel-uploader:
 select the dataset, choose the checks and read their results.</p>
 <h3 id="21-select-the-dataset">2.1 Select the dataset</h3>
-<p>Type the path or the address in the <em>Folder, zip file or URL</em> field, or use <strong>Browse…</strong> (a folder) or
-<strong>ZIP / NDJSON…</strong> (a file). Your original files are never modified: the app works on a copy of <code>data.yaml</code>, and the
-images and labels stay where they are.</p>
-<p>The app then reads the structure and lists each requirement: that <code>data.yaml</code> is there and valid, that the splits
+<p>Choose the dataset in the dashed box with <strong>Select folder</strong> (a folder) or <strong>Select file</strong> (a zip or an NDJSON file), or give the
+address of a zip or of an NDJSON file under <em>Import from a direct URL</em> and press <strong>Import</strong>. The window that opens is the one of
+your system; where this computer cannot open it, the app shows its own list of folders. Dropping a folder on the box is not
+possible, because a browser does not tell where on the disk it was. Your original files are never modified: the app works on a
+copy of <code>data.yaml</code>, and the images and labels stay where they are.</p>
+<p>As soon as the dataset is chosen, the app reads the structure and lists each requirement: that <code>data.yaml</code> is there and valid, that the splits
 point to <code>images/&lt;split&gt;</code> and the classes are listed, that <code>nc</code> matches the declared classes, that the splits have
 images, and that the label files are well formed. Anything wrong is shown with its reason.</p>
 <p><img alt="Selecting the dataset and reading its structure" src="../../img/web/yolo-source-folder.png" /></p>
