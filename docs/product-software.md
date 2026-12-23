@@ -1,23 +1,32 @@
 # Software Application
 
-This guide describes the **Software Application** product type — source code in its own git repository — what it is, how it is
-laid out, the metadata that describes it, and what gets published. See the [Publishing Guide](publishing-guide.md) (plus the
+This guide describes the **Software Application** product type — source code, with the `CITATION.cff` that describes it — what it
+is, how it is laid out, the metadata that describes it, and what gets published. See the [Publishing Guide](publishing-guide.md) (plus the
 per-repository guides it links to) for how the publishing process itself works.
 
 ---
 
 ## 1. What is a software application
 
-A software application is source code that lives in its own git repository — a WildINTEL tool, script, or library that is worth
-archiving as its own citable artifact, separately from any dataset it might produce or consume.
+A software application is source code — a WildINTEL tool, script, or library that is worth archiving as its own citable artifact,
+separately from any dataset it might produce or consume.
 
-It is given to the web app as the address of a git repository (`https://…`, `http://…`, `git://…`, `ssh://…` or the `git@host:path`
-form), and the web app clones a shallow copy into a folder of its own before anything else happens. The command line reads a
-folder that is already a clone.
+It can be given to the web app as:
+
+- a folder on this computer, with or without its git history;
+- a zip file on this computer, such as the one GitHub makes of a release;
+- the address of a zip, a direct link (`https://…/code-1.2.0.zip`) that the app downloads and extracts into a folder of its own;
+- the address of a git repository (`https://…`, `http://…`, `git://…`, `ssh://…` or the `git@host:path` form), which the app clones
+  into a folder of its own.
+
+There is one box for all of them, and the app tells which is which from what is given: an address whose path ends in `.zip` is a
+file to download, any other address is a repository to clone. A zip must hold `CITATION.cff` at its root or inside the only folder
+it contains. The command line reads a folder in place.
 
 !!! note "The source is never modified"
-    Your repository is never modified: the app works on its own clone. If the address of the remote carries a user and a token,
-    they are removed before anything is written. What you write in the editor is not saved back to the repository.
+    Your folder, your zip and your repository are never modified: the app works on a copy, or on its own clone, in a folder of
+    its own. If the address of the remote carries a user and a token, they are removed before anything is written. What you write in
+    the editor is not saved back to the source.
 
 It can be published to Zenodo and B2SHARE, which mint a DOI for the code itself (see [6](#6-where-it-can-be-published)). The
 [web guide](guide-web-software.md) goes through the app step by step.
@@ -28,7 +37,7 @@ It can be published to Zenodo and B2SHARE, which mint a DOI for the code itself 
 
 ```text
 my-tool/                 a git repository, at the tag of the version
-├── .git/                removed before publishing: never part of the export
+├── .git/                optional, only in a clone or a folder that has it: removed before publishing, never part of the export
 ├── CITATION.cff         required: the source of the title, the description, the version, the license and the authors
 ├── codemeta.json        optional: the technical data of the software
 ├── software.yaml        optional: what the two others cannot say
@@ -44,8 +53,8 @@ with its version.
 
 ### The git tag
 
-A software application is published **only at the git tag of its version**. The initial clone fetches the tip of the default
-branch, but once the `version` of `CITATION.cff` is known the clone is switched to the tag with that name (`1.2.0` or `v1.2.0`,
+A software application taken from **git** (a repository address, or a folder that has `.git/`) is published **only at the git tag
+of its version**. The initial clone fetches the tip of the default branch, but once the `version` of `CITATION.cff` is known the clone is switched to the tag with that name (`1.2.0` or `v1.2.0`,
 whichever exists; a tag the repository itself has counts as well as one on its remote) before anything is packaged. The tag is
 what makes the record say which code it is: the Zenodo record is related to the repository at that tag, the link to its
 documentation is fixed to it and the archive holds that version.
@@ -55,6 +64,11 @@ If neither tag exists, publishing is refused, in the command line (`zenodo prepa
 `product generate-metadata` still writes the metadata and says that no tag matched, so that the problem can be seen before
 publishing; in `product completeness` the tag is a *required* check, and it counts as found once `metadata.json` says the tag the
 clone was switched to.
+
+A folder or a zip **with no git history** has no tag to look for. Its snapshot is taken as the exact code of the version in its
+`CITATION.cff`, `metadata.json` says `source_snapshot: true`, and the rule above does not apply to it. The record then has no tag:
+its links point at the repository of `CITATION.cff` without one, and the documentation link is not fixed to a version. If you want the
+record tied to a tag, give the repository.
 
 ---
 
@@ -333,12 +347,22 @@ Other works of the ecosystem: a dataset, a model, a paper, a dependency. Each ha
 
 | Check | Result |
 |---|---|
-| The folder is a git clone (it has `.git/`) | error |
 | `CITATION.cff` exists and is valid | error: *has no CITATION.cff* |
 | `software.yaml` is valid YAML and has no key that is not listed above | error |
 | the title, the description (`abstract` in `CITATION.cff`, `description` in `software.yaml`), the version, the license and at least one author are there | asked for in the wizard, which does not go on without them (the version is fixed in `CITATION.cff`, which is read again) |
-| A git tag with the name of the version (`1.0.0` or `v1.0.0`) | error when publishing; a warning when generating the metadata |
+| A git tag with the name of the version (`1.0.0` or `v1.0.0`), when the source has git history | error when publishing; a warning when generating the metadata. A source with no git history passes: its snapshot is the version |
 | The version is newer than the last one published | refused in the wizard |
+
+### Source checks
+
+When the source is read, the web app offers three checks over it, each one set to **Skip**, **Warn** (shows the problem but lets you
+continue) or **Must pass** (blocks you until it passes). They are also listed by `GET /api/product/source-checks?product_type=software`.
+
+| Check | Default | What it means |
+|---|---|---|
+| The version has a git tag | Must pass | A source with git history is published only at the tag of its version (`1.2.0` or `v1.2.0`). The check only looks for the tag with `git tag --list`: nothing is checked out. A folder or a zip with no git history passes, because its snapshot is the version. |
+| The code has a LICENSE file | Warn | The record says the license of the code; the text of it should travel with the code. `LICENSE`, `LICENCE` and `COPYING` count, with or without an extension. |
+| CITATION.cff says where the repository is | Warn | Without `repository-code` the record cannot link to the code, and its documentation link is not fixed to a version. |
 
 ### How complete the description is
 

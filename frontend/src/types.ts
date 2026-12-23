@@ -106,6 +106,8 @@ export interface DatapackageSummary {
   checked_out_tag?: string | null
   /** The tag the code is at, as metadata.json keeps it (checked_out_tag is only said when the metadata is generated). */
   release_tag?: string | null
+  /** Software only: the code is a snapshot with no git history (a folder or a zip), so it has no tag and its version is that of CITATION.cff. */
+  source_snapshot?: boolean
   /** Software Application only: what its editor shows beyond the above (see ProductMetadata in the backend). */
   keywords?: string[]
   language?: string | null

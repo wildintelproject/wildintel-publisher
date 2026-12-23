@@ -68,7 +68,8 @@ def require_release_tag(data: dict) -> None:
     """A software application is published only at a git tag of its version.
 
     The record is related to the repository at that tag, its documentation link is fixed to it and the code it archives is of that
-    version: without one, what would be published is whatever the default branch holds that day.
+    version: without one, what would be published is whatever the default branch holds that day. A snapshot of the code with no git
+    history (a folder or a zip) has no tag: it is the version of its ``CITATION.cff``, and is published as it is.
 
     Args:
         data: The metadata of the product.
@@ -79,12 +80,13 @@ def require_release_tag(data: dict) -> None:
     Examples:
         >>> require_release_tag({"product_type": "software", "version": "1.2.0", "release_tag": "v1.2.0"})
         >>> require_release_tag({"product_type": "yolo"})
+        >>> require_release_tag({"product_type": "software", "version": "1.2.0", "source_snapshot": True})
         >>> require_release_tag({"product_type": "software", "version": "1.2.0"})
         Traceback (most recent call last):
         ...
         wildintel_publisher.shared.errors.InvalidProduct: The software has no git tag for version 1.2.0 (1.2.0 or v1.2.0 were looked for). Tag the release in the repository and read it again.
     """
-    if data.get("product_type") != SOFTWARE or data.get("release_tag"):
+    if data.get("product_type") != SOFTWARE or data.get("release_tag") or data.get("source_snapshot"):
         return
     version = data.get("version")
     looked = f"{version} or v{version}" if version else "none: it has no version"

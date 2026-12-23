@@ -4,17 +4,36 @@ SoftwareSourceService)."""
 from dishka.integrations.fastapi import DishkaSyncRoute, FromDishka
 from fastapi import APIRouter, HTTPException
 
+from wildintel_publisher.modules.products.domain.ports import SoftwareService
+from wildintel_publisher.modules.products.infrastructure.api_schemas import LocalSourceResolveRequest
 from wildintel_publisher.modules.sources.infrastructure.api_schemas import (
     SoftwareCloneRequest,
 )
 from wildintel_publisher.modules.sources.domain.ports import SoftwareSourceService
 from wildintel_publisher.shared.answers import (
     FetchStatusAnswer,
+    LocalSourceAnswer,
     TaskAnswer,
 )
 from wildintel_publisher.shared.errors import AlreadyRunning
 
 router = APIRouter(prefix="/api/software", tags=["software"], route_class=DishkaSyncRoute)
+
+
+@router.post("/resolve-source", response_model=LocalSourceAnswer, response_model_exclude_unset=True)
+def resolve_source(req: LocalSourceResolveRequest, software: FromDishka[SoftwareService]) -> dict:
+    """Takes an application that is not a git address as source: a folder, a zip or the address of a zip.
+
+    \f
+
+    Args:
+        req: The request.
+        software: The software use cases.
+
+    Returns:
+        See ``SoftwareService.resolve_source``.
+    """
+    return software.resolve_source(req.path, task_id=req.session_task_id)
 
 
 @router.post("/clone", response_model=TaskAnswer, response_model_exclude_unset=True)

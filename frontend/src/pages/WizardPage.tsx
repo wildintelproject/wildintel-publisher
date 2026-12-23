@@ -106,7 +106,7 @@ function withContributorNames(contributor: DatapackageContributor, change: { giv
 const PRODUCT_OPTIONS: ProductChoice[] = [
   { value: 'yolo', title: 'AI Dataset', description: 'An image dataset in YOLO training format (images/train, val, test + data.yaml).', available: true, source: 'YOLO folder, zip or URL' },
   { value: 'ai_model', title: 'AI Model', description: 'A trained AI model: its weights and what it does.', available: true, source: 'Folder, zip or URL' },
-  { value: 'software', title: 'Software Application', description: 'A software application published from its own git repository.', available: true, source: 'Git repository' },
+  { value: 'software', title: 'Software Application', description: 'A software application: its code, with the CITATION.cff that describes it.', available: true, source: 'Git repository, folder or zip' },
   { value: 'camtrapdp', title: 'Camtrap DP', description: 'A camera-trap data package fetched from TRAPPER.', available: true, source: 'TRAPPER' },
   { value: 'image_gallery', title: 'Image Gallery', description: 'A curated gallery of camera-trap images.', available: true, source: 'Folder, zip or URL' },
   { value: 'ebv', title: 'EBV', description: 'Essential Biodiversity Variables derived from the project data.', available: false },
@@ -136,9 +136,7 @@ const SOURCE_OPTIONS_BY_PRODUCT_TYPE: Record<ProductType, SourceOption[]> = {
   yolo: [
     { value: 'local', emoji: '📁', title: 'Local Directory', description: 'Use a YOLO dataset already available on this machine.', available: true },
   ],
-  software: [
-    { value: 'git', emoji: '🔗', title: 'Git Repository', description: 'Clone a software application from a git repository URL.', available: true },
-  ],
+  software: [],
   ai_model: [
     { value: 'local', emoji: '📁', title: 'Local Directory', description: 'Use a model already available on this machine.', available: true },
   ],
@@ -850,7 +848,9 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
   const versionIsNewer = isNewerVersion(summary?.version, previousVersion)
   // A software application is published only at the tag of its version.
   const softwareTag = summary?.checked_out_tag ?? summary?.release_tag ?? null
-  const softwareWithoutTag = productType === 'software' && !!summary && !softwareTag
+  // A snapshot with no git history (a folder or a zip) has no tag: it is the version of its CITATION.cff.
+  const softwareSnapshot = productType === 'software' && summary?.source_snapshot === true
+  const softwareWithoutTag = productType === 'software' && !!summary && !softwareTag && !softwareSnapshot
   const allConfigured = publishStarted && publishOrder.every((repo) => reviewedRepos.includes(repo))
   // Camtrap DP only — for every other product type, HFH's primary DOI is
   // always Zenodo's if selected, else B2SHARE's (decided by the backend,
@@ -1833,10 +1833,10 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
         </div>
       )}
 
-      {step === 1 && !(refetching && record) && !resumingFetch && (productType === 'ai_model' || productType === 'image_gallery') && (
+      {step === 1 && !(refetching && record) && !resumingFetch && (productType === 'ai_model' || productType === 'image_gallery' || productType === 'software') && (
         <div>
-          <h4 className="text-lg font-semibold mb-1 text-zinc-900 dark:text-zinc-100">{productType === 'ai_model' ? 'AI model' : 'Image gallery'}</h4>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">Select the {productType === 'ai_model' ? 'model' : 'images'}, and go on to describe {productType === 'ai_model' ? 'it' : 'them'}.</p>
+          <h4 className="text-lg font-semibold mb-1 text-zinc-900 dark:text-zinc-100">{{ ai_model: 'AI model', image_gallery: 'Image gallery', software: 'Software application' }[productType]}</h4>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">Select the {{ ai_model: 'model', image_gallery: 'images', software: 'code' }[productType]}, and go on to describe {productType === 'image_gallery' ? 'them' : 'it'}.</p>
           <CardSourceStep
             kind={productType}
             onSelectionChange={(selection) => { setSourceType('local'); setLocalSelection(selection) }}
@@ -1851,7 +1851,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
         </div>
       )}
 
-      {step === 1 && !(refetching && record) && !resumingFetch && !isPickedAsSource(productType) && (
+      {step === 1 && !(refetching && record) && !resumingFetch && !isPickedAsSource(productType) && productType !== 'software' && (
         <div>
           <h4 className="text-lg font-semibold mb-1">Where is it located?</h4>
           <p className="text-zinc-500 dark:text-zinc-400 mb-6 text-sm">Choose where to fetch the package from.</p>
@@ -1864,7 +1864,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                 disabled={!option.available}
                 onClick={() => setSourceType(option.value)}
                 className={[
-                  'relative flex flex-col items-center gap-3 p-6 rounded-xl border-2 text-center transition-colors',
+                  'relative flex flex-col items-center gap-3 p-5 rounded-xl border-2 text-center transition-colors',
                   !option.available
                     ? 'border-zinc-200 dark:border-zinc-800 opacity-50 cursor-not-allowed'
                     : sourceType === option.value
@@ -2442,7 +2442,12 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
               </dl>
 
               {productType === 'software' && summary.version && (
-                softwareTag ? (
+                softwareSnapshot ? (
+                  <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
+                    This code has no git history, so there is no tag to look for: it is taken as the code of version{' '}
+                    <span className="font-mono">{summary.version}</span> of its CITATION.cff.
+                  </p>
+                ) : softwareTag ? (
                   <p className="mt-3 text-sm text-emerald-600 dark:text-emerald-400">
                     ✓ Checked out tag <span className="font-mono">{softwareTag}</span> — matches
                     CITATION.cff's own version.
@@ -2491,7 +2496,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
             status={repoPart === 'where' ? 'open' : 'done'} canEdit onEdit={() => setRepoPart('where')}
             summary={publishOrder.map((repoId) => REPO_OPTIONS.find((o) => o.value === repoId)?.title).join(', ')}
           >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {REPO_OPTIONS.map((option) => {
               const available = option.implemented && supportedRepos.includes(option.value)
               const selected = selectedRepos.has(option.value)
@@ -3025,7 +3030,7 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
       })()}
 
       {/* Navigation */}
-      {step > 0 && !(step === 1 && refetching && record) && !(step === 4 && publishStarted) && !(step === 1 && isPickedAsSource(productType) && !resumingFetch) && !(step === 2 && metadataSteps && download.status === 'done') && (
+      {step > 0 && !(step === 1 && refetching && record) && !(step === 4 && publishStarted) && !(step === 1 && (isPickedAsSource(productType) || productType === 'software') && !resumingFetch) && !(step === 2 && metadataSteps && download.status === 'done') && (
         <div className="flex justify-between items-start mt-10">
           <button type="button" className={btnOutline} onClick={() => setStep((s) => (skipsPackageStep && s === 4 ? 2 : s - 1))}>
             Back

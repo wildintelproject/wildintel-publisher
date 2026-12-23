@@ -129,11 +129,19 @@ async function walk(browser) {
   await shot(page, 'software-product-type.png')
   await click(page, /^continue/i)
 
-  // 2. Source: the address of a git repository
-  await page.getByText('Git Repository').first().click()
-  await page.getByLabel('Git repository URL').fill(`http://127.0.0.1:${GIT_PORT}/full/.git`)
+  // 2. Source: one box; the address of a git repository is cloned (an address of a zip, a folder or a zip are copied), then the
+  // checks and their results
+  await page.getByLabel(/import from a url/i).fill(`http://127.0.0.1:${GIT_PORT}/full/.git`)
+  await click(page, /^import$/i)
+  await page.getByText('Application read.').waitFor({ timeout: 60_000 })
   await shot(page, 'software-source.png')
-  await click(page, /^next$/i)
+  await click(page, /continue to the checks/i)
+  await page.getByRole('button', { name: /run checks/i }).waitFor()
+  await shot(page, 'software-source-checks.png')
+  await click(page, /run checks/i)
+  await page.getByRole('button', { name: /continue to the metadata/i }).waitFor()
+  await shot(page, 'software-source-results.png')
+  await click(page, /continue to the metadata/i)
 
   // 3. Metadata: new or new version
   await page.getByText('New dataset', { exact: true }).waitFor()
@@ -151,7 +159,7 @@ async function walk(browser) {
   await click(page, /^continue/i)
 
   // 4. Package: the clone, the tag and the description
-  await page.getByText('Package downloaded').waitFor()
+  await page.getByText('Package ready').waitFor()
   await page.getByText(/Checked out tag/).waitFor()
   await shot(page, 'software-package.png')
   for (const [file, tab] of [['credits', /credits & rights/i], ['related', /funding & related works/i]]) {

@@ -307,6 +307,8 @@ class ProductMetadata(BaseModel):
     repository_code: str | None = None
     # The git tag the published code is at, if the version has one.
     release_tag: str | None = None
+    # True when the code is a snapshot with no git history (a folder or a zip): it has no tag, and its version is that of CITATION.cff.
+    source_snapshot: bool = False
     documentation_url: str | None = None
     issue_tracker: str | None = None
     development_status: str | None = None
@@ -497,6 +499,8 @@ def generate_metadata_json(
     data = {"product_type": product_type, **metadata, "publish_history": []}
     if checked_out_tag:
         data["release_tag"] = checked_out_tag  # the related identifier of a software record points at it
+    elif product_type == SOFTWARE and not (input_dir / ".git").exists():
+        data["source_snapshot"] = True  # there is no history to look a tag in: the snapshot is the version
     write_metadata_json(input_dir, data)
     # checked_out_tag is reporting-only — never part of metadata.json's own
     # schema (ProductMetadata forbids unknown fields), just returned here so

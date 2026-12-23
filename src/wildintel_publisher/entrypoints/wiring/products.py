@@ -11,8 +11,9 @@ from wildintel_publisher.entrypoints.wiring.sessions import build_sessions
 from wildintel_publisher.modules.products.application.ai_model import ModelUseCases
 from wildintel_publisher.modules.products.application.image_gallery import GalleryUseCases
 from wildintel_publisher.modules.products.application.metadata import MetadataUseCases
+from wildintel_publisher.modules.products.application.software import SoftwareUseCases
 from wildintel_publisher.modules.products.application.yolo import YoloUseCases
-from wildintel_publisher.modules.products.domain.ports import GalleryService, ModelService, ProductMetadataService, YoloService
+from wildintel_publisher.modules.products.domain.ports import GalleryService, ModelService, ProductMetadataService, SoftwareService, YoloService
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.modules.products.infrastructure.camtrapdp_adapter import CamtrapDPAdapter
 from wildintel_publisher.modules.products.infrastructure.desktop import SystemDesktop
@@ -23,6 +24,7 @@ from wildintel_publisher.modules.products.infrastructure.ai_model_folders import
 from wildintel_publisher.modules.products.infrastructure.image_gallery_adapter import ImageGalleryAdapter
 from wildintel_publisher.modules.products.infrastructure.image_gallery_folders import DiskGalleryFolders
 from wildintel_publisher.modules.products.infrastructure.software_adapter import SoftwareAdapter
+from wildintel_publisher.modules.products.infrastructure.software_folders import DiskSoftwareFolders
 from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloAdapter
 from wildintel_publisher.modules.products.infrastructure.yolo_datasets import DiskYoloDatasets
 from wildintel_publisher.modules.sources.infrastructure import git_source
@@ -84,6 +86,15 @@ def build_galleries() -> GalleryService:
     return GalleryUseCases(DiskGalleryFolders(), build_sessions())
 
 
+def build_software() -> SoftwareService:
+    """The software application use cases, with the sessions.
+
+    Returns:
+        Them.
+    """
+    return SoftwareUseCases(DiskSoftwareFolders(), build_sessions())
+
+
 class ProductsProvider(Provider):
     """Gives the contracts of products to the routers."""
 
@@ -106,3 +117,8 @@ class ProductsProvider(Provider):
     def galleries(self) -> GalleryService:
         """One for the whole app."""
         return build_galleries()
+
+    @provide(scope=Scope.APP)
+    def software(self) -> SoftwareService:
+        """One for the whole app."""
+        return build_software()

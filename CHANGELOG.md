@@ -72,6 +72,12 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   not match its schema says which fields (`errors`), and what fails unforeseen says to look at the log.
 
 ### Added
+- Publish step: the repositories to choose from are laid out in four columns on a wide screen.
+- Software: one box takes the source — a folder or a zip on this computer, the address of a zip or the address of a git repository,
+  told from what is typed — with the same three steps as the AI Dataset (select, choose the checks, results) and three checks: a git tag
+  for the version (Must pass), a LICENSE file and the `repository-code` of `CITATION.cff` (Warn). A folder or a zip with no git history has
+  no tag: its snapshot is taken as the code of the version in its `CITATION.cff` and the record is published without one
+  ([#248](https://github.com/wildintelproject/wildintel-publisher/issues/248)).
 - The editors of an Image Gallery and of a Software Application ask for the given names and the family names of each author apart, as those of an AI Model and an AI Dataset do: a person is no longer an organization in B2SHARE and an entity in `CITATION.cff`; an author given as a single name is kept, with a note that says how to split it ([#230](https://github.com/wildintelproject/wildintel-publisher/issues/230))
 - Docs: Camtrap DP like the other products: its page rewritten (what it is, raw layout, the metadata and the preprocessing, validation, what is published, where it can be published), and its web guide rewritten for the real wizard, with a screenshot of each step taken from the real app by `npm run screenshots:camtrapdp` ([#220](https://github.com/wildintelproject/wildintel-publisher/issues/220))
 - Docs: the Software Application like the AI Dataset, the AI Model and the Image Gallery: its page rewritten (what it is, the raw layout, `CITATION.cff`, `codemeta.json` and `software.yaml` with a section per key, validation, the files of the export one by one), a web guide with a screenshot of each step taken from the real app by `npm run screenshots:software` (it serves the example repository over HTTP with a small local git server), a page for Zenodo and B2SHARE each, and a section in the command-line guide ([#218](https://github.com/wildintelproject/wildintel-publisher/issues/218))
