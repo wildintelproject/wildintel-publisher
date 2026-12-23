@@ -1719,13 +1719,52 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-select-the-model" class="md-nav__link">
+  <a href="#2-select-the-model-and-check-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Select the model
+        2. Select the model and check it
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="2. Select the model and check it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-select-the-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Select the model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-choose-the-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Choose the checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Results
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2156,13 +2195,52 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-select-the-model" class="md-nav__link">
+  <a href="#2-select-the-model-and-check-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Select the model
+        2. Select the model and check it
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="2. Select the model and check it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-select-the-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Select the model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-choose-the-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Choose the checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Results
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2302,31 +2380,51 @@ published until the very last button of the last step.</p>
 <h2 id="1-choose-what-to-publish">1. Choose what to publish</h2>
 <p>On the wizard's first screen, pick <strong>AI Model</strong>.</p>
 <p><img alt="Choosing the AI Model product type" src="../../img/web/model-product-type.png" /></p>
-<h2 id="2-select-the-model">2. Select the model</h2>
-<p>The model already exists: the app does not train it, it only reads it. You can give it as a folder or a zip file on this
-computer, or as the address of a zip (see <a href="../product-ai-model/#2-raw-model-layout">the layout it must have</a>). A folder on
-this computer is read where it is; for an address, the app downloads the zip into a folder of its own, and refuses an
-address that carries a user and a password.</p>
+<h2 id="2-select-the-model-and-check-it">2. Select the model and check it</h2>
+<p>The model already exists: the app does not train it, it only reads it. This step has three parts, the same as for an
+<a href="../guide-web-yolo/#2-select-the-dataset-and-check-it">AI Dataset</a>: select the model, choose the checks, and read the results.</p>
+<h3 id="21-select-the-model">2.1 Select the model</h3>
+<p>You can give the model as a folder or a zip file on this computer, or as the address of a zip (see
+<a href="../product-ai-model/#2-raw-model-layout">the layout it must have</a>). A folder on this computer is read where it is; for an
+address, the app downloads the zip into a folder of its own, and refuses an address that carries a user and a password.</p>
 <p>Type the path or the address in the <em>Folder, zip file or URL</em> field, or use <strong>Folder…</strong> or <strong>ZIP…</strong> to choose it, and press
 <strong>Read</strong>. The app looks for the weights in <code>weights/</code>; <code>model.yaml</code> and <code>additional_info/</code> are optional, and nothing else is
-published. When it is read, the message <em>Model read. Go on to describe it.</em> appears and <strong>Next</strong> is enabled.</p>
+published. When it is read, the message <em>Model read. Go on to describe it.</em> appears and <strong>Continue</strong> is enabled.</p>
+<div class="admonition note">
+<p class="admonition-title">The source is never modified</p>
+<p>Your original files are never modified: the app works on a copy of <code>model.yaml</code> and links the weights from where they
+are. What you write in the next step is saved to that copy, not to your folder.</p>
+</div>
 <p><img alt="Selecting the model" src="../../img/web/model-source.png" /></p>
 <p>The same field takes a zip file, with the weights in <code>weights/</code> at its root or inside the only folder it holds:</p>
 <p><img alt="A zip file" src="../../img/web/model-source-zip.png" /></p>
 <p>and the address of a zip: a direct link that serves the zip itself, not a web page. The app downloads it into a folder of its
 own, and it refuses an address with a user and a password in it.</p>
 <p><img alt="The address of a zip" src="../../img/web/model-source-address.png" /></p>
-<p>If what you give does not hold a model, the reason is shown in red under the field, and <strong>Next</strong> stays disabled. A folder with
-no files in <code>weights/</code> is the usual case:</p>
+<p>If what you give does not hold a model, the reason is shown in red under the field, and <strong>Continue</strong> stays disabled. A folder
+with no files in <code>weights/</code> is the usual case:</p>
 <p><img alt="What is not a model" src="../../img/web/model-source-error.png" /></p>
-<div class="admonition note">
-<p class="admonition-title">The source is never modified</p>
-<p>Your original files are never modified: the app works on a copy of <code>model.yaml</code> and links the weights from where they
-are. What you write in the next step is saved to that copy, not to your folder.</p>
-</div>
-<p>Unlike an AI Dataset, there are no checks to choose or run: the weights are never opened, so there is nothing in them to
-check. What is checked in <code>model.yaml</code> (see <a href="../product-ai-model/#4-validation">Validation</a>) is checked as you fill in the
-form and when you leave it.</p>
+<h3 id="22-choose-the-checks">2.2 Choose the checks</h3>
+<p>Two checks look over the folder, and say what the tool would otherwise only have said on the console when preparing the record.
+For each one you choose how strict it is, as for an AI Dataset:</p>
+<ul>
+<li><strong>Skip</strong> does not run the check.</li>
+<li><strong>Warn</strong> shows the problems and lets you go on. It is the default of both, because the model can be published with them.</li>
+<li><strong>Must pass</strong> does not let you continue while the check fails.</li>
+</ul>
+<p>The checks are: the license of the model is the one of its <code>base_model</code> (a model trained from another may only be published
+under terms its base allows; the tool cannot know them, so it only points at a difference), and everything in the folder is
+published (only <code>model.yaml</code>, <code>weights/</code> and <code>additional_info/</code> are taken: anything else, such as source code, is left out and named).
+What is wrong in itself, such as a <code>model.yaml</code> with a key that is not listed or a folder with no weights, is not a choice: it
+stops the model when it is read. The weights are never opened, so there is nothing in them to check. See
+<a href="../product-ai-model/#4-validation">Validation</a>.</p>
+<p><img alt="Choosing the checks" src="../../img/web/model-source-checks.png" /></p>
+<h3 id="23-results">2.3 Results</h3>
+<p><strong>Run checks</strong> runs the ones that are not skipped, and the results appear in a table with how each one went. Open a failed one to
+see what fails it. A failed check set to <strong>Must pass</strong> is shown in red and blocks <strong>Continue</strong>; one set to <strong>Warn</strong> is shown in
+amber and does not. In the example, both pass. <strong>Run again</strong> repeats the checks after you correct the source.</p>
+<p><img alt="The results of the checks" src="../../img/web/model-source-results.png" /></p>
+<p>There is no report to download for a model yet.</p>
 <h2 id="3-describe-the-model">3. Describe the model</h2>
 <p>The metadata step has two parts, one after the other: <strong>1. What are you publishing?</strong> and <strong>Describe your model</strong>. For a new
 version of a model there is one more in between, <strong>Find the previous publication</strong>. Each part stays locked until the one
