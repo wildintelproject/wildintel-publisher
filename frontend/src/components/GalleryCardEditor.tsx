@@ -9,12 +9,14 @@ import { CONTRIBUTOR_TYPES, RELATION_TYPES, RESOURCE_TYPES } from '../softwareMe
 import type { ProductAuthor } from '../types'
 import { isNewerVersion } from '../versions'
 import { tabId, tabPanelClass } from '../sectionTabs'
+import { authorIsBlank, authorIsInvalid, authorIsNotSplit } from '../yoloMetadata'
 import Notice, { StatusIcon } from './Notice'
 import GalleryCatalogEditor from './GalleryCatalogEditor'
 import SectionTabs from './SectionTabs'
 import { YoloGrantsEditor, YoloLanguageField } from './YoloDocumentationEditor'
 
 const inputClass = 'w-full px-3 py-2.5 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
+const invalidInputClass = 'w-full px-3 py-2.5 text-sm rounded-lg border border-red-500 dark:border-red-500 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
 const labelClass = 'block text-sm font-semibold mb-1.5 text-zinc-700 dark:text-zinc-300'
 const hintClass = 'text-xs text-zinc-500 dark:text-zinc-400 mt-1'
 const linkClass = 'text-sm text-blue-600 dark:text-blue-400 hover:underline'
@@ -125,7 +127,7 @@ export default function GalleryCardEditor({ value, onChange, images, previousVer
   )
 
   const requiredReady = [value.title, value.description, value.version, value.license].every((v) => v.trim()) && isNewerVersion(value.version, previousVersion)
-  const authorsReady = value.authors.some((a) => a.name?.trim())
+  const authorsReady = value.authors.some((a) => !authorIsBlank(a)) && !value.authors.some(authorIsInvalid)
   const tick = <span role="img" aria-label="Complete" className="text-emerald-500"><StatusIcon kind="success" className="h-5 w-5" /></span>
   const pending = <span className="text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">Required</span>
   const status = (index: number): ReactNode => {
@@ -202,16 +204,27 @@ export default function GalleryCardEditor({ value, onChange, images, previousVer
                 <p className={labelClass}>Authors{required}</p>
                 <div className="space-y-2">
                   {value.authors.map((author, i) => (
-                    <div key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 items-center">
-                      <input aria-label={`Name of author ${i + 1}`} placeholder="Name" className={inputClass} value={author.name ?? ''} onChange={(e) => setAuthor(i, 'name', e.target.value)} />
-                      <input aria-label={`Affiliation of author ${i + 1}`} placeholder="Affiliation" className={inputClass} value={author.affiliation ?? ''} onChange={(e) => setAuthor(i, 'affiliation', e.target.value)} />
-                      <input aria-label={`ORCID of author ${i + 1}`} placeholder="ORCID (optional)" className={`${inputClass} font-mono`} value={author.orcid ?? ''} onChange={(e) => setAuthor(i, 'orcid', e.target.value)} />
-                      <input aria-label={`ROR of the affiliation of author ${i + 1}`} placeholder="ROR (optional)" className={`${inputClass} font-mono`} value={author.ror ?? ''} onChange={(e) => setAuthor(i, 'ror', e.target.value)} />
-                      <button type="button" className={linkClass} disabled={value.authors.length === 1} onClick={() => onChange({ ...value, authors: value.authors.filter((_, j) => j !== i) })}>Remove</button>
+                    <div key={i} className="space-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input aria-label={`Author ${i + 1} given names`} placeholder="Given names" aria-invalid={authorIsInvalid(author)} className={authorIsInvalid(author) ? invalidInputClass : inputClass} value={author.given_names ?? ''} onChange={(e) => setAuthor(i, 'given_names', e.target.value)} />
+                        <input aria-label={`Author ${i + 1} family names`} placeholder="Family names" aria-invalid={authorIsInvalid(author)} className={authorIsInvalid(author) ? invalidInputClass : inputClass} value={author.family_names ?? ''} onChange={(e) => setAuthor(i, 'family_names', e.target.value)} />
+                      </div>
+                      {authorIsNotSplit(author) && (
+                        <p className={hintClass}>Saved as “{author.name}”. Fill in both fields so the repositories and the citation can tell the given names from the family names.</p>
+                      )}
+                      <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-2 items-center">
+                        <input aria-label={`Affiliation of author ${i + 1}`} placeholder="Affiliation" className={inputClass} value={author.affiliation ?? ''} onChange={(e) => setAuthor(i, 'affiliation', e.target.value)} />
+                        <input aria-label={`ORCID of author ${i + 1}`} placeholder="ORCID (optional)" className={`${inputClass} font-mono`} value={author.orcid ?? ''} onChange={(e) => setAuthor(i, 'orcid', e.target.value)} />
+                        <input aria-label={`ROR of the affiliation of author ${i + 1}`} placeholder="ROR (optional)" className={`${inputClass} font-mono`} value={author.ror ?? ''} onChange={(e) => setAuthor(i, 'ror', e.target.value)} />
+                        <button type="button" className={linkClass} disabled={value.authors.length === 1} onClick={() => onChange({ ...value, authors: value.authors.filter((_, j) => j !== i) })}>Remove</button>
+                      </div>
                     </div>
                   ))}
                 </div>
-                <button type="button" className={`${linkClass} mt-2`} onClick={() => onChange({ ...value, authors: [...value.authors, { name: '', affiliation: '', orcid: '', ror: '' }] })}>+ Add an author</button>
+                {value.authors.some(authorIsInvalid) && (
+                <p role="alert" className="text-xs text-red-600 dark:text-red-400 mt-1">Every author needs both its given names and its family names.</p>
+              )}
+              <button type="button" className={`${linkClass} mt-2`} onClick={() => onChange({ ...value, authors: [...value.authors, { name: '', given_names: '', family_names: '', affiliation: '', orcid: '', ror: '' }] })}>+ Add an author</button>
               </div>
               {group('Contact', grid(<>
                 {field('contactName', 'Contact name', { hint: 'Who answers about the images.' })}

@@ -2766,11 +2766,12 @@ describe('WizardPage image gallery', () => {
     await userEvent.type(screen.getByLabelText(/^Description/), 'Pictures.')
     await userEvent.type(screen.getByLabelText(/^License/), 'CC-BY-4.0')
     await userEvent.click(screen.getByRole('tab', { name: /Credits & Rights/ }))
-    await userEvent.type(screen.getByLabelText('Name of author 1'), 'Ana')
+    await userEvent.type(screen.getByLabelText('Author 1 given names'), 'Ana')
+    await userEvent.type(screen.getByLabelText('Author 1 family names'), 'Ruiz')
     await userEvent.click(go)
 
     await waitFor(() => expect(mockedApi.updateGalleryCard).toHaveBeenCalledWith('/work/gallery', expect.objectContaining({
-      title: 'Doñana', description: 'Pictures.', license: 'CC-BY-4.0', authors: [{ name: 'Ana', affiliation: '' }],
+      title: 'Doñana', description: 'Pictures.', license: 'CC-BY-4.0', authors: [{ name: 'Ana Ruiz', given_names: 'Ana', family_names: 'Ruiz', affiliation: '' }],
     })))
     expect(await screen.findByText('Where do you want to publish it?')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /zenodo/i })).toHaveTextContent(/required/i)
