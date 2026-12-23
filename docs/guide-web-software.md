@@ -1,11 +1,12 @@
 # Web App User Guide — Software Application
 
-The `wildintel-publisher` web app makes it easy to publish a software application — a
-step-by-step wizard, screen by screen, with no commands involved. See the [Publishing
-Guide](publishing-guide.md) for the concepts referenced along the way (media modes,
-locking, the generic pipeline), and [Software Application](product-software.md) for what
-this product type actually is. Before starting, make sure every repository account you
-plan to use is ready — see [Before you start](guide-web.md#before-you-start).
+The `wildintel-publisher` web app makes it easy to publish a software application — a step-by-step wizard, screen by screen, with
+no commands involved. See the [Publishing Guide](publishing-guide.md) for the concepts referenced along the way (locking, the
+generic pipeline), and [Software Application](product-software.md) for what this product type actually is. Before starting, make
+sure every repository account you plan to use is ready — see [Before you start](guide-web.md#before-you-start).
+
+The wizard has five steps, shown in a bar at the top: **Product Type**, **Source**, **Metadata**, **Package** and **Publish**.
+Nothing is published until the very last button of the last step.
 
 ---
 
@@ -13,111 +14,160 @@ plan to use is ready — see [Before you start](guide-web.md#before-you-start).
 
 On the wizard's first screen, pick **Software Application**.
 
-![Choosing what to publish](img/web/product-selection.png)
+![Choosing the Software Application product type](img/web/software-product-type.png)
 
 ## 2. Choose where it comes from
 
-Only **Git Repository** is offered — type the URL of the git repository to clone (e.g.
-`https://github.com/user/repo.git`). Nothing is published yet at this point; the wizard
-just clones a shallow copy locally to read its `CITATION.cff` and package it afterwards.
+Only **Git Repository** is offered. Pick it and type the address of the repository in the *Git repository URL* field. The address
+can be `https://…`, `http://…`, `git://…`, `ssh://…` or the `git@host:path` form. If the address of the remote has a user and a token in it, they are removed before
+anything is written. Nothing is published at this point:
+**Next** clones a shallow copy into a folder of the app's own, to read its `CITATION.cff` and package it afterwards. If the clone
+fails, the message of git is shown in red under the field.
 
-![Choosing where it comes from](img/web/source-selection-software.png)
+!!! note "The source is never modified"
+    Your repository is never modified: the app works on its own clone. What you write in the next steps is saved in the
+    metadata of this publication, not in the repository.
 
-## 3. Confirm the package and its description
+![Choosing where it comes from](img/web/software-source.png)
 
-**New dataset or new version?** The metadata step first asks whether this is a brand new
-dataset or a new version of one already published. For a new version, pick it from what
-you already published on one repository (**List what I published here**, using the saved
-credentials), or give one identifier you know — a Hugging Face Hub dataset, a Zenodo or B2SHARE record (its id, URL or
-DOI) — and the wizard finds the rest through the links the earlier publish left between
-them, always picking each record's latest version. It then suggests the next version
-number (and refuses one that isn't newer than the last published one), and pre-fills
-every repository's form: the same Hugging Face Hub repository, and the Zenodo/B2SHARE
-record to create the new version from. For a new dataset, those fields are hidden
-instead, and the Hugging Face Hub form warns if the repository you type already exists.
+## 3. Is it new or a new version?
 
-Once the clone finishes ("Package downloaded"), the wizard shows where it lives. Unlike
-Camtrap DP/YOLO, the description comes entirely from the repository's own
-[`CITATION.cff`](https://citation-file-format.github.io/) — see [Software
-Application](product-software.md#2-raw-layout) for its required shape. If something
-required (title, description, version, license, authors) is still missing, a form prompts
-for exactly that; once complete, a summary card shows the title, version, license,
-authors, and homepage.
+The **Metadata** step asks whether this is a brand new publication or a new version of one already published. The cards say
+*dataset* because they are the same for every product type: for a software they mean a new software or a new version of one.
 
-![Confirming the package's description](img/web/confirm-package-software.png)
+![New or new version](img/web/software-metadata-kind.png)
 
-Before this screen ever renders, the wizard already tried to switch the local clone to
-the git tag matching `CITATION.cff`'s own `version` (`1.2.0`, then `v1.2.0`) — so what
-ends up published matches the cited release rather than whatever commit happened to be on
-the repository's default branch. The outcome is shown right here, below the summary
-card: a green confirmation naming the tag if one matched, or a red message if none did. A
-software application is published **only at the tag of its version**, so without one the
-**Next** button stays disabled: tag the release in the repository, change the version of
-`CITATION.cff` if it is wrong, and read the repository again.
+For a **new version**, the same screen asks for the previous publication:
 
-### Describing the software
+1. Choose the repository where it was published (Zenodo or B2SHARE).
+2. Type the identifier of the previous publication (a record id, its address or its DOI), or pick it from what you already
+   published there (**List what I published here**, using the saved credentials, in the Sandbox or in Production).
 
-Below the summary, **Describe the software** is an editor in three tabs. The open tab is joined to its panel and says where you
-are; each tab shows a tick when what it requires is there, or how many fields are filled.
+    ![Listing what was published in a repository](img/web/software-previous-list.png)
 
-1. **Overview & Core:** title, description and license (required), the repository, home page, documentation and issue tracker
-   addresses, language and keywords. *Technical details* holds programming languages, operating systems, requirements, runtime
-   platform, category, hardware, build instructions and continuous integration. *Install, use and contribute* holds the
-   installation, a minimal example, how to contribute and report errors, and the release notes.
-2. **Credits & Rights:** authors (with ROR and ORCID), the contact and the contributors with their DataCite role.
-3. **Funding & Related works:** grants, references and related works with their DataCite relation.
+3. Press **Find previous publication**. The wizard finds the rest through the links the earlier publish left between the
+   repositories, always picking each record's latest version.
 
-What you write is saved in the metadata of this publication, not in the repository. The version is not edited here: it comes
-from `CITATION.cff` and is tied to the git tag. To keep what you wrote, add a `software.yaml` to the repository (see
-[the software product](product-software.md)).
+    ![The previous publication, found](img/web/software-previous-found.png)
 
-## 4. Choose repositories
+It then suggests the next version number and refuses one that is not newer than the last published one; the Zenodo and B2SHARE
+forms are pre-filled with the record to create the new version from. For a **new software** there is nothing to look for:
+**Continue** goes straight on, and the forms hide the fields about a previous publication.
 
-Hugging Face Hub and GBIF are shown greyed out — a software application has no
-media/biodiversity content, so neither is a fit for it (see [Software
-Application](product-software.md#4-where-it-can-be-published)). Only **Zenodo** and
-**B2SHARE** are actually selectable, and **Zenodo is mandatory** — pre-selected and not
-deselectable, since its DOI is always the one used to cite the software; B2SHARE stays
-optional alongside it. With no Hugging Face Hub in the picture, there's no publish order
-to choose either.
+## 4. Confirm the package and describe the software
 
-![Choosing repositories](img/web/repo-selection-software.png)
+The **Package** step shows *Package downloaded* with the folder where the clone lives (**Open folder** opens it). Then it shows a
+summary card with the title, version, license, authors and home page that the app read from `CITATION.cff` (see
+[its keys](product-software.md#31-the-citationcff-file)). If something required (title, description, version, license, authors)
+is missing, a form asks for exactly that.
 
-## 5. Configure each selected repository
+Before this screen is drawn, the wizard has already tried to switch the clone to the git tag with the name of the `version` of
+`CITATION.cff` (`1.2.0`, then `v1.2.0`), so that what is published matches the cited release rather than whatever commit was at
+the tip of the default branch. The result is shown under the card: a green *Checked out tag …* if one matched, or a red message
+if none did. A software application is published **only at the tag of its version**, so without one the **Next** button stays
+disabled: tag the release in the repository, change the version of `CITATION.cff` if it is wrong, and read the repository again
+(see [the git tag](product-software.md#the-git-tag)).
 
-The wizard walks through your selected repositories one at a time, each with its own
-configuration form — see [Zenodo](guide-web-zenodo.md)/[B2SHARE](guide-web-b2share.md)
-for the full form, field-by-field. The **Mode** section reads a bit differently here than
-in those pages' own screenshots (captured for Camtrap DP): for a software application it
-reads **Mirror** ("bundles the whole repository, at the version cited in `CITATION.cff`,
-into a single zip") and **Reference only** instead of Link ("only the generated
-`README.md`/`LICENSE`/`CITATION.cff`/checksums are uploaded, citing the repository
-directly — the source code itself is not copied here"). Everything else about these
-forms (token, environment, communities/community UUID, **Test connection**) works
-exactly the same.
+Below it, **Describe the software** is an editor in three tabs. The open tab is joined to its panel and says where you are; each
+tab shows a tick when what it requires is there, or how many fields are filled. Each field is explained, with its example, in
+[the fields of `software.yaml`](product-software.md#33-the-softwareyaml-file).
 
-![Configuring Zenodo for a Software Application](img/web/zenodo-configure-software.png)
+![The package and the first tab of the description](img/web/software-package.png)
 
-There's no "primary DOI" question to answer here — that only comes up when Hugging Face
-Hub, Zenodo, and B2SHARE are all selected together, which a software application never
-reaches (no Hugging Face Hub, ever).
+1. **Overview & Core:** the title, the description and the license (required), the repository, the home page, the documentation
+   and the issue tracker, the language and the keywords. *Technical details* holds the programming languages, operating
+   systems, development status, requirements, runtime platform, category, hardware, build instructions and continuous
+   integration. *Install, use and contribute* holds the installation, a minimal example, how to contribute and report errors, and
+   the release notes. The version is not edited here: it comes from `CITATION.cff` and is tied to the git tag.
+2. **Credits & Rights:** the authors (with the ROR of the affiliation and the ORCID), the contact and the contributors with their
+   DataCite role.
 
-## 6. Confirm and publish
+    ![Credits & Rights](img/web/software-describe-credits.png)
 
-After a final summary screen, **Publish** runs the whole sequence on its own: uploading
-to every selected repository, cross-referencing Zenodo's/B2SHARE's DOI/PID into each
-other's `CITATION.cff` if both are selected, then locking each repository — with a single
-live progress view showing every repository's status as it goes.
+3. **Funding & Related works:** the grants, the references and the related works with their DataCite relation.
 
-## 7. When it's done
+    ![Funding & Related works](img/web/software-describe-related.png)
 
-The wizard confirms which repositories were published, but doesn't print each one's
-resulting DOI/PID directly on this screen — check the repository itself, or the record
-file its own output directory holds (`zenodo_record.json`, `b2share_record.json`). If
-B2SHARE is still pending moderator review, that's shown too — its final PID/DOI won't be
-known until a moderator approves the submission, which happens outside this wizard run.
+**Save the metadata** writes what you typed to the metadata of this publication, and **Next** goes on to the repositories. To keep
+what you wrote for the next time, add a [`software.yaml`](product-software.md#33-the-softwareyaml-file) to the repository.
 
-This screen looks the same as [Camtrap DP's](guide-web-camtrapdp.md#9-when-it-is-done),
-minus the Hugging Face Hub/GBIF entries in the "Published to" list (and, since there's no
-Hugging Face Hub export to cross-reference into, no "Sync DOI"/"Sync PID" section either
-— those only appear for a product type that also publishes there).
+## 5. Choose where to publish and in what order
+
+The **Publish** step starts with a collapsed panel, **How complete the description is**, which says how much of the description is
+there at the three levels and what is missing (see [How complete is the
+description](publishing-guide.md#how-complete-is-the-description)). Then come two parts, one after the other.
+
+**1. Where do you want to publish it?** One card per repository. **Zenodo** is mandatory: it is selected from the start and cannot
+be deselected, because its DOI is always the one used to cite the software. **B2SHARE (EUDAT)** is optional alongside it. Hugging
+Face Hub and GBIF are shown greyed out: a software application has no media or biodiversity content, so neither is a fit for it
+(see [Where it can be published](product-software.md#6-where-it-can-be-published)). **Continue** goes on to the publish order.
+
+![Choosing the repositories](img/web/software-publish-repos.png)
+
+**2. In what order?** The first repository publishes your software as it is; the next one continues from what the one before it
+produced, for example with the DOI that Zenodo has just created. Reorder them by dragging or with the arrows.
+
+![Choosing the order](img/web/software-publish-order.png)
+
+## 6. Check the settings
+
+The screen **Check the settings** has one numbered panel per repository, in the order you chose. The usual choices are already
+filled in: change only what you need. Each panel shows a one-line summary of what it will do, or *Not reviewed yet*; open it,
+review its form and confirm. Each repository has its own form, described field by field, with a screenshot, in its own page:
+[Zenodo](guide-web-zenodo.md) and [B2SHARE](guide-web-b2share.md).
+
+For a software application, the **What gets uploaded** section reads differently from the pages of those repositories, which were
+written for Camtrap DP. It offers two choices:
+
+- **Self-contained** — bundles the whole repository, at the version cited in `CITATION.cff`, into a single zip (`software.zip`).
+- **Reference only** — only the generated `README.md` and `CITATION.cff` are uploaded, citing the GitHub repository directly: the
+  source code itself is not copied there.
+
+![Checking the settings of each repository](img/web/software-publish-settings.png)
+
+## 7. Ready to publish
+
+Below the panels, **Ready to publish** lists the repositories in order, each with its summary. It says *Nothing is published
+until you press the button below*, and it has one more thing:
+
+- **Practice run.** A switch, off by default. When it is on, nothing is uploaded or created, the DOIs are made up and no tokens
+  are needed: it goes through the whole process to show you what would happen, and leaves the generated files in a folder you
+  can read.
+
+The button reads **Start publishing** (or **Start practice run**), and it stays disabled until every repository has been
+reviewed. **Back** returns to the choice of repositories and their order.
+
+![Ready to publish](img/web/software-publish-ready.png)
+
+## 8. Publishing
+
+A live view shows one repository after another, in the order you chose, with the one running now ("Publishing to Zenodo (1 of
+2)") and which one is next, or that it is the last. Each repository goes through its steps with their own progress. You can leave
+the page open and come back.
+
+- **Stop** ends the run after the step that is running. What was already published stays published, and the repositories that
+  had not started are not touched.
+- **If one fails**, the error is shown with two buttons: **Back**, and **Retry failed repositories**, which runs again only
+  those that did not finish.
+
+![Publishing, repository by repository](img/web/software-publishing.png)
+
+## 9. When it is done
+
+The final screen, **All done!** (or **Practice run complete!** for a practice run), says when it finished and how long it took, and
+lists **Where it is now**: for each repository, its status (*Published*, or *Simulated*), its address with **Copy link** and
+**Open in…** buttons, and its DOI or PID. If B2SHARE is still waiting for its moderators, that is shown too: its final PID is
+known only once they approve the submission, which happens outside the wizard. It also shows **Your copy of the prepared
+package**, with an **Open folder** button.
+
+![All done](img/web/software-done.png)
+
+There is no *Add this DOI to a dataset published earlier* section: it only appears when a product also publishes to Hugging
+Face Hub, and a software application never does. What you published stays listed under **Published** in the top bar, on this
+computer.
+
+## References
+
+- [Software Application](product-software.md) — the layout, the keys of `CITATION.cff` and `software.yaml`, and what is published.
+- [Citation File Format](https://citation-file-format.github.io/) — the file the description is read from.
+- [Zenodo: software and GitHub](https://help.zenodo.org/docs/github/) — a record per release, with the code archived.
