@@ -37,8 +37,17 @@ class DiskProductStore(ProductStore):
         return {"datapackage": datapackage, **tables}
 
     def completeness_data(self, product_type: str, input_dir: Path) -> dict:
-        """See ``ProductStore.completeness_data``."""
-        return product.get_adapter(product_type).completeness_data(input_dir)
+        """See ``ProductStore.completeness_data``.
+
+        The git tag a software was checked out at is only in ``metadata.json``, which ``generate_metadata`` writes after the
+        checkout, so it is taken from there when the product has one.
+        """
+        data = product.get_adapter(product_type).completeness_data(input_dir)
+        if product.metadata_path(input_dir).is_file():
+            tag = product.read_metadata_json(input_dir).get("release_tag")
+            if tag and not data.get("release_tag"):
+                data = {**data, "release_tag": tag}
+        return data
 
     def read_metadata(self, input_dir: Path) -> dict:
         """See ``ProductStore.read_metadata``."""
