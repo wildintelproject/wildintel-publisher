@@ -2687,6 +2687,11 @@ left as a pointer to an existing Hugging Face Hub copy, or (for a quick, throwaw
 <p>Publishing a Camtrap DP package generates, on top of its own files, a <code>README.md</code>, a machine-readable <code>CITATION.cff</code>, a <code>LICENSE</code>
 file and a checksums manifest covering everything, so every published copy is self-describing and citable, independent of the
 repository it ends up in. What each repository stores is in its own page (see <a href="#6-where-it-can-be-published">6</a>).</p>
+<p>The README names where the package comes from only if its <code>datapackage.json</code> says so, in <code>sources</code> (the title and the address of each
+one); otherwise it says it was prepared with wildintel-publisher and nothing else. It names the license of the package, the first
+real one of <code>licenses</code> (a placeholder such as <code>private</code> is skipped), as does <code>CITATION.cff</code> and the <code>LICENSE</code> file, and it lists the
+others that the <code>datapackage.json</code> has with their scope, such as the license of the media (<code>CC-BY-4.0 (media)</code>). The citation is the
+one of the dataset, so it has a single license.</p>
 <h3 id="51-where-each-image-went-media_manifestjson">5.1 Where each image went: <code>media_manifest.json</code></h3>
 <p>When the public images are uploaded to a bucket (see the <code>s3</code> module), a <code>media_manifest.json</code> is written beside
 <code>media.csv</code> and published loose beside the package, with the README. For each public media it keeps:</p>
