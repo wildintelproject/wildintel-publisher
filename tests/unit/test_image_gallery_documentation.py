@@ -119,6 +119,14 @@ def test_the_readme_lists_the_documents(gallery: Path) -> None:
     assert context["documentation_files"][:2] == ["image_catalog.csv", "gallery_metadata.json"]
 
 
+def test_the_readme_lists_the_grants_of_the_gallery(gallery: Path) -> None:
+    (gallery / "gallery.yaml").write_text(
+        "grants:\n  - {funder_doi: 10.13039/501100000780, code: '101052342', funder: European Commission}\n", encoding="utf-8",
+    )
+    grants = ImageGalleryAdapter().readme_context(gallery)["grants"]
+    assert grants == [{"funder_doi": "10.13039/501100000780", "code": "101052342", "funder": "European Commission"}]
+
+
 def test_rights_and_provenance_are_counted_and_the_metadata_says_what_is_there(gallery: Path) -> None:
     _catalog(gallery, "filename,creator,source,license,alt_text\ncircle.jpg,Jane,https://x,CC-BY-4.0,A circle\nsquare.jpg,,,,\n")
     ImageGalleryAdapter().write_documentation(gallery)

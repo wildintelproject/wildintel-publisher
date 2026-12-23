@@ -421,4 +421,5 @@ class ImageGalleryAdapter(ProductAdapter):
             "size_category": next((name for limit, name in sizes if count < limit), "n>1M"),
             "documentation_files": documentation.filenames(card),
             "has_catalog": (output_dir / documentation.CATALOG_INPUT_FILENAME).is_file(),
+            "grants": [g.model_dump(exclude_none=True) for g in card.grants],
         }
