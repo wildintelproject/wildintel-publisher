@@ -1,7 +1,7 @@
 # B2SHARE (EUDAT) — Camtrap DP
 
 This publishes what's described in Camtrap DP's
-[What gets published](product-camtrapdp.md#3-what-gets-published) — its common
+[What gets published](product-camtrapdp.md#5-what-gets-published) — its common
 description, the public images, and the generated documentation — to
 [B2SHARE](publishing-b2share.md). Here's exactly what ends up stored there.
 

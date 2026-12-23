@@ -1,8 +1,7 @@
 # Camtrap DP
 
-This guide describes the **Camtrap DP** product type — what it is, how it's obtained, and
-what gets published. See the [Products](products.md) page for an index of every product
-type, and the [Publishing Guide](publishing-guide.md) (plus the per-repository guides it
+This guide describes the **Camtrap DP** product type — a camera-trap data package — what it is, how it is laid out, the metadata
+that describes it, and what gets published. See the [Publishing Guide](publishing-guide.md) (plus the per-repository guides it
 links to) for how the publishing process itself works.
 
 ---
@@ -17,8 +16,7 @@ deployments, the media (images/videos) they captured, and the observations
 (species/individual identifications) derived from that media, as a small set of
 tabular files tied together by one JSON metadata descriptor.
 
-In this project, a Camtrap DP package is obtained one of three ways before anything is
-published: fetched from a [Trapper](https://gitlab.com/trapper-project/trapper)
+A Camtrap DP package can be given to the app in one of three ways: fetched from a [Trapper](https://gitlab.com/trapper-project/trapper)
 classification project (the platform researchers use to manage camera-trap deployments
 and classify the media they capture — an export of a given project, optionally scoped
 to a single deployment, is generated, downloaded, and extracted locally), pointed at an
@@ -35,6 +33,12 @@ requiring sequences to have been generated for that project. Trapper's own API d
 this off; wildintel-publisher always sends it explicitly, defaulting it **on** instead
 (`--include-events`/`--no-include-events` on `trapper download`; a checkbox, checked by
 default, once a deployment is selected in the web wizard's Trapper source form).
+
+!!! note "The source is never modified"
+    Whichever way a package is given, your original is never modified: rounding coordinates or replacing ids is done on a copy
+    (see [3.3](#33-preprocessing)), and the images stay where they are.
+
+---
 
 ## 2. Raw package layout
 
@@ -60,7 +64,55 @@ The publishing process filters `media.csv` down to public rows only, and drops a
 observation that referenced a now-removed media file — private media never leaves your
 machine.
 
-### Coordinate anonymization
+### `filePath` — a one-shot token URL, or already local
+
+`media.csv`'s `filePath`, as delivered by Trapper, is a temporary, one-time-use signed
+URL — it resolves once (or for a limited time) and then expires. This is why the
+publishing process rewrites it before publishing anywhere permanent — to a predictable
+Hugging Face Hub URL, to a self-contained bundle with a relative path, or, for a quick,
+throwaway local inspection rather than anything meant to stay citable, left as-is — see
+[Publishing modes](publishing-guide.md#publishing-modes) in the Publishing Guide.
+
+An already-local, self-contained Camtrap DP package (the standard's own alternative to
+an absolute URL) instead has `filePath` values as paths *relative to the package
+itself* — e.g. `images/<file>.jpg`, resolving against a sibling `images/` folder next to
+`datapackage.json` (the same convention this project's own `camtrapdp-local.zip`
+generates — see this repository's own `examples/camtrapdp/basic/` for a working example you
+can point **Local Directory** at). Publishing in mirror mode picks either one up
+transparently — an absolute `http(s)://` URL is downloaded, anything else is copied
+straight from the local package.
+
+---
+
+## 3. Metadata
+
+### 3.1 The `datapackage.json` file
+
+`datapackage.json` is the descriptor of the package: its title, description, version, license, contributors and the schemas of the
+three tables. The app reads from it the fields every product needs (see [3.2](#32-the-fields-the-app-reads)) and publishes the
+file with a `wildintelPublisher` block when a step changed the data (see
+[3.4](#34-what-the-published-package-says-it-went-through)). If the descriptor misses something required, the web app asks for it
+and a command-line run stops.
+
+### 3.2 The fields the app reads
+
+Before a Camtrap DP package can be published anywhere, it is given a common description — the same envelope every product type
+carries, regardless of its own underlying format:
+
+| Description field | Derived from |
+|---|---|
+| Title, description, version, homepage | `datapackage.json`'s own fields |
+| License (id, name, URL) | `datapackage.json`'s license entry |
+| Authors (name, affiliation) | `datapackage.json`'s contributors |
+
+Title, description, version, license and authors are **required**.
+
+### 3.3 Preprocessing
+
+Two optional steps change the data. Both are **product-level**: they are applied once, when `metadata.json` is generated, so that
+every repository inherits the result.
+
+#### Coordinate anonymization
 
 `deployments.csv`'s `latitude`/`longitude` are exact GPS coordinates by default — fine
 for most datasets, but a real concern for sensitive sites (poaching risk, protected
@@ -82,37 +134,7 @@ option appears once a Camtrap DP source is picked (Step 1); on the CLI, it's
 off by default — coordinates are published exactly as provided unless explicitly
 enabled.
 
-### The original is never changed
-
-Rounding coordinates and replacing ids cannot be undone, so they are never done on your original package:
-
-- **Web app.** A Local Directory source is copied into the session first (the four tables; the images stay where they are), and
-  everything is done on that copy.
-- **Command line.** `product generate-metadata --work-dir <empty folder>` makes the copy for you: the four tables are copied, the
-  images are *linked* (hard links, which take no space), and the options and `metadata.json` apply there. `--input-dir` is left
-  byte for byte as it was, and every later command takes the work folder as its `--input-dir`. The folder must be empty and is never
-  emptied for you, and it cannot be inside the package.
-- Without `--work-dir`, `--anonymize-coordinates` and `--randomize-media-ids` are **refused** unless you add `--in-place`, which
-  rewrites the tables of `--input-dir` with no copy of what they were.
-
-### What the published package says it went through
-
-When a step changes the data, it says so in the `datapackage.json` it publishes, in a `wildintelPublisher` block (extra properties
-pass the Camtrap DP schema):
-
-```json
-"wildintelPublisher": {
-  "preprocessing": {
-    "coordinates_rounded_decimals": 2,
-    "media_ids_randomized": true,
-    "media_id_domain": "trapper.example.org"
-  }
-}
-```
-
-Only what was actually done appears: rounding that touched no row, or ids that were UUIDs already, leave no entry.
-
-### Media ID randomization
+#### Media ID randomization
 
 `media.csv`'s own `mediaID` sometimes carries whatever numbering convention the
 original export used (e.g. sequential ids, or something derived from Trapper's own
@@ -130,69 +152,42 @@ app's wizard, the option appears right below "Anonymize deployment coordinates" 
 default, and safe to run more than once — a `mediaID` that's already a UUID is left
 alone, so re-running it never changes an id a second time.
 
-### `filePath` — a one-shot token URL, or already local
+#### The original is never changed
 
-`media.csv`'s `filePath`, as delivered by Trapper, is a temporary, one-time-use signed
-URL — it resolves once (or for a limited time) and then expires. This is why the
-publishing process rewrites it before publishing anywhere permanent — to a predictable
-Hugging Face Hub URL, to a self-contained bundle with a relative path, or, for a quick,
-throwaway local inspection rather than anything meant to stay citable, left as-is — see
-[Publishing modes](publishing-guide.md#publishing-modes) in the Publishing Guide.
+Rounding coordinates and replacing ids cannot be undone, so they are never done on your original package:
 
-An already-local, self-contained Camtrap DP package (the standard's own alternative to
-an absolute URL) instead has `filePath` values as paths *relative to the package
-itself* — e.g. `images/<file>.jpg`, resolving against a sibling `images/` folder next to
-`datapackage.json` (the same convention this project's own `camtrapdp-local.zip`
-generates — see this repository's own `examples/camtrapdp/basic/` for a working example you
-can point **Local Directory** at). Publishing in mirror mode picks either one up
-transparently — an absolute `http(s)://` URL is downloaded, anything else is copied
-straight from the local package.
+- **Web app.** A Local Directory source is copied into the session first (the four tables; the images stay where they are), and
+  everything is done on that copy.
+- **Command line.** `product generate-metadata --work-dir <empty folder>` makes the copy for you: the four tables are copied, the
+  images are *linked* (hard links, which take no space), and the options and `metadata.json` apply there. `--input-dir` is left
+  byte for byte as it was, and every later command takes the work folder as its `--input-dir`. The folder must be empty and is never
+  emptied for you, and it cannot be inside the package.
+- Without `--work-dir`, `--anonymize-coordinates` and `--randomize-media-ids` are **refused** unless you add `--in-place`, which
+  rewrites the tables of `--input-dir` with no copy of what they were.
 
-## 3. What gets published
+### 3.4 What the published package says it went through
 
-Before a Camtrap DP package can be published anywhere, it's given a common description —
-the same envelope every product type carries, regardless of its own underlying format:
+When a step changes the data, it says so in the `datapackage.json` it publishes, in a `wildintelPublisher` block (extra properties
+pass the Camtrap DP schema):
 
-| Description field | Derived from |
-|---|---|
-| Title, description, version, homepage | `datapackage.json`'s own fields |
-| License (id, name, URL) | `datapackage.json`'s license entry |
-| Authors (name, affiliation) | `datapackage.json`'s contributors |
+```json
+"wildintelPublisher": {
+  "preprocessing": {
+    "coordinates_rounded_decimals": 2,
+    "media_ids_randomized": true,
+    "media_id_domain": "trapper.example.org"
+  }
+}
+```
 
-Title, description, version, license, and authors are **required** — if Trapper's own
-`datapackage.json` didn't provide one of them, it needs to be filled in by hand (or via
-the web app's wizard, which prompts for whatever's missing) before publishing can
-proceed.
+Only what was actually done appears: rounding that touched no row, or ids that were UUIDs already, leave no entry.
 
-The public images and videos themselves — whatever `media.csv` still lists after
-private media is filtered out — are also part of what gets published, alongside the
-four core files. Whether they travel as actual image files or stay a reference to
-wherever they already live depends on which [publishing mode](publishing-guide.md#publishing-modes)
-is used: they can be bundled into the publish itself, left as a pointer to an existing
-Hugging Face Hub copy, or (for a quick, throwaway inspection only) left out entirely.
+---
 
-From there, publishing a Camtrap DP package generates, on top of its own files, a
-`README.md`, a machine-readable `CITATION.cff`, a `LICENSE` file, and a checksums
-manifest covering everything — so every published copy is self-describing and citable,
-independent of the repository it ends up in.
+## 4. Validation
 
-## 4. Where it can be published
-
-| Repository | Availability |
-|---|---|
-| [Hugging Face Hub](publishing-hfh.md) | ✅ Available |
-| [Zenodo](publishing-zenodo.md) | ✅ Available |
-| [B2SHARE (EUDAT)](publishing-b2share.md) 🇪🇺 | ✅ Available |
-| [GBIF](publishing-gbif.md) | ✅ Available (registration only, no upload) |
-
-Camtrap DP, being a biodiversity data standard, is the one product type that reaches
-every repository this tool supports, including GBIF — which doesn't host the package
-itself, just registers wherever you've already published it (see
-[Publishing to GBIF](publishing-gbif.md)). See
-[Products](products.md#where-products-can-be-published) for how this compares
-to the other product types.
-
-## 5. Checks before publishing
+The package is validated against the official Camtrap DP schema (with `frictionless`) when it is prepared. On top of that, the
+checks below read the package and say what must be fixed before it is published.
 
 `product publication-checks --input-dir <package>` (or `GET /api/product/publication-checks` in the web app) reads the
 package and says what must be fixed before it is published. It changes nothing, and exits with an error if something is
@@ -213,7 +208,20 @@ package is prepared. These are the things the schema does not say, and that make
 Use `--public-urls` once the images are hosted (see below): before that, the addresses are still the temporary ones of Trapper.
 In the wizard, the same checks are available through the API; they are advice and do not block the publication.
 
-### Where each image went: `media_manifest.json`
+---
+
+## 5. What gets published
+
+The public images and videos — whatever `media.csv` still lists after private media is filtered out — are part of what gets
+published, alongside the four core files. Whether they travel as actual image files or stay a reference to wherever they already
+live depends on the [publishing mode](publishing-guide.md#publishing-modes) used: they can be bundled into the publish itself,
+left as a pointer to an existing Hugging Face Hub copy, or (for a quick, throwaway inspection only) left out entirely.
+
+Publishing a Camtrap DP package generates, on top of its own files, a `README.md`, a machine-readable `CITATION.cff`, a `LICENSE`
+file and a checksums manifest covering everything, so every published copy is self-describing and citable, independent of the
+repository it ends up in. What each repository stores is in its own page (see [6](#6-where-it-can-be-published)).
+
+### 5.1 Where each image went: `media_manifest.json`
 
 When the public images are uploaded to a bucket (see the `s3` module), a `media_manifest.json` is written beside
 `media.csv` and published loose beside the package, with the README. For each public media it keeps:
@@ -227,6 +235,23 @@ It is enough to tell what was already copied, to repeat a publication and to che
 published. A dry run writes none. The images are hosted by content, so two versions of a package that share an image share
 the object: the address of an image already published does not change.
 
+---
+
+## 6. Where it can be published
+
+| Repository | Availability | Guide |
+|---|---|---|
+| **Hugging Face Hub** | ✅ Available | [What gets stored on Hugging Face Hub](publishing-hfh-camtrapdp.md) |
+| **Zenodo** | ✅ Available | [What gets stored in Zenodo](publishing-zenodo-camtrapdp.md) |
+| **B2SHARE (EUDAT)** 🇪🇺 | ✅ Available | [What gets stored in B2SHARE](publishing-b2share-camtrapdp.md) |
+| **GBIF** | ✅ Available (registration only, no upload) | [Publishing to GBIF](publishing-gbif.md) |
+
+Camtrap DP, being a biodiversity data standard, is the one product type that reaches every repository this tool supports, including
+GBIF — which doesn't host the package itself, just registers wherever you've already published it. See
+[Products](products.md#where-products-can-be-published) for how this compares to the other product types.
+
+---
+
 ## References
 
 - [Camtrap DP](https://camtrap-dp.tdwg.org/) and its [data model](https://camtrap-dp.tdwg.org/data/): the tables, the `filePublic`, `fileMediatype`, `classificationMethod` and `classificationProbability` fields, and the license scopes.
@@ -236,3 +261,4 @@ the object: the address of an image already published does not change.
 - [Amazon S3 signed URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html): why an address with `X-Amz-Signature` expires and is not a public one.
 - [Git objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects): the way an image is named by the SHA-1 of its content.
 - [Data Package: the descriptor](https://specs.frictionlessdata.io/data-package/#descriptor): it may carry properties of its own, which is where `wildintelPublisher` lives.
+
