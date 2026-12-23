@@ -39,7 +39,7 @@ like this:
 | Field | In the Zenodo record |
 |---|---|
 | `title`, `abstract` (or `description`), `version`, `license`, `keywords` | The title, description, version, license (its SPDX id, in lower case) and keywords |
-| [`authors`](product-software.md#authors) | The creators, with their affiliation and ORCID. The ROR is not sent: Zenodo's deposit API has no field for it in the creators |
+| [`authors`](product-software.md#authors) (or [those of `software.yaml`](product-software.md#authors-1)) | The creators, with their affiliation and ORCID. The ROR is not sent: Zenodo's deposit API has no field for it in the creators |
 | [`language`](product-software.md#language) | The language of the record (`eng`, `spa`…) |
 | [`grants`](product-software.md#grants) | The grants of the record (`funder DOI::code`) |
 | [`related_publications`](product-software.md#related_publications) and the references of `CITATION.cff` | The references of the record (with the link of the DOI added when the citation lacks it); one with a DOI is also a related identifier, *references* |

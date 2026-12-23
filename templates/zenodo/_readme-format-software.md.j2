@@ -3,20 +3,21 @@
 {% if self_contained %}
 This is a **self-contained** Zenodo record: `{{ zip_filename }}` bundles the whole
 repository (minus `.git/`), at the version cited below — everything needed to use the
-software, in a single archive. The loose files are not published separately; only
-`{{ zip_filename }}` (plus this README, license and citation) makes up the record.
+software, in a single archive. Beside it sit this README, the license, the citation
+(`CITATION.cff`), `codemeta.json` and the checksums, loose, so that they can be read without downloading it.
 
 ```text
 .
 ├── {{ zip_filename }}          ← self-contained package: the software's source code
-├── checksums-sha256.txt
+├── README.md
 ├── CITATION.cff
+├── LICENSE
 ├── codemeta.json
-└── LICENSE
+└── checksums-sha256.txt
 ```
 {% else %}
 This is a **reference-only** Zenodo record — it does not host the source code itself,
-only its citation metadata (this README and `CITATION.cff`). This record exists to give
+only its citation metadata (this README, `CITATION.cff`, `LICENSE`, `codemeta.json` and the checksums). This record exists to give
 the software a permanent, citable DOI, independent of wherever its source code
 repository lives.
 {% endif %}

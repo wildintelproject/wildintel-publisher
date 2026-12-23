@@ -120,8 +120,8 @@ For a software application, the **What gets uploaded** section reads differently
 written for Camtrap DP. It offers two choices:
 
 - **Self-contained** — bundles the whole repository, at the version cited in `CITATION.cff`, into a single zip (`software.zip`).
-- **Reference only** — only the generated `README.md` and `CITATION.cff` are uploaded, citing the GitHub repository directly: the
-  source code itself is not copied there.
+- **Reference only** — the generated `README.md`, `CITATION.cff`, `LICENSE`, `codemeta.json` and checksums are uploaded, citing the
+  GitHub repository directly: the source code itself is not copied there. It is the same as `--no-self-contained` on the command line.
 
 ![Checking the settings of each repository](img/web/software-publish-settings.png)
 

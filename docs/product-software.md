@@ -11,9 +11,9 @@ per-repository guides it links to) for how the publishing process itself works.
 A software application is source code that lives in its own git repository — a WildINTEL tool, script, or library that is worth
 archiving as its own citable artifact, separately from any dataset it might produce or consume.
 
-It is given as the address of a git repository (an `https://` address, or a `file://` one for a repository on this computer). The
-web app clones a shallow copy into a folder of its own before anything else happens; the command line reads a folder that is
-already a clone.
+It is given to the web app as the address of a git repository (`https://…`, `http://…`, `git://…`, `ssh://…` or the `git@host:path`
+form), and the web app clones a shallow copy into a folder of its own before anything else happens. The command line reads a
+folder that is already a clone.
 
 !!! note "The source is never modified"
     Your repository is never modified: the app works on its own clone. If the address of the remote carries a user and a token,
@@ -38,8 +38,9 @@ my-tool/                 a git repository, at the tag of the version
 ```
 
 `CITATION.cff` is explained in [3.1](#31-the-citationcff-file), `codemeta.json` in [3.2](#32-the-codemetajson-file) and
-`software.yaml` in [3.3](#33-the-softwareyaml-file); a repository with the three is `examples/software/full` (the
-`examples/software/make_repos.py` script makes a git repository of each example, tagged with its version).
+`software.yaml` in [3.3](#33-the-softwareyaml-file); a repository with the first and the last is `examples/software/full`, and `codemeta.json` is optional (a repository may have one; it
+is read for the technical data it says). The `examples/software/make_repos.py` script makes a git repository of each example, tagged
+with its version.
 
 ### The git tag
 
@@ -64,8 +65,8 @@ Three sources are read. When two say the same thing, `software.yaml` wins over `
 ### 3.1 The `CITATION.cff` file
 
 `CITATION.cff` is **required**: a file at the root of the repository, in the [Citation File Format](https://citation-file-format.github.io/)
-that GitHub, Zenodo and Zotero read. It is the sole source of the five things a software needs to be published (its **required**
-keys are the first five below), and it supplies others. Next is the `CITATION.cff` of `examples/software/full`:
+that GitHub, Zenodo and Zotero read. It is the default source of the five things a software needs to be published (its **required**
+keys are the first five below), and it supplies others; [`software.yaml`](#33-the-softwareyaml-file) can replace them. Next is the `CITATION.cff` of `examples/software/full`:
 
 ```yaml
 cff-version: 1.2.0
@@ -111,7 +112,7 @@ wizard refuses a version that is not newer than the last one.
 
 #### `license`
 
-**Required.** An [SPDX](https://spdx.org/licenses/) identifier (`MIT`, `Apache-2.0`, `AGPL-3.0`), as text (the first, if it is a list). It is the license of the
+**Required.** An [SPDX](https://spdx.org/licenses/) identifier (`MIT`, `Apache-2.0`, `AGPL-3.0-or-later`), as text (the first, if it is a list). It is the license of the
 record and of the generated `LICENSE`.
 
 #### `authors`
@@ -123,7 +124,9 @@ organization), with just a `name`. They can have an `affiliation` and an `orcid`
 #### `repository-code`, `url`
 
 The address of the code and of the home page. The first is the homepage of the record, and the repository the record is related
-to; without it, the home page is `url` and, without that too, the address of the remote of the clone (without credentials).
+to; without it, the home page is `url` and, without that too, the address of the remote of the clone (without credentials). That
+home page is also the `url` of `codemeta.json`, so a `url` that differs from `repository-code` is not carried over while there is a
+`repository-code`.
 
 #### `keywords`
 
@@ -141,7 +144,7 @@ publication; one of another type with a DOI is a publication of the record. A de
 
 #### `date-released`
 
-Not used: the record takes the day it was published.
+Not used as it is: the record, and the `CITATION.cff` and `preferred-citation` that are generated, take the day it was published.
 
 ### 3.2 The `codemeta.json` file
 
@@ -181,7 +184,8 @@ usage: |
   shape-counter drawing.png
 contributing: Open an issue first; pull requests are welcome.
 authors:
-  - name: Jane Researcher
+  - given_names: Jane
+    family_names: Researcher
     affiliation: WildINTEL Example Institute
     orcid: 0000-0002-1825-0097
     ror: https://ror.org/03a1kt624
@@ -230,8 +234,9 @@ language of the record.
 #### `documentation_url`
 
 The address of the documentation. It is in the *Technical details* of the README, and the record *is documented by* it. An address on a branch (`.../tree/main/docs`) is changed to
-the tag of the version in the record (`.../tree/v1.0.0/docs`), so that it shows what that version had; any other address is left
-as it is, so use one that does not change.
+the tag of the version in the *is documented by* link of the Zenodo record (`.../tree/v1.0.0/docs`), so that it shows what that
+version had; the README and `codemeta.json` keep the address as you wrote it, and so does any other address, so use one that does
+not change.
 
 #### `issue_tracker`
 
@@ -331,7 +336,7 @@ Other works of the ecosystem: a dataset, a model, a paper, a dependency. Each ha
 | The folder is a git clone (it has `.git/`) | error |
 | `CITATION.cff` exists and is valid | error: *has no CITATION.cff* |
 | `software.yaml` is valid YAML and has no key that is not listed above | error |
-| `title`, `description`, `version`, `license` and at least one author are there | asked for in the wizard, which does not go on without them |
+| the title, the description (`abstract` in `CITATION.cff`, `description` in `software.yaml`), the version, the license and at least one author are there | asked for in the wizard, which does not go on without them (the version is fixed in `CITATION.cff`, which is read again) |
 | A git tag with the name of the version (`1.0.0` or `v1.0.0`) | error when publishing; a warning when generating the metadata |
 | The version is newer than the last one published | refused in the wizard |
 
@@ -355,8 +360,10 @@ written into a folder, and nothing is sent yet.
 
 The `README.md` has the title and the version, the description, and then the sections of the software: installation, usage, the
 technical details (programming language, operating systems, requirements, runtime, hardware, category, documentation, release
-notes, build instructions, continuous integration and where to report a problem), how to contribute, how the record is laid out,
-how to verify the files, the source, the funding, the license and how to cite it. It says that the code is in the zip
+notes, build instructions, continuous integration and where to report a problem), how the record is laid out, how to verify
+the files, the source, how to contribute (the `contributing` text, followed by the address of the repository for issues and pull
+requests), the funding (the text about WildINTEL that every product carries, followed by the grants of the software), the
+license and how to cite it. It says that the code is in the zip
 when it is. It cites the software as such: `CITATION.cff` has `type: software` and the citation says `[Computer software]`, as the
 APA style does for a program.
 
@@ -387,9 +394,12 @@ command line archives the code too; only `--no-self-contained` leaves it out and
 
 #### `CITATION.cff` {#file-citation}
 
-*Built from:* the title, the authors, the version, the license, the keywords and the contact of the metadata.
+*Built from:* the title, the authors, the contact, the version, the license, the keywords, the repository, the copyright holders
+and the publication date of the metadata.
 
-How to cite the software, in the Citation File Format, with `type: software`.
+How to cite the software, in the Citation File Format, with `type: software`, and a `preferred-citation` of the same software.
+The `date-released` is the day it was published, and the abstract, the `url` and the `references` of the repository's own
+`CITATION.cff` are not copied: the first goes to the description of the record, the last to its references and related works.
 
 #### `LICENSE` {#file-license}
 
@@ -401,7 +411,8 @@ The text of the license.
 
 *Built from:* all of the above.
 
-A generated [CodeMeta 3.0](https://codemeta.github.io/) file with the technical data that Zenodo has no field for: the programming
+A generated [CodeMeta 3.0](https://codemeta.github.io/) file (`continuousIntegration` is its 3.0 name; the `contIntegration` of version 2
+is still read from a file the repository has) with the technical data that Zenodo has no field for: the programming
 language, the operating systems, the requirements, the runtime platform, the category, the release notes, the build
 instructions, the continuous integration, the authors with their ORCID and ROR, the contributors, the funding, the issue
 tracker, the status, the related links and `readme`, the address of the README at the tag of the version (on GitHub and GitLab).
