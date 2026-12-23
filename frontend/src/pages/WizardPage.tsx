@@ -2774,17 +2774,25 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                   ['Version', version ? <span className="font-mono">{version}</span> : ''],
                   ['Where', (
                     // The flow: where the package comes from and what each repository hands on to the next one.
+                    <div>
                     <ol aria-label="How the package flows" className="flex flex-wrap items-center gap-y-3">
                       <li className="rounded-lg border border-dashed border-zinc-400 dark:border-zinc-500 px-3 py-2">
                         <span className="block font-semibold">Your package</span>
                         <span className="block text-xs text-zinc-500 dark:text-zinc-400">{folderName ?? 'prepared here'}</span>
                       </li>
                       {where.map((w, i) => {
-                        const before = i === 0 ? null : where[i - 1].repoId
-                        const hands = i === 0 ? 'the package' : before === 'hfh' ? 'its address' : 'its DOI'
+                        // What goes on to the next is the package as the one before left it: prepared by it, or unchanged, as chosen in
+                        // its settings (“What you get back when it finishes”). The DOIs do not travel along the line: they are crossed
+                        // among all of them before any is released (see the note under the diagram).
+                        const before = i === 0 ? null : where[i - 1]
+                        const beforeConfig = before ? repoConfigs[before.repoId] : null
+                        const left = beforeConfig && 'outputMode' in beforeConfig && beforeConfig.outputMode === 'passthrough'
+                          ? 'the package, unchanged'
+                          : `the package as ${before?.title} prepared it`
+                        const hands = before === null ? 'the package' : left
                         return (
                           <Fragment key={w.repoId}>
-                            <li aria-hidden="true" className="flex flex-col items-center px-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                            <li aria-hidden="true" className="flex flex-col items-center px-2 max-w-[9.5rem] text-center text-[11px] leading-tight text-zinc-500 dark:text-zinc-400">
                               <span>{hands}</span>
                               <Glyph className="h-5 w-8"><path d="M3 12h18M16 7l5 5-5 5" /></Glyph>
                             </li>
@@ -2796,6 +2804,13 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                         )
                       })}
                     </ol>
+                    {where.length > 1 && (
+                      <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+                        Before any of them is released, they cross their identifiers: each one cites the DOIs of the others, and is uploaded
+                        again if its files changed.
+                      </p>
+                    )}
+                    </div>
                   )],
                   ['You’ll get', dryRun
                     ? `The files for ${list}, written into folders on this computer. Nothing is sent.`
