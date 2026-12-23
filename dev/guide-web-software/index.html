@@ -1858,10 +1858,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-check-the-settings" class="md-nav__link">
+  <a href="#6-set-the-settings" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Check the settings
+        6. Set the settings
       
     </span>
   </a>
@@ -1869,10 +1869,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-ready-to-publish" class="md-nav__link">
+  <a href="#7-review-and-publish" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. Ready to publish
+        7. Review and publish
       
     </span>
   </a>
@@ -2261,10 +2261,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-check-the-settings" class="md-nav__link">
+  <a href="#6-set-the-settings" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Check the settings
+        6. Set the settings
       
     </span>
   </a>
@@ -2272,10 +2272,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-ready-to-publish" class="md-nav__link">
+  <a href="#7-review-and-publish" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. Ready to publish
+        7. Review and publish
       
     </span>
   </a>
@@ -2465,8 +2465,8 @@ Face Hub and GBIF are shown greyed out: a software application has no media or b
 <p><strong>2. In what order?</strong> The first repository publishes your software as it is; the next one continues from what the one before it
 produced, for example with the DOI that Zenodo has just created. Reorder them by dragging or with the arrows.</p>
 <p><img alt="Choosing the order" src="../img/web/software-publish-order.png" /></p>
-<h2 id="6-check-the-settings">6. Check the settings</h2>
-<p>The screen <strong>Check the settings</strong> has one numbered panel per repository, in the order you chose. The usual choices are already
+<h2 id="6-set-the-settings">6. Set the settings</h2>
+<p>The third step, <strong>Set the settings</strong>, has one numbered panel per repository, in the order you chose. The usual choices are already
 filled in: change only what you need. Each panel shows a one-line summary of what it will do, or <em>Not reviewed yet</em>; open it,
 review its form and confirm. Each repository has its own form, described field by field, with a screenshot, in its own page:
 <a href="../guide-web-zenodo/">Zenodo</a> and <a href="../guide-web-b2share/">B2SHARE</a>.</p>
@@ -2478,19 +2478,19 @@ written for Camtrap DP. It offers two choices:</p>
   GitHub repository directly: the source code itself is not copied there. It is the same as <code>--no-self-contained</code> on the command line.</li>
 </ul>
 <p><img alt="Checking the settings of each repository" src="../img/web/software-publish-settings.png" /></p>
-<h2 id="7-ready-to-publish">7. Ready to publish</h2>
-<p>Below the panels, <strong>Ready to publish</strong> lists the repositories in order, each with its summary. It says <em>Nothing is published
-until you press the button below</em>, and it has one more thing:</p>
+<h2 id="7-review-and-publish">7. Review and publish</h2>
+<p>The fourth step, <strong>Review and publish</strong>, opens once every repository has been reviewed (the settings then close, summarised, with a
+pencil to open them again). It says <em>Nothing is published until you press the button below</em>, and it has one thing to ask:</p>
 <ul>
-<li><strong>Practice run.</strong> A switch, off by default. When it is on, nothing is uploaded or created, the DOIs are made up and no tokens
-  are needed: it goes through the whole process to show you what would happen, and leaves the generated files in a folder you
-  can read.</li>
+<li><strong>What to do.</strong> Two choices: <strong>Publish</strong> (the default) and <strong>Practice run</strong>. A practice run goes through the whole process without
+  publishing anything: nothing is uploaded or created, the DOIs are made up and no tokens are needed, and it leaves the generated files
+  in a folder you can read.</li>
 </ul>
-<p>The button reads <strong>Start publishing</strong> (or <strong>Start practice run</strong>), and it stays disabled until every repository has been
-reviewed. <strong>Back</strong> returns to the choice of repositories and their order.</p>
-<p><img alt="Ready to publish" src="../img/web/software-publish-ready.png" /></p>
+<p>Under the choice, a panel <strong>What is going to be published</strong> lists the product, its version, a small flow diagram of the repositories in order and, in a <em>You’ll get</em> row, what you end up with, repository by repository. The diagram starts at <em>Your package</em> and puts one box per repository. Over each arrow goes what is handed on to the next one: the package as the one before prepared it, or unchanged, depending on what you chose in its settings under <em>What you get back when it finishes</em>. The DOIs do not go along the line: when there is more than one repository, a note says that, before any of them is released, they cross their identifiers, so each one cites the DOIs of the others, and is uploaded again if its files changed. A note below it says what pressing the button does: for a real publication, that it creates the records and that a later change is a new version; for a practice run, that nothing is published.</p>
+<p>The bar has <strong>Back</strong>, which reopens the settings, and the main button, which reads <strong>Start publishing</strong> (or <strong>Start practice run</strong>).</p>
+<p><img alt="Review and publish" src="../img/web/software-publish-ready.png" /></p>
 <h2 id="8-publishing">8. Publishing</h2>
-<p>A live view shows one repository after another, in the order you chose, with the one running now ("Publishing to Zenodo (1 of
+<p>The fifth step, <strong>Publish</strong>, is a live view. A blue banner says it is working, and the tiles count the repositories published, working and waiting. Under them, one repository after another, in the order you chose, with the one running now ("Publishing to Zenodo (1 of
 2)") and which one is next, or that it is the last. Each repository goes through its steps with their own progress. You can leave
 the page open and come back.</p>
 <ul>
@@ -2501,11 +2501,12 @@ the page open and come back.</p>
 </ul>
 <p><img alt="Publishing, repository by repository" src="../img/web/software-publishing.png" /></p>
 <h2 id="9-when-it-is-done">9. When it is done</h2>
-<p>The final screen, <strong>All done!</strong> (or <strong>Practice run complete!</strong> for a practice run), says when it finished and how long it took, and
+<p>The fifth step ends with <strong>All done!</strong> (or <strong>Practice run complete!</strong> for a practice run), says when it finished and how long it took, and
 lists <strong>Where it is now</strong>: for each repository, its status (<em>Published</em>, or <em>Simulated</em>), its address with <strong>Copy link</strong> and
 <strong>Open in…</strong> buttons, and its DOI or PID. If B2SHARE is still waiting for its moderators, that is shown too: its final PID is
 known only once they approve the submission, which happens outside the wizard. It also shows <strong>Your copy of the prepared
 package</strong>, with an <strong>Open folder</strong> button.</p>
+<p>The screen ends with a <strong>What next</strong> panel that asks whether you want to publish something else: <strong>Publish more</strong> goes back to choosing repositories, and <strong>Back to the start</strong> returns to the first step.</p>
 <p><img alt="All done" src="../img/web/software-done.png" /></p>
 <p>There is no <em>Add this DOI to a dataset published earlier</em> section: it only appears when a product also publishes to Hugging
 Face Hub, and a software application never does. What you published stays listed under <strong>Published</strong> in the top bar, on this

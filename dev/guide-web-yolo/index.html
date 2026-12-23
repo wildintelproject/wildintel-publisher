@@ -1802,10 +1802,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-check-the-settings" class="md-nav__link">
+  <a href="#5-set-the-settings" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Check the settings
+        5. Set the settings
       
     </span>
   </a>
@@ -1813,10 +1813,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-ready-to-publish" class="md-nav__link">
+  <a href="#6-review-and-publish" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Ready to publish
+        6. Review and publish
       
     </span>
   </a>
@@ -2317,10 +2317,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-check-the-settings" class="md-nav__link">
+  <a href="#5-set-the-settings" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Check the settings
+        5. Set the settings
       
     </span>
   </a>
@@ -2328,10 +2328,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-ready-to-publish" class="md-nav__link">
+  <a href="#6-review-and-publish" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Ready to publish
+        6. Review and publish
       
     </span>
   </a>
@@ -2608,29 +2608,29 @@ loose files, and Zenodo and B2SHARE get them bundled into a single <code>yolo.zi
 <p>Between repositories nothing is copied: the images stay in your dataset's folder, and what travels is just
 <code>data.yaml</code>, the extra files and the folder to read the images from. The last repository hands nothing on, so it
 gets no output folder.</p>
-<h2 id="5-check-the-settings">5. Check the settings</h2>
-<p>The screen <strong>Check the settings</strong> has one numbered panel per repository, in the order you chose. The usual choices
+<h2 id="5-set-the-settings">5. Set the settings</h2>
+<p>The third step, <strong>Set the settings</strong>, has one numbered panel per repository, in the order you chose. The usual choices
 are already filled in: change only what you need. Each panel shows a one-line summary of what it will do, or <em>Not
 reviewed yet</em>; open it, review its form and confirm. <strong>Back</strong> returns to the panel before it, or to the publish order
 from the first one. Each repository has its own form, described field by field, with a screenshot, in its own
 page: <a href="../guide-web-hfh/">Hugging Face Hub</a>, <a href="../guide-web-zenodo/">Zenodo</a>, <a href="../guide-web-b2share/">B2SHARE</a>.</p>
 <p><img alt="Checking the settings of each repository" src="../img/web/yolo-publish-settings.png" /></p>
-<h2 id="6-ready-to-publish">6. Ready to publish</h2>
-<p>Below the panels, <strong>Ready to publish</strong> lists the repositories in order, each with its summary. It says <em>Nothing is
-published until you press the button below</em>, and it has two more things:</p>
+<h2 id="6-review-and-publish">6. Review and publish</h2>
+<p>The fourth step, <strong>Review and publish</strong>, opens once every repository has been reviewed (the settings then close, summarised, with a
+pencil to open them again). It says <em>Nothing is published until you press the button below</em>, and it has two things:</p>
 <ul>
-<li><strong>Practice run.</strong> A switch, off by default. When it is on, nothing is uploaded or created, the DOIs are made up and
-  no tokens are needed: it goes through the whole process to show you what would happen, and leaves the generated
-  files in a folder you can read.</li>
+<li><strong>What to do.</strong> Two choices: <strong>Publish</strong> (the default) and <strong>Practice run</strong>.
+  A practice run goes through the whole process without publishing anything: nothing is uploaded or created, the DOIs are made
+  up and no tokens are needed, and it leaves the generated files in a folder you can read.</li>
 <li><strong>Which DOI to cite.</strong> The app does not get a DOI for Hugging Face Hub (the Hub can <a href="https://huggingface.co/docs/hub/doi">generate one</a> on request), so its citation
   file cites another repository's: Zenodo's, which is mandatory for this product type, with B2SHARE's added as an alternate identifier when it is
   selected too. Unlike Camtrap DP, there is no question to answer here.</li>
 </ul>
-<p>The button reads <strong>Start publishing</strong> (or <strong>Start practice run</strong>), and it stays disabled until every repository has
-been reviewed. <strong>Back</strong> returns to the choice of repositories and their order.</p>
-<p><img alt="Ready to publish" src="../img/web/yolo-publish-ready.png" /></p>
+<p>Under the choice, a panel <strong>What is going to be published</strong> lists the product, its version, a small flow diagram of the repositories in order and, in a <em>You’ll get</em> row, what you end up with, repository by repository. The diagram starts at <em>Your package</em> and puts one box per repository. Over each arrow goes what is handed on to the next one: the package as the one before prepared it, or unchanged, depending on what you chose in its settings under <em>What you get back when it finishes</em>. The DOIs do not go along the line: when there is more than one repository, a note says that, before any of them is released, they cross their identifiers, so each one cites the DOIs of the others, and is uploaded again if its files changed. A note below it says what pressing the button does: for a real publication, that it creates the records and that a later change is a new version; for a practice run, that nothing is published.</p>
+<p>The bar has <strong>Back</strong>, which reopens the settings, and the main button, which reads <strong>Start publishing</strong> (or <strong>Start practice run</strong>).
+<img alt="Review and publish" src="../img/web/yolo-publish-ready.png" /></p>
 <h2 id="7-publishing">7. Publishing</h2>
-<p>A live view shows one repository after another, in the order you chose, with the one running now ("Publishing to
+<p>The fifth step, <strong>Publish</strong>, is a live view. A blue banner says it is working, and the tiles count the repositories published, working and waiting. Under them, one repository after another, in the order you chose, with the one running now ("Publishing to
 Zenodo (1 of 3)") and which one is next, or that it is the last. Each repository goes through three steps with their
 own progress: <em>Prepare the files</em>, <em>Upload to the repository</em> and, last, <em>Publish the repository</em> on Hugging Face
 Hub or <em>Get the DOI</em> on Zenodo and B2SHARE. When Zenodo or B2SHARE go before Hugging Face Hub, their DOI is
@@ -2643,10 +2643,11 @@ written into its citation file as part of the run. You can leave the page open a
 </ul>
 <p><img alt="Publishing, repository by repository" src="../img/web/yolo-publishing.png" /></p>
 <h2 id="8-when-it-is-done">8. When it is done</h2>
-<p>The final screen, <strong>All done!</strong> (or <strong>Practice run complete!</strong> for a practice run), says when it finished and how
-long it took, and lists <strong>Where it is now</strong>: for each repository, its status (<em>Published</em>, or <em>Simulated</em>), its
+<p>The fifth step ends with <strong>All done!</strong> (or <strong>Practice run complete!</strong> for a practice run), says when it finished and how
+long it took, shows three tiles (the repositories published, the time taken and the DOIs and PIDs minted) and lists <strong>Where it is now</strong>: for each repository, its status (<em>Published</em>, or <em>Simulated</em>), its
 address with <strong>Copy link</strong> and <strong>Open in…</strong> buttons, and its DOI or PID. It also shows <strong>Your copy of the prepared
 package</strong>, with an <strong>Open folder</strong> button.</p>
+<p>The screen ends with a <strong>What next</strong> panel that asks whether you want to publish something else: <strong>Publish more</strong> goes back to choosing repositories, and <strong>Back to the start</strong> returns to the first step.</p>
 <p><img alt="All done" src="../img/web/yolo-done.png" /></p>
 <p>If Zenodo and/or B2SHARE were published <em>without</em> Hugging Face Hub in the same run, a section <strong>Add this DOI to a
 dataset published earlier</strong> lets you put the DOI or PID into an already-published Hugging Face Hub export; it

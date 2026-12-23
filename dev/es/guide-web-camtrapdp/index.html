@@ -1735,10 +1735,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-check-the-settings" class="md-nav__link">
+  <a href="#6-set-the-settings" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Check the settings
+        6. Set the settings
       
     </span>
   </a>
@@ -1746,10 +1746,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-ready-to-publish" class="md-nav__link">
+  <a href="#7-review-and-publish" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. Ready to publish
+        7. Review and publish
       
     </span>
   </a>
@@ -2239,10 +2239,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-check-the-settings" class="md-nav__link">
+  <a href="#6-set-the-settings" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6. Check the settings
+        6. Set the settings
       
     </span>
   </a>
@@ -2250,10 +2250,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-ready-to-publish" class="md-nav__link">
+  <a href="#7-review-and-publish" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. Ready to publish
+        7. Review and publish
       
     </span>
   </a>
@@ -2394,7 +2394,7 @@ card with the title, description, version, license, authors and home page. If th
 description, version, license, authors), a form asks for exactly that before you go on.</p>
 <p><img alt="The package, ready" src="../../img/web/camtrapdp-package.png" /></p>
 <h2 id="5-choose-where-to-publish-and-in-what-order">5. Choose where to publish and in what order</h2>
-<p>The <strong>Publish</strong> step starts with two parts, one after the other.</p>
+<p>The <strong>Publish</strong> step shows all its steps on one page, one under the other: <em>Where do you want to publish it?</em>, <em>In what order?</em>, <em>Set the settings</em>, <em>Review and publish</em> and <em>Publish</em>. The one you are on is open; the ones before it are summarised in a line, with a pencil to change them; and the ones after it wait, locked, until you get there. The first two are these:</p>
 <p><strong>1. Where do you want to publish it?</strong> One card per repository: <strong>Hugging Face Hub</strong>, <strong>Zenodo</strong>, <strong>B2SHARE</strong> and <strong>GBIF</strong>. GBIF
 is <strong>mandatory</strong> (marked <em>Required</em>): it is selected from the start and cannot be deselected, so a Camtrap DP always ends up
 registered with GBIF; the other three are optional, in any combination.</p>
@@ -2404,8 +2404,8 @@ produced, for example with the DOI that Zenodo has just created. Reorder them wi
 Hub and GBIF are the only two selected, the order is fixed (Hugging Face Hub first, then GBIF) and there is nothing to reorder,
 because GBIF's archive URL is derived from where Hugging Face Hub ends up.</p>
 <p><img alt="Choosing the order" src="../../img/web/camtrapdp-publish-order.png" /></p>
-<h2 id="6-check-the-settings">6. Check the settings</h2>
-<p><strong>Check the settings</strong> has one numbered panel per repository, in the order you chose. The usual choices are already filled in:
+<h2 id="6-set-the-settings">6. Set the settings</h2>
+<p><strong>Set the settings</strong> has one numbered panel per repository, in the order you chose. The usual choices are already filled in:
 change only what you need. Each panel shows a one-line summary of what it will do, or <em>Not reviewed yet</em>; open it, review its
 form and press <strong>Continue</strong>. Each repository's form is described field by field in its own page:
 <a href="../guide-web-hfh/">Hugging Face Hub</a>, <a href="../guide-web-gbif/">GBIF</a>, <a href="../guide-web-zenodo/">Zenodo</a> and
@@ -2426,18 +2426,19 @@ form and press <strong>Continue</strong>. Each repository's form is described fi
 <p><img alt="The settings of Hugging Face Hub" src="../../img/web/camtrapdp-settings-hfh.png" /></p>
 <p><img alt="The settings of GBIF" src="../../img/web/camtrapdp-settings-gbif.png" /></p>
 <p><img alt="The settings of Zenodo" src="../../img/web/camtrapdp-settings-zenodo.png" /></p>
-<h2 id="7-ready-to-publish">7. Ready to publish</h2>
-<p>Below the panels, <strong>Ready to publish</strong> lists the repositories in order, each with its summary. It says <em>Nothing is published until
-you press the button below</em>, and it has one more thing:</p>
+<h2 id="7-review-and-publish">7. Review and publish</h2>
+<p>The fourth step, <strong>Review and publish</strong>, opens once every repository has been reviewed (the settings then close, summarised, with a
+pencil to open them again). It says <em>Nothing is published until you press the button below</em>, and it has one thing to ask:</p>
 <ul>
-<li><strong>Practice run.</strong> A switch, off by default. When it is on, nothing is uploaded or created, the DOIs are made up and no tokens or
-  credentials are needed: it goes through the whole process to show you what would happen, and leaves the generated files in a
-  folder you can read.</li>
+<li><strong>What to do.</strong> Two choices: <strong>Publish</strong> (the default) and <strong>Practice run</strong>. A practice run goes through the whole process without
+  publishing anything: nothing is uploaded or created, the DOIs are made up and no tokens or credentials are needed, and it leaves
+  the generated files in a folder you can read.</li>
 </ul>
-<p>The button reads <strong>Start publishing</strong> (or <strong>Start practice run</strong>) and stays disabled until every repository has been reviewed.</p>
-<p><img alt="Ready to publish" src="../../img/web/camtrapdp-publish-ready.png" /></p>
+<p>Under the choice, a panel <strong>What is going to be published</strong> lists the product, its version, a small flow diagram of the repositories in order and, in a <em>You’ll get</em> row, what you end up with, repository by repository. The diagram starts at <em>Your package</em> and puts one box per repository. Over each arrow goes what is handed on to the next one: the package as the one before prepared it, or unchanged, depending on what you chose in its settings under <em>What you get back when it finishes</em>. The DOIs do not go along the line: when there is more than one repository, a note says that, before any of them is released, they cross their identifiers, so each one cites the DOIs of the others, and is uploaded again if its files changed. A note below it says what pressing the button does: for a real publication, that it creates the records and that a later change is a new version; for a practice run, that nothing is published.</p>
+<p>The bar has <strong>Back</strong>, which reopens the settings, and the main button, which reads <strong>Start publishing</strong> (or <strong>Start practice run</strong>).
+<img alt="Review and publish" src="../../img/web/camtrapdp-publish-ready.png" /></p>
 <h2 id="8-publishing">8. Publishing</h2>
-<p>A live view shows one repository after another, in the order you chose, with the one running now and which one is next. You can
+<p>The fifth step, <strong>Publish</strong>, is a live view. A blue banner says it is working, and the tiles count the repositories published, working and waiting. Under them, one repository after another, in the order you chose, with the one running now and which one is next. You can
 leave the page open and come back.</p>
 <ul>
 <li><strong>Stop</strong> ends the run after the step that is running. What was already published stays published, and the repositories that
@@ -2450,11 +2451,12 @@ leave the page open and come back.</p>
 same run, the DOI is synced into Hugging Face Hub's <code>CITATION.cff</code> automatically.</p>
 <p><img alt="Publishing, repository by repository" src="../../img/web/camtrapdp-publishing.png" /></p>
 <h2 id="9-when-it-is-done">9. When it is done</h2>
-<p>The final screen, <strong>All done!</strong> (or <strong>Practice run complete!</strong> for a practice run), says when it finished and how long it took,
+<p>The fifth step ends with <strong>All done!</strong> (or <strong>Practice run complete!</strong> for a practice run), says when it finished and how long it took,
 and lists <strong>Where it is now</strong>: for each repository its status (<em>Published</em>, or <em>Simulated</em>), its address with <strong>Copy link</strong> and
 <strong>Open in…</strong> buttons, and its DOI. GBIF's entry also notes that its crawl, and so the occurrence records, can take a few hours to
 catch up even though the dataset page is already live. It also shows <strong>Your copy of the prepared package</strong>, with an <strong>Open folder</strong>
 button.</p>
+<p>The screen ends with a <strong>What next</strong> panel that asks whether you want to publish something else: <strong>Publish more</strong> goes back to choosing repositories, and <strong>Back to the start</strong> returns to the first step.</p>
 <p><img alt="All done" src="../../img/web/camtrapdp-done.png" /></p>
 <p><strong>Add this DOI to a dataset published earlier</strong> appears when a DOI was created and Hugging Face Hub did not take part in the same
 run: it syncs the DOI into the <code>CITATION.cff</code> of a Hugging Face dataset that went online before this record existed (see
