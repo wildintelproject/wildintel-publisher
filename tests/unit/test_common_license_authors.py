@@ -48,6 +48,17 @@ def test_resolve_authors_converts_contributors_to_entity_authors():
     assert resolve_authors(contributors) == [{"name": "Jane Doe", "affiliation": "Test Org"}]
 
 
+def test_resolve_authors_makes_a_person_of_a_contributor_with_both_names():
+    contributors = [
+        {"title": "A. M. López", "organization": "Org", "givenName": "Ana María", "familyName": "López Pérez"},
+        {"title": "Jane Doe", "givenName": "Jane"},
+    ]
+    assert resolve_authors(contributors) == [
+        {"name": "Ana María López Pérez", "affiliation": "Org", "given_names": "Ana María", "family_names": "López Pérez"},
+        {"name": "Jane Doe", "affiliation": ""},
+    ]
+
+
 def test_resolve_authors_skips_contributors_without_title():
     contributors = [{"organization": "No Name Org"}, {"title": "Real Person", "organization": ""}]
     assert resolve_authors(contributors) == [{"name": "Real Person", "affiliation": ""}]

@@ -56,7 +56,9 @@ def resolve_authors(contributors: list) -> list:
         contributors: Its ``contributors``.
 
     Returns:
-        ``name`` and ``affiliation`` of each.
+        ``name`` and ``affiliation`` of each; and the ``given_names`` and ``family_names`` of those whose contributor has both
+        ``givenName`` and ``familyName`` (the names Data Package v2 gives a contributor): the title of a Camtrap DP contributor is one
+        text, and it is not split by guessing, as a name such as "Ana María López Pérez" cannot be told apart.
 
     Raises:
         InvalidProduct: none is left with a name.
@@ -64,6 +66,10 @@ def resolve_authors(contributors: list) -> list:
     Examples:
         >>> resolve_authors([{"title": "Ana", "organization": "UHU"}, {"title": "Bo", "role": "publisher"}])
         [{'name': 'Ana', 'affiliation': 'UHU'}]
+        >>> resolve_authors([{"title": "A. M. López", "givenName": "Ana María", "familyName": "López Pérez"}])
+        [{'name': 'Ana María López Pérez', 'affiliation': '', 'given_names': 'Ana María', 'family_names': 'López Pérez'}]
+        >>> resolve_authors([{"title": "Ana Ruiz", "givenName": "Ana"}])
+        [{'name': 'Ana Ruiz', 'affiliation': ''}]
     """
     authors = []
     for contributor in contributors:
@@ -73,6 +79,11 @@ def resolve_authors(contributors: list) -> list:
         if role not in _CITATION_AUTHOR_ROLES:
             continue
         name = contributor.get("title")
+        given = str(contributor.get("givenName") or "").strip()
+        family = str(contributor.get("familyName") or "").strip()
+        if given and family:
+            authors.append({"name": f"{given} {family}", "affiliation": contributor.get("organization") or "", "given_names": given, "family_names": family})
+            continue
         if not name:
             continue
         authors.append({"name": name, "affiliation": contributor.get("organization") or ""})

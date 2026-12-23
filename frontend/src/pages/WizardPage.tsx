@@ -81,6 +81,25 @@ const EDITABLE_CONTRIBUTOR_ROLES = CAMTRAPDP_CONTRIBUTOR_ROLES.filter(
   (role) => role !== 'publisher' && role !== 'rightsHolder',
 )
 
+// The contributors that are authors of the citation (see resolve_authors): a person can carry givenName and familyName, the names
+// Data Package v2 gives its contributors; one of the two alone is not used.
+function contributorIsAuthor(contributor: DatapackageContributor): boolean {
+  const role = contributor.role ?? 'contributor'
+  return role === 'contributor' || role === 'principalInvestigator'
+}
+
+function contributorNamesAreHalf(contributor: DatapackageContributor): boolean {
+  return !!String(contributor.givenName ?? '').trim() !== !!String(contributor.familyName ?? '').trim()
+}
+
+function withContributorNames(contributor: DatapackageContributor, change: { givenName?: string; familyName?: string }): DatapackageContributor {
+  const next: DatapackageContributor = { ...contributor, ...change }
+  for (const key of ['givenName', 'familyName'] as const) {
+    if (!String(next[key] ?? '').trim()) delete next[key]
+  }
+  return next
+}
+
 // EBV has no adapter (or wizard/backend wiring) of
 // its own yet — flip to true once one exists (see developer-guide.md's
 // "Adding a new product type").
@@ -2185,6 +2204,29 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                         <option key={role} value={role}>{role}</option>
                       ))}
                     </select>
+                    {contributorIsAuthor(contributor) && (
+                      <div className="basis-full grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          aria-label={`Given names of ${contributor.title || 'this contributor'}`}
+                          placeholder="Given names (optional)"
+                          value={String(contributor.givenName ?? '')}
+                          onChange={(e) => setDpContributors((prev) => prev.map((c, j) => (j === i ? withContributorNames(c, { givenName: e.target.value }) : c)))}
+                          className="px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
+                        />
+                        <input
+                          aria-label={`Family names of ${contributor.title || 'this contributor'}`}
+                          placeholder="Family names (optional)"
+                          value={String(contributor.familyName ?? '')}
+                          onChange={(e) => setDpContributors((prev) => prev.map((c, j) => (j === i ? withContributorNames(c, { familyName: e.target.value }) : c)))}
+                          className="px-2 py-1.5 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
+                        />
+                        {contributorNamesAreHalf(contributor) && (
+                          <p role="alert" className="sm:col-span-2 text-xs text-amber-700 dark:text-amber-400">
+                            Both are needed for the citation to tell the given names from the family names; until then the title is used as it is.
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
