@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import ChecksSteps, { useChecks, type CheckDef, type CheckStepNumber } from './ChecksSteps'
-import SourceSelector from './SourceSelector'
+import SourceSelector, { isAddress } from './SourceSelector'
 import Notice from './Notice'
 import WizardStep from './WizardStep'
 import type { LocalSourceSelection } from './LocalDirectoryForm'
@@ -43,7 +43,31 @@ async function resolveSoftware(path: string, sessionTaskId?: string) {
   }
 }
 
+/** Takes a Camtrap DP from what is given: the address of a zip is fetched, and a folder or a zip on this computer is copied. */
+async function resolveCamtrapDP(path: string, sessionTaskId?: string) {
+  if (!isAddress(path)) return api.resolveLocalSource(path, sessionTaskId)
+  const source = path.trim()
+  try {
+    const { task_id } = await api.camtrapdpFetchArchiveStart(source)
+    for (;;) {
+      await pause(1500)
+      const status = await api.camtrapdpFetchArchiveStatus(task_id)
+      // What the wizard keeps as the place of the package is the folder the zip was extracted in, as for a fetch of any address.
+      if (status.status === 'done' && status.path) return { status: 'valid' as const, workingDir: status.path, sourceDir: status.path, taskId: task_id, error: null }
+      if (status.status === 'error') return { status: 'invalid' as const, workingDir: null, sourceDir: source, taskId: task_id, error: status.error ?? 'The fetch failed.' }
+    }
+  } catch (e) {
+    return { status: 'invalid' as const, workingDir: null, sourceDir: source, taskId: sessionTaskId ?? '', error: e instanceof Error ? e.message : 'Could not start the fetch.' }
+  }
+}
+
 const KINDS = {
+  camtrapdp: {
+    resolve: resolveCamtrapDP, noun: 'package', what: 'the folder with the Camtrap DP package', read: 'Package read. Go on to describe it.', example: '/path/to/my-package',
+    notIt: 'That does not hold a Camtrap DP package.',
+    address: { label: 'Import from a URL', placeholder: 'https://example.org/camtrapdp.zip' },
+    hint: <>It needs <code>datapackage.json</code> and its three tables (<code>deployments.csv</code>, <code>media.csv</code> and <code>observations.csv</code>), in the folder or at the root of the zip. The images are not copied: they stay where <code>media.csv</code> says they are.</>,
+  },
   ai_model: {
     resolve: api.modelResolveSource, noun: 'model', what: 'the folder with the model', read: 'Model read. Go on to describe it.', example: '/path/to/my-model',
     notIt: 'That does not hold an AI model.',
@@ -101,7 +125,8 @@ function useCardSource(kind: keyof typeof KINDS, props: Pick<Props, 'onSelection
         return
       }
       setRead(true); setWorkingDir(found.workingDir)
-      onSelectionChange({ path: found.workingDir, sourcePath: source, sessionTaskId: found.taskId })
+      // What is kept as the place of the source is the typed one, except for the address of a Camtrap DP, which is the folder it was got to.
+      onSelectionChange({ path: found.workingDir, sourcePath: kind === 'camtrapdp' && isAddress(source) ? found.sourceDir : source, sessionTaskId: found.taskId, address: isAddress(source) ? source.trim() : undefined })
     } catch (e) {
       setError(e instanceof Error ? e.message : `The ${product.noun} could not be read.`)
     } finally {

@@ -78,7 +78,7 @@ an absolute URL) instead has `filePath` values as paths *relative to the package
 itself* — e.g. `images/<file>.jpg`, resolving against a sibling `images/` folder next to
 `datapackage.json` (the same convention this project's own `camtrapdp-local.zip`
 generates — see this repository's own `examples/camtrapdp/basic/` for a working example you
-can point **Local Directory** at). Publishing in mirror mode picks either one up
+can give as a folder to the source step). Publishing in mirror mode picks either one up
 transparently — an absolute `http(s)://` URL is downloaded, anything else is copied
 straight from the local package.
 
@@ -162,7 +162,7 @@ alone, so re-running it never changes an id a second time.
 
 Rounding coordinates and replacing ids cannot be undone, so they are never done on your original package:
 
-- **Web app.** A Local Directory source is copied into the session first (the descriptor and the three tables; the images stay where they are), and
+- **Web app.** A folder or a zip given as the source is copied into the session first (the descriptor and the three tables; the images stay where they are), and
   everything is done on that copy.
 - **Command line.** `product generate-metadata --work-dir <empty folder>` makes the copy for you: the descriptor and the three tables are copied, the
   images are *linked* (hard links, which take no space), and the options and `metadata.json` apply there. `--input-dir` is left

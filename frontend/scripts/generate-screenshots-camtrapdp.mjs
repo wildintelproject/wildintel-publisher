@@ -96,6 +96,14 @@ async function shot(page, name) {
 const earlier_title = () => 'Example Camera Trap Survey'
 const click = (page, name) => page.getByRole('button', { name }).first().click()
 
+/** Chooses a folder or a file with the buttons of the source step: the system's window is not opened, the answer it would give is. */
+async function pick(page, kind, chosen) {
+  const endpoint = kind === 'file' ? '**/api/fs/pick-zip' : '**/api/fs/pick-directory'
+  await page.route(endpoint, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ path: chosen }) }))
+  await page.getByRole('button', { name: kind === 'file' ? /^select file$/i : /^select folder$/i }).click()
+  await page.unroute(endpoint)
+}
+
 /** A repository card of "Where do you want to publish it?" */
 const card = (page, title) => page.getByRole('button', { name: new RegExp(title, 'i') }).first()
 
@@ -151,13 +159,19 @@ async function walk(browser) {
   await shot(page, 'camtrapdp-product-type.png')
   await click(page, /^continue/i)
 
-  // 2. Source: the four ways, and a Local Directory read
+  // 2. Source: the three ways, then the package read from a folder, its checks and the results
   await shot(page, 'camtrapdp-source.png')
-  await page.getByText('Local Directory', { exact: true }).first().click()
-  await page.getByLabel('Directory').fill(PACKAGE)
-  await page.getByText(/camtrap dp package · version/i).first().waitFor()
+  await page.getByText('Folder, zip or URL', { exact: true }).first().click()
+  await pick(page, 'folder', PACKAGE)
+  await page.getByText('Package read.').waitFor()
   await shot(page, 'camtrapdp-source-local.png')
-  await click(page, /^next$/i)
+  await click(page, /continue to the checks/i)
+  await page.getByRole('button', { name: /run checks/i }).waitFor()
+  await shot(page, 'camtrapdp-source-checks.png')
+  await click(page, /run checks/i)
+  await page.getByRole('button', { name: /continue to the metadata/i }).waitFor()
+  await shot(page, 'camtrapdp-source-results.png')
+  await click(page, /continue to the metadata/i)
 
   // 3. Metadata: images to a public repository? new or new version? review
   await page.getByText(/^No — /).first().click()

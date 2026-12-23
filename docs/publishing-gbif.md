@@ -83,7 +83,7 @@ after publishing a new version is always safe.
     checks above, so this is only ever caught if you run **Validate archive** first.
 
 Registering an already-published Camtrap DP that this tool didn't just publish itself?
-The web wizard's **Public URL** source (see [Camtrap DP](product-camtrapdp.md#1-what-is-camtrap-dp))
+The web wizard's source step, when it is given the address of a zip (see [the guide](guide-web-camtrapdp.md#21-select-the-package)),
 fetches and validates that same zip on the way in, so the URL you point it at is
 directly reusable here as `--archive-url` — already confirmed public and valid, no
 separate check needed.
