@@ -53,8 +53,8 @@ zip, not a URL at all.
 
 ## Keeping `camtrapdp.zip` under Zenodo's own size limit
 
-Zenodo caps how big a single uploaded file can be (`DEFAULT_MAX_ZIP_BYTES`, 50 GiB by
-default — matches Zenodo's own real limit). Once the images are already downloaded to
+Zenodo caps how big a single uploaded file can be (50 GiB by
+default — Zenodo's own real limit). Once the images are already downloaded to
 `output_dir/images/`, and only for Camtrap DP, `zenodo prepare --self-contained` checks
 their combined size before bundling them into `camtrapdp.zip`:
 

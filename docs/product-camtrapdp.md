@@ -16,11 +16,11 @@ deployments, the media (images/videos) they captured, and the observations
 (species/individual identifications) derived from that media, as a small set of
 tabular files tied together by one JSON metadata descriptor.
 
-A Camtrap DP package can be given to the app in one of three ways: fetched from a [Trapper](https://gitlab.com/trapper-project/trapper)
+A Camtrap DP package can be given to the app in one of four ways: fetched from a [Trapper](https://gitlab.com/trapper-project/trapper)
 classification project (the platform researchers use to manage camera-trap deployments
 and classify the media they capture — an export of a given project, optionally scoped
-to a single deployment, is generated, downloaded, and extracted locally), pointed at an
-already-local directory, or fetched from a **public URL** to a zip archive of an
+to a single deployment, is generated, downloaded, and extracted locally), fetched from an
+[Agouti](https://www.agouti.eu/) project (its whole export), pointed at an already-local directory, or fetched from a **public URL** to a zip archive of an
 already-published Camtrap DP (downloaded and validated against the official schema the
 same way a real publish would validate it — useful when re-registering an
 already-hosted package with [GBIF](publishing-gbif.md), since the same URL used to fetch
@@ -42,7 +42,7 @@ default, once a deployment is selected in the web wizard's Trapper source form).
 
 ## 2. Raw package layout
 
-A Camtrap DP package is four files at the root of a directory:
+A Camtrap DP package is four files at the root of a directory (the images, if they travel with it, are in an `images/` folder beside them):
 
 ```
 .
@@ -102,10 +102,11 @@ carries, regardless of its own underlying format:
 | Description field | Derived from |
 |---|---|
 | Title, description, version, homepage | `datapackage.json`'s own fields |
-| License (id, name, URL) | `datapackage.json`'s license entry |
+| License (id, name, URL) | the first real entry of `datapackage.json`'s `licenses` (Trapper's placeholders, such as `private`, are skipped); a different license for the media stays in the `datapackage.json` |
 | Authors (name, affiliation) | `datapackage.json`'s contributors |
 
-Title, description, version, license and authors are **required**.
+Title, description, version, license and authors are **required**. The *Name* (a short, url-usable name of the package) is edited with them in the
+web app, and a WildINTEL attribution paragraph is always appended to the description when the package is published.
 
 ### 3.3 Preprocessing
 
@@ -123,13 +124,13 @@ deployment ends up with identical rounded coordinates on every repository it's
 published to.
 
 This is a **product-level preprocessing step**, applied once — as part of
-[generating `metadata.json`](publishing-guide.md), right after the raw package is
-obtained, in `--input-dir` itself — rather than something each repository's own
+[generating `metadata.json`](publishing-guide.md) (the common description of the product, not to be confused with its `datapackage.json`), right after the raw package is
+obtained, on the working copy (see [the original is never changed](#the-original-is-never-changed)) — rather than something each repository's own
 prepare step decides independently. Every repository that later prepares its own
 export from that same `--input-dir` (directly, or chained from another repository's
 own already-prepared output) inherits the already-anonymized coordinates
 automatically, with nothing extra to pass at that point. In the web app's wizard, the
-option appears once a Camtrap DP source is picked (Step 1); on the CLI, it's
+option is in [the review of the metadata](guide-web-camtrapdp.md#32-review-the-metadata) (step 3); on the CLI, it's
 `--anonymize-coordinates`/`--coordinate-decimals` on `product generate-metadata`. It's
 off by default — coordinates are published exactly as provided unless explicitly
 enabled.
@@ -147,8 +148,7 @@ sync so the two tables stay linked.
 Same shape as coordinate anonymization above — a **product-level preprocessing step**,
 applied once as part of generating `metadata.json`, so every repository that later
 prepares its own export inherits the already-randomized ids automatically. In the web
-app's wizard, the option appears right below "Anonymize deployment coordinates" (Step
-1); on the CLI, it's `--randomize-media-ids` on `product generate-metadata`. It's off by
+app's wizard, the option appears right below "Anonymize deployment coordinates" (the same place); on the CLI, it's `--randomize-media-ids` on `product generate-metadata`. It's off by
 default, and safe to run more than once — a `mediaID` that's already a UUID is left
 alone, so re-running it never changes an id a second time.
 
@@ -156,9 +156,9 @@ alone, so re-running it never changes an id a second time.
 
 Rounding coordinates and replacing ids cannot be undone, so they are never done on your original package:
 
-- **Web app.** A Local Directory source is copied into the session first (the four tables; the images stay where they are), and
+- **Web app.** A Local Directory source is copied into the session first (the descriptor and the three tables; the images stay where they are), and
   everything is done on that copy.
-- **Command line.** `product generate-metadata --work-dir <empty folder>` makes the copy for you: the four tables are copied, the
+- **Command line.** `product generate-metadata --work-dir <empty folder>` makes the copy for you: the descriptor and the three tables are copied, the
   images are *linked* (hard links, which take no space), and the options and `metadata.json` apply there. `--input-dir` is left
   byte for byte as it was, and every later command takes the work folder as its `--input-dir`. The folder must be empty and is never
   emptied for you, and it cannot be inside the package.
@@ -205,7 +205,7 @@ package is prepared. These are the things the schema does not say, and that make
 | An observation by a `machine` without `classificationProbability` or without `classifiedBy` | Warning | An automatic classification must say how sure it was and which model made it. |
 | With `--check-urls`: a sample of the public addresses (`--sample`, 20 by default, spread over the table) that cannot be reached, do not answer `200`, answer something that is not an image or a video (a web page), or are served as another type than `fileMediatype` | Error, or warning for the type | It goes to the network, so it is asked for. A `HEAD` is sent, and the first byte if the server does not answer to it. |
 
-Use `--public-urls` once the images are hosted (see below): before that, the addresses are still the temporary ones of Trapper.
+Use `--public-urls` once the images are hosted (see [5.1](#51-where-each-image-went-media_manifestjson)): before that, the addresses are still the temporary ones of Trapper.
 In the wizard, the same checks are available through the API; they are advice and do not block the publication.
 
 ---
