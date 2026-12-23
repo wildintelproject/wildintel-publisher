@@ -662,7 +662,7 @@ SOURCE_CHECKS: dict[str, tuple[str, str, tuple[str, str], str]] = {
     ),
     "gps_privacy": (
         "No image carries the GPS that the privacy says is not published", "With coordinates omitted or generalized, the exact position stays in the EXIF data of the image",
-        ("image", "images"), "warn",
+        ("image", "images"), "must",
     ),
     "image_licenses": (
         "Every image has the license of the gallery", "The record carries only the license of the gallery, not the one of an image",

@@ -44,8 +44,8 @@ Eight checks look over the images, `catalog.csv` and `gallery.yaml` together, an
 one you choose how strict it is, as for an AI Dataset:
 
 - **Skip** does not run the check.
-- **Warn** shows the problems and lets you go on. It is the default of all eight, because the gallery can be published with them.
-- **Must pass** does not let you continue while the check fails.
+- **Warn** shows the problems and lets you go on. It is the default of seven of the eight, because the gallery can be published with them.
+- **Must pass** does not let you continue while the check fails. It is the default of the check on the GPS, as for an AI Dataset: a gallery that says it does not publish coordinates should not publish the exact ones by accident. Change it to **Warn** or **Skip** if you do want to go on.
 
 The checks are: every row of the catalog matches an image; every image has a row in the catalog (only when there is a catalog);
 every image has its own `image_id`; no image is there twice; every file can be read as an image; every image was taken within the

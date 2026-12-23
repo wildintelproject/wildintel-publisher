@@ -469,7 +469,7 @@ The warnings are listed under **Checks** at the top of `quality_report.md`, and 
 
 In the web app these eight warnings are the checks of the second part of the source step (*Choose the checks*, then *Results*; see
 [2.2](guide-web-image-gallery.md#22-choose-the-checks)). Each one can be skipped, kept as a warning (the default) or required to pass
-before the process goes on.
+before the process goes on. The one about the GPS is required by default, as for an AI Dataset.
 
 ### How complete the description is
 
