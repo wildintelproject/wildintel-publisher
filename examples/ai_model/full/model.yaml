@@ -3,7 +3,8 @@ description: A made-up detector of drawn shapes. The weights are placeholders.
 version: '1.0'
 license: AGPL-3.0
 authors:
-- name: Jane Researcher
+- given_names: Jane
+  family_names: Researcher
   affiliation: WildINTEL Example Institute
   orcid: 0000-0002-1825-0097
   ror: https://ror.org/03a1kt624
@@ -81,7 +82,7 @@ usage:
   dependencies: [ultralytics>=8.3, torch>=2.2]
   inference_example: |
     from ultralytics import YOLO
-    model = YOLO("weights/best.pt")
+    model = YOLO("weights/shapes.pt")
     results = model("shapes.png")
 related_publications:
 - citation: Jocher, G. et al. (2023). Ultralytics YOLOv8.
