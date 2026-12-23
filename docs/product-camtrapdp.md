@@ -103,10 +103,16 @@ carries, regardless of its own underlying format:
 |---|---|
 | Title, description, version, homepage | `datapackage.json`'s own fields |
 | License (id, name, URL) | the first real entry of `datapackage.json`'s `licenses` (Trapper's placeholders, such as `private`, are skipped); a different license for the media stays in the `datapackage.json` |
-| Authors (name, affiliation) | `datapackage.json`'s contributors |
+| Authors (name, affiliation) | `datapackage.json`'s contributors with the role `principalInvestigator`, `contributor` or none; the *title* is the name, the *organization* the affiliation |
 
 Title, description, version, license and authors are **required**. The *Name* (a short, url-usable name of the package) is edited with them in the
 web app, and a WildINTEL attribution paragraph is always appended to the description when the package is published.
+
+The title of a contributor is one text, so an author is written as an *entity* (in `CITATION.cff` and in B2SHARE) unless the contributor says
+who it is: a contributor can carry `givenName` and `familyName`, the properties Data Package v2 gives its contributors, and with both an
+author is a *person*, with its given names and its family names told apart. One of the two alone is not used. The name is not split by
+guessing, because `Ana María López Pérez` cannot be told apart from a title. The web app asks for the two ([3.2 of its guide](guide-web-camtrapdp.md#32-review-the-metadata));
+on the command line they are written in the contributor.
 
 ### 3.3 Preprocessing
 
@@ -267,4 +273,5 @@ GBIF — which doesn't host the package itself, just registers wherever you've a
 - [Amazon S3 signed URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html): why an address with `X-Amz-Signature` expires and is not a public one.
 - [Git objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects): the way an image is named by the SHA-1 of its content.
 - [Data Package: the descriptor](https://specs.frictionlessdata.io/data-package/#descriptor): it may carry properties of its own, which is where `wildintelPublisher` lives.
+- [Data Package v2: contributors](https://datapackage.org/standard/data-package/#contributors): the `givenName` and `familyName` of a contributor.
 
