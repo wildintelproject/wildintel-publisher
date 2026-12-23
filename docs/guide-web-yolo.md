@@ -214,18 +214,16 @@ page: [Hugging Face Hub](guide-web-hfh.md), [Zenodo](guide-web-zenodo.md), [B2SH
 ## 6. Ready to publish
 
 The fourth step, **Ready to publish**, opens once every repository has been reviewed (the settings then close, summarised, with a
-pencil to open them again). It says *Nothing is published until you press the button below*, and it has three things:
+pencil to open them again). It says *Nothing is published until you press the button below*, and it has two things:
 
 - **What to do.** Two choices: **Publish** (the default) and **Practice run**.
   A practice run goes through the whole process without publishing anything: nothing is uploaded or created, the DOIs are made
   up and no tokens are needed, and it leaves the generated files in a folder you can read.
-- **What will be done.** The repositories in order, each with its summary, and a line that begins *You’ll get:* and says what you
-  end up with.
 - **Which DOI to cite.** The app does not get a DOI for Hugging Face Hub (the Hub can [generate one](https://huggingface.co/docs/hub/doi) on request), so its citation
   file cites another repository's: Zenodo's, which is mandatory for this product type, with B2SHARE's added as an alternate identifier when it is
   selected too. Unlike Camtrap DP, there is no question to answer here.
 
-The button reads **Start publishing** (or **Start practice run**). **Back** reopens the settings.
+Under them, a line that begins *You’ll get:* says what you end up with, repository by repository. The button reads **Start publishing** (or **Start practice run**). **Back** reopens the settings.
 
 ![Ready to publish](img/web/yolo-publish-ready.png)
 

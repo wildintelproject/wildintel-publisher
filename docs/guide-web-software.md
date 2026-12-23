@@ -162,9 +162,14 @@ written for Camtrap DP. It offers two choices:
 
 ## 7. Ready to publish
 
-Below the panels, **Ready to publish** lists the repositories in order, each with its summary. It says *Nothing is published
-until you press the button below*, and it has one more thing:
+The fourth step, **Ready to publish**, opens once every repository has been reviewed (the settings then close, summarised, with a
+pencil to open them again). It says *Nothing is published until you press the button below*, and it has one thing to ask:
 
+- **What to do.** Two choices: **Publish** (the default) and **Practice run**. A practice run goes through the whole process without
+  publishing anything: nothing is uploaded or created, the DOIs are made up and no tokens are needed, and it leaves the generated files
+  in a folder you can read.
+
+Under them, a line that begins *You’ll get:* says what you end up with, repository by repository.
 
 The button reads **Start publishing** (or **Start practice run**). **Back** reopens the settings.
 

@@ -2724,20 +2724,6 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                 </label>
               ))}
             </div>
-            <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mt-5 mb-2">What will be done</p>
-            <ol className="space-y-2">
-              {publishOrder.map((repoId, i) => {
-                const option = REPO_OPTIONS.find((o) => o.value === repoId)
-                if (!option) return null
-                return (
-                  <li key={repoId} className="rounded-lg border border-zinc-200 dark:border-zinc-700 px-4 py-3 text-sm">
-                    <span className="font-semibold text-blue-600 dark:text-blue-400 mr-2">{i + 1}.</span>
-                    <span className="font-semibold text-zinc-900 dark:text-zinc-100">{option.title}</span>
-                    <span className="block ml-6 text-zinc-500 dark:text-zinc-400">{repoSummary(repoId) ?? 'Not reviewed yet.'}</span>
-                  </li>
-                )
-              })}
-            </ol>
             {needsPrimaryDoiChoice && (
               <div className="mt-5">
                 <h6 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Which DOI should Hugging Face Hub cite as primary?</h6>
@@ -2759,14 +2745,23 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
 
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-3">
               <strong className="text-zinc-700 dark:text-zinc-300">You’ll get: </strong>
-              {dryRun
-                ? `The files of ${publishOrder.map((repoId) => REPO_OPTIONS.find((o) => o.value === repoId)?.title).join(', ')}, written into folders on this computer. Nothing is sent.`
-                : `A record in ${publishOrder.map((repoId) => REPO_OPTIONS.find((o) => o.value === repoId)?.title).join(', ')}, in that order, each one continuing from the one before it.`}
+              {(() => {
+                // Each repository with where it goes, as its settings say.
+                const where = publishOrder.map((repoId) => {
+                  const title = REPO_OPTIONS.find((o) => o.value === repoId)?.title ?? repoId
+                  const at = repoSummary(repoId)?.split(' · ')[0]
+                  return at ? `${title} (${at})` : title
+                })
+                const list = where.length > 1 ? `${where.slice(0, -1).join(', ')} and ${where[where.length - 1]}` : where[0] ?? ''
+                return dryRun
+                  ? `The files for ${list}, written into folders on this computer. Nothing is sent.`
+                  : `A record in ${list}${where.length > 1 ? ', in that order, each one continuing from the one before it' : ''}.`
+              })()}
             </p>
             <div className="flex items-center justify-between gap-3 mt-5">
               <button type="button" className={`${btnOutline} flex items-center gap-2`} onClick={() => { setSettingsEditing(true); setOpenRepo(publishOrder[0] ?? null) }}><span aria-hidden="true">←</span>Back</button>
               <button type="button" className={btnPrimary} disabled={!readyToConfirm} onClick={runPublishSequence}>
-                {dryRun ? 'Start practice run' : 'Start publishing'}
+                {dryRun ? 'Start practice run' : 'Start publishing'}<span aria-hidden="true"> →</span>
               </button>
             </div>
           </WizardStep>
