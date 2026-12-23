@@ -47,8 +47,10 @@ nothing was corrupted or truncated after downloading.
 
 ## Source
 
-Generated from [Trapper](https://gitlab.com/trapper-project/trapper) via
-[wildintel-publisher](https://github.com/wildintelproject/wildintel-publisher).
+{% if sources %}
+Data from {% for source in sources %}{% if source.path %}[{{ source.title or source.path }}]({{ source.path }}){% else %}{{ source.title }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}, as the `sources` of its `datapackage.json` say.
+{% endif %}
+Prepared with [wildintel-publisher](https://github.com/wildintelproject/wildintel-publisher).
 {% if location_template %}
 
 {% include location_template %}
@@ -67,6 +69,10 @@ Issues and pull requests are welcome in the source code repository.
 ## License
 
 This dataset is released under: `{{ license_id }}`. See the `LICENSE` file for the full text.
+{% if other_licenses %}
+
+Its `datapackage.json` names other licenses too, which apply to what their scope says: {% for l in other_licenses %}`{{ l.name }}`{% if l.scope %} ({{ l.scope }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.
+{% endif %}
 
 ## Citation
 

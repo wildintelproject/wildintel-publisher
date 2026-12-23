@@ -1,13 +1,14 @@
 """The adapter of a Camtrap DP: its validation, metadata, filtering of private media, images and zip. See ``ProductAdapter``."""
 from __future__ import annotations
 
+import json
 import shutil
 import zipfile
 from pathlib import Path
 from typing import Callable, Optional
 
 from wildintel_publisher.shared.archives import member_path
-from wildintel_publisher.shared.errors import SourceError
+from wildintel_publisher.shared.errors import InvalidProduct, SourceError
 from wildintel_publisher.modules.products.domain.envelope import MEDIA_MANIFEST_FILENAME
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import common, product
@@ -63,6 +64,15 @@ def _missing_images(failures: list[tuple[str, str]]) -> str:
     more = f"; and {len(failures) - 3} more" if len(failures) > 3 else ""
     return f"{len(failures)} image(s) could not be got, so nothing was published: {listed}{more}. Fix them and try again."
 
+
+
+def _raw_datapackage(output_dir: Path) -> dict:
+    """The datapackage.json as it is, or nothing if it cannot be read."""
+    try:
+        data = json.loads((output_dir / common.DATAPACKAGE_FILENAME).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 class CamtrapDPAdapter(ProductAdapter):
     """``ProductAdapter`` of a Camtrap DP."""
@@ -230,8 +240,22 @@ class CamtrapDPAdapter(ProductAdapter):
         # hand-maintained, so it can't go stale.
         """See ``ProductAdapter.readme_context``."""
         _, media_rows = common.read_csv(output_dir / common.MEDIA_CSV_FILENAME)
+        datapackage = _raw_datapackage(output_dir)
+        licenses = [item for item in datapackage.get("licenses") or [] if isinstance(item, dict) and item.get("name")]
+        try:
+            main_license = common.resolve_license(licenses)["id"]
+        except InvalidProduct:
+            main_license = None
         return {
             "task_categories": ["image-classification"],
             "tags": ["wildlife", "camera-trap", "camtrap-dp"],
             "size_category": common.hf_size_category(len(media_rows)),
+            "sources": [
+                {"title": item.get("title"), "path": item.get("path")} for item in datapackage.get("sources") or []
+                if isinstance(item, dict) and (item.get("title") or item.get("path"))
+            ],
+            # The licenses of datapackage.json other than the one the README and the citation name: the media often have their own.
+            "other_licenses": [
+                {"name": item["name"], "scope": item.get("scope")} for item in licenses if item["name"] != main_license
+            ],
         }
