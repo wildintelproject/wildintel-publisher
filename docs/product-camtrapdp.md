@@ -212,7 +212,24 @@ package is prepared. These are the things the schema does not say, and that make
 | With `--check-urls`: a sample of the public addresses (`--sample`, 20 by default, spread over the table) that cannot be reached, do not answer `200`, answer something that is not an image or a video (a web page), or are served as another type than `fileMediatype` | Error, or warning for the type | It goes to the network, so it is asked for. A `HEAD` is sent, and the first byte if the server does not answer to it. |
 
 Use `--public-urls` once the images are hosted (see [5.1](#51-where-each-image-went-media_manifestjson)): before that, the addresses are still the temporary ones of Trapper.
-In the wizard, the same checks are available through the API; they are advice and do not block the publication.
+In the web app these are the checks of the second part of the source step, with the same three levels as for the other products:
+**Skip** does not run the check, **Warn** shows what it finds and lets you go on, and **Must pass** does not let you continue
+while it fails. They are grouped by what they look at, and start at the level of their severity above: an error is *Must pass*
+and a warning is *Warn*, except the public address of the images, which starts as *Warn* because it only matters for GBIF and the
+step comes before you choose where to publish; the two that ask the network start as *Skip*.
+
+| Check | Starts as | Findings it groups |
+|---|---|---|
+| No identifier is given twice | Must pass | repeated identifier |
+| Every deployment that is referred to exists | Must pass | unknown `deploymentID` |
+| Every media that is referred to exists | Must pass | unknown `mediaID` |
+| The images have a license | Must pass | no license with scope `media` |
+| The data have a license | Warn | no license with scope `data` |
+| Public images have a public address | Warn | not an `http(s)` address; signed address |
+| Public images say their type | Warn | no `fileMediatype` |
+| Machine observations say how sure it was and which model | Warn | no `classificationProbability`; no `classifiedBy` |
+| The addresses of the images answer | Skip | cannot be reached; not `200`; not an image or a video |
+| The addresses are served as their type says | Skip | another type than `fileMediatype` |
 
 ---
 

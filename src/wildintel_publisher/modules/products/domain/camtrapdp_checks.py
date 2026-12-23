@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import parse_qs, urlsplit
 
 Row = dict[str, str]
@@ -32,6 +32,101 @@ class Check:
     severity: Severity
     code: str
     message: str
+
+
+# What the source step offers: one check for each thing a Camtrap DP can get wrong before it is published. Each has the codes of the
+# findings that belong to it and the level it starts at: an error of ``check_package`` is *must*, a warning is *warn*, and what asks
+# the network is *skip*, because it is slow and many packages have no address to ask for.
+SOURCE_CHECKS: dict[str, tuple[str, str, tuple[str, str], str, tuple[str, ...]]] = {
+    "identifiers_unique": (
+        "No identifier is given twice", "GBIF refuses a dataset with a repeated deploymentID, mediaID or observationID",
+        ("kind of identifier", "kinds of identifiers"), "must", ("duplicate-id",),
+    ),
+    "deployments_exist": (
+        "Every deployment that is referred to exists", "media.csv and observations.csv name deployments that deployments.csv does not have",
+        ("deployment", "deployments"), "must", ("unknown-deployment",),
+    ),
+    "media_exist": (
+        "Every media that is referred to exists", "observations.csv names media that media.csv does not have",
+        ("media", "media"), "must", ("unknown-media",),
+    ),
+    "media_license": (
+        "The images have a license", "There are public images, but datapackage.json has no license with the scope media",
+        ("license", "licenses"), "must", ("media-license",),
+    ),
+    "data_license": (
+        "The data have a license", "datapackage.json has no license with the scope data",
+        ("license", "licenses"), "warn", ("data-license",),
+    ),
+    "public_addresses": (
+        "Public images have a public address", "GBIF keeps only an http(s) address as filePath, without a signature or a token that expires",
+        ("kind of address", "kinds of addresses"), "warn", ("not-a-url", "signed-url"),
+    ),
+    "media_types": (
+        "Public images say their type", "Without fileMediatype the type of file they are served as is not known",
+        ("file", "files"), "warn", ("no-mediatype",),
+    ),
+    "machine_observations": (
+        "Machine observations say how sure it was and which model", "classificationProbability and classifiedBy are missing",
+        ("column", "columns"), "warn", ("machine-without-probability", "machine-without-model"),
+    ),
+    "addresses_answer": (
+        "The addresses of the images answer", "Asks for a sample of them: each one must answer 200 with an image or a video",
+        ("kind of problem", "kinds of problems"), "skip", ("unreachable", "http-status", "not-media"),
+    ),
+    "addresses_type": (
+        "The addresses are served as their type says", "Asks for a sample of them: the type served must be the fileMediatype",
+        ("kind of problem", "kinds of problems"), "skip", ("other-type",),
+    ),
+}
+# What needs to ask the network.
+NETWORK_CHECKS = ("addresses_answer", "addresses_type")
+
+
+def source_check_descriptions() -> list[dict[str, Any]]:
+    """The checks of the source step, as the web app lists them.
+
+    Returns:
+        Each with its ``id``, ``label``, ``description``, ``unit`` and ``default``.
+
+    Examples:
+        >>> offered = source_check_descriptions()
+        >>> offered[0]["id"], offered[0]["default"], offered[-1]["default"]
+        ('identifiers_unique', 'must', 'skip')
+    """
+    return [
+        {"id": check, "label": label, "description": description, "unit": {"one": unit[0], "many": unit[1]}, "default": default}
+        for check, (label, description, unit, default, _) in SOURCE_CHECKS.items()
+    ]
+
+
+def source_check_answers(found: list["Check"], checks: list[str]) -> list[dict[str, Any]]:
+    """What each check found, from the findings of ``check_package`` and ``check_answers``.
+
+    Args:
+        found: Every finding.
+        checks: The ids to answer; one that is not known is left out.
+
+    Returns:
+        One answer for each, as the checks of the other products give.
+
+    Examples:
+        >>> found = [Check("error", "duplicate-id", "2 mediaID(s) of media.csv are given to more than one row: a, b.")]
+        >>> [(a["check"], a["ok"], a["total"]) for a in source_check_answers(found, ["identifiers_unique", "media_exist"])]
+        [('identifiers_unique', False, 1), ('media_exist', True, 0)]
+    """
+    answers = []
+    for check in checks:
+        if check not in SOURCE_CHECKS:
+            continue
+        label, _, unit, _, codes = SOURCE_CHECKS[check]
+        messages = [c.message for c in found if c.code in codes]
+        answers.append({
+            "check": check, "label": label, "ok": not messages, "total": len(messages), "failures": messages[:200], "truncated": len(messages) > 200,
+            "message": "Passed." if not messages else f"{len(messages)} {unit[0] if len(messages) == 1 else unit[1]} fail it.",
+            "failure_message": "What fails it, and where.",
+        })
+    return answers
 
 
 def _examples(items: list[str]) -> str:
