@@ -58,6 +58,7 @@ example per product type — see:
 |---|---|
 | [Camtrap DP](publishing-zenodo-camtrapdp.md) | ✅ Available |
 | [AI Dataset](publishing-zenodo-yolo.md) | ✅ Available |
+| [Software Application](publishing-zenodo-software.md) | ✅ Available |
 | [AI Model](publishing-zenodo-ai-model.md) | ✅ Available |
 | [Image Gallery](publishing-zenodo-image-gallery.md) | ✅ Available |
 
@@ -73,4 +74,4 @@ type, and how the choice of [publishing mode](publishing-guide.md#publishing-mod
     Software Application, which has no Hugging Face Hub target at all — see
     [Products](products.md#where-products-can-be-published),
     [guide-web-yolo.md](guide-web-yolo.md#4-choose-where-to-publish-and-in-what-order), and
-    [guide-web-software.md](guide-web-software.md#4-choose-repositories)).
+    [guide-web-software.md](guide-web-software.md#5-choose-where-to-publish-and-in-what-order)).

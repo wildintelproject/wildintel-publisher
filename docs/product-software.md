@@ -1,197 +1,447 @@
 # Software Application
 
-This guide describes the **Software Application** product type — what it is, how it's
-obtained, and what gets published. See the [Products](products.md) page for an index of
-every product type, and the [Publishing Guide](publishing-guide.md) (plus the
+This guide describes the **Software Application** product type — source code in its own git repository — what it is, how it is
+laid out, the metadata that describes it, and what gets published. See the [Publishing Guide](publishing-guide.md) (plus the
 per-repository guides it links to) for how the publishing process itself works.
 
 ---
 
-## 1. What is a software application product
+## 1. What is a software application
 
-A software application in this sense is source code that lives in its own git
-repository — a WildINTEL tool, script, or library that's worth archiving as its own
-citable artifact, separately from any dataset it might produce or consume.
+A software application is source code that lives in its own git repository — a WildINTEL tool, script, or library that is worth
+archiving as its own citable artifact, separately from any dataset it might produce or consume.
 
-Unlike YOLO's local-directory pick, this project fetches a software application by
-running `git clone` against a repository URL you provide — the web app's wizard clones a
-shallow copy locally before anything else happens, the same way it fetches a Camtrap DP
-package from Trapper.
+It is given to the web app as the address of a git repository (`https://…`, `http://…`, `git://…`, `ssh://…` or the `git@host:path`
+form), and the web app clones a shallow copy into a folder of its own before anything else happens. The command line reads a
+folder that is already a clone.
 
-## 2. Raw layout
+!!! note "The source is never modified"
+    Your repository is never modified: the app works on its own clone. If the address of the remote carries a user and a token,
+    they are removed before anything is written. What you write in the editor is not saved back to the repository.
 
+It can be published to Zenodo and B2SHARE, which mint a DOI for the code itself (see [6](#6-where-it-can-be-published)). The
+[web guide](guide-web-software.md) goes through the app step by step.
+
+---
+
+## 2. Raw software layout
+
+```text
+my-tool/                 a git repository, at the tag of the version
+├── .git/                removed before publishing: never part of the export
+├── CITATION.cff         required: the source of the title, the description, the version, the license and the authors
+├── codemeta.json        optional: the technical data of the software
+├── software.yaml        optional: what the two others cannot say
+├── README.md            optional: travels inside the zip, as the repository has it
+├── LICENSE              optional: the same
+└── ...                  the rest of the files of the repository
 ```
-.
-├── .git/               ← removed before publishing — never part of the export
-├── CITATION.cff         ← required — the source of title/description/version/license/authors
-└── ...                  ← the rest of the repository's own files
-```
 
-Beyond having actually come from a `git clone` (i.e. having a `.git/` directory), a
-[`CITATION.cff`](https://citation-file-format.github.io/) file at the repository root is
-**required** — it's the sole source of the product's own description, the same standard
-this project's own generated exports already use for every product type:
+`CITATION.cff` is explained in [3.1](#31-the-citationcff-file), `codemeta.json` in [3.2](#32-the-codemetajson-file) and
+`software.yaml` in [3.3](#33-the-softwareyaml-file); a repository with the first and the last is `examples/software/full`, and `codemeta.json` is optional (a repository may have one; it
+is read for the technical data it says). The `examples/software/make_repos.py` script makes a git repository of each example, tagged
+with its version.
+
+### The git tag
+
+A software application is published **only at the git tag of its version**. The initial clone fetches the tip of the default
+branch, but once the `version` of `CITATION.cff` is known the clone is switched to the tag with that name (`1.2.0` or `v1.2.0`,
+whichever exists; a tag the repository itself has counts as well as one on its remote) before anything is packaged. The tag is
+what makes the record say which code it is: the Zenodo record is related to the repository at that tag, the link to its
+documentation is fixed to it and the archive holds that version.
+
+If neither tag exists, publishing is refused, in the command line (`zenodo prepare`, `b2share prepare`) and in the web app (the
+**Next** button stays disabled), with a message that says what was looked for. Tag the release and read the repository again.
+`product generate-metadata` still writes the metadata and says that no tag matched, so that the problem can be seen before
+publishing; in `product completeness` the tag is a *required* check, and it counts as found once `metadata.json` says the tag the
+clone was switched to.
+
+---
+
+## 3. Metadata
+
+Three sources are read. When two say the same thing, `software.yaml` wins over `CITATION.cff`, and this over `codemeta.json`.
+
+### 3.1 The `CITATION.cff` file
+
+`CITATION.cff` is **required**: a file at the root of the repository, in the [Citation File Format](https://citation-file-format.github.io/)
+that GitHub, Zenodo and Zotero read. It is the default source of the five things a software needs to be published (its **required**
+keys are the first five below), and it supplies others; [`software.yaml`](#33-the-softwareyaml-file) can replace them. Next is the `CITATION.cff` of `examples/software/full`:
 
 ```yaml
 cff-version: 1.2.0
-title: my-tool
-abstract: A WildINTEL command-line tool.
+message: If you use this software, please cite it as below.
+title: Example Shape Counter
+abstract: A made-up command-line tool that counts the shapes of a drawing. It exists to show how a software record is published.
 version: 1.0.0
+date-released: '2026-12-01'
 license: MIT
+repository-code: https://github.com/wildintelproject/wildintel-publisher
+url: https://wildintel.eu/
+keywords:
+  - research-software
+  - camera-trap
 authors:
   - given-names: Jane
-    family-names: Doe
-    affiliation: WildINTEL project
-repository-code: https://github.com/wildintelproject/my-tool
+    family-names: Researcher
+    affiliation: WildINTEL Example Institute
+    orcid: https://orcid.org/0000-0002-1825-0097
+references:
+  - type: software
+    title: Ultralytics YOLOv8
+    authors:
+      - family-names: Jocher
+        given-names: Glenn
+    year: 2023
+    doi: 10.5281/zenodo.3908559
 ```
 
-Authors can also be an "entity" (an organization, with just a `name`) instead of a
-"person" (`given-names`/`family-names`). Whatever field `CITATION.cff` itself doesn't
-provide is asked for by hand — the web app's wizard prompts for whatever's still
-missing, same as every other product type. The repository's own git remote URL is used
-as a fallback homepage when `CITATION.cff` has neither `repository-code` nor `url`.
+#### `title`
 
-### software.yaml, codemeta.json and the rest of CITATION.cff
+**Required.** Text. The name of the software. It is the title of the record and the heading of the README.
 
-`CITATION.cff` has no place for everything a record of software can say. Three sources are read, and when two say the same thing
-`software.yaml` wins over `CITATION.cff` and this over `codemeta.json`:
+#### `abstract`
 
-- **`CITATION.cff`**: besides the above, its `keywords`, `contact` and `references` (each with its DOI) and `repository-code`.
-- **`codemeta.json`**, if the repository has one: `programmingLanguage`, `operatingSystem`, `softwareRequirements`, `keywords`,
-  `issueTracker` and `developmentStatus`.
-- **`software.yaml`**, optional, at the repository root. Everything in it is optional and a key that is not listed is refused:
+**Required.** Text. What the software is for: it is the description of the record. (`software.yaml` can give it as `description`.)
+
+#### `version`
+
+**Required.** Text, the version of the software (`1.0.0`). It must be the name of a git tag, with or without a `v` (see [the git
+tag](#the-git-tag)). It is also the version of the record; when you publish a new version of a software already published, the
+wizard refuses a version that is not newer than the last one.
+
+#### `license`
+
+**Required.** An [SPDX](https://spdx.org/licenses/) identifier (`MIT`, `Apache-2.0`, `AGPL-3.0-or-later`), as text (the first, if it is a list). It is the license of the
+record and of the generated `LICENSE`.
+
+#### `authors`
+
+**Required**, at least one. A list; each is a *person*, with `given-names` and `family-names` (they are read as one name), or an *entity* (an
+organization), with just a `name`. They can have an `affiliation` and an `orcid` (an ORCID that is not valid is left out; the author stays). `software.yaml` can replace the list (see
+[`authors`](#authors-1)) to add the ROR of the affiliation.
+
+#### `repository-code`, `url`
+
+The address of the code and of the home page. The first is the homepage of the record, and the repository the record is related
+to; without it, the home page is `url` and, without that too, the address of the remote of the clone (without credentials). That
+home page is also the `url` of `codemeta.json`, so a `url` that differs from `repository-code` is not carried over while there is a
+`repository-code`.
+
+#### `keywords`
+
+A list of words. They go to the record and to `codemeta.json`.
+
+#### `contact`
+
+A list; each name is a contact of the record (*Contact person* on Zenodo). Only the names are sent: the record is public.
+
+#### `references`
+
+A list of works. One that is of type `software` or `dataset` and has a DOI is a *related work* of that kind (it *references* it), not a
+publication; one of another type with a DOI is a publication of the record. A dependency is better said in
+[`related_works`](#related_works) with the relation `requires`.
+
+#### `date-released`
+
+Not used as it is: the record, and the `CITATION.cff` and `preferred-citation` that are generated, take the day it was published.
+
+### 3.2 The `codemeta.json` file
+
+Optional. A [CodeMeta](https://codemeta.github.io/) file at the root of the repository. These of its terms are read (they are the
+lowest priority): `programmingLanguage`, `operatingSystem`, `softwareRequirements`, `keywords`, `issueTracker` and
+`developmentStatus`. A `codemeta.json` of your own stays in the code, inside the zip; the one beside the README is the generated
+one (see [5.2](#52-the-files-of-the-export)).
+
+### 3.3 The `software.yaml` file
+
+Optional, at the root of the repository. It says what `CITATION.cff` has no place for. **Everything in it is optional** and a key
+that is not listed here is **refused**, so that a misspelt one is not silently lost. Next is the `software.yaml` of
+`examples/software/full`, with every key it recognises (the keys of the first group are also accepted, to replace what
+`CITATION.cff` says):
 
 ```yaml
-language: eng                       # of the documentation: two or three letters
-documentation_url: https://example.org/docs
-issue_tracker: https://github.com/o/r/issues
+# What a CITATION.cff cannot say. All optional; this file wins over CITATION.cff and over a codemeta.json.
+language: eng
+# On a branch: the record links it at the tag of the version, so that it shows what that version had.
+documentation_url: https://github.com/wildintelproject/wildintel-publisher/tree/development/docs
+issue_tracker: https://github.com/wildintelproject/wildintel-publisher/issues
 development_status: active
 programming_languages: [Python]
 operating_systems: [Linux, Windows, macOS]
-requirements: [Python >= 3.11]
-authors:                            # replaces those of CITATION.cff: adds the ROR of the affiliation
-  - {name: Jane Doe, affiliation: Some university, orcid: 0000-0002-1825-0097, ror: https://ror.org/03a1kt624}
-contact: {name: Jane Doe, email: jane@example.org}
-contributors:                       # with the role of the DataCite schema
-  - {name: Some university, type: RightsHolder}
-  - {name: Jane Doe, type: ProjectLeader}
-grants:
-  - {funder_doi: 10.13039/501100000780, code: "101052342", funder: European Commission}
-related_publications:
-  - {citation: "Paper.", doi: 10.5281/zenodo.3908559}
-related_works:                      # datasets, models, a paper… of the ecosystem
-  - {identifier: 10.5281/zenodo.123456, relation: isSupplementedBy, resource_type: dataset}
-  - {identifier: 10.5281/zenodo.3908559, relation: requires, resource_type: software}   # a dependency
-# How it is run and built (the names of CodeMeta, which they go to):
+requirements: [Python >= 3.11, ultralytics >= 8.3]
 runtime_platform: [Python 3.11]
+hardware: [4 GB of memory, a GPU is optional]
 application_category: Research software
-release_notes: https://example.org/CHANGELOG.md
-build_instructions: https://example.org/install
-continuous_integration: https://example.org/actions
-# For the README and the page of the record:
-installation: pip install my-tool
-usage: my-tool drawing.png
-contributing: Open an issue first.
-hardware: [4 GB of memory]
-copyright_holders: [Some institute]
+keywords: [research-software, camera-trap, wildlife, yolo, fair-data]
+copyright_holders: [WildINTEL Example Institute]
+release_notes: https://github.com/wildintelproject/wildintel-publisher/blob/development/CHANGELOG.md
+build_instructions: https://github.com/wildintelproject/wildintel-publisher#installation
+continuous_integration: https://github.com/wildintelproject/wildintel-publisher/actions
+installation: |
+  pip install shape-counter
+usage: |
+  shape-counter drawing.png
+contributing: Open an issue first; pull requests are welcome.
+authors:
+  - given_names: Jane
+    family_names: Researcher
+    affiliation: WildINTEL Example Institute
+    orcid: 0000-0002-1825-0097
+    ror: https://ror.org/03a1kt624
+contact:
+  name: Jane Researcher
+  email: jane.researcher@example.org
+contributors:
+  - name: WildINTEL Example Institute
+    type: RightsHolder
+  - name: Jane Researcher
+    type: ProjectLeader
+    affiliation: WildINTEL Example Institute
+grants:
+  - funder_doi: 10.13039/501100000780
+    code: '101052342'
+    funder: European Commission
+    title: WildINTEL
+related_works:
+  - identifier: 10.5072/zenodo.668896
+    relation: isSupplementedBy
+    resource_type: model
 ```
 
-A reference of `CITATION.cff` that is of type `software` or `dataset` and has a DOI is a related work of that kind
-(`References`), not a publication. A dependency is better said in `related_works` with the relation `requires`.
-`codemeta.json` also gets `readme`, the address of the README at the tag of the version, on GitHub and GitLab.
+The keys are grouped as follows:
 
-The relations and the kinds of work (`resource_type`) are those of the [DataCite Metadata Schema](https://schema.datacite.org/).
-If the remote of the clone has a user and a token in its address, they are removed before anything is written.
-
-### What the record gets
-
-A record of software is of type *Software* on Zenodo. It gets the language, the grants, the references (which are also related
-identifiers, `References`), the contact person and the other contributors with their roles. It is related to the repository at the
-tag of the version (`IsSupplementTo`; the tag is found as in the next section), to its documentation (`IsDocumentedBy`) and to
-each of `related_works`. Beside the README the record has a generated `codemeta.json` (CodeMeta 3.0) with the technical data that
-Zenodo has no field for: programming language, operating systems, requirements, authors with their ORCID and ROR, funding, issue
-tracker and status. A `codemeta.json` of your own stays in the code; the one beside the README is the generated one.
-
-### What the record holds, and how it is cited
-
-The record archives the code: it holds a zip of the repository at the version (without its `.git`), so that the DOI names an
-artifact that exists even if the repository changes or disappears. The web app has always done it; the command line does it
-now too (before, `zenodo prepare` only cited the repository, and `--no-self-contained` still does that).
-
-It is cited as software: `CITATION.cff` has `type: software` and the citation of the README says `[Computer software]`, as the
-APA style does for a program; an AI model is cited the same way. The description of the record gets the requirements, the
-installation and what the zip holds, for the page that shows it when the README does not render.
-
-A link to the documentation that is on a branch (`.../tree/main/docs`) is changed to the tag of the version in the record
-(`.../tree/v1.0.0/docs`), so that it shows what that version had. Any other address is left as it is: use one that does not
-change.
-
-### Which commit gets published
-
-A software application is published **only at the git tag of its version**. The initial `git clone` fetches the
-default branch's tip, but once the `version` of `CITATION.cff` is known the clone is switched to the tag with that name
-(`1.2.0` or `v1.2.0`, whichever exists; a tag the repository itself has counts as well as one on its remote) before anything
-is packaged. The tag is what makes the record say which code it is: the Zenodo record is related to the repository at that
-tag, the link to its documentation is fixed to it and the archive holds that version.
-
-If neither tag exists, publishing is refused, in the command line (`zenodo prepare`, `b2share prepare`) and in the web app
-(the **Next** button stays disabled), with a message that says what was looked for. Tag the release and read the
-repository again. `product generate-metadata` still writes the metadata and says that no tag matched, so that the problem can
-be seen before publishing; in `product completeness` the tag is a *required* check.
-
-The outcome is visible in the CLI (`product generate-metadata` prints which tag was checked out, or that none matched) and
-in the web wizard, on the package confirmation screen: a green note when the tag matched, a red one when it did not.
-
-## 3. What gets published
-
-Before a software application can be published anywhere, it's given a common
-description — the same envelope every product type carries, regardless of its own
-underlying format:
-
-| Description field | Derived from |
+| Group | Keys |
 |---|---|
-| Title, description, version | `CITATION.cff`'s own `title`/`abstract`/`version` |
-| License (id, name, URL) | `CITATION.cff`'s own `license` (a bare SPDX identifier) |
-| Authors (name, affiliation) | `CITATION.cff`'s own `authors` list |
-| Homepage | `CITATION.cff`'s own `repository-code`/`url`, else the repository's own git remote URL |
+| Replace `CITATION.cff` | `title`, `description`, `version`, `license`, `homepage`, `repository`, [`authors`](#authors-1) |
+| About the software | [`language`](#language), [`documentation_url`](#documentation_url), [`issue_tracker`](#issue_tracker), [`development_status`](#development_status), [`keywords`](#keywords-1) |
+| Technical | [`programming_languages`](#programming_languages), [`operating_systems`](#operating_systems), [`requirements`](#requirements), [`runtime_platform`](#runtime_platform), [`hardware`](#hardware), [`application_category`](#application_category), [`release_notes`](#release_notes), [`build_instructions`](#build_instructions), [`continuous_integration`](#continuous_integration) |
+| For the README | [`installation`](#installation), [`usage`](#usage), [`contributing`](#contributing) |
+| Credits and rights | [`contact`](#contact-1), [`contributors`](#contributors), [`copyright_holders`](#copyright_holders), [`grants`](#grants) |
+| Related works | [`related_publications`](#related_publications), [`related_works`](#related_works) |
 
-Title, description, version, license, and authors are **required** — if `CITATION.cff`
-didn't provide one of them, it needs to be added by hand before publishing can proceed.
+#### `authors` {#authors-1}
 
-From there, publishing a software application always generates a `README.md`, a
-machine-readable `CITATION.cff`, a `LICENSE` file, and a checksums manifest — but
-whether the source code itself is copied depends on the mode (Zenodo/B2SHARE's own
-"Mode" choice, same setting every other product type has, just relabeled here since
-there's no Hugging Face Hub to link to):
+A list that **replaces** the authors of `CITATION.cff`: it adds the `ror` of the affiliation (the [ROR](https://ror.org/) identifier of
+the organization, not of the person). Each has a `name` (or `given_names` and `family_names` together), `affiliation`, `orcid` and
+`ror`.
 
-- **Mirror** (self-contained): bundles the whole cloned tree (minus `.git/`), under its
-  own real file names, into a single zip — everything needed to use the software
-  offline, in one archive. If the repository already had its own
-  `README.md`/`LICENSE`/`CITATION.cff`, those travel inside the zip exactly as the
-  repository had them; the generated `README.md`/`LICENSE`/`CITATION.cff`/checksums sit
-  alongside the zip itself (not inside it), so nothing gets silently overwritten either
-  way.
-- **Reference only**: no source code is copied at all — only the generated
-  `README.md`/`CITATION.cff`/`LICENSE`/checksums are published, citing the repository
-  directly (its `homepage`). Gives the software a permanent, citable DOI/PID without
-  duplicating code that already has a canonical home on GitHub/GitLab/etc.
+#### `language`
 
-## 4. Where it can be published
+The language of the documentation, as two or three letters (`en` or `eng`); it is kept as the three letters of ISO 639-3. It is the
+language of the record.
 
-| Repository | Availability |
+#### `documentation_url`
+
+The address of the documentation. It is in the *Technical details* of the README, and the record *is documented by* it. An address on a branch (`.../tree/main/docs`) is changed to
+the tag of the version in the *is documented by* link of the Zenodo record (`.../tree/v1.0.0/docs`), so that it shows what that
+version had; the README and `codemeta.json` keep the address as you wrote it, and so does any other address, so use one that does
+not change.
+
+#### `issue_tracker`
+
+Where to report problems. It goes to `codemeta.json` (`issueTracker`) and to the README, as *Report a problem*.
+
+#### `development_status`
+
+Text (`active`). It goes to `codemeta.json` (`developmentStatus`).
+
+#### `keywords` {#keywords-1}
+
+A list, or words separated by commas, added to those of `CITATION.cff`.
+
+#### `programming_languages`
+
+A list (`[Python]`). It is in the *Technical details* of the README and in `codemeta.json` (`programmingLanguage`).
+
+#### `operating_systems`
+
+A list (`[Linux, Windows, macOS]`). It is in the *Technical details* of the README and in `codemeta.json` (`operatingSystem`).
+
+#### `requirements`
+
+A list (`[Python >= 3.11]`). It is in the *Technical details* of the README, in `codemeta.json` (`softwareRequirements`) and in the description of the record.
+
+#### `runtime_platform`
+
+A list (`[Python 3.11]`): what it runs on. It is in the *Technical details* of the README and in `codemeta.json` (`runtimePlatform`).
+
+#### `hardware`
+
+A list (`[4 GB of memory]`): the minimum hardware, if it matters. It is in the *Technical details* of the README; `codemeta.json` has no term for it.
+
+#### `application_category`
+
+Text (`Research software`). It is in the *Technical details* of the README and in `codemeta.json` (`applicationCategory`).
+
+#### `release_notes`
+
+An address: where the changes of this version are told (a `CHANGELOG.md`). It is in the *Technical details* of the README and in `codemeta.json` (`releaseNotes`).
+
+#### `build_instructions`
+
+An address: how to build it. It is in the *Technical details* of the README and in `codemeta.json` (`buildInstructions`).
+
+#### `continuous_integration`
+
+An address: its continuous integration. It is in the *Technical details* of the README and in `codemeta.json` (`contIntegration`).
+
+#### `installation`
+
+Text: how to install it (`pip install my-tool`). It is written in the README and in the description of the record.
+
+#### `usage`
+
+Text: a minimal run (`my-tool drawing.png`). It is written in the README.
+
+#### `contributing`
+
+Text: how to contribute. It is the *Contributing* section of the README.
+
+#### `contact` {#contact-1}
+
+`name` and `email`: who answers about the software. Only the name reaches the record.
+
+#### `contributors`
+
+A list of the people or organizations who took part, each with a `name`, a `type` (a role of the
+[DataCite](https://schema.datacite.org/) schema: `ProjectLeader`, `RightsHolder`, `DataCollector`… or `Other`) and, optionally, an
+`affiliation` and an `orcid`. Zenodo shows them as contributors with that role.
+
+#### `copyright_holders`
+
+A list of names: whoever holds the rights over the software. It is written in the README.
+
+#### `grants`
+
+A list of the grants that funded it: `funder_doi`, `code` and, optionally, `funder` and `title`. Zenodo only accepts the funders and
+grants it knows.
+
+#### `related_publications`
+
+A list of works about the software: `citation` and, optionally, `doi`. They are the references of the record.
+
+#### `related_works`
+
+Other works of the ecosystem: a dataset, a model, a paper, a dependency. Each has an `identifier` (a DOI or an address), a
+`relation` (`isSupplementedBy`, `requires`, `isDocumentedBy`… of the DataCite schema) and a `resource_type` (`dataset`, `software`,
+`model`, `publication`…; `other` if it is not given).
+
+---
+
+## 4. Validation
+
+| Check | Result |
 |---|---|
-| [Hugging Face Hub](publishing-hfh.md) | ❌ Not applicable |
-| [Zenodo](publishing-zenodo.md) | ✅ Available |
-| [B2SHARE (EUDAT)](publishing-b2share.md) 🇪🇺 | ✅ Available |
-| [GBIF](https://www.gbif.org/) | ❌ Not applicable |
+| The folder is a git clone (it has `.git/`) | error |
+| `CITATION.cff` exists and is valid | error: *has no CITATION.cff* |
+| `software.yaml` is valid YAML and has no key that is not listed above | error |
+| the title, the description (`abstract` in `CITATION.cff`, `description` in `software.yaml`), the version, the license and at least one author are there | asked for in the wizard, which does not go on without them (the version is fixed in `CITATION.cff`, which is read again) |
+| A git tag with the name of the version (`1.0.0` or `v1.0.0`) | error when publishing; a warning when generating the metadata |
+| The version is newer than the last one published | refused in the wizard |
 
-A software application has no media or biodiversity occurrence content, so neither
-Hugging Face Hub nor GBIF is a fit for it — only Zenodo and B2SHARE, which mint a DOI for
-the code itself. In the web app's wizard, Zenodo is **mandatory** for this product
-type — pre-selected and not deselectable, since its DOI is always the one used to cite
-the software (B2SHARE stays optional, alongside it or on its own via the CLI). See
-[Products](products.md#where-products-can-be-published) for how this compares to the
-other product types.
+### How complete the description is
+
+Besides the required ones (the five above and the tag), the tool counts how much of the description is there at three levels, and
+says which are missing. It never blocks the process. The recommended ones are: three `keywords`, the language, the ORCID of an
+author, the contact, the grants, the repository, the documentation, the issue tracker, the programming languages and the
+requirements; the advanced ones are the operating systems, the installation, the usage, how to contribute, the runtime platform,
+the category, the release notes, how to build it, the continuous integration, other contributors and the related works. See
+[How complete is the description](publishing-guide.md#how-complete-is-the-description) in the Publishing Guide.
+
+---
+
+## 5. What gets published
+
+Between validating the software and sending it to a repository, the export is built: everything that is going to be published is
+written into a folder, and nothing is sent yet.
+
+### 5.1 The description
+
+The `README.md` has the title and the version, the description, and then the sections of the software: installation, usage, the
+technical details (programming language, operating systems, requirements, runtime, hardware, category, documentation, release
+notes, build instructions, continuous integration and where to report a problem), how the record is laid out, how to verify
+the files, the source, how to contribute (the `contributing` text, followed by the address of the repository for issues and pull
+requests), the funding (the text about WildINTEL that every product carries, followed by the grants of the software), the
+license and how to cite it. It says that the code is in the zip
+when it is. It cites the software as such: `CITATION.cff` has `type: software` and the citation says `[Computer software]`, as the
+APA style does for a program.
+
+### 5.2 The files of the export
+
+The export for Zenodo and B2SHARE, built from `examples/software/full`, is the following:
+
+```text
+zenodo-out/
+├── software.zip            the repository at the tag, without .git: CITATION.cff, README.md, main.py, software.yaml
+├── README.md
+├── CITATION.cff
+├── LICENSE
+├── codemeta.json
+├── checksums-sha256.txt
+└── metadata.json           bookkeeping: it stays in this folder, it is not uploaded
+```
+
+The record archives the code: `software.zip` holds the repository at the version, so that the DOI names an artifact that exists even
+if the repository changes or disappears. If the repository already had its own `README.md`, `LICENSE` or `CITATION.cff`, those
+travel inside the zip exactly as the repository had them; the generated ones sit beside the zip, so nothing is overwritten. The
+command line archives the code too; only `--no-self-contained` leaves it out and cites the repository instead (see
+[the command-line guide](guide-cli.md)).
+
+#### `README.md` {#file-readme}
+
+*Built from:* `CITATION.cff` and [`software.yaml`](#33-the-softwareyaml-file). See [5.1](#51-the-description).
+
+#### `CITATION.cff` {#file-citation}
+
+*Built from:* the title, the authors, the contact, the version, the license, the keywords, the repository, the copyright holders
+and the publication date of the metadata.
+
+How to cite the software, in the Citation File Format, with `type: software`, and a `preferred-citation` of the same software.
+The `date-released` is the day it was published, and the abstract, the `url` and the `references` of the repository's own
+`CITATION.cff` are not copied: the first goes to the description of the record, the last to its references and related works.
+
+#### `LICENSE` {#file-license}
+
+*Built from:* [`license`](#license).
+
+The text of the license.
+
+#### `codemeta.json` {#file-codemeta}
+
+*Built from:* all of the above.
+
+A generated [CodeMeta 3.0](https://codemeta.github.io/) file (`continuousIntegration` is its 3.0 name; the `contIntegration` of version 2
+is still read from a file the repository has) with the technical data that Zenodo has no field for: the programming
+language, the operating systems, the requirements, the runtime platform, the category, the release notes, the build
+instructions, the continuous integration, the authors with their ORCID and ROR, the contributors, the funding, the issue
+tracker, the status, the related links and `readme`, the address of the README at the tag of the version (on GitHub and GitLab).
+
+#### `checksums-sha256.txt` {#file-checksums}
+
+The SHA-256 of each file that is uploaded (`software.zip` included), so that a download can be checked.
+
+#### `metadata.json` {#file-metadata}
+
+The metadata of the product, as the tool read it. It is **bookkeeping**: it is not uploaded.
+
+---
+
+## 6. Where it can be published
+
+| Repository | What is stored there | Guide |
+|---|---|---|
+| **Hugging Face Hub** | — | — |
+| **Zenodo** | A record of type *Software* with the files of the export above | [What gets stored in Zenodo](publishing-zenodo-software.md) |
+| **B2SHARE** | The same files as Zenodo, in a record of EUDAT | [What gets stored in B2SHARE](publishing-b2share-software.md) |
+| **GBIF** | — | — |
+
+A software application has no media or biodiversity occurrence content, so neither Hugging Face Hub nor GBIF is a fit for it. In
+the web app, Zenodo is **mandatory** for this product type: pre-selected and not deselectable, because its DOI is always the one
+used to cite the software (B2SHARE stays optional alongside it). See [Products](products.md#where-products-can-be-published) for how
+this compares to the other product types.
+
+---
 
 ## References
 

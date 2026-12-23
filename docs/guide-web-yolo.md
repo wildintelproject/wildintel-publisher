@@ -262,7 +262,7 @@ for a practice run, because it would perform a real Hugging Face Hub upload.
 
 What you published stays listed under **Published** in the top bar, on this computer.
 
-This screen looks the same as [Camtrap DP's](guide-web-camtrapdp.md#7-when-its-done), minus the GBIF entry.
+This screen looks the same as [Camtrap DP's](guide-web-camtrapdp.md#9-when-it-is-done), minus the GBIF entry.
 
 ## References
 
