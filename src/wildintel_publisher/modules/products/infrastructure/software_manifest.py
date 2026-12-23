@@ -125,11 +125,13 @@ def _names(value: Any) -> list[str]:
     return found
 
 
-# The text fields of codemeta.json that ``software.yaml`` has too, by the name here and there.
+# The text fields of codemeta.json that ``software.yaml`` has too, by the name here and there. CodeMeta 3.0 calls the last
+# ``continuousIntegration``; ``contIntegration`` is the name of version 2, which a file the repository already has may still use.
 _CODEMETA_TEXTS = {
     "application_category": "applicationCategory", "release_notes": "releaseNotes", "build_instructions": "buildInstructions",
-    "continuous_integration": "contIntegration",
+    "continuous_integration": "continuousIntegration",
 }
+_CODEMETA_V2_TEXTS = {"continuous_integration": "contIntegration"}
 
 
 def read_codemeta(directory: Path) -> dict:
@@ -157,6 +159,7 @@ def read_codemeta(directory: Path) -> dict:
         "issue_tracker": data.get("issueTracker") if isinstance(data.get("issueTracker"), str) else None,
         "development_status": data.get("developmentStatus") if isinstance(data.get("developmentStatus"), str) else None,
         "runtime_platform": _names(data.get("runtimePlatform")),
+        **{key: data.get(name) for key, name in _CODEMETA_V2_TEXTS.items() if isinstance(data.get(name), str)},
         **{key: data.get(name) for key, name in _CODEMETA_TEXTS.items() if isinstance(data.get(name), str)},
     }
     return {key: value for key, value in found.items() if value}

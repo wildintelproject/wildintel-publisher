@@ -3,15 +3,17 @@
 {% if self_contained %}
 This is a **self-contained** B2SHARE record: `{{ zip_filename }}` bundles the whole
 repository (minus `.git/`), at the version cited below — everything needed to use the
-software, in a single archive. The loose files are not published separately; only
-`{{ zip_filename }}` (plus this README, license and citation) makes up the record.
+software, in a single archive. Beside it sit this README, the license, the citation
+(`CITATION.cff`), `codemeta.json` and the checksums, loose, so that they can be read without downloading it.
 
 ```text
 .
 ├── {{ zip_filename }}          ← self-contained package: the software's source code
-├── checksums-sha256.txt
+├── README.md
 ├── CITATION.cff
-└── LICENSE
+├── LICENSE
+├── codemeta.json
+└── checksums-sha256.txt
 ```
 
 ## B2SHARE (EUDAT) record
@@ -20,7 +22,7 @@ This record, including `{{ zip_filename }}`, is hosted on [B2SHARE](https://b2sh
 EUDAT's European research-data repository.
 {% else %}
 This is a **reference-only** B2SHARE record — it does not host the source code itself,
-only its citation metadata (this README and `CITATION.cff`). This record exists to give
+only its citation metadata (this README, `CITATION.cff`, `LICENSE`, `codemeta.json` and the checksums). This record exists to give
 the software a European-hosted (EUDAT), permanent, citable PID/DOI, independent of
 wherever its source code repository lives.
 

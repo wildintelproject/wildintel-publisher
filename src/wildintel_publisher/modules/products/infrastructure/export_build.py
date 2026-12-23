@@ -61,7 +61,7 @@ class FileProductExport(ProductExport):
         path = export_dir / "README.md"
         text = common.render_text_template(
             COMMON_TEMPLATES_DIR / f"README-{product_type}-body.md.j2",
-            **context, **product.get_adapter(product_type).readme_context(export_dir),
+            product_type=product_type, **context, **product.get_adapter(product_type).readme_context(export_dir),
             **(self._readme_extras(product_type) if self._readme_extras else {}),
         )
         path.write_text(text, encoding="utf-8")
