@@ -296,7 +296,7 @@ class B2ShareUseCases(B2ShareService):
             title=meta["title"], description=meta["description"], authors=meta["authors"],
             license_id=meta["license"]["id"],
             related_identifier_url=hub_url(hfh_repo_id, hub_kind(meta.get("product_type"))) if hfh_repo_id else None,
-            version=meta.get("version"), keywords=meta.get("keywords"),
+            version=meta.get("version"), keywords=meta.get("keywords"), product_type=meta.get("product_type"),
         )
         api = self._api
         held: set[str] = set()  # what the draft lists, whole or not

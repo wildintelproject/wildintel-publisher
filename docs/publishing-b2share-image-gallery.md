@@ -48,7 +48,7 @@ B2SHARE gets fewer fields than Zenodo. They come from the [`gallery.yaml`](produ
 | [`authors`](product-image-gallery.md#authors) | The creators. One with given and family names apart is a person, with its ORCID if it has one; one with a single name is an organization. The affiliation goes with it |
 
 The record also says that its publisher is *EUDAT B2SHARE*, the day it was published, and, if Hugging Face Hub is published
-first in the same run, that it is identical to its repository. Its resource type is *Dataset*.
+first in the same run, that it is identical to its repository. Its resource type is *Dataset*, as in Zenodo.
 
 The rest of `gallery.yaml` (the language, the grants, the related publications and works, the contact, the contributors and the
 method and privacy sections) is not sent as fields of the record: it is in the files of the record, in the README and in
