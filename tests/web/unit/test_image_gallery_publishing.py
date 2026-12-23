@@ -188,6 +188,8 @@ def test_the_source_step_offers_the_checks_of_a_gallery_and_runs_them(tmp_path):
         ids = [c["id"] for c in offered.json()]
         assert ids[:3] == ["catalog_rows", "catalog_coverage", "image_ids"] and "gps_privacy" in ids
         assert all({"id", "label", "description", "unit", "default"} == set(c) for c in offered.json())
+        # What shows the exact position of an image the privacy says is not published stops the publication, unless the user relaxes it.
+        assert {c["id"]: c["default"] for c in offered.json() if c["default"] != "warn"} == {"gps_privacy": "must"}
         # A type without checks offers none, and a type that is not one is refused.
         assert client.get("/api/product/source-checks", params={"product_type": "yolo"}).json() == []
         assert client.get("/api/product/source-checks", params={"product_type": "nothing"}).status_code == 400

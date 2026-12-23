@@ -48,6 +48,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 - The README of an AI Dataset thanks for fieldwork, collection and annotation only if the dataset declares them.
 
 ### Changed
+- Image Gallery: the check that no image carries the GPS that its privacy says is not published must pass by default, like the one of the AI Dataset; it can be set to Warn or Skip ([#252](https://github.com/wildintelproject/wildintel-publisher/issues/252)).
 - The panel of a repository on *Check the settings* has the style of a step of the wizard: its header is grey, with a line under it, while it is open ([#246](https://github.com/wildintelproject/wildintel-publisher/issues/246))
 - Choosing where an AI Dataset, an AI Model or an Image Gallery comes from is a dashed box with **Select folder** and **Select file**, and under it a field to import a zip from a direct URL; what is chosen is read at once, and there is no **Read** button. A dropped folder is not accepted, because a browser does not tell where on the disk it is ([#241](https://github.com/wildintelproject/wildintel-publisher/issues/241))
 - The source step of an AI Model has the same three steps as an AI Dataset, with its two warnings (the license of the base model, and what the folder holds that is not published) as the checks ([#241](https://github.com/wildintelproject/wildintel-publisher/issues/241))
