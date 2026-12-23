@@ -3349,8 +3349,8 @@ it is the one of <code>examples/image_gallery/cataloged/gallery.yaml</code>, wit
 </tr>
 </tbody>
 </table>
-<p>A number is read as text (<code>version: 1.0</code> is read as <code>'1.0'</code>), but a version is better between quotes, or YAML reads it as the
-number 1.</p>
+<p>YAML reads <code>version: 1.0</code> as a number, and the app turns it back into text, so <code>1.0</code> stays <code>1.0</code>; but <code>1.10</code> would become <code>1.1</code>.
+A version is better between quotes.</p>
 <h3 id="32-the-fields">3.2 The fields</h3>
 <p>Where each key ends up, in the files of the export and in the record of the repository, is explained in
 <a href="#52-the-files-of-the-export">5.2</a>.</p>
@@ -3592,17 +3592,17 @@ image has that name, the name alone. The other columns are all optional, and a c
 </tr>
 <tr>
 <td><code>taxon_id</code>, <code>camera_make</code>, <code>camera_model</code></td>
-<td>A scientific name or an identifier of the taxon, and the camera, if you want to say them</td>
+<td>The identifier of the taxon (its name is <code>scientific_name</code>), and the camera, if you want to say them</td>
 </tr>
 </tbody>
 </table>
-<p>An example of a catalog, the first rows of <code>examples/image_gallery/cataloged/catalog.csv</code>:</p>
+<p>An example of a catalog, a row of <code>examples/image_gallery/cataloged/catalog.csv</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>filename,title,caption,alt_text,tags,captured_at,creator,source,credit,copyright_holder,license
 <a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>circle.jpg,Circle,A drawn circle.,A circle on a plain background.,round;test,2026-10-14T20:15:32Z,Jane Researcher,https://github.com/wildintelproject/wildintel-publisher/tree/development/examples,Jane Researcher,WildINTEL Example Institute,
 </code></pre></div>
 <p>The species and the tags are descriptive: there is no confidence, no method of classification and no box. A column that is not
-known, a row that matches no image, a file named twice, a date that is not ISO 8601 or a latitude out of range is refused, saying
-which. A catalog that is not UTF-8 is refused too.</p>
+known, a file named twice, a date that is not ISO 8601 or a latitude out of range is refused, saying
+which; a row that matches no image is only a warning (see <a href="#4-validation">4</a>). A catalog that is not UTF-8 is refused too.</p>
 <p>The images without a <code>license</code> take the one of the gallery (<a href="#license"><code>license</code></a>). The record carries only the license of the
 gallery, so an image with another license is said in the quality report, but not in the record itself.</p>
 <h3 id="34-what-the-images-say-of-themselves">3.4 What the images say of themselves</h3>
@@ -3715,7 +3715,8 @@ files out differently, see <a href="#6-where-it-can-be-published">6</a>.</p>
 <a id="__codelineno-25-12" name="__codelineno-25-12" href="#__codelineno-25-12"></a>├── methodology.md               only if gallery.yaml has acquisition, selection, processing, privacy or ethics
 <a id="__codelineno-25-13" name="__codelineno-25-13" href="#__codelineno-25-13"></a>└── metadata.json                bookkeeping: it stays in this folder, it is not uploaded
 </code></pre></div>
-<p><code>image_gallery.zip</code> holds <code>gallery.yaml</code>, <code>catalog.csv</code> (if there is one) and the images, and nothing else, so that the documents can
+<p><code>image_gallery.zip</code> holds <code>gallery.yaml</code>, <code>catalog.csv</code> (if there is one), the images and, if thumbnails were asked for, <code>thumbnails/</code>,
+and nothing else, so that the documents can
 be read without downloading the images. A document with nothing to say is not made.</p>
 <h4 id="file-readme"><code>README.md</code></h4>
 <p><em>Built from:</em> <a href="#title"><code>title</code></a>, <a href="#description"><code>description</code></a>, <a href="#version"><code>version</code></a>, <a href="#license"><code>license</code></a>, <a href="#grants"><code>grants</code></a> and
@@ -3781,7 +3782,7 @@ files, not the contents of the zip.</p>
 </tr>
 <tr>
 <td><strong>Zenodo</strong></td>
-<td>A record with the files of the export above</td>
+<td>A record with the files of the export above. It is mandatory in the web app</td>
 <td><a href="../publishing-zenodo-image-gallery/">What gets stored in Zenodo</a></td>
 </tr>
 <tr>
@@ -3806,7 +3807,7 @@ files, not the contents of the zip.</p>
 <li><a href="https://www.cipa.jp/std/documents/e/DC-008-Translation-2023-E.pdf">Exif Version 3.0</a>, the standard of the GPS data the images may hold.</li>
 <li><a href="https://www.iso.org/iso-8601-date-and-time-format.html">ISO 8601</a> for <code>captured_at</code>, <a href="https://iso639-3.sil.org/">ISO 639-3</a> for <code>language</code> and <a href="https://spdx.org/licenses/">SPDX</a> for the licenses.</li>
 <li><a href="https://www.go-fair.org/fair-principles/">FAIR principles</a>, which the stable identifiers and the data dictionary follow.</li>
-<li><a href="https://schema.org/CreativeWork">Schema.org CreativeWork</a>: <code>creator</code>, <code>copyrightHolder</code>, <code>license</code>, <code>isBasedOn</code> and <code>acquireLicensePage</code>, from which the rights columns of the catalog take their names.</li>
+<li><a href="https://schema.org/CreativeWork">Schema.org CreativeWork</a>: <code>creator</code>, <code>copyrightHolder</code>, <code>license</code>, <code>isBasedOn</code> and <code>acquireLicensePage</code>, from which the rights columns of the catalog (<code>creator</code>, <code>copyright_holder</code>, <code>license</code>, <code>source</code>) take their meaning.</li>
 <li><a href="https://camtrap-dp.tdwg.org/data/#deployments">Camtrap DP</a>: <code>deploymentID</code>, <code>locationID</code> and <code>scientificName</code>, the camera-trap identifiers the optional columns are compatible with.</li>
 <li><a href="https://www.iana.org/assignments/media-types/media-types.xhtml#image">IANA media types</a> for <code>mime_type</code>.</li>
 <li><a href="https://citation-file-format.github.io/">Citation File Format</a>: <code>CITATION.cff</code>, with the <code>given-names</code> and <code>family-names</code> of a person.</li>
