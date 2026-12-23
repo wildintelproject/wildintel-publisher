@@ -93,7 +93,8 @@ description: A made-up detector of drawn shapes. The weights are placeholders.
 version: '1.0'
 license: AGPL-3.0                 # an SPDX identifier
 authors:
-- name: Jane Researcher            # or the given_names and the family_names apart
+- given_names: Jane              # a person; an organization has only a name
+  family_names: Researcher
   affiliation: WildINTEL Example Institute
   orcid: 0000-0002-1825-0097
   ror: https://ror.org/03a1kt624
@@ -171,7 +172,7 @@ usage:
   dependencies: [ultralytics>=8.3, torch>=2.2]
   inference_example: |
     from ultralytics import YOLO
-    model = YOLO("weights/best.pt")
+    model = YOLO("weights/shapes.pt")
     results = model("shapes.png")
 related_publications:
 - citation: Jocher, G. et al. (2023). Ultralytics YOLOv8.
@@ -268,7 +269,8 @@ The order is the order of citation.
 
 ```yaml
 authors:
-- name: Jane Researcher
+- given_names: Jane
+  family_names: Researcher
   affiliation: WildINTEL Example Institute
   orcid: 0000-0002-1825-0097
   ror: https://ror.org/03a1kt624
@@ -522,7 +524,7 @@ usage:
   min_gpu: Any with 2 GB
   inference_example: |
     from ultralytics import YOLO
-    model = YOLO("weights/best.pt")
+    model = YOLO("weights/shapes.pt")
     results = model("shapes.png")
 ```
 

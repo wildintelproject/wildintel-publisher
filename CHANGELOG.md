@@ -33,6 +33,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- AI Model and Image Gallery, found by an AI review of their documentation: the *About this record* text of the Zenodo and B2SHARE READMEs says that the documents sit beside the zip; the example `model.yaml` loads the weights it has (`weights/shapes.pt`) and writes its author with given and family names, so it is a person in `CITATION.cff` and in B2SHARE ([#226](https://github.com/wildintelproject/wildintel-publisher/issues/226))
 - The completeness of a software no longer says that its git tag is missing right after `generate-metadata` has checked it out: the tag is only in `metadata.json`, which is now read for it ([#218](https://github.com/wildintelproject/wildintel-publisher/issues/218))
 - Web: the working copy of an image gallery dropped the `catalog.csv` of the folder, so the web app ignored it; it is copied now, and a catalog that is not valid is refused when the folder is read (#184).
 - Zenodo: the works a record cites are `References` (they were `IsReferencedBy`, the reverse); the Hugging Face copy of a model is `IsIdenticalTo` and of type model; the summary added to the description starts after a blank line.
