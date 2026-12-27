@@ -47,10 +47,18 @@ class MetadataUseCases(ProductMetadataService):
 
     def source_checks(self, product_type: str) -> list[dict]:
         """See ``ProductMetadataService.source_checks``."""
+        if product_type == "camtrapdp":
+            return camtrapdp_checks.source_check_descriptions()
         return self._store.source_checks(product_type)
 
     def run_source_checks(self, product_type: str, input_dir: Path, checks: list[str]) -> list[dict]:
         """See ``ProductMetadataService.run_source_checks``."""
+        if product_type == "camtrapdp":
+            wanted = [c for c in checks if c in camtrapdp_checks.SOURCE_CHECKS]
+            # What is asked of the network is asked only when one of its checks is: it is slow.
+            asks = any(c in camtrapdp_checks.NETWORK_CHECKS for c in wanted)
+            found = self.publication_checks(input_dir, public_urls="public_addresses" in wanted, check_urls=asks)
+            return camtrapdp_checks.source_check_answers(found, wanted)
         return self._store.run_source_checks(product_type, input_dir, checks)
 
     def publication_checks(self, input_dir: Path, *, public_urls: bool = False, check_urls: bool = False, sample: int = 20) -> list[Check]:

@@ -64,6 +64,8 @@ export interface LocalSourceSelection {
    * sessionTaskId for a Trapper/git/archive source, threaded the same way
    * into generateProductMetadata/publishAllStart from here on. */
   sessionTaskId?: string
+  /** The address the package was fetched from, when it was given as one (a Camtrap DP): GBIF can read it from there. */
+  address?: string
 }
 
 interface Props {

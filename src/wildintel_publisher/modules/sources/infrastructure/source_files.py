@@ -52,8 +52,10 @@ class DiskSourceFiles(SourceFiles):
     @contextmanager
     def extracted(self, archive: Path) -> Iterator[Path]:
         """See ``SourceFiles.extracted``."""
+        if not archive.is_file():
+            raise InvalidProduct(f"{archive} does not exist or is not a file.")
         if not zipfile.is_zipfile(archive):
-            raise InvalidProduct("What was downloaded is not a zip archive.")
+            raise InvalidProduct(f"{archive.name} is not a zip archive.")
         with self.scratch() as folder:
             with zipfile.ZipFile(archive) as zf:
                 extract_all(zf, folder)

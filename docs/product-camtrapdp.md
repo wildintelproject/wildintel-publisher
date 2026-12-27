@@ -78,7 +78,7 @@ an absolute URL) instead has `filePath` values as paths *relative to the package
 itself* — e.g. `images/<file>.jpg`, resolving against a sibling `images/` folder next to
 `datapackage.json` (the same convention this project's own `camtrapdp-local.zip`
 generates — see this repository's own `examples/camtrapdp/basic/` for a working example you
-can point **Local Directory** at). Publishing in mirror mode picks either one up
+can give as a folder to the source step). Publishing in mirror mode picks either one up
 transparently — an absolute `http(s)://` URL is downloaded, anything else is copied
 straight from the local package.
 
@@ -162,7 +162,7 @@ alone, so re-running it never changes an id a second time.
 
 Rounding coordinates and replacing ids cannot be undone, so they are never done on your original package:
 
-- **Web app.** A Local Directory source is copied into the session first (the descriptor and the three tables; the images stay where they are), and
+- **Web app.** A folder or a zip given as the source is copied into the session first (the descriptor and the three tables; the images stay where they are), and
   everything is done on that copy.
 - **Command line.** `product generate-metadata --work-dir <empty folder>` makes the copy for you: the descriptor and the three tables are copied, the
   images are *linked* (hard links, which take no space), and the options and `metadata.json` apply there. `--input-dir` is left
@@ -212,7 +212,24 @@ package is prepared. These are the things the schema does not say, and that make
 | With `--check-urls`: a sample of the public addresses (`--sample`, 20 by default, spread over the table) that cannot be reached, do not answer `200`, answer something that is not an image or a video (a web page), or are served as another type than `fileMediatype` | Error, or warning for the type | It goes to the network, so it is asked for. A `HEAD` is sent, and the first byte if the server does not answer to it. |
 
 Use `--public-urls` once the images are hosted (see [5.1](#51-where-each-image-went-media_manifestjson)): before that, the addresses are still the temporary ones of Trapper.
-In the wizard, the same checks are available through the API; they are advice and do not block the publication.
+In the web app these are the checks of the second part of the source step, with the same three levels as for the other products:
+**Skip** does not run the check, **Warn** shows what it finds and lets you go on, and **Must pass** does not let you continue
+while it fails. They are grouped by what they look at, and start at the level of their severity above: an error is *Must pass*
+and a warning is *Warn*, except the public address of the images, which starts as *Warn* because it only matters for GBIF and the
+step comes before you choose where to publish; the two that ask the network start as *Skip*.
+
+| Check | Starts as | Findings it groups |
+|---|---|---|
+| No identifier is given twice | Must pass | repeated identifier |
+| Every deployment that is referred to exists | Must pass | unknown `deploymentID` |
+| Every media that is referred to exists | Must pass | unknown `mediaID` |
+| The images have a license | Must pass | no license with scope `media` |
+| The data have a license | Warn | no license with scope `data` |
+| Public images have a public address | Warn | not an `http(s)` address; signed address |
+| Public images say their type | Warn | no `fileMediatype` |
+| Machine observations say how sure it was and which model | Warn | no `classificationProbability`; no `classifiedBy` |
+| The addresses of the images answer | Skip | cannot be reached; not `200`; not an image or a video |
+| The addresses are served as their type says | Skip | another type than `fileMediatype` |
 
 ---
 
