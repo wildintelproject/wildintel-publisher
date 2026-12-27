@@ -1663,13 +1663,52 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-choose-where-it-comes-from" class="md-nav__link">
+  <a href="#2-select-the-package-and-check-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Choose where it comes from
+        2. Select the package and check it
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="2. Select the package and check it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-select-the-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Select the package
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-choose-the-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Choose the checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Results
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2167,13 +2206,52 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-choose-where-it-comes-from" class="md-nav__link">
+  <a href="#2-select-the-package-and-check-it" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Choose where it comes from
+        2. Select the package and check it
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="2. Select the package and check it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-select-the-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Select the package
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-choose-the-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Choose the checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Results
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2324,30 +2402,59 @@ Nothing is published until the very last button of the last step.</p>
 <h2 id="1-choose-what-to-publish">1. Choose what to publish</h2>
 <p>On the wizard's first screen, pick <strong>Camtrap DP</strong>.</p>
 <p><img alt="Choosing the Camtrap DP product type" src="../img/web/camtrapdp-product-type.png" /></p>
-<h2 id="2-choose-where-it-comes-from">2. Choose where it comes from</h2>
-<p>The <strong>Source</strong> step offers four ways to get a package:</p>
-<p><img alt="The four sources of a Camtrap DP package" src="../img/web/camtrapdp-source.png" /></p>
+<h2 id="2-select-the-package-and-check-it">2. Select the package and check it</h2>
+<p>The <strong>Source</strong> step offers three ways to get a package:</p>
+<p><img alt="The three sources of a Camtrap DP package" src="../img/web/camtrapdp-source.png" /></p>
 <ul>
-<li><strong>Local Directory</strong> — a package already on this machine. Type its folder in the <em>Directory</em> field, or press <strong>Browse…</strong>.</li>
-<li><strong>Trapper Instance</strong> — fetch the package from a Trapper classification project. Connect with the <em>Trapper URL</em>, your
+<li><strong>Folder, zip or URL</strong>: a package that is already available, as a folder or a zip file on this computer, or as the address of
+  a zip. It is read and checked in the three parts described below.</li>
+<li><strong>Trapper Instance</strong>: fetch the package from a Trapper classification project. Connect with the <em>Trapper URL</em>, your
   <em>Username</em> and <em>Password</em>; then choose the <em>Research project</em>, the <em>Classification project</em> and, optionally, one
   <em>Deployment</em>. <strong>Include events</strong> (on by default) also generates the event-level observations, and needs the sequences of the
   project to have been generated.</li>
-<li><strong>Agouti Project</strong> — fetch the export of an Agouti project. Give the <em>Agouti API URL</em> and the <em>API key</em> (the saved key is
+<li><strong>Agouti Project</strong>: fetch the export of an Agouti project. Give the <em>Agouti API URL</em> and the <em>API key</em> (the saved key is
   reused if you leave it blank), press <strong>Connect</strong> and choose the <em>Project</em>. The whole project is exported, because Agouti's
   exports cannot be limited to a deployment; preparing it may take minutes or hours, and if you close the app the same export is
   picked up when you resume.</li>
-<li><strong>Public URL</strong> — an already-published Camtrap DP zip. It is downloaded and validated against the official schema on the way
-  in, and the same address can then be reused as GBIF's archive URL, since it is already confirmed public.</li>
 </ul>
-<p>For a Local Directory, the app reads the package as soon as you type its folder: a green card with the title and version of the
-package says it is valid, and a red one says what is wrong. <strong>Next</strong> goes on once it is valid.</p>
-<p><img alt="A Local Directory read as a valid package" src="../img/web/camtrapdp-source-local.png" /></p>
+<p>A package from a folder, a zip or an address goes through three parts, the same as for an
+<a href="../guide-web-yolo/#2-select-the-dataset-and-check-it">AI Dataset</a>: select the package, choose the checks, and read the results.
+A package fetched from Trapper or Agouti goes straight on to the metadata, without the checks.</p>
+<h3 id="21-select-the-package">2.1 Select the package</h3>
+<p>Give the package in the dashed box: <strong>Select folder</strong> for a folder, <strong>Select file</strong> for a zip, or give the address of a zip under
+<em>Import from a direct URL</em> and press <strong>Import</strong>. The package is read as soon as it is chosen. It needs <code>datapackage.json</code> and its
+three tables (<code>deployments.csv</code>, <code>media.csv</code> and <code>observations.csv</code>), in the folder or at the root of the zip (or inside the only
+folder the zip holds); the images are not copied, they stay where <code>media.csv</code> says they are. An address must serve the zip
+itself, not a web page, and it is validated against the official schema on the way in; the same address can then be reused as
+GBIF's archive URL, since it is already confirmed public.</p>
+<p>If the package is not valid, the reason is shown in red under the field. When it is read, the message <em>Package read. Go on to
+describe it.</em> appears and <strong>Continue</strong> is enabled.</p>
+<p><img alt="A folder read as a valid package" src="../img/web/camtrapdp-source-local.png" /></p>
 <div class="admonition note">
 <p class="admonition-title">The source is never modified</p>
-<p>Your package is never modified: a Local Directory is copied into the session (the four tables; the images stay where they
+<p>Your package is never modified: a folder or a zip is copied into the session (the four tables; the images stay where they
 are) and everything is done on that copy. See <a href="../product-camtrapdp/#the-original-is-never-changed">the original is never changed</a>.</p>
 </div>
+<h3 id="22-choose-the-checks">2.2 Choose the checks</h3>
+<p>Ten checks look over the package before you describe it, and say where it contradicts itself or would not be accepted by
+GBIF. For each one you choose how strict it is, as for an AI Dataset:</p>
+<ul>
+<li><strong>Skip</strong> does not run the check. It is the default of the two that ask the network, which are slow.</li>
+<li><strong>Warn</strong> shows the problems and lets you go on.</li>
+<li><strong>Must pass</strong> does not let you continue while the check fails. It is the default of the checks that find an identifier given
+  twice, a deployment or a media that is referred to and does not exist, and images with no license.</li>
+</ul>
+<p>What each check means, and which ones are the default of which level, is in
+<a href="../product-camtrapdp/#4-validation">Validation</a>. The checks that ask the network take a sample of the addresses of the images
+(20 by default) and look that each answers with an image or a video.</p>
+<p><img alt="Choosing the checks" src="../img/web/camtrapdp-source-checks.png" /></p>
+<h3 id="23-results">2.3 Results</h3>
+<p><strong>Run checks</strong> runs the ones that are not skipped, and the results appear in a table with how each one went and, for a failed
+one, how many kinds of problem it found. Open a failed one to see what fails and where. A failed check set to <strong>Must pass</strong> is
+shown in red and blocks <strong>Continue</strong>; one set to <strong>Warn</strong> is shown in amber and does not. In the example, the images are
+referred to by a path on this computer and not by a public address; since that check only warns, you can go on, but GBIF would
+not be able to show them. <strong>Run again</strong> repeats the checks after you correct the source.</p>
+<p><img alt="The results of the checks" src="../img/web/camtrapdp-source-results.png" /></p>
 <h2 id="3-describe-the-package">3. Describe the package</h2>
 <p>The <strong>Metadata</strong> step has up to three numbered parts, one after the other.</p>
 <h3 id="31-what-are-you-publishing">3.1 What are you publishing?</h3>

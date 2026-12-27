@@ -2519,7 +2519,7 @@ an absolute URL) instead has <code>filePath</code> values as paths <em>relative 
 itself</em> — e.g. <code>images/&lt;file&gt;.jpg</code>, resolving against a sibling <code>images/</code> folder next to
 <code>datapackage.json</code> (the same convention this project's own <code>camtrapdp-local.zip</code>
 generates — see this repository's own <code>examples/camtrapdp/basic/</code> for a working example you
-can point <strong>Local Directory</strong> at). Publishing in mirror mode picks either one up
+can give as a folder to the source step). Publishing in mirror mode picks either one up
 transparently — an absolute <code>http(s)://</code> URL is downloaded, anything else is copied
 straight from the local package.</p>
 <hr />
@@ -2601,7 +2601,7 @@ alone, so re-running it never changes an id a second time.</p>
 <h4 id="the-original-is-never-changed">The original is never changed</h4>
 <p>Rounding coordinates and replacing ids cannot be undone, so they are never done on your original package:</p>
 <ul>
-<li><strong>Web app.</strong> A Local Directory source is copied into the session first (the descriptor and the three tables; the images stay where they are), and
+<li><strong>Web app.</strong> A folder or a zip given as the source is copied into the session first (the descriptor and the three tables; the images stay where they are), and
   everything is done on that copy.</li>
 <li><strong>Command line.</strong> <code>product generate-metadata --work-dir &lt;empty folder&gt;</code> makes the copy for you: the descriptor and the three tables are copied, the
   images are <em>linked</em> (hard links, which take no space), and the options and <code>metadata.json</code> apply there. <code>--input-dir</code> is left
@@ -2682,7 +2682,72 @@ package is prepared. These are the things the schema does not say, and that make
 </tbody>
 </table>
 <p>Use <code>--public-urls</code> once the images are hosted (see <a href="#51-where-each-image-went-media_manifestjson">5.1</a>): before that, the addresses are still the temporary ones of Trapper.
-In the wizard, the same checks are available through the API; they are advice and do not block the publication.</p>
+In the web app these are the checks of the second part of the source step, with the same three levels as for the other products:
+<strong>Skip</strong> does not run the check, <strong>Warn</strong> shows what it finds and lets you go on, and <strong>Must pass</strong> does not let you continue
+while it fails. They are grouped by what they look at, and start at the level of their severity above: an error is <em>Must pass</em>
+and a warning is <em>Warn</em>, except the public address of the images, which starts as <em>Warn</em> because it only matters for GBIF and the
+step comes before you choose where to publish; the two that ask the network start as <em>Skip</em>.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Starts as</th>
+<th>Findings it groups</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No identifier is given twice</td>
+<td>Must pass</td>
+<td>repeated identifier</td>
+</tr>
+<tr>
+<td>Every deployment that is referred to exists</td>
+<td>Must pass</td>
+<td>unknown <code>deploymentID</code></td>
+</tr>
+<tr>
+<td>Every media that is referred to exists</td>
+<td>Must pass</td>
+<td>unknown <code>mediaID</code></td>
+</tr>
+<tr>
+<td>The images have a license</td>
+<td>Must pass</td>
+<td>no license with scope <code>media</code></td>
+</tr>
+<tr>
+<td>The data have a license</td>
+<td>Warn</td>
+<td>no license with scope <code>data</code></td>
+</tr>
+<tr>
+<td>Public images have a public address</td>
+<td>Warn</td>
+<td>not an <code>http(s)</code> address; signed address</td>
+</tr>
+<tr>
+<td>Public images say their type</td>
+<td>Warn</td>
+<td>no <code>fileMediatype</code></td>
+</tr>
+<tr>
+<td>Machine observations say how sure it was and which model</td>
+<td>Warn</td>
+<td>no <code>classificationProbability</code>; no <code>classifiedBy</code></td>
+</tr>
+<tr>
+<td>The addresses of the images answer</td>
+<td>Skip</td>
+<td>cannot be reached; not <code>200</code>; not an image or a video</td>
+</tr>
+<tr>
+<td>The addresses are served as their type says</td>
+<td>Skip</td>
+<td>another type than <code>fileMediatype</code></td>
+</tr>
+</tbody>
+</table>
 <hr />
 <h2 id="5-what-gets-published">5. What gets published</h2>
 <p>The public images and videos — whatever <code>media.csv</code> still lists after private media is filtered out — are part of what gets
