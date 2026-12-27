@@ -1384,6 +1384,44 @@ describe('WizardPage Camtrap DP archive flow', () => {
     expect(mockedApi.resolveLocalSource).not.toHaveBeenCalled() // an address is fetched, not copied
   })
 
+  it('says so when a fetch ends without a folder, instead of asking for ever', async () => {
+    mockedApi.camtrapdpFetchArchiveStart.mockResolvedValue({ task_id: 'fetch-task-5' })
+    mockedApi.camtrapdpFetchArchiveStatus.mockResolvedValue({ status: 'done', path: null, error: null })
+    render(<WizardPage />)
+    await chooseProduct(/camtrap dp/i)
+    await importCamtrapDPAddress('https://example.org/camtrapdp.zip')
+
+    expect(await screen.findByText('The fetch failed.')).toBeInTheDocument()
+    expect(mockedApi.camtrapdpFetchArchiveStatus).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: /^next$/i })).toBeDisabled()
+  })
+
+  it('shows the address again after going back, and keeps it for GBIF when it is read again', async () => {
+    const address = 'https://example.org/camtrapdp-remote.zip'
+    mockedApi.camtrapdpFetchArchiveStart.mockResolvedValue({ task_id: 'fetch-task-4' })
+    mockedApi.camtrapdpFetchArchiveStatus.mockResolvedValue({ status: 'done', path: '/home/user/wildintel-publisher/camtrapdp-archive/camtrapdp-remote', error: null })
+    mockedApi.generateProductMetadata.mockResolvedValue({ title: 'My Camtrap DP', description: 'A remote package.', version: '1.0', authors: [{ name: 'Alice', affiliation: '' }] })
+    render(<WizardPage />)
+    await chooseProduct(/camtrap dp/i)
+    await importCamtrapDPAddress(address)
+    await screen.findByText(/Package read/)
+    await userEvent.click(screen.getByRole('button', { name: /^next$/i }))
+    await answerNewDataset()
+
+    await userEvent.click(screen.getAllByRole('button', { name: /^back$/i })[0])
+    // What the box shows is what was given, not the folder the zip was extracted in.
+    expect(await screen.findByLabelText('Import from a URL')).toHaveValue(address)
+    mockedApi.camtrapdpFetchArchiveStart.mockClear()
+    vi.useFakeTimers()
+    fireEvent.click(screen.getByRole('button', { name: 'Read' }))
+    await vi.advanceTimersByTimeAsync(2000)
+    vi.useRealTimers()
+    await screen.findByText(/Package read/)
+    // It was fetched again as an address, and not read as a folder of this computer.
+    expect(mockedApi.camtrapdpFetchArchiveStart).toHaveBeenCalledWith(address)
+    expect(mockedApi.resolveLocalSource).not.toHaveBeenCalled()
+  })
+
   it('shows an error and stays on the source step if the fetch fails', async () => {
     mockedApi.camtrapdpFetchArchiveStart.mockResolvedValue({ task_id: 'fetch-task-2' })
     mockedApi.camtrapdpFetchArchiveStatus.mockResolvedValue({

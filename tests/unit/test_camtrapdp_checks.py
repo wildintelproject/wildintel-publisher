@@ -186,3 +186,19 @@ def test_the_source_checks_answer_one_by_one_and_ask_the_network_only_for_its_ow
     broken = write_package(tmp_path / "q", [media_row(2, "png")])
     failed = {a["check"]: a for a in use_cases.run_source_checks("camtrapdp", broken, ["addresses_answer", "addresses_type"])}
     assert failed["addresses_answer"]["ok"] is False and "did not answer 200" in failed["addresses_answer"]["failures"][0]
+
+
+def test_every_finding_the_checks_can_give_belongs_to_one_of_the_source_checks():
+    """A finding whose code is in no group would be left out of every answer, and a check set to Must pass would let a package through."""
+    import inspect
+    import re
+
+    from wildintel_publisher.modules.products.domain import camtrapdp_checks as module
+
+    grouped = set().union(*(set(check[4]) for check in module.SOURCE_CHECKS.values()))
+    source = inspect.getsource(module.check_package) + inspect.getsource(module.check_answers)
+    # Every quoted word with a hyphen in the two functions is a code: they give them as literals or from a table. (`unreachable` has no
+    # hyphen, and is not found, but it is in the table the others are in.)
+    literal = set(re.findall(r'"([a-z]+(?:-[a-z]+)+)"', source))
+    assert literal, "the codes were not found: the pattern needs to follow the way the checks give them"
+    assert literal <= grouped, f"findings in no source check: {sorted(literal - grouped)}"

@@ -36,7 +36,7 @@ async function resolveSoftware(path: string, sessionTaskId?: string) {
       await pause(1500)
       const status = await api.softwareCloneStatus(task_id)
       if (status.status === 'done' && status.path) return { status: 'valid' as const, workingDir: status.path, sourceDir: source, taskId: task_id, error: null }
-      if (status.status === 'error') return { status: 'invalid' as const, workingDir: null, sourceDir: source, taskId: task_id, error: status.error ?? 'The clone failed.' }
+      if (status.status === 'error' || status.status === 'done') return { status: 'invalid' as const, workingDir: null, sourceDir: source, taskId: task_id, error: status.error ?? 'The clone failed.' }
     }
   } catch (e) {
     return { status: 'invalid' as const, workingDir: null, sourceDir: source, taskId: sessionTaskId ?? '', error: e instanceof Error ? e.message : 'Could not start the clone.' }
@@ -47,17 +47,19 @@ async function resolveSoftware(path: string, sessionTaskId?: string) {
 async function resolveCamtrapDP(path: string, sessionTaskId?: string) {
   if (!isAddress(path)) return api.resolveLocalSource(path, sessionTaskId)
   const source = path.trim()
+  // The task that was started, which is the session of the source, is kept even if asking how it goes fails.
+  let taskId = sessionTaskId ?? ''
   try {
-    const { task_id } = await api.camtrapdpFetchArchiveStart(source)
+    taskId = (await api.camtrapdpFetchArchiveStart(source)).task_id
     for (;;) {
       await pause(1500)
-      const status = await api.camtrapdpFetchArchiveStatus(task_id)
+      const status = await api.camtrapdpFetchArchiveStatus(taskId)
       // What the wizard keeps as the place of the package is the folder the zip was extracted in, as for a fetch of any address.
-      if (status.status === 'done' && status.path) return { status: 'valid' as const, workingDir: status.path, sourceDir: status.path, taskId: task_id, error: null }
-      if (status.status === 'error') return { status: 'invalid' as const, workingDir: null, sourceDir: source, taskId: task_id, error: status.error ?? 'The fetch failed.' }
+      if (status.status === 'done' && status.path) return { status: 'valid' as const, workingDir: status.path, sourceDir: status.path, taskId, error: null }
+      if (status.status === 'error' || status.status === 'done') return { status: 'invalid' as const, workingDir: null, sourceDir: source, taskId, error: status.error ?? 'The fetch failed.' }
     }
   } catch (e) {
-    return { status: 'invalid' as const, workingDir: null, sourceDir: source, taskId: sessionTaskId ?? '', error: e instanceof Error ? e.message : 'Could not start the fetch.' }
+    return { status: 'invalid' as const, workingDir: null, sourceDir: source, taskId, error: e instanceof Error ? e.message : 'The fetch failed.' }
   }
 }
 

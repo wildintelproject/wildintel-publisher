@@ -133,15 +133,16 @@ class CamtrapSourceUseCases(CamtrapSourceService):
         output_dir = self._sessions.session_dir(task_id) / "source"
         fetch = self._locals.fetch_record({"path": path}, output_dir)
         try:
-            source = Path(path).expanduser()
+            # What was typed may have spaces around it, or start with ~.
+            source = Path(path.strip()).expanduser()
             # A zip on this computer is taken as the one at an address is, and anything else is a folder.
             if source.suffix.lower() == ".zip" and not self._files.is_directory(source):
                 working_dir = self.copy_local_zip(source, output_dir)
             else:
-                working_dir = self.copy_local_source(Path(path), output_dir, use_hash_subdir=False)
+                working_dir = self.copy_local_source(source, output_dir, use_hash_subdir=False)
             fetch["input_dir"] = str(working_dir)
             self._locals.record(task_id, fetch, "done")
-            return {"status": "valid", "workingDir": str(working_dir), "sourceDir": path, "taskId": task_id, "error": None}
+            return {"status": "valid", "workingDir": str(working_dir), "sourceDir": str(source), "taskId": task_id, "error": None}
         except Exception as exc:
             self._locals.record(task_id, fetch, "error", str(exc))
             return {"status": "invalid", "workingDir": None, "sourceDir": path, "taskId": task_id, "error": str(exc)}

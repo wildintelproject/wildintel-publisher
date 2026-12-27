@@ -6,6 +6,7 @@ local-directory Camtrap DP source)."""
 import csv
 import hashlib
 import json
+import shutil
 import zipfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -301,4 +302,21 @@ def test_resolve_local_source_says_when_a_zip_is_not_one(tmp_path):
     not_a_zip = tmp_path / "package.zip"
     not_a_zip.write_text("this is not a zip", encoding="utf-8")
     answer = wiring.build_camtrap_source().resolve_local_source(str(not_a_zip), task_id=None)
-    assert answer["status"] == "invalid" and answer["workingDir"] is None and "zip" in answer["error"]
+    assert answer["status"] == "invalid" and answer["workingDir"] is None and answer["error"] == "package.zip is not a zip archive."
+
+
+def test_resolve_local_source_says_when_a_zip_is_not_there_and_does_not_speak_of_a_download(tmp_path):
+    answer = wiring.build_camtrap_source().resolve_local_source(str(tmp_path / "gone.zip"), task_id=None)
+    assert answer["status"] == "invalid" and "does not exist" in answer["error"] and "downloaded" not in answer["error"]
+
+
+def test_resolve_local_source_takes_a_folder_that_starts_with_a_tilde_and_one_typed_with_spaces(camtrapdp_dir, tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    package = camtrapdp_dir()
+    home_copy = tmp_path / "my-package"
+    shutil.copytree(package, home_copy)
+    source = wiring.build_camtrap_source()
+    for typed in ("~/my-package", f"  {home_copy}  "):
+        answer = source.resolve_local_source(typed, task_id=None)
+        assert answer["status"] == "valid", answer["error"]
+        assert answer["sourceDir"] == str(home_copy)  # the one the images are looked for in, as it is on disk

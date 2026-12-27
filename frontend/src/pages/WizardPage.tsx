@@ -1936,7 +1936,8 @@ export default function WizardPage({ resumeSession, fromRecord, onFinish, onBack
                 onSelectionChange={(selection) => { setSourceType('local'); setLocalSelection(selection) }}
                 onContinue={handleNext}
                 onBack={() => { setSourceType(null); setLocalSelection(null) }}
-                initialPath={localSelection?.sourcePath ?? (resumeSession?.source_type === 'local' ? String(sessionFetch(resumeSession)?.params.path ?? '') : undefined)}
+                // What was given, which for the address of a zip is the address and not the folder it was extracted in: read again, it is the address that GBIF can use.
+                initialPath={localSelection?.address ?? localSelection?.sourcePath ?? (resumeSession?.source_type === 'local' ? String(sessionFetch(resumeSession)?.params.path ?? '') : undefined)}
                 initialSessionTaskId={localSelection?.sessionTaskId ?? (resumeSession?.source_type === 'local' ? resumeSession.task_id : undefined)}
               />
             </div>
