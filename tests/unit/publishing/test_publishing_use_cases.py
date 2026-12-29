@@ -56,6 +56,27 @@ def test_each_repository_is_uploaded_again_once_it_cites_the_others():
     assert [repo for repo, _ in actions(world, "upload")] == ["zenodo", "hfh", "hfh"]
 
 
+def test_a_second_upload_that_failed_after_crossing_is_done_again_on_resume():
+    world = World()
+    upload, uploads = world.zenodo.upload, []
+
+    def failing_the_second_time(build_dir, **options):
+        uploads.append(build_dir)
+        if len(uploads) == 2:
+            raise RuntimeError("the network is gone")
+        return upload(build_dir, **options)
+
+    world.zenodo.upload = failing_the_second_time
+    task_id = publish(world, repos(ZENODO, B2SHARE))
+    assert world.publishing.status(task_id)["status"] == "error"
+    assert actions(world, "release") == []
+
+    resume(world, task_id, repos(ZENODO, B2SHARE))
+
+    assert world.publishing.status(task_id)["status"] == "done"
+    assert len(uploads) == 3
+
+
 @pytest.mark.parametrize("product_type, primary", [("yolo", "zenodo"), ("camtrapdp", None)])
 def test_the_primary_doi_is_zenodos_without_being_told_except_for_a_camtrap_dp(product_type, primary):
     world = World(product_type)
