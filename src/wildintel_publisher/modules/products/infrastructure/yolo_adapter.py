@@ -312,6 +312,24 @@ def _orcid_warnings(directory: Path) -> list[str]:
     return warnings
 
 
+def _section_warnings(directory: Path) -> list[str]:
+    """Warnings about the documentation sections of data.yaml that are left out because something in them is not valid.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        One text for each section.
+    """
+    wrong: dict[str, list[str]] = {}
+    for problem in documentation.problems(_load_data_yaml(directory)):
+        wrong.setdefault(problem.split(":", 1)[0].split(".", 1)[0], []).append(problem)
+    return [
+        f"The {section} section of data.yaml is left out of what is published, all of it: {'; '.join(found)}."
+        for section, found in wrong.items()
+    ]
+
+
 def source_conflicts(directory: Path) -> list[str]:
     """Warnings about what is not published where or as it was found.
 
@@ -336,6 +354,7 @@ def source_conflicts(directory: Path) -> list[str]:
                 f"{ADDITIONAL_INFO_DIRNAME}/{ADDITIONAL_INFO_DIRNAME}/."
             )
     warnings.extend(_orcid_warnings(directory))
+    warnings.extend(_section_warnings(directory))
     if outside := _outside_splits(root):
         warnings.append(
             f"{', '.join(outside)} will not be published: only the train, val and test folders of "
