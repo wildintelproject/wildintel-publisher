@@ -50,3 +50,11 @@ describe('the authors of a software', () => {
     expect(updatesOfForm({ ...form, authors: [...form.authors, blank] }).authors).toEqual([expect.objectContaining({ name: 'Jane' })])
   })
 })
+
+describe('contacts', () => {
+  it('keeps every contact through the form', () => {
+    const contact = [{ name: 'Ana Ruiz' }, { name: 'WildINTEL team' }]
+
+    expect(updatesOfForm(formOfSummary({ contact } as never)).contact).toEqual(contact)
+  })
+})

@@ -76,7 +76,7 @@ export function formOfSummary(summary: DatapackageSummary): SoftwareForm {
     continuous_integration: summary.continuous_integration ?? '', installation: summary.installation ?? '', usage: summary.usage ?? '',
     contributing: summary.contributing ?? '', release_notes: summary.release_notes ?? '',
     authors: (summary.authors?.length ? summary.authors : [{ name: '' }]).map((a) => ({ name: a.name ?? '', given_names: a.given_names ?? '', family_names: a.family_names ?? '', affiliation: a.affiliation ?? '', orcid: a.orcid ?? '', ror: a.ror ?? '' })),
-    contact: summary.contact?.[0]?.name ?? '',
+    contact: (summary.contact ?? []).map((c) => c.name).join('\n'),
     contributors: (summary.contributors ?? []).map((c) => ({ name: c.name, type: c.type, affiliation: c.affiliation ?? '', orcid: c.orcid ?? '' })),
     grants: (summary.grants ?? []).map((g) => ({ funder_doi: g.funder_doi ?? '', code: g.code ?? '', funder: g.funder ?? '', title: g.title ?? '' })),
     references: (summary.references ?? []).map((r) => ({ citation: r.citation ?? '', doi: r.doi ?? '' })),
@@ -98,7 +98,7 @@ export function updatesOfForm(form: SoftwareForm) {
     build_instructions: text(form.build_instructions), continuous_integration: text(form.continuous_integration),
     installation: text(form.installation), usage: text(form.usage), contributing: text(form.contributing), release_notes: text(form.release_notes),
     authors: form.authors.filter((a) => !authorIsBlank(a)).map(withoutBlankOrcid),
-    contact: text(form.contact) ? [{ name: text(form.contact) }] : [],
+    contact: lines(form.contact).map((name) => ({ name })),
     contributors: form.contributors.filter((c) => c.name.trim()).map((c) => ({
       name: c.name.trim(), type: c.type, ...(c.affiliation?.trim() ? { affiliation: c.affiliation.trim() } : {}), ...(c.orcid?.trim() ? { orcid: c.orcid.trim() } : {}),
     })),
@@ -128,6 +128,6 @@ export function softwareSectionFilled(form: SoftwareForm, section: number): numb
   if (section === 0) return count(form.keywords, form.language, form.programming_languages, form.operating_systems, form.requirements, form.documentation_url, form.issue_tracker, form.development_status,
     form.runtime_platform, form.application_category, form.hardware, form.build_instructions, form.continuous_integration,
     form.installation, form.usage, form.contributing, form.release_notes)
-  if (section === 1) return count(form.contact) + form.contributors.length
+  if (section === 1) return lines(form.contact).length + form.contributors.length
   return form.grants.length + form.references.length + form.related_works.length
 }
