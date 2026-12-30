@@ -68,7 +68,7 @@ from pydantic import (
 )
 from pydantic_core import ErrorDetails
 
-from wildintel_publisher.modules.products.infrastructure.card_yaml import load_card_yaml
+from wildintel_publisher.modules.products.infrastructure.card_yaml import refuse_credentials, load_card_yaml
 from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.shared.keywords import normalize_keywords
 from wildintel_publisher.shared.orcid import normalize_orcid
@@ -1229,6 +1229,7 @@ def check_dataset(directory: Path) -> list[str]:
     Raises:
         InvalidProduct: it cannot be published.
     """
+    refuse_credentials(_data_yaml_path(directory))
     config = parse_data_yaml(directory)
     root = dataset_root(directory)
     refuse_links_out(root)

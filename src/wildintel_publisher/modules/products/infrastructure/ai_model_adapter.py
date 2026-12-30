@@ -14,7 +14,7 @@ from typing import Any, Optional
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from wildintel_publisher.modules.products.infrastructure.card_yaml import load_card_yaml, spdx_identifier
+from wildintel_publisher.modules.products.infrastructure.card_yaml import load_card_yaml, refuse_credentials, spdx_identifier
 from wildintel_publisher.shared import output
 from wildintel_publisher.shared.keywords import normalize_keywords
 from wildintel_publisher.shared.language import normalize_language
@@ -307,6 +307,7 @@ class AIModelAdapter(ProductAdapter):
     def validate(self, input_dir: Path) -> None:
         """See ``ProductAdapter.validate``."""
         refuse_links_out(input_dir)
+        refuse_credentials(input_dir / MODEL_YAML_FILENAME)
         read_model_card(input_dir)
         weights = input_dir / WEIGHTS_DIRNAME
         if not weights.is_dir() or not any(p.is_file() and not is_hidden(p, input_dir) for p in weights.rglob("*")):

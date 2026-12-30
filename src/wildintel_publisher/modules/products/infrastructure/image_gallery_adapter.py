@@ -16,7 +16,7 @@ from typing import Optional
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from wildintel_publisher.modules.products.infrastructure.card_yaml import load_card_yaml, spdx_identifier
+from wildintel_publisher.modules.products.infrastructure.card_yaml import load_card_yaml, refuse_credentials, spdx_identifier
 from wildintel_publisher.shared import output
 from wildintel_publisher.modules.products.domain.hub import hub_license
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
@@ -272,6 +272,7 @@ class ImageGalleryAdapter(ProductAdapter):
     def validate(self, input_dir: Path) -> None:
         """See ``ProductAdapter.validate``."""
         refuse_links_out(input_dir)
+        refuse_credentials(input_dir / GALLERY_YAML_FILENAME, input_dir / documentation.CATALOG_INPUT_FILENAME)
         read_gallery_card(input_dir)
         self._read_catalog(input_dir)
         if not gallery_images(input_dir):
