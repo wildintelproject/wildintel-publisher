@@ -130,8 +130,9 @@ def _fetch_tag(repo_dir: Path, tag: str, timeout: int) -> Optional[str]:
     try:
         subprocess.run(
             ["git", "fetch", "--depth", "1", "origin", f"refs/tags/{tag}:refs/tags/{tag}"],
-            # In English: what it says is read.
-            cwd=repo_dir, check=True, capture_output=True, text=True, timeout=timeout, env={**_environment(), "LC_ALL": "C"},
+            # In English: what it says is read. An empty GIT_ASKPASS stops git opening a password dialog nobody may answer.
+            cwd=repo_dir, check=True, capture_output=True, text=True, timeout=timeout,
+            env={**_environment(), "LC_ALL": "C", "GIT_ASKPASS": ""},
         )
     except subprocess.CalledProcessError as exc:
         said = (exc.stderr or "").strip()
@@ -161,11 +162,11 @@ def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAUL
     remote = _has_origin(repo_dir, timeout)
     unanswered = None
     for candidate in (version, f"v{version}"):
-        failure = _fetch_tag(repo_dir, candidate, timeout) if remote else None
-        # A repository that was given as a folder may have the tag itself.
+        # A clone holds every tag already, and a folder may have it itself: the remote is asked only for one that is not here.
         if not _has_local_tag(repo_dir, candidate, timeout):
-            unanswered = unanswered or failure
-            continue
+            unanswered = unanswered or (_fetch_tag(repo_dir, candidate, timeout) if remote else None)
+            if not _has_local_tag(repo_dir, candidate, timeout):
+                continue
         try:
             # By its full name: a branch may be called the same, and would win.
             subprocess.run(
