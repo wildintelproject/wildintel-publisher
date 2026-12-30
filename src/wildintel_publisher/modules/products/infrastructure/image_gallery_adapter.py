@@ -153,6 +153,25 @@ def shard_large_folders(export_dir: Path, *, max_files: int = MAX_FILES_PER_FOLD
     return sharded
 
 
+def refuse_links_out(directory: Path) -> None:
+    """A link is followed when a gallery is published, so one may only point inside what is published.
+
+    Args:
+        directory: The folder of the gallery.
+
+    Raises:
+        InvalidProduct: a link points anywhere else, as at a private file of this computer.
+    """
+    root = images_root(directory)
+    files = [directory / name for name in (GALLERY_YAML_FILENAME, documentation.CATALOG_INPUT_FILENAME)]
+    allowed = [root.resolve(), *(path.resolve() for path in files if not path.is_symlink())]
+    for path in (*files, root, *root.rglob("*")):
+        if path.is_symlink() and not any(path.resolve().is_relative_to(a) for a in allowed):
+            raise InvalidProduct(
+                f"{path.relative_to(directory)} is a link to something that is not published: put the file itself there.",
+            )
+
+
 def _published_files(directory: Path) -> list[tuple[Path, str]]:
     """The files of a gallery that are published, each with its name in the publication.
 
@@ -222,6 +241,7 @@ class ImageGalleryAdapter(ProductAdapter):
 
     def validate(self, input_dir: Path) -> None:
         """See ``ProductAdapter.validate``."""
+        refuse_links_out(input_dir)
         read_gallery_card(input_dir)
         self._read_catalog(input_dir)
         if not gallery_images(input_dir):
