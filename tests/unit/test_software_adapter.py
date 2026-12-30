@@ -314,9 +314,9 @@ def test_bundle_local_zip_reads_input_dir_and_keeps_real_file_names(tmp_path):
 
 
 def test_bundle_local_zip_excludes_git_dir_and_metadata_json(tmp_path):
-    input_dir = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF)
-    (input_dir / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    input_dir = _init_real_git_repo(tmp_path / "repo")
     (input_dir / "metadata.json").write_text("{}", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=input_dir, check=True)
     output_dir = tmp_path / "output"
     output_dir.mkdir()
     zip_path = output_dir / "software-local.zip"
@@ -383,3 +383,48 @@ def test_the_metadata_json_kept_aside_is_the_one_of_the_release(tmp_path):
     kept = sorted(path.name for path in clone.glob("SOURCE_*metadata.json"))
     assert kept == ["SOURCE_metadata.json"]
     assert json.loads((clone / "SOURCE_metadata.json").read_text(encoding="utf-8")) == {"of": "the release"}
+
+
+def _zipped(root, tmp_path):
+    _adapter().bundle_local_zip(root, tmp_path, tmp_path / "software.zip", embed_images=True)
+    with zipfile.ZipFile(tmp_path / "software.zip") as zf:
+        return zf.namelist()
+
+
+def test_only_what_git_follows_is_published(tmp_path):
+    root = _init_real_git_repo(tmp_path / "repo")
+    subprocess.run(["git", "add", "."], cwd=root, check=True)
+    (root / ".env").write_text("TOKEN=secret", encoding="utf-8")
+    (root / "notes.txt").write_text("mine", encoding="utf-8")
+
+    assert _zipped(root, tmp_path) == ["CITATION.cff", "main.py"]
+    (tmp_path / "out_dir").mkdir()
+    _adapter().prepare(root, tmp_path / "out_dir", mirror=True, image_timeout=1)
+    assert not (tmp_path / "out_dir" / ".env").exists()
+
+
+def test_a_folder_with_no_git_history_leaves_its_secrets_out(tmp_path):
+    root = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF, with_git_dir=False)
+    (root / ".env").write_text("TOKEN=secret", encoding="utf-8")
+    (root / ".env.example").write_text("TOKEN=", encoding="utf-8")
+    (root / "sub").mkdir()
+    (root / "sub" / "server.key").write_text("key", encoding="utf-8")
+
+    assert _zipped(root, tmp_path) == [".env.example", "CITATION.cff", "main.py"]
+
+
+@pytest.mark.parametrize("target", ["outside.txt", "repo/.env"])
+def test_a_link_to_something_not_published_is_refused(tmp_path, target):
+    root = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF, with_git_dir=False)
+    (tmp_path / target).write_text("private", encoding="utf-8")
+    (root / "link.txt").symlink_to(tmp_path / target)
+
+    with pytest.raises(RuntimeError, match="not published"):
+        _zipped(root, tmp_path)
+
+
+def test_a_link_to_a_published_file_is_followed(tmp_path):
+    root = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF, with_git_dir=False)
+    (root / "link.py").symlink_to("main.py")
+
+    assert _zipped(root, tmp_path) == ["CITATION.cff", "link.py", "main.py"]

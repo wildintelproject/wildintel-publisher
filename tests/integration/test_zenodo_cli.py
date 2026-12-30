@@ -770,6 +770,7 @@ def test_zenodo_prepare_software_self_contained_mode_zips_the_original_repo_file
     the same original name (see SoftwareAdapter.bundle_local_zip)."""
     input_dir = _init_software_repo(tmp_path / "repo")
     (input_dir / "README.md").write_text("# my-app\n", encoding="utf-8")
+    subprocess.run(["git", "add", "README.md"], cwd=input_dir, check=True)
     generate = runner.invoke(app, [
         "product", "generate-metadata", "--input-dir", str(input_dir), "--product-type", "software",
     ])

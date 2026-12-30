@@ -4,10 +4,12 @@ There is no layout to expect, so a CITATION.cff at the root is required, and is 
 """
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
 import zipfile
+from fnmatch import fnmatch
 from html import escape
 from pathlib import Path
 from typing import Callable, Optional
@@ -81,6 +83,92 @@ def _has_tag(input_dir: Path, version: str) -> bool:
     except (OSError, subprocess.SubprocessError):
         return False
     return bool(result.stdout.strip())
+
+
+# What a folder with no git history never publishes: files that usually hold a password or a key.
+_SECRET_NAMES = (".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", ".netrc",
+                 ".git-credentials", ".npmrc", ".pypirc")
+_SECRET_EXAMPLES = (".example", ".sample", ".template")
+
+
+def _tracked_files(input_dir: Path) -> set[str]:
+    """The files git follows in a clone, those of its submodules too.
+
+    Args:
+        input_dir: The clone.
+
+    Returns:
+        Their paths from the root.
+
+    Raises:
+        InvalidProduct: git can't tell, so nothing can be said to be safe to publish.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(input_dir), "ls-files", "-z", "--recurse-submodules"], capture_output=True, check=True, timeout=60,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise InvalidProduct(f"git can't list the files of {input_dir}: {exc}") from exc
+    return {os.fsdecode(name) for name in result.stdout.split(b"\0") if name}
+
+
+def published_files(input_dir: Path) -> list[Path]:
+    """The files of a software application that are published.
+
+    From a source with git history, those git follows: what is ignored or was never added stays here. From one without it, all of
+    them but those that usually hold a secret. A link is followed, so it may only point at a file that is published too.
+
+    Args:
+        input_dir: The source.
+
+    Returns:
+        The files, sorted.
+
+    Raises:
+        InvalidProduct: a link points at something that is not published, or git can't list the files.
+    """
+    git = input_dir / GIT_DIRNAME
+    # A clone (.git/HEAD) or a worktree or submodule (a .git file); an empty .git folder has no history to ask.
+    tracked = _tracked_files(input_dir) if git.is_file() or (git / "HEAD").exists() else None
+    # A metadata.json of the project is renamed aside before publishing, so git does not know it under that name.
+    renamed = tracked is not None and product.METADATA_FILENAME in tracked
+    found: list[Path] = []
+    links: list[Path] = []
+    left_out: list[str] = []
+    for folder, folders, names in os.walk(input_dir):
+        folders[:] = [name for name in folders if name != GIT_DIRNAME]
+        for name in [*names, *(name for name in folders if (Path(folder) / name).is_symlink())]:
+            path = Path(folder) / name
+            relative = path.relative_to(input_dir).as_posix()
+            if relative in (GIT_DIRNAME, product.METADATA_FILENAME):
+                continue
+            if tracked is not None:
+                publish = relative in tracked or (renamed and re.fullmatch(r"SOURCE_(\d+_)?metadata\.json", relative) is not None)
+            else:
+                publish = not (any(fnmatch(name, pattern) for pattern in _SECRET_NAMES) and not name.endswith(_SECRET_EXAMPLES))
+            if not publish:
+                left_out.append(relative)
+            elif path.is_symlink():
+                links.append(path)
+            elif path.is_file():
+                found.append(path)
+    root = input_dir.resolve()
+    real = {path.resolve() for path in found}
+    for link in links:
+        target = link.resolve()
+        inside = {file for file in real if file == target or file.is_relative_to(target)} if target.is_relative_to(root) else set()
+        if not inside or (target.is_dir() and target in (root, *link.parent.resolve().parents, link.parent.resolve())):
+            raise InvalidProduct(
+                f"{link.relative_to(input_dir)} is a link to something that is not published: put the file itself there.",
+            )
+        if target.is_file():
+            found.append(link)
+        else:
+            found.extend(link / file.relative_to(target) for file in inside)
+    if left_out:
+        shown = ", ".join(sorted(left_out)[:10]) + ("…" if len(left_out) > 10 else "")
+        output.say(f"[yellow]⚠[/yellow] Not published ({len(left_out)}): {shown}")
+    return sorted(found)
 
 
 # The checks the source step of a software application offers.
@@ -262,31 +350,18 @@ class SoftwareAdapter(ProductAdapter):
             # write_readme), rather than pointing at a copy that doesn't
             # exist here.
             return
-        for entry in input_dir.iterdir():
-            if entry.name == GIT_DIRNAME:
-                continue
-            if entry.name == product.METADATA_FILENAME:
-                # This is generate_metadata_json's OWN metadata.json (never
-                # the product's own file — a genuinely foreign one already
-                # got renamed aside to SOURCE_metadata.json by
-                # product._preserve_foreign_metadata_json before this ever
-                # ran). It's pipeline bookkeeping, copied into output_dir
-                # separately and generically by each repo's own
-                # prepare_<repo>_export (product.copy_metadata_json) — not
-                # "the product's own files" this method is responsible for.
-                continue
-            destination = output_dir / entry.name
-            if entry.name in product.GENERATED_FILENAMES:
-                # The repo's own README.md/LICENSE/CITATION.cff would
-                # otherwise be silently overwritten by prepare_<repo>_export's
-                # generated citation-focused versions of those same
-                # filenames — keep the project's own copy under a SOURCE_
-                # prefix instead of losing it.
-                destination = output_dir / f"SOURCE_{entry.name}"
-            if entry.is_dir():
-                shutil.copytree(entry, destination, dirs_exist_ok=True)
-            else:
-                shutil.copy2(entry, destination)
+        for source in published_files(input_dir):
+            relative = source.relative_to(input_dir)
+            # The repo's own README.md/LICENSE/CITATION.cff would otherwise be silently overwritten by the generated ones of
+            # prepare_<repo>_export: the project's copy is kept under a SOURCE_ prefix instead.
+            top = relative.parts[0]
+            if top in product.GENERATED_FILENAMES:
+                top = f"SOURCE_{top}"
+                while (input_dir / top).exists():
+                    top = f"SOURCE_{top}"
+            destination = output_dir.joinpath(top, *relative.parts[1:])
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, destination)
 
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
         """See ``ProductAdapter.anonymize_coordinates``."""
@@ -338,18 +413,12 @@ class SoftwareAdapter(ProductAdapter):
     def bundle_local_zip(self, input_dir: Path, output_dir: Path, zip_path: Path, *, embed_images: bool) -> None:
         """See ``ProductAdapter.bundle_local_zip``.
 
-        The clone is zipped as it is, without ``.git`` and metadata.json, so its files keep their names.
+        The files of ``published_files`` are zipped, so they keep their names.
         """
+        files = published_files(input_dir)  # before the zip is made: a refused source leaves none
         with zipfile.ZipFile(zip_path, "w") as zf:
-            for entry in sorted(input_dir.iterdir()):
-                if entry.name in (GIT_DIRNAME, product.METADATA_FILENAME):
-                    continue
-                if entry.is_file():
-                    zf.write(entry, entry.relative_to(input_dir).as_posix())
-                elif entry.is_dir():
-                    for file_path in sorted(entry.rglob("*")):
-                        if file_path.is_file():
-                            zf.write(file_path, file_path.relative_to(input_dir).as_posix())
+            for path in files:
+                zf.write(path, path.relative_to(input_dir).as_posix())
 
     def record_summary(self, output_dir: Path) -> str:
         """See ``ProductAdapter.record_summary``: what it needs, how to install it and what the record holds, as HTML.
