@@ -22,6 +22,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 - AI Dataset: an option, off by default, removes the GPS position from the published images; the originals are not changed.
 
 ### Security
+- Camtrap DP: a media address with a user and a password was not told. ([#387](https://github.com/wildintelproject/wildintel-publisher/issues/387))
 - Image Gallery: with the coordinates omitted or generalized, an image that could not be read was published without checking its position. ([#385](https://github.com/wildintelproject/wildintel-publisher/issues/385))
 - Camtrap DP: an address with Trapper's `rt` token, or `access_token` and the like, was not recognised as carrying a token, so it could be published. ([#374](https://github.com/wildintelproject/wildintel-publisher/issues/374))
 - Camtrap DP: a token inside a URL of `datapackage.json` was published, and Trapper's download token was written to the log. ([#372](https://github.com/wildintelproject/wildintel-publisher/issues/372))
