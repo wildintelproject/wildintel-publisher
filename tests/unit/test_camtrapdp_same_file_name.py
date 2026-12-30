@@ -8,6 +8,7 @@ import pytest
 from PIL import Image
 
 from wildintel_publisher.entrypoints import wiring  # noqa: F401 — registers the adapters
+from wildintel_publisher.modules.products.domain import camtrapdp_checks
 from wildintel_publisher.modules.products.infrastructure import common, product
 from wildintel_publisher.shared.errors import InvalidProduct
 
@@ -72,3 +73,8 @@ def test_a_token_in_an_address_of_the_datapackage_is_refused(tmp_path):
 
     with pytest.raises(InvalidProduct, match="datapackage.json has an address with a user or a token"):
         product.get_adapter(product.CAMTRAPDP).prepare(package, tmp_path / "out", mirror=True, image_timeout=1)
+
+
+@pytest.mark.parametrize("query", ["rt=abc", "access_token=abc", "X-Goog-Signature=abc"])
+def test_an_address_with_a_token_is_told(query):
+    assert camtrapdp_checks.signed(f"https://trapper.example/media/a.jpg?{query}")

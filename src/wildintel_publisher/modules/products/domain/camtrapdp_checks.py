@@ -15,7 +15,7 @@ Row = dict[str, str]
 Severity = Literal["error", "warning"]
 
 # Query parameters of an address that expires or belongs to one person: never a public one.
-SIGNED_PARAMETERS = {"signature", "x-amz-signature", "x-amz-credential", "awsaccesskeyid", "expires", "x-amz-expires", "token", "sig", "se"}
+SIGNED_PARAMETERS = {"rt", "access_token", "api_key", "apikey", "x-goog-signature", "x-goog-credential", "x-amz-security-token", "signature", "x-amz-signature", "x-amz-credential", "awsaccesskeyid", "expires", "x-amz-expires", "token", "sig", "se"}
 MAX_EXAMPLES = 5
 
 
