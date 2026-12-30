@@ -305,12 +305,14 @@ class ProductExport(ABC):
         """
 
     @abstractmethod
-    def ensure_output_dir(self, output_dir: Path, *, overwrite: bool) -> None:
+    def ensure_output_dir(self, output_dir: Path, *, overwrite: bool, source: Path | None = None, media_dir: Path | None = None) -> None:
         """Makes the folder of an export.
 
         Args:
             output_dir: The folder.
-            overwrite: Whether it may have content.
+            overwrite: Whether it may have content. What an earlier export wrote there is removed first.
+            source: The folder of the product: nothing is removed if it is this one or is inside it.
+            media_dir: Where the images are, protected the same way.
 
         Raises:
             NotPrepared: it has content and ``overwrite`` is False.

@@ -59,6 +59,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- A file removed from a product stayed in the output folder and was published again. Preparing with `--overwrite` now takes out what the export before wrote; what may be yours is moved to `.<folder>.export-set-aside`, not deleted. ([#386](https://github.com/wildintelproject/wildintel-publisher/issues/386))
 - S3: two images with the same `fileName` were uploaded as one, and both rows pointed to it. ([#384](https://github.com/wildintelproject/wildintel-publisher/issues/384))
 - AI Dataset and Software: a license that is not an SPDX identifier, such as `Apache 2.0`, was accepted. ([#378](https://github.com/wildintelproject/wildintel-publisher/issues/378))
 - Zenodo and B2SHARE: a cut upload left a draft and retrying created another, and a draft cut while uploading again could be released half uploaded. ([#377](https://github.com/wildintelproject/wildintel-publisher/issues/377))
