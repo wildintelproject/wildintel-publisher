@@ -924,6 +924,18 @@ class YoloService(ABC):
         """
 
     @abstractmethod
+    def remove_gps(self, input_dir: Path, remove: bool | None) -> bool:
+        """Whether the GPS position is removed from the published images, changing it first if told.
+
+        Args:
+            input_dir: The product.
+            remove: The new value; None leaves it as it is.
+
+        Returns:
+            The value.
+        """
+
+    @abstractmethod
     def structure_checks(self, input_dir: Path) -> Document:
         """Each structural requirement of a YOLO dataset.
 
@@ -1162,6 +1174,26 @@ class YoloDatasets(ABC):
         Args:
             dataset: The folder of the dataset.
             fields: The keys.
+        """
+
+    @abstractmethod
+    def removes_gps(self, dataset: Path) -> bool:
+        """Whether the GPS position is removed from the published images.
+
+        Args:
+            dataset: The folder of the dataset.
+
+        Returns:
+            True when so.
+        """
+
+    @abstractmethod
+    def set_remove_gps(self, dataset: Path, remove: bool) -> None:
+        """Changes that.
+
+        Args:
+            dataset: The folder of the dataset.
+            remove: Whether the position is removed.
         """
 
     @abstractmethod

@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException
 from wildintel_publisher.modules.products.infrastructure.api_schemas import (
     LocalSourceResolveRequest,
     UpdateDataYamlRequest,
-    YoloDeepChecksRequest,
+    YoloDeepChecksRequest, YoloRemoveGpsAnswer, YoloRemoveGpsRequest,
     YoloStructureCheckRequest,
 )
 from wildintel_publisher.modules.products.domain.ports import YoloService
@@ -137,5 +137,27 @@ def deep_checks(
         if req.session_task_id and req.strictness:
             publications.note_checks(req.session_task_id, dict(req.strictness))
         return results
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/remove-gps", response_model=YoloRemoveGpsAnswer, response_model_exclude_unset=True)
+def remove_gps(req: YoloRemoveGpsRequest, yolo: FromDishka[YoloService]) -> dict:
+    """Reads or changes whether the GPS position is removed from the published images.
+
+    \f
+
+    Args:
+        req: The request.
+        yolo: The YOLO use cases.
+
+    Returns:
+        The value.
+
+    Raises:
+        HTTPException: 400, the dataset cannot be read.
+    """
+    try:
+        return {"remove": yolo.remove_gps(Path(req.input_dir), req.remove)}
     except RuntimeError as exc:
         raise HTTPException(400, str(exc)) from exc

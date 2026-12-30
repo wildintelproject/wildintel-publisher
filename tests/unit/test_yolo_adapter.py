@@ -1203,3 +1203,70 @@ def test_check_dataset_warns_about_each_documentation_section_that_is_left_out(t
     assert len(left_out) == 2, left_out
     assert any(w.startswith("The grants section") and "grants.1.funder_doi" in w for w in left_out)
     assert any(w.startswith("The contact section") and "nobody" in w for w in left_out)
+
+
+def _located_dataset(root: Path, *, remove_gps: bool) -> Path:
+    """A dataset whose images, one of them also sent along as an extra, say where they were taken."""
+    _write_yolo_dataset(root, data_yaml_extra={"remove_gps": True} if remove_gps else None)
+    for image in (root / "images").rglob("*.jpg"):
+        _with_gps(image)
+    (root / "additional_info").mkdir()
+    _with_gps(root / "additional_info" / "site.jpg")
+    return root
+
+
+def _contents(root: Path) -> dict:
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+
+@pytest.mark.parametrize("media_in_place", [False, True])
+def test_the_gps_is_removed_from_the_published_images_and_the_originals_are_left_alone(tmp_path, media_in_place):
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloAdapter, _has_gps, plan_zip_parts
+
+    source = _located_dataset(tmp_path / "yolo", remove_gps=True)
+    before = _contents(source)
+    export = tmp_path / "export"
+    export.mkdir()
+
+    YoloAdapter().prepare(source, export, mirror=False, image_timeout=1, media_in_place=media_in_place)
+
+    published = [path for path, _ in plan_zip_parts(export)[0].files if path.suffix == ".jpg"]
+    assert published and not any(_has_gps(path) for path in published)
+    assert any(path.name == "site.jpg" for path in published)
+    assert _contents(source) == before
+
+
+def test_the_gps_stays_unless_it_is_asked_to_be_removed(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloAdapter, _has_gps
+
+    source = _located_dataset(tmp_path / "yolo", remove_gps=False)
+    export = tmp_path / "export"
+    export.mkdir()
+
+    YoloAdapter().prepare(source, export, mirror=False, image_timeout=1)
+
+    assert all(_has_gps(path) for path in (export / "images").rglob("*.jpg"))
+
+
+def test_an_image_whose_gps_cannot_be_looked_at_stops_the_export_that_removes_it(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloAdapter
+
+    source = _located_dataset(tmp_path / "yolo", remove_gps=True)
+    next((source / "images" / "train").rglob("*.jpg")).write_bytes(b"not an image")
+    export = tmp_path / "export"
+    export.mkdir()
+
+    with pytest.raises(RuntimeError, match="GPS"):
+        YoloAdapter().prepare(source, export, mirror=False, image_timeout=1)
+
+
+def test_the_gps_check_passes_when_the_position_will_be_removed(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import run_deep_checks, set_remove_gps
+
+    source = _located_dataset(tmp_path / "yolo", remove_gps=False)
+    assert not run_deep_checks(source, ["gps_images"])[0]["ok"]
+
+    set_remove_gps(source, True)
+    found = run_deep_checks(source, ["gps_images"])[0]
+
+    assert found["ok"] and "removed from the published copies" in found["message"], found

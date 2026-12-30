@@ -11,7 +11,7 @@ completing its metadata, and building the export each repository uploads.
 | `GalleryService` | A local image gallery | `resolve_source`, `read_card`, `update_card`, `read_catalog`, `update_catalog` |
 | `ModelService` | A local AI model | `resolve_source`, `read_card`, `update_card` |
 | `SoftwareService` | A software application given as a folder, a zip or the address of a zip | `resolve_source` |
-| `YoloService` | A local YOLO dataset | `resolve_local_source`, `read_data_yaml_fields`, `update_data_yaml`, `structure_checks`, `run_deep_checks` |
+| `YoloService` | A local YOLO dataset | `resolve_local_source`, `read_data_yaml_fields`, `update_data_yaml`, `remove_gps`, `structure_checks`, `run_deep_checks` |
 
 Other modules build their exports through `ProductExport` and `RecordFiles`, and read packages through `PackageMedia`,
 `CamtrapArchive`, `ExportCitation` and `PackageFiles` (all in `domain/ports.py`).

@@ -284,6 +284,9 @@ export const api = {
   // BEFORE generateProductMetadata, which re-reads them from there.
   yoloStructureCheck: (inputDir: string) =>
     post<{ checks: StructureCheck[]; ok: boolean }>('/api/yolo/structure-check', { input_dir: inputDir }),
+  /** Reads, or with `remove` changes, whether the GPS position is removed from the published images. */
+  yoloRemoveGps: (inputDir: string, remove?: boolean) =>
+    post<{ remove: boolean }>('/api/yolo/remove-gps', { input_dir: inputDir, remove }),
   yoloDeepChecks: (inputDir: string, checks: string[], sessionTaskId?: string, strictness?: Record<string, string>) =>
     post<{ results: DeepCheckResult[]; report_id: string | null }>('/api/yolo/deep-checks', { input_dir: inputDir, checks, session_task_id: sessionTaskId, strictness }),
   yoloResolveLocalSource: (path: string, sessionTaskId?: string) =>

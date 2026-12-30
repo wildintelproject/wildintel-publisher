@@ -43,6 +43,14 @@ class DiskYoloDatasets(YoloDatasets):
         """See ``YoloDatasets.update_fields``."""
         yolo_adapter.update_editable_fields(dataset, fields)
 
+    def removes_gps(self, dataset: Path) -> bool:
+        """See ``YoloDatasets.removes_gps``."""
+        return yolo_adapter.removes_gps(dataset)
+
+    def set_remove_gps(self, dataset: Path, remove: bool) -> None:
+        """See ``YoloDatasets.set_remove_gps``."""
+        yolo_adapter.set_remove_gps(dataset, remove)
+
     def structure_checks(self, dataset: Path) -> list[dict]:
         """See ``YoloDatasets.structure_checks``."""
         return yolo_adapter.structure_checks(dataset)

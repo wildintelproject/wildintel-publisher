@@ -7,7 +7,7 @@ import YoloFolderSteps from './YoloFolderSteps'
 vi.mock('../api', () => ({
   api: {
     yoloStructureCheck: vi.fn(), yoloResolveLocalSource: vi.fn(), generateProductMetadata: vi.fn(),
-    yoloDeepChecks: vi.fn(), fsPickDirectory: vi.fn(), fsPickZip: vi.fn(), fsBrowse: vi.fn(),
+    yoloDeepChecks: vi.fn(), yoloRemoveGps: vi.fn(), fsPickDirectory: vi.fn(), fsPickZip: vi.fn(), fsBrowse: vi.fn(),
     reportUrl: (id: string, format: string) => `/api/reports/${id}/download?format=${format}`,
   },
 }))
@@ -39,6 +39,7 @@ beforeEach(() => {
   mockedApi.yoloResolveLocalSource.mockResolvedValue({ status: 'valid', workingDir: '/work', sourceDir: '/data/yolo', taskId: 't1', error: null })
   mockedApi.generateProductMetadata.mockResolvedValue({ title: 'My dataset', authors: [] })
   mockedApi.yoloDeepChecks.mockResolvedValue({ results: [result()], report_id: 'r1' })
+  mockedApi.yoloRemoveGps.mockImplementation(async (_dir, remove) => ({ remove: remove ?? false }))
 })
 
 describe('YoloFolderSteps', () => {
@@ -70,6 +71,19 @@ describe('YoloFolderSteps', () => {
     expect(screen.getByText('nc is 5 but names lists 2 classes.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Continue to the checks' })).toBeDisabled()
     expect(mockedApi.yoloResolveLocalSource).toHaveBeenCalled()
+  })
+
+  it('asks for the GPS position to be removed, and runs the checks again after it', async () => {
+    renderSteps()
+    await readFolder()
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue to the checks' }))
+
+    const box = screen.getByRole('checkbox', { name: /Remove the GPS position/ })
+    expect(box).not.toBeChecked()
+    await userEvent.click(box)
+
+    await waitFor(() => expect(box).toBeChecked())
+    expect(mockedApi.yoloRemoveGps).toHaveBeenLastCalledWith('/work', true)
   })
 
   it('runs the chosen checks and lets the user continue when they pass', async () => {

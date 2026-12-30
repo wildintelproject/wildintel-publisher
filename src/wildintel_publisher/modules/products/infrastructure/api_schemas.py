@@ -26,6 +26,16 @@ class YoloStructureCheckRequest(BaseModel):
     input_dir: str
 
 
+class YoloRemoveGpsRequest(YoloStructureCheckRequest):
+    """Whether to remove the GPS position from the published images; without ``remove`` it is only asked."""
+    remove: Optional[bool] = None
+
+
+class YoloRemoveGpsAnswer(Answer):
+    """Whether the GPS position is removed."""
+    remove: bool
+
+
 class YoloDeepChecksRequest(YoloStructureCheckRequest):
     # Ids of yolo_adapter.DEEP_CHECKS to run over every image.
     """The deeper checks to run on it."""

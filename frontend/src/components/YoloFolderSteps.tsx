@@ -80,6 +80,8 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
   const [structure, setStructure] = useState<StructureCheck[] | null>(null)
   const [title, setTitle] = useState<string | null>(null)
   const [workingDir, setWorkingDir] = useState<string | null>(null)
+  const [removeGps, setRemoveGps] = useState(false)
+  const [removeGpsError, setRemoveGpsError] = useState<string | null>(null)
 
   const checksState = useChecks(DEEP_CHECKS, (ids, strictness) => api.yoloDeepChecks(workingDir ?? '', ids, sessionTaskIdRef.current, strictness))
   const { running } = checksState
@@ -119,6 +121,8 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
       const summary = await api.generateProductMetadata(resolved.workingDir, 'yolo', undefined, undefined, undefined, undefined, resolved.taskId)
       setTitle(summary.title ?? null)
       setWorkingDir(resolved.workingDir)
+      // A data.yaml can ask for it itself.
+      setRemoveGps((await api.yoloRemoveGps(resolved.workingDir)).remove)
       onSelectionChange({ path: resolved.workingDir, sourcePath: dir, sessionTaskId: resolved.taskId })
     } catch (e) {
       setReadError(e instanceof Error ? e.message : 'Could not read this directory.')
@@ -130,6 +134,18 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
   /** A folder or a file chosen, or an address imported: read it. */
   function choose(source: string) {
     setPath(source); forget(); void read(source)
+  }
+
+  async function chooseRemoveGps(remove: boolean) {
+    if (!workingDir) return
+    setRemoveGpsError(null)
+    try {
+      setRemoveGps((await api.yoloRemoveGps(workingDir, remove)).remove)
+      // The GPS check says something else now.
+      checksState.forgetResults(); setReached((r) => (r > 2 ? 2 : r)); setOpen((n) => (n > 2 ? 2 : n))
+    } catch (e) {
+      setRemoveGpsError(e instanceof Error ? e.message : 'Could not change it.')
+    }
   }
 
   const status = (n: StepNumber) => {
@@ -200,6 +216,19 @@ export default function YoloFolderSteps({ onSelectionChange, onContinue, onBack,
           </button>
         </div>
       </WizardStep>
+
+      {workingDir && reached >= 2 && (
+        <div className="rounded border border-zinc-300 dark:border-zinc-700 px-4 py-3 mt-3 text-sm">
+          <label className="flex items-start gap-2 cursor-pointer">
+            <input type="checkbox" className="mt-1" checked={removeGps} disabled={running} onChange={(e) => chooseRemoveGps(e.target.checked)} />
+            <span>
+              <span className="font-medium text-zinc-800 dark:text-zinc-200">Remove the GPS position from the published images</span>
+              <span className="block text-zinc-600 dark:text-zinc-400">The EXIF position is removed from copies of the images; your originals are not changed.</span>
+            </span>
+          </label>
+          {removeGpsError && <p className="mt-2 text-red-600 dark:text-red-400">{removeGpsError}</p>}
+        </div>
+      )}
 
       <ChecksSteps checks={DEEP_CHECKS} state={checksState} open={open} setOpen={setOpen} status={status}
                    onStarted={() => { setOpen(3); setReached(3) }} looking="Going over the images and labels…"

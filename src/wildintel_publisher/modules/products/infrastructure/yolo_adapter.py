@@ -76,6 +76,7 @@ from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.domain.tables import image_bucket
 from wildintel_publisher.modules.products.infrastructure import common, product
 from wildintel_publisher.modules.products.infrastructure import yolo_documentation as documentation
+from wildintel_publisher.modules.products.infrastructure.image_gallery_documentation import strip_gps
 from wildintel_publisher.shared.errors import InvalidProduct, InvalidRequest
 
 DATA_YAML_FILENAME = "data.yaml"
@@ -95,6 +96,7 @@ MAX_REPORTED_PROBLEMS = 10
 # create_working_copy) — points at the user's own dataset directory, where
 # images/ and labels/ keep being read from, so only data.yaml needs copying.
 SOURCE_POINTER_FILENAME = product.SOURCE_POINTER_FILENAME
+REMOVE_GPS_KEY = "remove_gps"  # of data.yaml
 
 # Top-level names that are never "extra files": handled on their own
 # (data.yaml, images/, labels/), pipeline bookkeeping (the source pointer), or
@@ -1419,12 +1421,13 @@ def _has_gps(path: Path) -> Optional[bool]:
     return _GPS_LATITUDE in position or _GPS_LONGITUDE in position
 
 
-def _run_gps_check(root: Path, splits: list[str]) -> dict:
+def _run_gps_check(root: Path, splits: list[str], *, removing: bool = False) -> dict:
     """The check that no image has the position where it was taken in its EXIF data.
 
     Args:
         root: The root of the dataset.
         splits: The splits.
+        removing: Whether the position is removed from what is published, so that finding one is no failure.
 
     Returns:
         The record of the check.
@@ -1439,6 +1442,13 @@ def _run_gps_check(root: Path, splits: list[str]) -> dict:
         elif found:
             located.append(relative)
     left_out = f" {unreadable:,} image(s) could not be read and were left out." if unreadable else ""
+    if removing:
+        stops = f" {unreadable:,} image(s) could not be read: publishing stops at them." if unreadable else ""
+        return _deep_result(
+            "gps_images", not unreadable,
+            f"{len(located):,} of {len(images):,} image(s) carry GPS coordinates, which will be removed from the published copies.{stops}",
+            [], "",
+        )
     return _deep_result(
         "gps_images", not located,
         f"No image carries GPS coordinates ({len(images):,} images read).{left_out}" if not located
@@ -1582,7 +1592,7 @@ def run_deep_checks(directory: Path, checks: list[str]) -> list[dict]:
     if {"split_leakage", "repeated_images", "near_duplicates"} & set(checks):
         results += _run_content_checks(root, splits, checks)
     if "gps_images" in checks:
-        results.append(_run_gps_check(root, splits))
+        results.append(_run_gps_check(root, splits, removing=removes_gps(directory)))
     return results
 
 
@@ -2214,13 +2224,17 @@ class YoloAdapter(ProductAdapter):
         """
         shutil.copy2(_data_yaml_path(input_dir), _data_yaml_path(output_dir))
         root = dataset_root(input_dir)
-        if media_in_place:
+        remove_gps = removes_gps(input_dir)
+        # An image that has to be cleaned cannot be zipped from where it is.
+        if media_in_place and not remove_gps:
             pointer = YoloSourcePointer(root=root.resolve())
             (output_dir / SOURCE_POINTER_FILENAME).write_text(pointer.model_dump_json(), encoding="utf-8")
         else:
             _copy_splits(root, output_dir, IMAGES_DIRNAME)
             _copy_splits(root, output_dir, LABELS_DIRNAME)
         copy_extra_files(root, output_dir, own_metadata_json=root.resolve() == input_dir.resolve())
+        if remove_gps:
+            _remove_gps_from_copies(output_dir)
         self.validate(output_dir)
 
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
@@ -2554,6 +2568,63 @@ def _read_funding(directory: Path) -> Optional[str]:
         It, or None.
     """
     return _read_text_key(directory, "funding")
+
+
+def removes_gps(directory: Path) -> bool:
+    """Whether the GPS position is to be removed from the published images: ``remove_gps: true`` in data.yaml.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Returns:
+        True when so.
+    """
+    return _load_data_yaml(directory).get(REMOVE_GPS_KEY) is True
+
+
+def set_remove_gps(directory: Path, remove: bool) -> None:
+    """Writes or takes out ``remove_gps`` in data.yaml, meant for a working copy.
+
+    Args:
+        directory: The folder of the dataset.
+        remove: Whether the position is removed from the published images.
+    """
+    data = _load_data_yaml(directory)
+    if remove:
+        data[REMOVE_GPS_KEY] = True
+    else:
+        data.pop(REMOVE_GPS_KEY, None)
+    _data_yaml_path(directory).write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
+
+
+def _remove_gps_from_copies(export_dir: Path) -> None:
+    """Removes the GPS position from every image of an export.
+
+    An image of an export may be a link to the user's own file, so it is never written over: a copy of it is cleaned and takes its
+    name.
+
+    Args:
+        export_dir: The folder of the export.
+
+    Raises:
+        InvalidProduct: an image cannot be read, or its position cannot be removed: publishing it could give it away.
+    """
+    for path in sorted(export_dir.rglob("*")):
+        if path.suffix.lower() not in IMAGE_SUFFIXES or not path.is_file() or _hidden_in(path, export_dir):
+            continue
+        found = _has_gps(path)
+        if found is False:
+            continue
+        name = path.relative_to(export_dir).as_posix()
+        if found is None:
+            raise InvalidProduct(f"{name} cannot be read, so it is not known whether it has a GPS position to remove.")
+        clean = path.with_name(f".{path.name}.without-gps")
+        shutil.copy2(path, clean)
+        strip_gps(clean)
+        if _has_gps(clean) is not False:
+            clean.unlink()
+            raise InvalidProduct(f"The GPS position of {name} cannot be removed: take it out of the file, or leave the image out.")
+        os.replace(clean, path)
 
 
 def read_editable_fields(directory: Path) -> dict:
