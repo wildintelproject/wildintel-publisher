@@ -37,6 +37,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Zenodo and B2SHARE: files that are no longer in the output folder are removed from a reused draft or a new version, instead of being published ([#294](https://github.com/wildintelproject/wildintel-publisher/issues/294))
 - Writing a DOI or PID in a Hugging Face model repository answers with its address, not with that of a dataset ([#292](https://github.com/wildintelproject/wildintel-publisher/issues/292))
 - Hugging Face Hub: an error when looking for a repository or its versions is told, instead of being taken as there is none ([#290](https://github.com/wildintelproject/wildintel-publisher/issues/290))
 - AI Model: a model without title, description, license or authors is not prepared for publication ([#288](https://github.com/wildintelproject/wildintel-publisher/issues/288))

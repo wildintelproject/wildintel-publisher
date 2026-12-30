@@ -80,3 +80,48 @@ def test_a_file_patched_after_the_first_upload_is_sent_again(repo, tmp_path):
     assert api.sent == ["CITATION.cff"]
     assert api.held["CITATION.cff"] == (build / "CITATION.cff").read_bytes()
     assert api.deleted == (["CITATION.cff"] if repo == "b2share" else [])
+
+
+class _Zenodo2(_Zenodo):
+    def delete_file(self, environment, token, deposition_id, file_id):
+        del self.held[file_id]
+        self.deleted.append(file_id)
+
+
+def _service(repo, api):
+    if repo == "zenodo":
+        real = wiring.build_zenodo()
+        service = ZenodoUseCases(real._config, api, real._files, _Export(), None, {}, lambda message: None)
+        return service, dict(token="x", environment="sandbox", communities=None, hfh_repo_id=None)
+    real = wiring.build_b2share()
+    service = B2ShareUseCases(real._config, api, real._files, _Export(), None, {}, lambda message: None)
+    return service, dict(token="x", environment="sandbox", community_id="c", hfh_repo_id=None)
+
+
+@pytest.mark.parametrize("repo", ["zenodo", "b2share"])
+def test_a_file_that_is_no_longer_there_is_removed_from_the_draft(repo, tmp_path):
+    (tmp_path / "old.zip").write_bytes(b"old")
+    (tmp_path / "README.md").write_text("readme", encoding="utf-8")
+    api = _Zenodo2() if repo == "zenodo" else _B2Share()
+    service, kwargs = _service(repo, api)
+    service.upload(tmp_path, **kwargs)
+    (tmp_path / "old.zip").unlink()
+
+    service.upload(tmp_path, **kwargs)
+
+    assert sorted(api.held) == ["README.md"]
+
+
+def test_a_new_version_on_b2share_loses_the_inherited_files_that_are_gone(tmp_path):
+    (tmp_path / "README.md").write_text("readme", encoding="utf-8")
+
+    class _Inherited(_B2Share):
+        new_version = update_draft = _B2Share._record
+
+    api = _Inherited()
+    api.held["old.zip"] = b"of the version before"
+    service, kwargs = _service("b2share", api)
+
+    service.upload(tmp_path, existing_record_id="before", **kwargs)
+
+    assert sorted(api.held) == ["README.md"]
