@@ -7,6 +7,7 @@ from typing import Any
 from wildintel_publisher.modules.sources.application.tasks import BackgroundFetches
 from wildintel_publisher.modules.sources.domain.naming import repository_slug
 from wildintel_publisher.modules.sources.domain.ports import GitRepositories, SoftwareSourceService, SourceFiles
+from wildintel_publisher.shared.urls import public_url
 
 
 class SoftwareSourceUseCases(SoftwareSourceService):
@@ -39,8 +40,10 @@ class SoftwareSourceUseCases(SoftwareSourceService):
             output_dir: Its folder.
             record_start: Write it in the session now.
         """
+        # What the session keeps has no token: resuming the clone of a private one needs a git credential helper.
+        kept = {**params, "url": public_url(params["url"])} if "url" in params else params
         self._tasks.launch(
-            task_id, params, output_dir, lambda: self.clone(params["url"], output_dir, clear_cache=params["clear_cache"]),
+            task_id, kept, output_dir, lambda: self.clone(params["url"], output_dir, clear_cache=params["clear_cache"]),
             record_start=record_start,
         )
 

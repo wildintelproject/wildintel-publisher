@@ -446,3 +446,13 @@ def test_a_file_that_is_not_utf8_is_named(tmp_path, name):
 
     with pytest.raises(RuntimeError, match=name):
         _adapter().extract_metadata(root)
+
+
+@pytest.mark.parametrize("name", ["CITATION.cff", "software.yaml"])
+def test_a_token_in_a_published_file_stops(tmp_path, name):
+    root = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF, with_git_dir=False)
+    key = "repository" if name == "software.yaml" else "title: T\nrepository-code"
+    (root / name).write_text(f"{key}: https://ghp_abc@github.com/o/r\n", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="token"):
+        _adapter().extract_metadata(root)

@@ -10,7 +10,21 @@ from typing import Optional
 from wildintel_publisher.modules.sources.domain.naming import DEFAULT_TIMEOUT
 from wildintel_publisher.modules.sources.domain.ports import GitRepositories
 from wildintel_publisher.shared.errors import SourceError
+from wildintel_publisher.shared.urls import public_url
 
+
+
+def _without_credentials(text: str, url: str) -> str:
+    """A message of git or about it, with no token.
+
+    Args:
+        text: The message.
+        url: The address it may quote.
+
+    Returns:
+        It, with the address made public.
+    """
+    return text.replace(url, public_url(url))
 
 
 def _environment() -> dict[str, str]:
@@ -45,14 +59,20 @@ class GitCli(GitRepositories):
                 ["git", "fetch", "--depth", "1", "origin", "refs/tags/*:refs/tags/*"],
                 cwd=destination, check=True, capture_output=True, text=True, timeout=timeout, env=_environment(),
             )
+            if public_url(url) != url:  # git keeps the address in .git/config, token and all
+                subprocess.run(
+                    ["git", "remote", "set-url", "origin", public_url(url)],
+                    cwd=destination, check=True, capture_output=True, text=True, timeout=timeout, env=_environment(),
+                )
         except FileNotFoundError as exc:
             raise SourceError("git is not installed or not available on PATH.") from exc
         except subprocess.TimeoutExpired as exc:
             shutil.rmtree(destination, ignore_errors=True)
-            raise SourceError(f"Cloning {url!r} timed out after {timeout}s.") from exc
+            raise SourceError(f"Cloning {public_url(url)!r} timed out after {timeout}s.") from None
         except subprocess.CalledProcessError as exc:
             shutil.rmtree(destination, ignore_errors=True)
-            raise SourceError(f"git clone failed for {url!r}: {(exc.stderr or '').strip() or exc}") from exc
+            said = (exc.stderr or "").strip() or f"git exited with {exc.returncode}"
+            raise SourceError(f"git clone failed for {public_url(url)!r}: {_without_credentials(said, url)}") from None
 
 
 def _has_local_tag(repo_dir: Path, tag: str, timeout: int) -> bool:
