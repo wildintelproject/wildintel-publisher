@@ -185,3 +185,10 @@ def test_a_license_that_is_not_written_as_an_identifier_is_refused(field):
     with pytest.raises(ValueError, match="SPDX"):
         ModelCard.model_validate({field: "Apache 2.0"})
     assert getattr(ModelCard.model_validate({field: " Apache-2.0 "}), field) == "Apache-2.0"
+
+
+def test_a_model_yaml_that_is_not_utf8_is_named(tmp_path):
+    model = _bare_model(tmp_path / "model", "title: caf\u00e9\n".encode("latin-1"))
+
+    with pytest.raises(InvalidProduct, match="model.yaml is not UTF-8"):
+        read_model_card(model)
