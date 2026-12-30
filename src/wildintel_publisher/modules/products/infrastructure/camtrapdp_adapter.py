@@ -164,6 +164,7 @@ class CamtrapDPAdapter(ProductAdapter):
         public_media_ids = common.keep_only_public_media(output_dir)
         common.drop_observations_of_removed_media(output_dir, public_media_ids)
         if mirror:
+            common.make_file_names_distinct(output_dir)
             failures = common.download_public_images(
                 output_dir, input_dir=media_dir or input_dir, timeout=image_timeout, cache_dir=media_cache_dir,
                 workers=self._download_workers(),

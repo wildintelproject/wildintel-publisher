@@ -1,0 +1,47 @@
+"""Cameras repeat file names across deployments: every image of the package is published."""
+import csv
+import shutil
+from pathlib import Path
+
+from PIL import Image
+
+from wildintel_publisher.entrypoints import wiring  # noqa: F401 — registers the adapters
+from wildintel_publisher.modules.products.infrastructure import common, product
+
+_EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "camtrapdp" / "basic"
+
+
+def _table(path):
+    with path.open(encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def test_two_images_with_the_same_name_are_both_published(tmp_path):
+    package = shutil.copytree(_EXAMPLE, tmp_path / "package")
+    (package / "metadata.json").unlink(missing_ok=True)
+    rows = _table(package / "media.csv")
+    for row, folder, colour in ((rows[0], "one", "red"), (rows[1], "two", "blue")):
+        (package / "images" / folder).mkdir()
+        Image.new("RGB", (8, 8), colour).save(package / "images" / folder / "IMG_0001.jpg")
+        row["filePath"], row["fileName"] = f"images/{folder}/IMG_0001.jpg", "IMG_0001.jpg"
+    common.write_csv(package / "media.csv", list(rows[0]), rows)
+    (tmp_path / "out").mkdir()
+
+    product.get_adapter(product.CAMTRAPDP).prepare(package, tmp_path / "out", mirror=True, image_timeout=1)
+
+    names = [row["fileName"] for row in _table(tmp_path / "out" / "media.csv")[:2]]
+    assert names[0] == "IMG_0001.jpg" and names[1] != names[0]
+    reds = []
+    for name in names:
+        [found] = (tmp_path / "out" / "images").rglob(name)
+        reds.append(Image.open(found).convert("RGB").getpixel((4, 4))[0])
+    assert reds[0] > 200 and reds[1] < 60
+
+
+def test_rows_of_one_same_file_keep_their_name(tmp_path):
+    common.write_csv(tmp_path / "media.csv", ["mediaID", "fileName", "filePath"], [
+        {"mediaID": "a", "fileName": "x.jpg", "filePath": "images/x.jpg"},
+        {"mediaID": "b", "fileName": "x.jpg", "filePath": "images/x.jpg"},
+    ])
+
+    assert common.make_file_names_distinct(tmp_path) == 0
