@@ -517,7 +517,11 @@ def test_b2share_upload_with_existing_record_id_creates_a_linked_new_version(cam
             uploaded_filenames.append(key)
         return _fake_response(200, {})
 
-    with patch("httpx.post", side_effect=fake_post), patch("httpx.put", side_effect=fake_put):
+    def fake_get(url, **kwargs):
+        return _fake_response(200, new_draft)
+
+    with patch("httpx.get", side_effect=fake_get), patch("httpx.post", side_effect=fake_post), \
+         patch("httpx.put", side_effect=fake_put):
         result = runner.invoke(app, [
             "b2share", "upload", "--output-dir", str(output_dir), "--community-id", "uuid-1",
             "--existing-record-id", "rec-old",

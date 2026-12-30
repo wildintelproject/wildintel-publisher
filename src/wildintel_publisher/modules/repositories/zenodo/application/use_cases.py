@@ -308,6 +308,7 @@ class ZenodoUseCases(ZenodoService):
         api = self._api
         checksums: dict[str, str] = {}  # of what the deposition holds
         record = self._files.read_record(output_dir, RECORD_FILENAME)
+        held: dict[str, str] = {}  # what a reused deposition lists, by name: its id
         if record is not None:
             if record.get("environment", environment) != environment:
                 raise InvalidRequest(
@@ -325,6 +326,7 @@ class ZenodoUseCases(ZenodoService):
                 )
             # What the deposition holds is the truth of what was sent, not any local state.
             checksums = {f["filename"]: f["checksum"].removeprefix("md5:") for f in deposition.get("files", []) if f.get("checksum")}
+            held = {f["filename"]: f["id"] for f in deposition.get("files", [])}
         elif existing_deposition_id:
             self._say(f"Creating a new version of Zenodo deposition {existing_deposition_id}...")
             deposition = api.new_version(environment, token, existing_deposition_id)
@@ -364,6 +366,10 @@ class ZenodoUseCases(ZenodoService):
         for path in files:
             if path.name in unchanged:
                 self._say(f"  [green]✓[/green] {path.name} (already uploaded, skipped)")
+        # A draft used before may hold files the folder no longer has: left there, they would be published.
+        for name in sorted(set(held) - {p.name for p in files}):
+            api.delete_file(environment, token, deposition_id, held[name])
+            self._say(f"  [yellow]✗[/yellow] {name} (no longer in the output folder, removed from the draft)")
         self._say(f"Uploading {len(to_upload)} file(s) to deposition {deposition_id} ...")
         for path in to_upload:
             api.upload_file(bucket_url, token, path)

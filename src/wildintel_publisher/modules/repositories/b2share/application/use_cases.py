@@ -323,7 +323,10 @@ class B2ShareUseCases(B2ShareService):
             self._say(f"Creating a new version of B2SHARE record {existing_record_id}...")
             record_id = api.new_version(environment, token, existing_record_id)["id"]
             # The draft starts with the previous version's metadata: replaced by what the product says now.
-            remote = api.update_draft(environment, token, record_id, body)
+            api.update_draft(environment, token, record_id, body)
+            # Whatever it got from the version before is compared with the folder, as in a draft used again.
+            remote = api.get(environment, token, record_id, draft=True)
+            held, checksums = draft_entries(remote), draft_checksums(remote)
         else:
             self._say("Creating a new draft on B2SHARE...")
             remote = api.create_draft(environment, token, body)
@@ -357,6 +360,10 @@ class B2ShareUseCases(B2ShareService):
         for path in files:
             if path.name in unchanged:
                 self._say(f"  [green]✓[/green] {path.name} (already uploaded, skipped)")
+        # A draft used before may hold files the folder no longer has: left there, they would be published.
+        for name in sorted(held - {p.name for p in files}):
+            api.delete_file(environment, token, record_id, name)
+            self._say(f"  [yellow]✗[/yellow] {name} (no longer in the output folder, removed from the draft)")
         self._say(f"Uploading {len(to_upload)} metadata file(s) to draft {record_id} ...")
         for path in to_upload:
             if path.name in held:
