@@ -32,6 +32,10 @@ class DiskPublicationFiles(PublicationFiles):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
 
+    def rename(self, source: Path, target: Path) -> None:
+        """See ``PublicationFiles.rename``."""
+        source.rename(target)
+
     def remove_tree(self, path: Path) -> None:
         """See ``PublicationFiles.remove_tree``."""
         shutil.rmtree(path, ignore_errors=True)

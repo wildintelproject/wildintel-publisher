@@ -228,6 +228,15 @@ class PublicationFiles(ABC):
         """
 
     @abstractmethod
+    def rename(self, source: Path, target: Path) -> None:
+        """Gives a folder another name, in one step: it is there with all it holds or not at all.
+
+        Args:
+            source: The folder.
+            target: Its new name, which is not there.
+        """
+
+    @abstractmethod
     def remove_tree(self, path: Path) -> None:
         """Removes a folder; nothing happens if it is not there.
 
