@@ -198,6 +198,7 @@ def convert_ndjson(source: Path, target: Path) -> Path:
     header, images = read_ndjson(text)
     classes = _class_names(header)
     seen: set[tuple[str, str]] = set()
+    labelled: dict[tuple[str, str], str] = {}  # the image of each label file, as a file system that ignores case sees it
     jobs = []
     for image in images:
         file, line = str(image.get("file") or ""), image["_line"]
@@ -207,6 +208,9 @@ def convert_ndjson(source: Path, target: Path) -> Path:
         if (split, file) in seen:
             raise InvalidProduct(f"Line {line}: {file} is twice in {split}.")
         seen.add((split, file))
+        other = labelled.setdefault((split, Path(file).stem.casefold()), file)
+        if other != file:
+            raise InvalidProduct(f"Line {line}: {file} and {other} of {split} would share the label file; rename one of them.")
         url = str(image.get("url") or "")
         if not url.lower().startswith(("http://", "https://")):
             raise InvalidProduct(f"Line {line}: {file} has no web address (url) to download it from.")
