@@ -40,6 +40,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- An unquoted `version: 1.10` in `data.yaml`, `model.yaml` or `gallery.yaml` is no longer read as 1.1; a gallery license that is not an SPDX identifier is refused ([#308](https://github.com/wildintelproject/wildintel-publisher/issues/308))
 - Hugging Face Hub: a token that is not valid is told when looking for a repository, instead of saying it is not there ([#300](https://github.com/wildintelproject/wildintel-publisher/issues/300))
 - B2SHARE: the training dataset, the code, the related works, the references and the language are sent with the record ([#298](https://github.com/wildintelproject/wildintel-publisher/issues/298))
 - B2SHARE: a reused draft receives the metadata of now, not only the files ([#296](https://github.com/wildintelproject/wildintel-publisher/issues/296))

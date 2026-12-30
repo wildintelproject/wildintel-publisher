@@ -14,6 +14,7 @@ from typing import Any, Optional
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from wildintel_publisher.modules.products.infrastructure.card_yaml import load_card_yaml, spdx_identifier
 from wildintel_publisher.shared import output
 from wildintel_publisher.shared.keywords import normalize_keywords
 from wildintel_publisher.shared.language import normalize_language
@@ -106,21 +107,8 @@ class ModelCard(BaseModel):
     @field_validator("license", "code_license")
     @classmethod
     def _an_identifier(cls, value: str | None) -> str | None:
-        """Checks that a license is written as an identifier, which the address of its text is made of.
-
-        Args:
-            value: What was written.
-
-        Returns:
-            It, without spaces around.
-
-        Raises:
-            ValueError: it has spaces or other characters an SPDX identifier has not.
-        """
-        value = (value or "").strip()
-        if value and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+-]*", value):
-            raise ValueError(f"{value!r} is not an SPDX identifier: write it as Apache-2.0, AGPL-3.0 or CC-BY-4.0")
-        return value or None
+        """See ``spdx_identifier``."""
+        return spdx_identifier(value)
 
     @field_validator("language")
     @classmethod
@@ -231,7 +219,7 @@ def read_model_card(directory: Path) -> ModelCard:
     if not path.is_file():
         raise InvalidProduct(f"{directory} has no {MODEL_YAML_FILENAME}, which describes the model.")
     try:
-        return ModelCard.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+        return ModelCard.model_validate(load_card_yaml(path.read_text(encoding="utf-8")) or {})
     except UnicodeDecodeError as exc:
         raise InvalidProduct(f"{path} is not UTF-8 text: save it as UTF-8.") from exc
     except (OSError, yaml.YAMLError, ValidationError) as exc:
