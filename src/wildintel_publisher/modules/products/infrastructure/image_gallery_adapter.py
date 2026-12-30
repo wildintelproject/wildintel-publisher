@@ -170,6 +170,23 @@ def _published_files(directory: Path) -> list[tuple[Path, str]]:
     return found + [(p, f"{IMAGES_DIRNAME}/{p.relative_to(root).as_posix()}") for p in gallery_images(directory)]
 
 
+def _refuse_position(path: Path, name: str) -> None:
+    """Stops a publication that says it removes the positions, if one of its images may still have one.
+
+    Args:
+        path: The image of the publication.
+        name: What it is called for the author.
+
+    Raises:
+        InvalidProduct: it has a position, or cannot be read so that it is not known.
+    """
+    found = documentation.inspect_image(path)
+    if found.get("error"):
+        raise InvalidProduct(f"{name} cannot be read, so it is not known whether it has a GPS position to remove.")
+    if found["has_gps"]:
+        raise InvalidProduct(f"The GPS position of {name} cannot be removed: take it out of the file, or leave the image out.")
+
+
 def _write_published(source: Path, destination: Path, card: "GalleryCard") -> None:
     """Copies a file of the gallery into the publication; the catalog goes with its coordinates as the privacy section says.
 
@@ -261,14 +278,18 @@ class ImageGalleryAdapter(ProductAdapter):
             root = images_root(output_dir)
             made = self._write_thumbnails([(p.relative_to(root).as_posix(), p) for p in gallery_images(output_dir)], output_dir / documentation.THUMBNAILS_DIRNAME, card.thumbnails.size)
             output.say(f"  Made {made} thumbnail(s) of at most {card.thumbnails.size} pixels.")
-        located = sum(has_gps(p) for p in gallery_images(output_dir if (output_dir / IMAGES_DIRNAME).is_dir() else input_dir))
+        published = gallery_images(output_dir if (output_dir / IMAGES_DIRNAME).is_dir() else input_dir)
+        if card.privacy and card.privacy.strip_gps:
+            for path in published:
+                _refuse_position(path, path.name)
+        located = sum(has_gps(p) for p in published)
         if located:
-            output.say(f"[yellow]⚠[/yellow] {located} image(s) say where they were taken (GPS in their EXIF).")
             if card.privacy and card.privacy.coordinates in ("generalized", "omitted"):
-                output.say(
-                    f"[yellow]⚠[/yellow] privacy.coordinates is {card.privacy.coordinates} but the images still carry their position: "
-                    "set privacy.strip_gps to remove it."
+                raise InvalidProduct(
+                    f"privacy.coordinates is {card.privacy.coordinates} but {located} image(s) still carry their exact position: "
+                    "set privacy.strip_gps to remove it, or say the coordinates are exact.",
                 )
+            output.say(f"[yellow]⚠[/yellow] {located} image(s) say where they were taken (GPS in their EXIF or XMP).")
 
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
         """See ``ProductAdapter.anonymize_coordinates``."""
@@ -330,6 +351,7 @@ class ImageGalleryAdapter(ProductAdapter):
                     copy = Path(scratch) / source.name
                     shutil.copy2(source, copy)
                     documentation.strip_gps(copy)
+                    _refuse_position(copy, source.name)
                     source = copy
                 elif source.name == documentation.CATALOG_INPUT_FILENAME:
                     copy = Path(scratch) / source.name

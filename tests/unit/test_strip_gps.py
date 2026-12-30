@@ -1,7 +1,10 @@
 """The position of an image is removed whatever kind of JPEG it is, and seen wherever it is written."""
+import pytest
 from PIL import Image
 
+from wildintel_publisher.modules.products.infrastructure.image_gallery_adapter import ImageGalleryAdapter
 from wildintel_publisher.modules.products.infrastructure.image_gallery_documentation import has_gps, inspect_image, strip_gps
+from wildintel_publisher.shared.errors import InvalidProduct
 
 _XMP = (
     b'<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
@@ -37,3 +40,25 @@ def test_a_position_written_in_xmp_is_seen_and_removed(tmp_path):
     assert strip_gps(path)
 
     assert not has_gps(path) and b"GPSLatitude" not in path.read_bytes()
+
+
+def _gallery(folder, privacy, image=None):
+    (folder / "images").mkdir(parents=True)
+    (folder / "gallery.yaml").write_text(
+        f"title: T\ndescription: D\nversion: '1.0'\nlicense: CC-BY-4.0\nauthors: [{{name: A}}]\nprivacy: {privacy}\n",
+        encoding="utf-8")
+    if image is None:
+        Image.new("RGB", (16, 16)).save(folder / "images" / "a.jpg", "JPEG", exif=_position())
+    else:
+        (folder / "images" / "a.jpg").write_bytes(image)
+    return folder
+
+
+@pytest.mark.parametrize("privacy,image,match", [
+    ("{coordinates: omitted}", None, "strip_gps"),
+    ("{coordinates: generalized}", None, "strip_gps"),
+    ("{strip_gps: true}", b"not an image", "cannot be read"),
+])
+def test_a_gallery_that_would_give_away_its_positions_is_not_prepared(tmp_path, privacy, image, match):
+    with pytest.raises(InvalidProduct, match=match):
+        ImageGalleryAdapter().prepare(_gallery(tmp_path / "g", privacy, image), tmp_path / "out", mirror=True, image_timeout=1)
