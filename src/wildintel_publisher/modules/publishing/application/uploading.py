@@ -60,8 +60,13 @@ class Uploading:
             job.check_not_cancelled()
 
             if status.get("stage") in UPLOADED_STAGES:
-                if hands_on and self._files.is_directory(chain_dir):
-                    current_input = chain_dir
+                if hands_on and cfg.get("output_mode", "prepared") != "passthrough":
+                    if self._files.is_directory(chain_dir):
+                        current_input = chain_dir
+                    elif any(job.status_of(c["repo"]).get("stage") not in UPLOADED_STAGES for c in job.repos[position + 1:]):
+                        # The run was cut while building it, and a later repository still needs it.
+                        build_dir = job.build_dirs.get(repo) or job.session_dir / f"{repo}-build"
+                        current_input = await self._copies.chain_input(build_dir, chain_dir)
                 continue
 
             status["status"] = "running"

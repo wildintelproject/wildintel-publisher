@@ -37,6 +37,12 @@ class MemoryFiles(PublicationFiles):
     def copy(self, source, target):
         self.files[target] = copy.deepcopy(self.files[source])
 
+    def rename(self, source, target):
+        def moved(path):
+            return target / path.relative_to(source) if path.is_relative_to(source) else path
+        self.files = {moved(f): c for f, c in self.files.items()}
+        self.folders = {moved(f) for f in self.folders}
+
     def remove_tree(self, path):
         self.files = {f: c for f, c in self.files.items() if not f.is_relative_to(path)}
         self.folders = {f for f in self.folders if not f.is_relative_to(path)}

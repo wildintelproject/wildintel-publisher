@@ -399,3 +399,30 @@ def test_a_run_that_cannot_start_is_not_left_as_going():
 
     assert world.publishing.status("one") is None
     assert world.sessions.claimed == set()
+
+
+def test_an_input_for_the_next_repository_that_was_cut_is_built_again(monkeypatch):
+    from tests.unit.publishing.fakes import FakeExport, FakeHfh
+
+    world, given = World(), []
+    copy_core, prepare = FakeExport.copy_core, FakeHfh.prepare
+
+    def cut_the_first_time(self, source, target, product_type):
+        monkeypatch.setattr(FakeExport, "copy_core", copy_core)
+        self.files.copy(source / "metadata.json", target / "metadata.json")
+        raise RuntimeError("the disk is full")
+
+    def noting(self, *, input_dir, **options):
+        given.append((input_dir.name, self.files.is_file(input_dir / "CITATION.cff")))
+        return prepare(self, input_dir=input_dir, **options)
+
+    monkeypatch.setattr(FakeExport, "copy_core", cut_the_first_time)
+    monkeypatch.setattr(FakeHfh, "prepare", noting)
+    task_id = publish(world, repos(ZENODO, HFH))
+    assert world.publishing.status(task_id)["status"] == "error"
+
+    resume(world, task_id, repos(ZENODO, HFH))
+
+    assert world.publishing.status(task_id)["status"] == "done"
+    assert given == [("chain-after-zenodo", True)]
+    assert [repo for repo, action in actions(world, "upload")].count("zenodo") == 1

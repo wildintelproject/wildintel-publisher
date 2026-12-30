@@ -42,7 +42,12 @@ class Copies:
             `chain_dir`.
         """
         meta = await asyncio.to_thread(self._export.metadata, build_dir)
-        await asyncio.to_thread(self._export.copy_core, build_dir, chain_dir, meta["product_type"])
+        # Built under another name, so that a folder named chain_dir is always a whole one.
+        partial = chain_dir.with_name(f"{chain_dir.name}.partial")
+        self._files.remove_tree(partial)
+        await asyncio.to_thread(self._export.copy_core, build_dir, partial, meta["product_type"])
+        self._files.remove_tree(chain_dir)
+        self._files.rename(partial, chain_dir)
         return chain_dir
 
     async def file(
