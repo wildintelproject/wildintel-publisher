@@ -35,6 +35,20 @@ def _hub_errors() -> Iterator[None]:
         raise RepositoryError(f"Hugging Face Hub returned an unexpected error: {exc}") from exc
 
 
+def _refused_token(exc: RepositoryNotFoundError, token: str | None) -> None:
+    """To a token that is not valid the Hub answers that the repository is not there, with 401 instead of 404.
+
+    Args:
+        exc: What it answered.
+        token: The token that was sent; without one, 401 only means there is nothing public of that name.
+
+    Raises:
+        BadCredentials: The token is not valid.
+    """
+    if token and exc.response is not None and exc.response.status_code == 401:
+        raise BadCredentials("Incorrect or expired HuggingFace Hub token.") from exc
+
+
 class HuggingFaceHub(Hub):
     """``Hub`` with huggingface_hub."""
     def whoami(self, token: str) -> dict:
@@ -48,7 +62,8 @@ class HuggingFaceHub(Hub):
             try:
                 HfApi(token=token).repo_info(repo_id=repo_id, repo_type=kind, token=token)
                 return True
-            except RepositoryNotFoundError:
+            except RepositoryNotFoundError as exc:
+                _refused_token(exc, token)
                 return False
 
     def create_repo(self, repo_id: str, token: str, *, private: bool, kind: str = DATASET) -> None:
@@ -61,7 +76,8 @@ class HuggingFaceHub(Hub):
         with _hub_errors():
             try:
                 refs = HfApi(token=token).list_repo_refs(repo_id=repo_id, repo_type=kind, token=token)
-            except RepositoryNotFoundError:
+            except RepositoryNotFoundError as exc:
+                _refused_token(exc, token)
                 return []
         return [ref.name for ref in refs.tags]
 

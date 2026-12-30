@@ -431,3 +431,11 @@ def test_sync_pid_requires_hfh_token_when_none_saved():
     body = {k: v for k, v in SYNC_BODY.items() if k != "hfh_token"}
     response = _client().post("/api/b2share/sync-pid", json=body)
     assert response.status_code == 400
+
+
+@pytest.fixture(autouse=True)
+def _no_repository_on_the_hub(monkeypatch):
+    """Looking for a repository must not reach the Hub: with a made-up token it now says that the token is not valid."""
+    from wildintel_publisher.modules.repositories.hfh.infrastructure.hub import HuggingFaceHub
+
+    monkeypatch.setattr(HuggingFaceHub, "repo_exists", lambda *args, **kwargs: False)

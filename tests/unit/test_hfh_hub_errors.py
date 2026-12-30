@@ -4,7 +4,7 @@ import pytest
 from huggingface_hub.errors import HfHubHTTPError, RepositoryNotFoundError
 
 from wildintel_publisher.modules.repositories.hfh.infrastructure import hub
-from wildintel_publisher.shared.errors import RepositoryError
+from wildintel_publisher.shared.errors import BadCredentials, RepositoryError
 
 
 def _failing(monkeypatch, error_type, status):
@@ -30,3 +30,12 @@ def test_an_error_of_the_hub_is_not_taken_as_there_is_none(monkeypatch, call):
 
     with pytest.raises(RepositoryError):
         getattr(hub.HuggingFaceHub(), call)("o/r", "t")
+
+
+@pytest.mark.parametrize("call", ["repo_exists", "tags"])
+def test_a_token_that_is_not_valid_is_told(monkeypatch, call):
+    _failing(monkeypatch, RepositoryNotFoundError, 401)
+
+    with pytest.raises(BadCredentials):
+        getattr(hub.HuggingFaceHub(), call)("o/r", "bad")
+    assert getattr(hub.HuggingFaceHub(), call)("o/r", None) in (False, [])
