@@ -1282,3 +1282,18 @@ def test_a_file_that_is_not_utf8_is_named(tmp_path, name):
 
     with pytest.raises(RuntimeError, match=f"{Path(name).name} is not UTF-8"):
         check_dataset(root)
+
+
+def test_an_identifier_that_is_not_valid_leaves_the_other_and_is_told(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloAdapter, check_dataset
+
+    root = _write_yolo_dataset(tmp_path / "yolo", data_yaml_extra={"authors": [
+        {"name": "A", "orcid": "0000-0002-1825-0097", "ror": "nope"}, {"name": "B", "orcid": "nope", "ror": "03yghzc09"},
+    ]})
+
+    authors = YoloAdapter().extract_metadata(root)["authors"]
+    warnings = check_dataset(root)
+
+    assert authors[0]["orcid"] == "0000-0002-1825-0097" and "ror" not in authors[0]
+    assert authors[1]["ror"] == "03yghzc09" and "orcid" not in authors[1]
+    assert any("The ROR of A is left out" in w for w in warnings) and any("The ORCID of B" in w for w in warnings)

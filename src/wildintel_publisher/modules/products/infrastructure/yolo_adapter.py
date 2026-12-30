@@ -58,7 +58,7 @@ import shutil
 import struct
 import zipfile
 from pathlib import Path, PurePosixPath
-from typing import Annotated, Any, NamedTuple, Optional
+from typing import Callable, Annotated, Any, NamedTuple, Optional
 
 import yaml
 from PIL import Image
@@ -97,6 +97,7 @@ MAX_REPORTED_PROBLEMS = 10
 # images/ and labels/ keep being read from, so only data.yaml needs copying.
 SOURCE_POINTER_FILENAME = product.SOURCE_POINTER_FILENAME
 REMOVE_GPS_KEY = "remove_gps"  # of data.yaml
+_AUTHOR_IDS = {"orcid": normalize_orcid, "ror": normalize_ror}
 
 # Top-level names that are never "extra files": handled on their own
 # (data.yaml, images/, labels/), pipeline bookkeeping (the source pointer), or
@@ -294,8 +295,8 @@ def _outside_splits(root: Path) -> list[str]:
     ]
 
 
-def _orcid_warnings(directory: Path) -> list[str]:
-    """Warnings about an ORCID of data.yaml that is not one, which is left out of what is published.
+def _identifier_warnings(directory: Path) -> list[str]:
+    """Warnings about an ORCID or a ROR of data.yaml that is not one, which is left out of what is published.
 
     Args:
         directory: The folder of the dataset.
@@ -306,11 +307,12 @@ def _orcid_warnings(directory: Path) -> list[str]:
     authors = _load_data_yaml(directory).get("authors")
     warnings = []
     for entry in authors if isinstance(authors, list) else []:
-        if isinstance(entry, dict) and entry.get("orcid"):
-            try:
-                normalize_orcid(str(entry["orcid"]))
-            except ValueError as exc:
-                warnings.append(f"The ORCID of {entry.get('name') or 'an author'} is left out: {exc}.")
+        for key, check in _AUTHOR_IDS.items():
+            if isinstance(entry, dict) and entry.get(key):
+                try:
+                    check(str(entry[key]))
+                except ValueError as exc:
+                    warnings.append(f"The {key.upper()} of {entry.get('name') or 'an author'} is left out: {exc}.")
     return warnings
 
 
@@ -355,7 +357,7 @@ def source_conflicts(directory: Path) -> list[str]:
                 f"The dataset's own {ADDITIONAL_INFO_DIRNAME}/ will be published as "
                 f"{ADDITIONAL_INFO_DIRNAME}/{ADDITIONAL_INFO_DIRNAME}/."
             )
-    warnings.extend(_orcid_warnings(directory))
+    warnings.extend(_identifier_warnings(directory))
     warnings.extend(_section_warnings(directory))
     if outside := _outside_splits(root):
         warnings.append(
@@ -772,6 +774,25 @@ def _resolve_license(value) -> dict:
     return {"id": license_id, "name": license_info.name or license_id, "url": license_info.url}
 
 
+def _is_valid_id(value: Any, check: Callable[[str], str]) -> bool:
+    """Whether an identifier of an author can be published.
+
+    Args:
+        value: What data.yaml holds; nothing is valid.
+        check: Reads it, and raises ValueError if it is not one.
+
+    Returns:
+        True when so.
+    """
+    if not value:
+        return True
+    try:
+        check(str(value))
+    except ValueError:
+        return False
+    return True
+
+
 def _resolve_authors(value) -> list:
     """The authors of data.yaml; a malformed one is skipped.
 
@@ -790,7 +811,9 @@ def _resolve_authors(value) -> list:
             author = YoloAuthor.model_validate(entry)
         except ValidationError:
             try:  # an ORCID or a ROR that is not one is left out; the author is not (source_conflicts says so)
-                author = YoloAuthor.model_validate({**entry, "orcid": None, "ror": None})
+                author = YoloAuthor.model_validate({
+                    **entry, **{key: None for key, check in _AUTHOR_IDS.items() if not _is_valid_id(entry.get(key), check)},
+                })
             except (ValidationError, TypeError):
                 continue
         authors.append({
