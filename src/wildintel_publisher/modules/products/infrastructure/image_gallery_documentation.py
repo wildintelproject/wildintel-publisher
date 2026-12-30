@@ -80,6 +80,7 @@ COMPUTED_COLUMNS: dict[str, str] = {
     "checksum_sha256": "SHA-256 of the file.",
 }
 _GPS_IFD = 0x8825
+_XMP_TAG = 700  # where a TIFF keeps its XMP
 
 
 class Acquisition(BaseModel):
@@ -234,6 +235,10 @@ def strip_gps(path: Path) -> bool:
             # The XMP is not written back: it can say the position too.
             image.info.pop("xmp", None)
             image.info.pop("XML:com.adobe.xmp", None)
+            if kind == "TIFF":
+                # Its XMP is a tag of the file, which saving would carry over with the others.
+                exif.pop(_XMP_TAG, None)
+                getattr(image, "tag_v2").pop(_XMP_TAG, None)
             options: dict[str, Any] = {"exif": exif, "icc_profile": image.info.get("icc_profile")}
             if kind == "JPEG":
                 options["quality"] = "keep"
