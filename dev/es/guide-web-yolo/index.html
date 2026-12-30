@@ -2477,6 +2477,7 @@ continue) or <strong>Must pass</strong> (blocks you until it passes):</p>
 </table>
 <p>All of them start as in the table; change any of them before running the checks. How the four that read the images work is explained in <a href="../product-yolo/#content-checks">Content checks</a>.</p>
 <p><img alt="Choosing the checks" src="../../img/web/yolo-source-checks.png" /></p>
+<p>Under the list of checks, <strong>Remove the GPS position from the published images</strong> takes the EXIF position out of what is published. It is off by default and never changes your files: the images are copied into each export and cleaned there. With it ticked, the GPS check passes and says how many images will be cleaned; publishing stops at an image that cannot be read or cleaned. Only the EXIF position is removed: one written elsewhere in the file (XMP) or visible in the picture stays. The choice is kept as <code>remove_gps: true</code> in the published <code>data.yaml</code>, and a <code>data.yaml</code> that already has it starts with the box ticked.</p>
 <h3 id="23-results">2.3 Results</h3>
 <p>How each check went, with the list of what failed it, and a link to download the report. <strong>Continue</strong> goes on to the
 description of the dataset.</p>
