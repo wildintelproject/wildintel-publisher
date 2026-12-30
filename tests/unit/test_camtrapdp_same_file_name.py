@@ -45,3 +45,15 @@ def test_rows_of_one_same_file_keep_their_name(tmp_path):
     ])
 
     assert common.make_file_names_distinct(tmp_path) == 0
+
+
+def test_with_every_media_private_their_observations_go_too(tmp_path):
+    package = shutil.copytree(_EXAMPLE, tmp_path / "package")
+    rows = _table(package / "media.csv")
+    for row in rows:
+        row["filePublic"] = "false"
+    common.write_csv(package / "media.csv", list(rows[0]), rows)
+
+    common.drop_observations_of_removed_media(package, common.keep_only_public_media(package))
+
+    assert not [row for row in _table(package / "observations.csv") if row["mediaID"]]
