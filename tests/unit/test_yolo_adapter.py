@@ -1187,3 +1187,19 @@ def test_the_gps_check_must_pass_by_default():
     from wildintel_publisher.modules.flows.domain.flow import DEFAULT_CHECKS
 
     assert DEFAULT_CHECKS["gps_images"] == "must"
+
+
+def test_check_dataset_warns_about_each_documentation_section_that_is_left_out(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import check_dataset
+
+    root = _write_yolo_dataset(tmp_path / "yolo", data_yaml_extra={
+        "grants": [{"funder_doi": "10.13039/501100000780", "code": "1"}, {"funder_doi": "bad", "code": "2"}],
+        "contact": {"email": "nobody"},
+        "limitations": "Only night images.",
+    })
+
+    left_out = [w for w in check_dataset(root) if "is left out" in w]
+
+    assert len(left_out) == 2, left_out
+    assert any(w.startswith("The grants section") and "grants.1.funder_doi" in w for w in left_out)
+    assert any(w.startswith("The contact section") and "nobody" in w for w in left_out)
