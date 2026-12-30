@@ -3396,6 +3396,8 @@ with its version.</p>
 zip without it, every file but those that usually hold a secret (<code>.env</code>, <code>*.pem</code>, <code>*.key</code>, SSH keys, <code>.netrc</code>, <code>.npmrc</code>,
 <code>.pypirc</code>, <code>.git-credentials</code>). A symbolic link must point at a file that is published too. Read the list of the files left out,
 and check that what stays holds no password or token: a published record can't be taken back.</p>
+<p>A version with a git tag is published as it was committed: with uncommitted changes in tracked files, or new files only staged,
+publishing stops and lists them. Nothing of yours is discarded.</p>
 <h3 id="the-git-tag">The git tag</h3>
 <p>A software application taken from <strong>git</strong> (a repository address, or a folder that has <code>.git/</code>) is published <strong>only at the git tag
 of its version</strong>. The initial clone fetches the tip of the default branch, but once the <code>version</code> of <code>CITATION.cff</code> is known the clone is switched to the tag with that name (<code>1.2.0</code> or <code>v1.2.0</code>,
