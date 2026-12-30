@@ -2331,7 +2331,7 @@ class YoloAdapter(ProductAdapter):
             _copy_splits(root, output_dir, LABELS_DIRNAME)
         copy_extra_files(root, output_dir, own_metadata_json=root.resolve() == input_dir.resolve())
         if remove_gps:
-            _remove_gps_from_copies(output_dir)
+            remove_gps_from_copies(output_dir)
         self.validate(output_dir)
 
     def anonymize_coordinates(self, input_dir: Path, *, decimals: int) -> None:
@@ -2699,7 +2699,32 @@ def set_remove_gps(directory: Path, remove: bool) -> None:
     _data_yaml_path(directory).write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
 
 
-def _remove_gps_from_copies(export_dir: Path) -> None:
+def remove_gps_from_image(path: Path, name: str = "") -> None:
+    """Removes the GPS position from one image to be published, without writing over a file it may be linked to.
+
+    Args:
+        path: The image.
+        name: What to call it in an error; its file name if empty.
+
+    Raises:
+        InvalidProduct: it cannot be read, or its position cannot be removed: publishing it could give it away.
+    """
+    name = name or path.name
+    found = _has_gps(path)
+    if found is False:
+        return
+    if found is None:
+        raise InvalidProduct(f"{name} cannot be read, so it is not known whether it has a GPS position to remove.")
+    clean = path.with_name(f".{path.name}.without-gps")
+    shutil.copy2(path, clean)
+    strip_gps(clean)
+    if _has_gps(clean) is not False:
+        clean.unlink()
+        raise InvalidProduct(f"The GPS position of {name} cannot be removed: take it out of the file, or leave the image out.")
+    os.replace(clean, path)
+
+
+def remove_gps_from_copies(export_dir: Path) -> None:
     """Removes the GPS position from every image of an export.
 
     An image of an export may be a link to the user's own file, so it is never written over: a copy of it is cleaned and takes its
@@ -2714,19 +2739,7 @@ def _remove_gps_from_copies(export_dir: Path) -> None:
     for path in sorted(export_dir.rglob("*")):
         if path.suffix.lower() not in IMAGE_SUFFIXES or not path.is_file() or _hidden_in(path, export_dir):
             continue
-        found = _has_gps(path)
-        if found is False:
-            continue
-        name = path.relative_to(export_dir).as_posix()
-        if found is None:
-            raise InvalidProduct(f"{name} cannot be read, so it is not known whether it has a GPS position to remove.")
-        clean = path.with_name(f".{path.name}.without-gps")
-        shutil.copy2(path, clean)
-        strip_gps(clean)
-        if _has_gps(clean) is not False:
-            clean.unlink()
-            raise InvalidProduct(f"The GPS position of {name} cannot be removed: take it out of the file, or leave the image out.")
-        os.replace(clean, path)
+        remove_gps_from_image(path, path.relative_to(export_dir).as_posix())
 
 
 def read_editable_fields(directory: Path) -> dict:

@@ -683,6 +683,22 @@ def make_file_names_distinct(output_dir: Path) -> int:
     return renamed
 
 
+def coordinates_are_anonymised(package_dir: Path) -> bool:
+    """Whether a package says its coordinates were rounded, so that nothing published with it may say the exact place.
+
+    Args:
+        package_dir: The folder of the package.
+
+    Returns:
+        True when so.
+    """
+    path = package_dir / DATAPACKAGE_FILENAME
+    if not path.is_file():
+        return False
+    block = json.loads(path.read_text(encoding="utf-8")).get(PUBLISHER_BLOCK) or {}
+    return "coordinates_rounded_decimals" in (block.get("preprocessing") or {})
+
+
 def anonymize_deployment_coordinates(output_dir: Path, *, decimals: int = DEFAULT_COORDINATE_DECIMALS) -> int:
     """Rounds the coordinates of deployments.csv, so that every repository publishes the same ones.
 
@@ -702,9 +718,10 @@ def anonymize_deployment_coordinates(output_dir: Path, *, decimals: int = DEFAUL
     if LATITUDE_COLUMN not in fieldnames or LONGITUDE_COLUMN not in fieldnames:
         return 0
     rounded = tables.round_coordinates(rows, decimals)
+    # Noted even when the table already had that precision: the images may still say the exact place.
+    record_preprocessing(output_dir, coordinates_rounded_decimals=decimals)
     if rounded:
         write_csv(deployments_csv, fieldnames, rows)
-        record_preprocessing(output_dir, coordinates_rounded_decimals=decimals)
         output.say(f"  {DEPLOYMENTS_CSV_FILENAME}: {rounded} deployment(s) coordinates rounded to {decimals} decimal(s).")
     return rounded
 

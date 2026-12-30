@@ -11,6 +11,7 @@ from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.shared.errors import InvalidProduct, SourceError
 from wildintel_publisher.modules.products.domain.envelope import MEDIA_MANIFEST_FILENAME
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
+from wildintel_publisher.modules.products.infrastructure.yolo_adapter import remove_gps_from_copies
 from wildintel_publisher.modules.products.infrastructure import common, product
 
 # Appended as the closing paragraph of every Camtrap DP's description (see
@@ -172,6 +173,8 @@ class CamtrapDPAdapter(ProductAdapter):
             # A package that says it holds the images and does not is not published.
             if failures:
                 raise SourceError(_missing_images(failures))
+            if common.coordinates_are_anonymised(output_dir):
+                remove_gps_from_copies(output_dir)
 
     def working_copy(self, input_dir: Path, work_dir: Path) -> Path:
         """See ``ProductAdapter.working_copy``."""
