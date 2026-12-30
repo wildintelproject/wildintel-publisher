@@ -37,6 +37,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Hugging Face Hub: an error when looking for a repository or its versions is told, instead of being taken as there is none ([#290](https://github.com/wildintelproject/wildintel-publisher/issues/290))
 - AI Model: a model without title, description, license or authors is not prepared for publication ([#288](https://github.com/wildintelproject/wildintel-publisher/issues/288))
 - AI Model: a `model.yaml` that is not UTF-8 is named in the error ([#286](https://github.com/wildintelproject/wildintel-publisher/issues/286))
 - AI Model: a license that is not written as an SPDX identifier (`Apache 2.0`) is refused; before, it made a broken link in the record ([#284](https://github.com/wildintelproject/wildintel-publisher/issues/284))
