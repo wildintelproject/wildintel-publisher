@@ -23,28 +23,29 @@ from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import product, software_manifest
 from wildintel_publisher.modules.products.infrastructure.card_yaml import load_card_yaml
 from wildintel_publisher.shared.errors import InvalidProduct, NotPrepared
+from wildintel_publisher.shared.urls import has_credentials, public_url
 
 
 GIT_DIRNAME = ".git"
 CITATION_CFF_FILENAME = "CITATION.cff"
 
 
-def public_url(url: str) -> str:
-    """An address without the user and password a clone may have in it, which must never reach a record.
+def _refuse_credentials(input_dir: Path) -> None:
+    """The files the metadata is read from are published: none may hold the token of an address.
 
     Args:
-        url: The address.
+        input_dir: The source.
 
-    Returns:
-        It, without ``user:token@``.
-
-    Examples:
-        >>> public_url("https://user:secret@github.com/o/r.git")
-        'https://github.com/o/r.git'
-        >>> public_url("https://github.com/o/r")
-        'https://github.com/o/r'
+    Raises:
+        InvalidProduct: one does.
     """
-    return re.sub(r"^(https?://)[^/@]+@", r"\1", url)
+    for name in (CITATION_CFF_FILENAME, software_manifest.SOFTWARE_YAML_FILENAME, software_manifest.CODEMETA_FILENAME):
+        path = input_dir / name
+        if path.is_file() and has_credentials(path.read_text(encoding="utf-8", errors="replace")):
+            raise InvalidProduct(
+                f"{name} has an address with a user or a token in it (https://…@…), which would be published: take it out, "
+                "and revoke the token.",
+            )
 
 
 def _git_remote_url(input_dir: Path) -> str | None:
@@ -273,6 +274,7 @@ class SoftwareAdapter(ProductAdapter):
 
         What CITATION.cff lacks is left None or empty; without a homepage there, that of the git remote is taken.
         """
+        _refuse_credentials(input_dir)
         cff = _parse_citation_cff(input_dir / CITATION_CFF_FILENAME)
         # What no file says is None or empty, as the other adapters leave it.
         metadata = {
