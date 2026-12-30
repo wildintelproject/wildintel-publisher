@@ -248,10 +248,41 @@ def strip_gps(path: Path) -> bool:
                 options.update(qtables=getattr(image, "quantization"), subsampling=JpegImagePlugin.get_sampling(image))
             elif kind not in ("PNG", "WEBP", "TIFF"):
                 return False
-            image.save(path, format=kind, **options)
+            frames = getattr(image, "n_frames", 1) if kind != "JPEG" else 1
+            saved: Image.Image = image
+            if frames > 1:
+                saved, more = _all_frames(image, frames, kind)
+                options.update(more)
+            saved.save(path, format=kind, **options)
     except Exception:  # noqa: BLE001 — a file that cannot be rewritten is left as it is, and the report says it still has a position
         return False
     return True
+
+
+def _all_frames(image: Image.Image, frames: int, kind: str) -> tuple[Image.Image, dict[str, Any]]:
+    """An image of several frames as copies held in memory, so that saving over its own file loses none.
+
+    Args:
+        image: The image, at any frame.
+        frames: How many it has.
+        kind: Its format.
+
+    Returns:
+        The first frame, and the options of ``Image.save`` that add the others and how long each is shown.
+    """
+    copies, durations = [], []
+    for number in range(frames):
+        image.seek(number)
+        image.load()
+        durations.append(image.info.get("duration", 0))
+        copy = image.copy()
+        copy.info.pop("xmp", None)
+        copy.info.pop("XML:com.adobe.xmp", None)
+        copies.append(copy)
+    options: dict[str, Any] = {"save_all": True, "append_images": copies[1:]}
+    if kind != "TIFF":
+        options.update(duration=durations, loop=copies[0].info.get("loop", 0))
+    return copies[0], options
 
 
 def contact_sheet(images: list[Path], target: Path, *, tile: int = 200, columns: int = 4, limit: int = 12) -> bool:

@@ -92,3 +92,21 @@ def test_a_position_only_in_xmp_is_found_in_a_dataset(tmp_path, name, key):
     strip_gps(path)
 
     assert _has_gps(path) is False
+
+
+@pytest.mark.parametrize("name", ["m.tif", "m.webp", "m.png"])
+def test_every_frame_stays_when_the_position_is_removed(tmp_path, name):
+    path = tmp_path / name
+    first, second = (Image.new("RGB", (8, 8), colour) for colour in ("red", "blue"))
+    first.save(path, save_all=True, append_images=[second], exif=_position().tobytes())
+    assert has_gps(path)
+
+    assert strip_gps(path)
+
+    with Image.open(path) as image:
+        assert image.n_frames == 2
+        for number, colour in enumerate([(255, 0, 0), (0, 0, 255)]):
+            image.seek(number)
+            assert not image.getexif().get_ifd(0x8825)
+            pixel = image.convert("RGB").getpixel((4, 4))
+            assert all(abs(a - b) < 10 for a, b in zip(pixel, colour))
