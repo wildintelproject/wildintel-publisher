@@ -93,6 +93,22 @@ _SECRET_NAMES = (".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa",
 _SECRET_EXAMPLES = (".example", ".sample", ".template")
 
 
+def _holds_secrets(name: str) -> bool:
+    """Whether a file or folder is named as those that usually hold a secret.
+
+    Args:
+        name: Its name.
+
+    Returns:
+        True when so.
+
+    Examples:
+        >>> _holds_secrets(".env"), _holds_secrets(".env.example"), _holds_secrets("main.py")
+        (True, False, False)
+    """
+    return any(fnmatch(name, pattern) for pattern in _SECRET_NAMES) and not name.endswith(_SECRET_EXAMPLES)
+
+
 def _tracked_files(input_dir: Path) -> set[str]:
     """The files git follows in a clone, those of its submodules too.
 
@@ -147,7 +163,7 @@ def published_files(input_dir: Path) -> list[Path]:
             if tracked is not None:
                 publish = relative in tracked or (renamed and re.fullmatch(r"SOURCE_(\d+_)?metadata\.json", relative) is not None)
             else:
-                publish = not (any(fnmatch(name, pattern) for pattern in _SECRET_NAMES) and not name.endswith(_SECRET_EXAMPLES))
+                publish = not any(_holds_secrets(part) for part in path.relative_to(input_dir).parts)
             if not publish:
                 left_out.append(relative)
             elif path.is_symlink():
