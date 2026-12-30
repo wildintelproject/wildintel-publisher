@@ -6,6 +6,7 @@ import subprocess
 import zipfile
 from pathlib import Path
 
+import jinja2
 import pytest
 import yaml
 
@@ -456,3 +457,14 @@ def test_a_token_in_a_published_file_stops(tmp_path, name):
 
     with pytest.raises(RuntimeError, match="token"):
         _adapter().extract_metadata(root)
+
+
+@pytest.mark.parametrize("field", ["release_notes", "build_instructions", "continuous_integration", "issue_tracker"])
+def test_the_readme_has_a_technical_field_that_is_alone(field):
+    folder = Path(__file__).parents[2] / "templates"
+    environment = jinja2.Environment(loader=jinja2.FileSystemLoader(folder), trim_blocks=True, lstrip_blocks=True)
+    body = environment.get_template("common/README-software-body.md.j2").render(
+        **{field: "https://example.org/x"}, authors=[], format_template=environment.from_string(""),
+    )
+
+    assert "## Technical details" in body and "https://example.org/x" in body
