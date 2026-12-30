@@ -136,9 +136,12 @@ def _label_lines(image: dict, classes: dict[int, str]) -> list[str]:
         try:
             cls, *numbers = box
             values = [float(n) for n in numbers]
-            cls = int(cls)
+            number = float(cls)
         except (TypeError, ValueError) as exc:
             raise InvalidProduct(f"Line {image['_line']}: a box of {image['file']} is not [class, x, y, width, height].") from exc
+        if isinstance(cls, bool) or not number.is_integer():  # int() would make another class of it
+            raise InvalidProduct(f"Line {image['_line']}: the class of a box of {image['file']} is {cls!r}, not a whole number.")
+        cls = int(number)
         if len(values) != 4 or not all(0 <= v <= 1 for v in values):
             raise InvalidProduct(f"Line {image['_line']}: a box of {image['file']} needs four numbers between 0 and 1.")
         if cls not in classes:
