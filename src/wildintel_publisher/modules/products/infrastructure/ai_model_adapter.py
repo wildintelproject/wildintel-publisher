@@ -346,6 +346,10 @@ class AIModelAdapter(ProductAdapter):
         left out and named.
         """
         self.validate(input_dir)
+        metadata = self.extract_metadata(input_dir)
+        missing = [name for name in ("title", "description", "license", "authors") if not metadata.get(name)]
+        if missing:
+            raise InvalidProduct(f"{input_dir / MODEL_YAML_FILENAME} lacks {', '.join(missing)}: a published model needs them.")
         if warning := documentation.license_warning(read_model_card(input_dir)):
             output.say(f"[yellow]⚠[/yellow] {warning}")
         for source in _published_files(input_dir):

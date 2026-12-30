@@ -192,3 +192,10 @@ def test_a_model_yaml_that_is_not_utf8_is_named(tmp_path):
 
     with pytest.raises(InvalidProduct, match="model.yaml is not UTF-8"):
         read_model_card(model)
+
+
+def test_a_model_that_says_nothing_of_itself_is_not_prepared(tmp_path):
+    model = _bare_model(tmp_path / "model", b"title: T\n")
+
+    with pytest.raises(InvalidProduct, match="description, license, authors"):
+        AIModelAdapter().prepare(model, tmp_path / "export", mirror=True, image_timeout=1)

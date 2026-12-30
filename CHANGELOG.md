@@ -37,6 +37,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- AI Model: a model without title, description, license or authors is not prepared for publication ([#288](https://github.com/wildintelproject/wildintel-publisher/issues/288))
 - AI Model: a `model.yaml` that is not UTF-8 is named in the error ([#286](https://github.com/wildintelproject/wildintel-publisher/issues/286))
 - AI Model: a license that is not written as an SPDX identifier (`Apache 2.0`) is refused; before, it made a broken link in the record ([#284](https://github.com/wildintelproject/wildintel-publisher/issues/284))
 - Publishing: when the second upload, the one that writes the DOIs of the other repositories, fails, resuming does it again; before, the draft could be released without them ([#256](https://github.com/wildintelproject/wildintel-publisher/issues/256))
