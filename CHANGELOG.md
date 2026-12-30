@@ -22,6 +22,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 - AI Dataset: an option, off by default, removes the GPS position from the published images; the originals are not changed.
 
 ### Security
+- Software: a package held ignored and untracked files (such as `.env`) and followed links out of the source. Only tracked files are published from git; from a plain folder, files that usually hold secrets are left out. ([#320](https://github.com/wildintelproject/wildintel-publisher/issues/320))
 - Image Gallery: a link among the images, or as `gallery.yaml` or `catalog.csv`, that points at something not published is refused; before, the file it points at was published ([#306](https://github.com/wildintelproject/wildintel-publisher/issues/306))
 - Image Gallery: a publication is stopped if a position cannot be removed, or if the coordinates are declared omitted or generalized and the images still carry the exact ones ([#304](https://github.com/wildintelproject/wildintel-publisher/issues/304))
 - Image Gallery: the GPS position of multi-picture JPEGs (MPO, usual in cameras and phones) is now removed; before, it was published with no warning. A position written in XMP is detected and removed ([#302](https://github.com/wildintelproject/wildintel-publisher/issues/302))

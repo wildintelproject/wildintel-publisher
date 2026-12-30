@@ -51,6 +51,13 @@ my-tool/                 a git repository, at the tag of the version
 is read for the technical data it says). The `examples/software/make_repos.py` script makes a git repository of each example, tagged
 with its version.
 
+### What is published
+
+From a source with git history, only the files git follows: ignored and untracked files stay on your computer. From a folder or a
+zip without it, every file but those that usually hold a secret (`.env`, `*.pem`, `*.key`, SSH keys, `.netrc`, `.npmrc`,
+`.pypirc`, `.git-credentials`). A symbolic link must point at a file that is published too. Read the list of the files left out,
+and check that what stays holds no password or token: a published record can't be taken back.
+
 ### The git tag
 
 A software application taken from **git** (a repository address, or a folder that has `.git/`) is published **only at the git tag
