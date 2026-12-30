@@ -44,11 +44,12 @@ class HuggingFaceHub(Hub):
 
     def repo_exists(self, repo_id: str, token: str | None, kind: str = DATASET) -> bool:
         """See ``Hub.repo_exists``."""
-        try:
-            HfApi(token=token).repo_info(repo_id=repo_id, repo_type=kind, token=token)
-            return True
-        except (RepositoryNotFoundError, HfHubHTTPError):
-            return False
+        with _hub_errors():
+            try:
+                HfApi(token=token).repo_info(repo_id=repo_id, repo_type=kind, token=token)
+                return True
+            except RepositoryNotFoundError:
+                return False
 
     def create_repo(self, repo_id: str, token: str, *, private: bool, kind: str = DATASET) -> None:
         """See ``Hub.create_repo``."""
@@ -57,10 +58,11 @@ class HuggingFaceHub(Hub):
 
     def tags(self, repo_id: str, token: str | None, kind: str = DATASET) -> list[str]:
         """See ``Hub.tags``."""
-        try:
-            refs = HfApi(token=token).list_repo_refs(repo_id=repo_id, repo_type=kind, token=token)
-        except (RepositoryNotFoundError, HfHubHTTPError):
-            return []
+        with _hub_errors():
+            try:
+                refs = HfApi(token=token).list_repo_refs(repo_id=repo_id, repo_type=kind, token=token)
+            except RepositoryNotFoundError:
+                return []
         return [ref.name for ref in refs.tags]
 
     def datasets_of(self, token: str, owners: list[str], kind: str = DATASET) -> list[dict]:
