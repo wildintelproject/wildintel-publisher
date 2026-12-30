@@ -178,3 +178,10 @@ def test_a_link_between_published_files_is_kept(tmp_path):
     (model / "weights" / "latest.pt").symlink_to("m.pt")
 
     AIModelAdapter().validate(model)
+
+
+@pytest.mark.parametrize("field", ["license", "code_license"])
+def test_a_license_that_is_not_written_as_an_identifier_is_refused(field):
+    with pytest.raises(ValueError, match="SPDX"):
+        ModelCard.model_validate({field: "Apache 2.0"})
+    assert getattr(ModelCard.model_validate({field: " Apache-2.0 "}), field) == "Apache-2.0"

@@ -103,6 +103,25 @@ class ModelCard(BaseModel):
     related_publications: list[Publication] = Field(default_factory=list)
     contact: Contact | None = None
 
+    @field_validator("license", "code_license")
+    @classmethod
+    def _an_identifier(cls, value: str | None) -> str | None:
+        """Checks that a license is written as an identifier, which the address of its text is made of.
+
+        Args:
+            value: What was written.
+
+        Returns:
+            It, without spaces around.
+
+        Raises:
+            ValueError: it has spaces or other characters an SPDX identifier has not.
+        """
+        value = (value or "").strip()
+        if value and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+-]*", value):
+            raise ValueError(f"{value!r} is not an SPDX identifier: write it as Apache-2.0, AGPL-3.0 or CC-BY-4.0")
+        return value or None
+
     @field_validator("language")
     @classmethod
     def _a_language(cls, value: str | None) -> str | None:

@@ -37,6 +37,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- AI Model: a license that is not written as an SPDX identifier (`Apache 2.0`) is refused; before, it made a broken link in the record ([#284](https://github.com/wildintelproject/wildintel-publisher/issues/284))
 - Publishing: when the second upload, the one that writes the DOIs of the other repositories, fails, resuming does it again; before, the draft could be released without them ([#256](https://github.com/wildintelproject/wildintel-publisher/issues/256))
 - Publishing: a run cut while handing the files to the next repository builds them again when resumed, instead of giving it half of them or the original input ([#276](https://github.com/wildintelproject/wildintel-publisher/issues/276))
 - `CITATION.cff`: a secondary DOI is written as the bare DOI, as the format asks; records already published with the address are still read ([#266](https://github.com/wildintelproject/wildintel-publisher/issues/266))
