@@ -14,9 +14,11 @@ from typing import Any, Callable, Optional
 from zipfile import ZipFile
 
 import httpx
+import requests
 import tenacity
 import yaml
 from frictionless import validate as frictionless_validate
+from frictionless import system as frictionless_system
 from jinja2 import Environment, FileSystemLoader
 from PIL import Image
 
@@ -365,6 +367,23 @@ def update_checksums_entries(checksums_path: Path, updated_files: dict[str, Path
     return True
 
 
+class _RepairedProfileSession(requests.Session):
+    """What frictionless downloads with, mending on the way the Camtrap DP profile.
+
+    The published profile of 1.0 refers to ``#$defs/version``, without the slash a reference needs: no package of that version
+    could be validated.
+    """
+
+    def request(self, method: Any, url: Any, *args: Any, **kwargs: Any) -> requests.Response:
+        response = super().request(method, url, *args, **kwargs)
+        if str(url).endswith("/camtrap-dp-profile.json") and response.ok:
+            response.raw = io.BytesIO(response.content.replace(b'"#$defs/', b'"#/$defs/'))
+            response._content, response._content_consumed = False, False  # type: ignore[attr-defined]
+            response.headers.pop("content-encoding", None)
+            response.headers.pop("content-length", None)
+        return response
+
+
 def validate_camtrap_dp(output_dir: Path, *, patch_missing_profile: bool = True) -> None:
     """Checks datapackage.json and its tables against the official Camtrap DP schema, with frictionless.
 
@@ -405,7 +424,8 @@ def validate_camtrap_dp(output_dir: Path, *, patch_missing_profile: bool = True)
         output.say(f"  datapackage.json: added \"profile\": \"{CAMTRAP_DP_PROFILE_URL}\" (it didn't have one).")
 
     output.say("Validating the camtrapdp against the Camtrap DP schema (frictionless)...")
-    report = frictionless_validate(str(datapackage_path))
+    with frictionless_system.use_context(http_session=_RepairedProfileSession()):
+        report = frictionless_validate(str(datapackage_path))
 
     if report.valid:
         output.say("[green]✔  The camtrapdp is valid according to the Camtrap DP schema.[/green]")
