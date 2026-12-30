@@ -1270,3 +1270,18 @@ def test_the_gps_check_passes_when_the_position_will_be_removed(tmp_path):
     found = run_deep_checks(source, ["gps_images"])[0]
 
     assert found["ok"] and "removed from the published copies" in found["message"], found
+
+
+def test_an_identifier_that_is_not_valid_leaves_the_other_and_is_told(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloAdapter, check_dataset
+
+    root = _write_yolo_dataset(tmp_path / "yolo", data_yaml_extra={"authors": [
+        {"name": "A", "orcid": "0000-0002-1825-0097", "ror": "nope"}, {"name": "B", "orcid": "nope", "ror": "03yghzc09"},
+    ]})
+
+    authors = YoloAdapter().extract_metadata(root)["authors"]
+    warnings = check_dataset(root)
+
+    assert authors[0]["orcid"] == "0000-0002-1825-0097" and "ror" not in authors[0]
+    assert authors[1]["ror"] == "03yghzc09" and "orcid" not in authors[1]
+    assert any("The ROR of A is left out" in w for w in warnings) and any("The ORCID of B" in w for w in warnings)
