@@ -305,6 +305,21 @@ class HFHService(ABC):
         """
 
     @abstractmethod
+    def page_of(self, repo_id: str, token: str) -> str:
+        """The address of a published repository, of datasets or of models.
+
+        Args:
+            repo_id: ``user_or_organization/name``.
+            token: The Hub token.
+
+        Returns:
+            Its page.
+
+        Raises:
+            RepositoryError: A dataset and a model of that name are both published, or the Hub fails.
+        """
+
+    @abstractmethod
     def sync_in_repo(
         self, *, repo_id: str, token: str, commit_message: str, edit: Callable[[Path], Optional[_T]],
     ) -> Optional[_T]:

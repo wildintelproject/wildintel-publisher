@@ -478,7 +478,7 @@ class ZenodoUseCases(ZenodoService):
             repo_id=hfh_repo_id, token=hfh_token, edit=edit,
             commit_message=f"Sync Zenodo DOI ({record['doi']}) via wildintel-publisher",
         )
-        return {"doi": doi, "repo_url": f"https://huggingface.co/datasets/{hfh_repo_id}"}
+        return {"doi": doi, "repo_url": self._hfh.page_of(hfh_repo_id, hfh_token)}
 
     # ── after publishing, and in the background ──
 

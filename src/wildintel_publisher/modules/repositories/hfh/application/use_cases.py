@@ -284,6 +284,10 @@ class HFHUseCases(HFHService):
         self._hub.snapshot(repo_id, token, target_dir, hub_kind(product_type))
         return target_dir
 
+    def page_of(self, repo_id: str, token: str) -> str:
+        """See ``HFHService.page_of``."""
+        return hub_url(repo_id, self._kind_of(repo_id, token))
+
     def _kind_of(self, repo_id: str, token: str) -> str:
         """Whether a published repository is of datasets or of models, when nothing else says.
 

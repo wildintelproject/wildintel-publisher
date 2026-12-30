@@ -8,7 +8,7 @@ its `metadata.json`.
 
 | Contract | What it is | Operations |
 |---|---|---|
-| `HFHService` | The connection, the publication of a dataset step by step or in the background, and what is done after | `connection_defaults`, `resolve_token`, `save_config`, `test_token`, `repo_exists`, `list_my_datasets`, `tag_exists`, `prepare`, `write_readme`, `upload`, `tag_release`, `release`, `copy_prepared_output`, `download_repo`, `sync_in_repo`, `start_publish`, `publish_status` |
+| `HFHService` | The connection, the publication of a dataset step by step or in the background, and what is done after | `connection_defaults`, `resolve_token`, `save_config`, `test_token`, `repo_exists`, `list_my_datasets`, `tag_exists`, `prepare`, `write_readme`, `upload`, `tag_release`, `release`, `copy_prepared_output`, `download_repo`, `sync_in_repo`, `page_of`, `start_publish`, `publish_status` |
 
 Each operation says what it takes, what it gives and what it refuses, with an example, in `domain/ports.py`.
 
