@@ -35,7 +35,7 @@ def parse_citation(text: str) -> Citation:
     dois = [str(data["doi"])] if data.get("doi") else []
     for ident in data.get("identifiers") or []:
         if isinstance(ident, dict) and ident.get("type") == "doi" and ident.get("value"):
-            dois.append(str(ident["value"]))
+            dois.append(str(ident["value"]).removeprefix("https://doi.org/"))  # as written before
     version = data.get("version")
     return Citation(
         title=data.get("title"), version=str(version) if version is not None else None, dois=dois,
