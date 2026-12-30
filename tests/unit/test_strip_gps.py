@@ -4,6 +4,7 @@ from PIL import Image
 
 from wildintel_publisher.modules.products.infrastructure.image_gallery_adapter import ImageGalleryAdapter
 from wildintel_publisher.modules.products.infrastructure.image_gallery_documentation import has_gps, inspect_image, strip_gps
+from wildintel_publisher.modules.products.infrastructure.yolo_adapter import _has_gps
 from wildintel_publisher.shared.errors import InvalidProduct
 
 _XMP = (
@@ -78,3 +79,16 @@ def test_a_link_out_of_the_gallery_is_refused(tmp_path, name):
         ImageGalleryAdapter().validate(gallery)
     with pytest.raises(InvalidProduct, match="link"):
         DiskGalleryFolders().create_working_copy(gallery, tmp_path / "copy")
+
+
+@pytest.mark.parametrize("name, key", [("a.jpg", "xmp"), ("a.webp", "xmp"), ("a.tif", "tiffinfo")])
+def test_a_position_only_in_xmp_is_found_in_a_dataset(tmp_path, name, key):
+    path = tmp_path / name
+    packet = b'<x:xmpmeta xmlns:x="adobe:ns:meta/" exif:GPSLatitude="37,12.5N"/>'
+    Image.new("RGB", (8, 8), "red").save(path, **{key: {700: packet} if key == "tiffinfo" else packet})
+
+    assert _has_gps(path) is True
+
+    strip_gps(path)
+
+    assert _has_gps(path) is False

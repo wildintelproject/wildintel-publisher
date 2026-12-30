@@ -1482,7 +1482,7 @@ def _difference_hash(path: Path) -> Optional[int]:
 
 
 def _has_gps(path: Path) -> Optional[bool]:
-    """Whether the EXIF data of an image says where it was taken, with a latitude or a longitude.
+    """Whether the EXIF or XMP data of an image says where it was taken, with a latitude or a longitude.
 
     Only the header of the file is read, not the pixels.
 
@@ -1495,9 +1495,11 @@ def _has_gps(path: Path) -> Optional[bool]:
     try:
         with Image.open(path) as picture:
             position = picture.getexif().get_ifd(_EXIF_GPS_IFD)
+            xmp = [picture.info.get(key) for key in ("xmp", "XML:com.adobe.xmp")]
     except (OSError, ValueError, SyntaxError, KeyError, struct.error, Image.DecompressionBombError):
         return None
-    return _GPS_LATITUDE in position or _GPS_LONGITUDE in position
+    in_xmp = any(b"GPSLatitude" in (text.encode() if isinstance(text, str) else text) for text in xmp if text)
+    return in_xmp or _GPS_LATITUDE in position or _GPS_LONGITUDE in position
 
 
 def _run_gps_check(root: Path, splits: list[str], *, removing: bool = False) -> dict:
@@ -1531,9 +1533,9 @@ def _run_gps_check(root: Path, splits: list[str], *, removing: bool = False) -> 
     return _deep_result(
         "gps_images", not located,
         f"No image carries GPS coordinates ({len(images):,} images read).{left_out}" if not located
-        else f"{len(located):,} of {len(images):,} image(s) carry GPS coordinates in their EXIF data, which tell where the photo was taken "
+        else f"{len(located):,} of {len(images):,} image(s) carry GPS coordinates in their EXIF or XMP data, which tell where the photo was taken "
              f"and would be published with it.{left_out}",
-        located, "Has a GPS latitude or longitude in its EXIF data.",
+        located, "Has a GPS latitude or longitude in its EXIF or XMP data.",
     )
 
 
