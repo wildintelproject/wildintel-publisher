@@ -1522,7 +1522,7 @@ def _run_gps_check(root: Path, splits: list[str], *, removing: bool = False) -> 
             unreadable += 1
         elif found:
             located.append(relative)
-    left_out = f" {unreadable:,} image(s) could not be read and were left out." if unreadable else ""
+    unchecked = f" {unreadable:,} image(s) could not be read, so it is not known whether they have a position." if unreadable else ""
     if removing:
         stops = f" {unreadable:,} image(s) could not be read: publishing stops at them." if unreadable else ""
         return _deep_result(
@@ -1531,10 +1531,11 @@ def _run_gps_check(root: Path, splits: list[str], *, removing: bool = False) -> 
             [], "",
         )
     return _deep_result(
-        "gps_images", not located,
-        f"No image carries GPS coordinates ({len(images):,} images read).{left_out}" if not located
+        "gps_images", not located and not unreadable,
+        (f"No image carries GPS coordinates ({len(images):,} images read)." if not unreadable
+         else f"No GPS coordinates found in the {len(images) - unreadable:,} image(s) read.{unchecked}") if not located
         else f"{len(located):,} of {len(images):,} image(s) carry GPS coordinates in their EXIF or XMP data, which tell where the photo was taken "
-             f"and would be published with it.{left_out}",
+             f"and would be published with it.{unchecked}",
         located, "Has a GPS latitude or longitude in its EXIF or XMP data.",
     )
 

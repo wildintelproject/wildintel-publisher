@@ -22,6 +22,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 - AI Dataset: an option, off by default, removes the GPS position from the published images; the originals are not changed.
 
 ### Security
+- AI Dataset: the GPS check passed with images it could not read, such as HEIC, which were published with whatever position they had. ([#358](https://github.com/wildintelproject/wildintel-publisher/issues/358))
 - Software: the files inside a folder named like a secrets file, such as `.env/`, were published from a folder without git. ([#356](https://github.com/wildintelproject/wildintel-publisher/issues/356))
 - AI Dataset, Image Gallery: a GPS position held in XMP was not detected in a dataset, and stayed in a TIFF after removing it. ([#346](https://github.com/wildintelproject/wildintel-publisher/issues/346))
 - AI Model, Image Gallery, AI Dataset: a token inside a URL of the description files was published; publishing now stops. ([#344](https://github.com/wildintelproject/wildintel-publisher/issues/344))
