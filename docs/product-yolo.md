@@ -325,7 +325,7 @@ version: "1.0"
 
 #### `license`
 
-**Required.** Either a bare id (`CC-BY-4.0`) or a mapping `{id, name, url}`; one of `id` or `name` is needed. In the wizard it is chosen from a list of common ones, which fills in the three parts; `CC-BY-NC-4.0` is proposed when the file has none (see [the user guide](guide-web-yolo.md#where-the-form-gets-its-values)).
+**Required.** Either a bare id (`CC-BY-4.0`) or a mapping `{id, name, url}`; one of `id` or `name` is needed. The id, or the name if there is no id, has to be an [SPDX](https://spdx.org/licenses/) identifier, or `LicenseRef-…` for one of your own: `Apache 2.0` is refused. In the wizard it is chosen from a list of common ones, which fills in the three parts; `CC-BY-NC-4.0` is proposed when the file has none (see [the user guide](guide-web-yolo.md#where-the-form-gets-its-values)).
 
 ```yaml
 license: CC-BY-4.0                 # a bare string id, or {id, name, url}

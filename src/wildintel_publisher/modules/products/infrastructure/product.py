@@ -34,6 +34,7 @@ from typing import AbstractSet, Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
+from wildintel_publisher.modules.products.infrastructure.card_yaml import spdx_identifier
 from wildintel_publisher.modules.products.domain.envelope import (  # noqa: F401
     AI_MODEL,
     IMAGE_GALLERY,
@@ -326,6 +327,13 @@ class ProductMetadata(BaseModel):
     contributing: str | None = None
     hardware: list[str] = Field(default_factory=list)
     publish_history: list[dict[str, Any]] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _a_license_identifier(self) -> "ProductMetadata":
+        """The license of a dataset or of software is an identifier, as that of a model is: see ``spdx_identifier``."""
+        if self.product_type in (YOLO, SOFTWARE) and self.license:
+            spdx_identifier(self.license.id or self.license.name)  # the name stands for the id when there is none
+        return self
 
 
 _ADAPTERS: dict[str, ProductAdapter] = {}

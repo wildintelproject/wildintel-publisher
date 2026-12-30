@@ -137,7 +137,7 @@ wizard refuses a version that is not newer than the last one.
 #### `license`
 
 **Required.** An [SPDX](https://spdx.org/licenses/) identifier (`MIT`, `Apache-2.0`, `AGPL-3.0-or-later`), as text (the first, if it is a list). It is the license of the
-record and of the generated `LICENSE`.
+record and of the generated `LICENSE`. One that is not an identifier (`Apache 2.0`) is refused.
 
 #### `authors`
 
