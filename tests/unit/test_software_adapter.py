@@ -10,6 +10,7 @@ import jinja2
 import pytest
 import yaml
 
+from wildintel_publisher.modules.products.infrastructure.software_adapter import published_files
 from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.entrypoints import wiring  # noqa: F401 — registers the software adapter
 
@@ -468,3 +469,12 @@ def test_the_readme_has_a_technical_field_that_is_alone(field):
     )
 
     assert "## Technical details" in body and "https://example.org/x" in body
+
+
+def test_what_is_inside_a_folder_named_as_a_secrets_file_is_left_out(tmp_path):
+    (tmp_path / ".env" / "deep").mkdir(parents=True)
+    (tmp_path / ".env" / "credentials").write_text("private")
+    (tmp_path / ".env" / "deep" / "token.txt").write_text("private")
+    (tmp_path / "main.py").write_text("print()")
+
+    assert [p.name for p in published_files(tmp_path)] == ["main.py"]
