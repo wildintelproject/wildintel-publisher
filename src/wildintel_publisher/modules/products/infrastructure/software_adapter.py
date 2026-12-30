@@ -251,14 +251,28 @@ class SoftwareAdapter(ProductAdapter):
     product_type = product.SOFTWARE
     always_mirror = False
 
-    def __init__(self, checkout_tag: Callable[[Path, str], Optional[str]]) -> None:
+    def __init__(self, checkout_tag: Callable[[Path, str], Optional[str]], refuse_uncommitted: Callable[[Path, str], None] = lambda *_: None) -> None:
         # Moves a clone to the tag of a version, if there is one: git, which `sources` knows.
         """Sets up the adapter.
 
         Args:
             checkout_tag: Moves a clone to the tag of a version; gives the tag, or None.
+            refuse_uncommitted: Raises if a clone has changes that are not in the commit of the tag.
         """
-        self._checkout_tag = checkout_tag
+        self._checkout_tag, self._refuse_uncommitted = checkout_tag, refuse_uncommitted
+
+    def _as_committed(self, input_dir: Path) -> None:
+        """A source published under a tag may have been edited since its metadata was generated: asked again before packaging.
+
+        Args:
+            input_dir: The source.
+        """
+        try:
+            tag = product.read_metadata_json(input_dir).get("release_tag")
+        except (InvalidProduct, NotPrepared):
+            return
+        if tag and (input_dir / GIT_DIRNAME).exists():
+            self._refuse_uncommitted(input_dir, tag)
 
     def validate(self, input_dir: Path) -> None:
         """See ``ProductAdapter.validate``."""
@@ -355,6 +369,7 @@ class SoftwareAdapter(ProductAdapter):
             # write_readme), rather than pointing at a copy that doesn't
             # exist here.
             return
+        self._as_committed(input_dir)
         for source in published_files(input_dir):
             relative = source.relative_to(input_dir)
             # The repo's own README.md/LICENSE/CITATION.cff would otherwise be silently overwritten by the generated ones of
@@ -420,6 +435,7 @@ class SoftwareAdapter(ProductAdapter):
 
         The files of ``published_files`` are zipped, so they keep their names.
         """
+        self._as_committed(input_dir)
         files = published_files(input_dir)  # before the zip is made: a refused source leaves none
         with zipfile.ZipFile(zip_path, "w") as zf:
             for path in files:

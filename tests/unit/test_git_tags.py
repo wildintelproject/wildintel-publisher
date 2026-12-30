@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 
+from wildintel_publisher.entrypoints import wiring  # noqa: F401 — registers the adapters
+from wildintel_publisher.modules.products.infrastructure import product
 from wildintel_publisher.modules.sources.infrastructure.git_source import GitCli, checkout_matching_tag
 from wildintel_publisher.shared.errors import SourceError
 
@@ -81,3 +83,36 @@ def test_a_tag_already_there_asks_the_remote_nothing(origin, tmp_path, monkeypat
     assert checkout_matching_tag(tmp_path / "clone", "1.0") == "v1.0"
     # "1.0" is not there and is asked for; "v1.0" is, and is not.
     assert commands.count("fetch") == 1
+
+
+@pytest.mark.parametrize("staged", [False, True])
+def test_uncommitted_changes_are_not_published_as_the_version(origin, staged):
+    name = "new.py" if staged else "main.py"
+    (origin / name).write_text("mine", encoding="utf-8")
+    if staged:
+        _git(origin, "add", name)
+
+    with pytest.raises(SourceError, match=name):
+        checkout_matching_tag(origin, "1.0")
+    assert _git(origin, "symbolic-ref", "--short", "HEAD") == "main"  # nothing was moved
+    assert (origin / name).read_text(encoding="utf-8") == "mine"
+
+
+def test_untracked_files_and_metadata_json_do_not_stop_it(origin):
+    _git(origin, "tag", "-f", "v1.0")
+    (origin / "notes.txt").write_text("mine", encoding="utf-8")
+    (origin / "metadata.json").write_text("{}", encoding="utf-8")
+
+    assert checkout_matching_tag(origin, "1.0") == "v1.0"
+
+
+def test_a_change_after_the_metadata_stops_packaging(origin, tmp_path):
+    (origin / "CITATION.cff").write_text("title: T\nversion: '1.0'\n", encoding="utf-8")
+    _git(origin, "add", "CITATION.cff")
+    _git(origin, "commit", "-qm", "cff")
+    _git(origin, "tag", "-f", "v1.0")
+    product.generate_metadata_json(product.SOFTWARE, origin)
+    (origin / "main.py").write_text("edited", encoding="utf-8")
+
+    with pytest.raises(SourceError, match="main.py"):
+        product.get_adapter(product.SOFTWARE).bundle_local_zip(origin, tmp_path, tmp_path / "s.zip", embed_images=True)
