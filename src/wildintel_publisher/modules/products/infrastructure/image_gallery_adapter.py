@@ -293,8 +293,12 @@ class ImageGalleryAdapter(ProductAdapter):
         Only gallery.yaml, catalog.csv and the images are taken.
         """
         self.validate(input_dir)
+        metadata = self.extract_metadata(input_dir)
+        missing = [name for name in ("title", "description", "license", "authors") if not metadata.get(name)]
+        if missing:
+            raise InvalidProduct(f"{input_dir / GALLERY_YAML_FILENAME} lacks {', '.join(missing)}: a published gallery needs them.")
         self._read_catalog(input_dir)
-        card = read_gallery_card(input_dir) if (input_dir / GALLERY_YAML_FILENAME).is_file() else GalleryCard()
+        card = read_gallery_card(input_dir)
         for source, name in _published_files(input_dir):
             _write_published(source, output_dir / name, card)
         if card.privacy and card.privacy.strip_gps:

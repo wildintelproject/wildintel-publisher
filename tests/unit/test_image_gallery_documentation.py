@@ -13,6 +13,10 @@ from wildintel_publisher.shared.errors import InvalidProduct
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "image_gallery" / "described"
 
 
+# What a gallery has to say of itself to be published.
+_DESCRIBED = "title: T\ndescription: D\nversion: '1.0'\nlicense: CC-BY-4.0\nauthors: [{name: A}]\n"
+
+
 @pytest.fixture
 def gallery(tmp_path: Path) -> Path:
     target = tmp_path / "gallery"
@@ -156,7 +160,7 @@ def test_the_gps_of_the_copies_is_removed_and_the_originals_are_not_touched(tmp_
     source = tmp_path / "g"
     (source / "images").mkdir(parents=True)
     _with_gps(source / "images" / "p.jpg")
-    (source / "gallery.yaml").write_text("privacy:\n  strip_gps: true\n", encoding="utf-8")
+    (source / "gallery.yaml").write_text(_DESCRIBED + "privacy:\n  strip_gps: true\n", encoding="utf-8")
     out = tmp_path / "out"
     ImageGalleryAdapter().prepare(source, out, mirror=True, image_timeout=1)
     with Image.open(out / "images" / "p.jpg") as copy, Image.open(source / "images" / "p.jpg") as original:
@@ -168,7 +172,7 @@ def test_the_gps_is_kept_when_it_is_not_asked_to_remove_it(tmp_path: Path) -> No
     source = tmp_path / "g"
     (source / "images").mkdir(parents=True)
     _with_gps(source / "images" / "p.jpg")
-    (source / "gallery.yaml").write_text("{}\n", encoding="utf-8")
+    (source / "gallery.yaml").write_text(_DESCRIBED, encoding="utf-8")
     out = tmp_path / "out"
     ImageGalleryAdapter().prepare(source, out, mirror=True, image_timeout=1)
     with Image.open(out / "images" / "p.jpg") as copy:
@@ -192,7 +196,7 @@ def test_the_zip_of_a_record_has_no_gps_either_when_it_is_asked_for(tmp_path: Pa
     source = tmp_path / "g"
     (source / "images").mkdir(parents=True)
     _with_gps(source / "images" / "p.jpg")
-    (source / "gallery.yaml").write_text("privacy:\n  strip_gps: true\n", encoding="utf-8")
+    (source / "gallery.yaml").write_text(_DESCRIBED + "privacy:\n  strip_gps: true\n", encoding="utf-8")
     target = tmp_path / "out.zip"
     ImageGalleryAdapter().bundle_local_zip(source, tmp_path, target, embed_images=False)
     with Image.open(io.BytesIO(zipfile.ZipFile(target).read("images/p.jpg"))) as inside:
@@ -203,7 +207,7 @@ def test_the_zip_of_a_record_has_no_gps_either_when_it_is_asked_for(tmp_path: Pa
 
 def _coordinates(gallery: Path, mode: str) -> None:
     (gallery / "gallery.yaml").write_text(
-        f"privacy:\n  coordinates: {mode}\n  coordinate_decimals: 1\n", encoding="utf-8",
+        _DESCRIBED + f"privacy:\n  coordinates: {mode}\n  coordinate_decimals: 1\n", encoding="utf-8",
     )
     _catalog(gallery, "filename,title,latitude,longitude\ncircle.jpg,A,37.123456,-6.987654\nsquare.jpg,B,,\n")
 
@@ -247,7 +251,7 @@ def test_thumbnails_are_in_the_zip_only_when_asked_for_and_are_small_and_without
 
 
 def test_the_thumbnails_of_a_prepared_publication_do_not_touch_the_originals(gallery: Path, tmp_path: Path) -> None:
-    (gallery / "gallery.yaml").write_text("thumbnails: {}\n", encoding="utf-8")
+    (gallery / "gallery.yaml").write_text(_DESCRIBED + "thumbnails: {}\n", encoding="utf-8")
     before = sorted(p.relative_to(gallery).as_posix() for p in gallery.rglob("*"))
     out = tmp_path / "out"
     ImageGalleryAdapter().prepare(gallery, out, mirror=True, image_timeout=1)
