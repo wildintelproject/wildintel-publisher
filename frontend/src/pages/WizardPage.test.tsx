@@ -1571,7 +1571,7 @@ describe('WizardPage metadata errors', () => {
     await userEvent.click(screen.getByRole('tab', { name: /Credits & Rights/ }))
     expect(screen.getByLabelText('Name of contributor 1')).toHaveValue('Org')
     expect(screen.getByLabelText('Role of contributor 1')).toHaveValue('RightsHolder')
-    await userEvent.type(screen.getByLabelText('Contact name'), 'Alice')
+    await userEvent.type(screen.getByLabelText('Contact names'), 'Alice')
     await userEvent.click(screen.getByRole('tab', { name: /Funding & Related works/ }))
     expect(screen.getByLabelText('Relation of related work 1')).toHaveValue('isSupplementedBy')
     await userEvent.click(screen.getByRole('button', { name: 'Save the metadata' }))

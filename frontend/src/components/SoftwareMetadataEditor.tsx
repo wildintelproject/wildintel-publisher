@@ -209,7 +209,7 @@ export default function SoftwareMetadataEditor({ inputDir, summary, onSaved, ses
               )}
               <button type="button" className={`${linkClass} mt-2`} onClick={() => change({ ...form, authors: [...form.authors, { name: '', given_names: '', family_names: '', affiliation: '', orcid: '', ror: '' }] })}>+ Add an author</button>
             </div>
-            {group('Contact', field('contact', 'Contact name', { hint: 'Who answers about the software. Zenodo records it as the contact person.' }))}
+            {group('Contact', field('contact', 'Contact names', { rows: 2, hint: 'One per line. Who answers about the software: Zenodo records each as a contact person.' }))}
             {group('Other contributors', (
               <div>
                 {form.contributors.map((c, i) => (
