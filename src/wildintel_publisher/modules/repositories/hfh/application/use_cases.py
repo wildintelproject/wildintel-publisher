@@ -120,8 +120,8 @@ class HFHUseCases(HFHService):
                 "(or pass --input-dir pointing to where you downloaded it)."
             )
         export = self._export
-        export.ensure_output_dir(output_dir, overwrite=overwrite)
         meta = export.metadata(input_dir)
+        export.ensure_output_dir(output_dir, overwrite=overwrite, source=input_dir, media_dir=media_dir)
         product_type = meta["product_type"]
         mirror_images = mirror_images or export.always_mirrors(product_type)
 

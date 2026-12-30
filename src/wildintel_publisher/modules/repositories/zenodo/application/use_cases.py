@@ -173,7 +173,7 @@ class ZenodoUseCases(ZenodoService):
                 "takes precedence, --hfh-repo-id is ignored for the filePath rewrite (it's still "
                 "used to link the HuggingFace Hub dataset from README.md).[/yellow]"
             )
-        export.ensure_output_dir(output_dir, overwrite=overwrite)
+        export.ensure_output_dir(output_dir, overwrite=overwrite, source=input_dir, media_dir=media_dir)
         self._say(f"Copying the product from {input_dir} to {output_dir} ...")
         export.copy_product(
             input_dir, output_dir, product_type=product_type, mirror=self_contained, image_timeout=image_timeout,

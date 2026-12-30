@@ -111,7 +111,100 @@ CORE_CAMTRAPDP_FILES = [DATAPACKAGE_FILENAME, DEPLOYMENTS_CSV_FILENAME, MEDIA_CS
 CHECKSUM_FILENAME = "checksums-sha256.txt"
 
 
-def ensure_output_dir(output_dir: Path, *, overwrite: bool) -> None:
+def _export_note(output_dir: Path, kind: str) -> Path:
+    """Where what is known of an export folder is kept: beside it, so that nothing of it is taken for a file of the product.
+
+    Args:
+        output_dir: The folder of the export.
+        kind: ``files``, what the export wrote; ``unfinished``, what was there before an export that has not ended.
+
+    Returns:
+        The path.
+    """
+    folder = output_dir.resolve()
+    return folder.parent / f".{folder.name}.export-{kind}"
+
+
+def _remove_empty_folders(output_dir: Path, folders: set[Path]) -> None:
+    """Removes those of the folders, and of the folders that hold them, that are left empty inside an export folder.
+
+    Args:
+        output_dir: The export folder, which stays.
+        folders: Where files were removed from.
+    """
+    for folder in sorted({p for f in folders for p in (f, *f.parents)}, key=lambda p: len(p.parts), reverse=True):
+        if folder != output_dir and folder.is_relative_to(output_dir) and folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
+
+
+def remove_previous_export(output_dir: Path, *, protected: tuple[Path, ...] = ()) -> int:
+    """Takes out of an export folder what an earlier export left there, so that nothing the product no longer has is published.
+
+    Nothing that may be the user's is lost. A file is deleted only if the export wrote it and it has not changed since; one that
+    changed, or that an export cut before ending may have left, is moved beside the folder, to ``.<folder>.export-set-aside``.
+    Files added after a finished export stay, as do the records of the repositories.
+
+    Args:
+        output_dir: The folder.
+        protected: Folders whose files are not touched.
+
+    Returns:
+        How many files were taken out.
+    """
+    root = output_dir.resolve()
+    unfinished, manifest = _export_note(output_dir, "unfinished"), _export_note(output_dir, "files")
+    if unfinished.is_file():  # cut before it could list what it wrote: all that was not there before may be its own
+        kept = set(_names_in(unfinished))
+        found = [p.relative_to(output_dir).as_posix() for p in output_dir.rglob("*") if p.is_file() or p.is_symlink()]
+        listed = [("", name) for name in found if name not in kept]
+    elif manifest.is_file():
+        listed = [(checksum, name) for checksum, _, name in (line.partition("  ") for line in _names_in(manifest))]
+    else:  # exported before lists were kept: what its checksums name is moved, never deleted, as it may not be ours
+        listed = [("", line.partition("  ")[2]) for line in _names_in(output_dir / CHECKSUM_FILENAME)]
+    guarded = tuple(p.resolve() for p in protected)
+    folders: set[Path] = set()
+    removed = aside = 0
+    for checksum, name in listed:
+        path = output_dir / name
+        if not name or name in product.RECORD_FILENAMES or not (path.is_symlink() or path.is_file()):
+            continue
+        where = path.parent.resolve()
+        if not where.is_relative_to(root) or any((where / path.name).is_relative_to(p) for p in guarded):
+            continue
+        if checksum and not path.is_symlink() and sha256_file(path) == checksum:
+            path.unlink()
+        else:
+            target = first = _export_note(output_dir, "set-aside") / name
+            number = 1
+            while target.exists() or target.is_symlink():  # never over a copy moved there before
+                number += 1
+                target = first.with_name(f"{first.stem} ({number}){first.suffix}")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            path.replace(target)
+            aside += 1
+        removed += 1
+        folders.add(path.parent)
+    unfinished.unlink(missing_ok=True)
+    manifest.unlink(missing_ok=True)
+    _remove_empty_folders(output_dir, folders)
+    if aside:
+        output.say(f"[yellow]⚠[/yellow] {aside} file(s) of an earlier export moved to {_export_note(output_dir, 'set-aside')}.")
+    return removed
+
+
+def _names_in(path: Path) -> list[str]:
+    """The names a list of files holds, one to a line; none if there is no such list."""
+    return path.read_text(encoding="utf-8", errors="replace").splitlines() if path.is_file() else []
+
+
+def _inside(path: Path, folder: Path) -> bool:
+    """Whether a path is a folder or is in it."""
+    return path.resolve().is_relative_to(folder.resolve())
+
+
+def ensure_output_dir(
+    output_dir: Path, *, overwrite: bool, source: Optional[Path] = None, media_dir: Optional[Path] = None,
+) -> None:
     """Makes the folder of an export.
 
     One with content is refused unless ``overwrite``, so that an export prepared before, or the wrong folder, is not overwritten
@@ -119,7 +212,9 @@ def ensure_output_dir(output_dir: Path, *, overwrite: bool) -> None:
 
     Args:
         output_dir: The folder.
-        overwrite: Reuse it though it has content.
+        overwrite: Reuse it though it has content. What an earlier export left there is taken out first.
+        source: The folder of the product: if it is this one or is inside it, its files are not touched.
+        media_dir: Where the images are, protected the same way.
 
     Raises:
         InvalidRequest: it has content and ``overwrite`` is False.
@@ -130,6 +225,11 @@ def ensure_output_dir(output_dir: Path, *, overwrite: bool) -> None:
             "anyway (existing files will be overwritten), or choose a different --output-dir."
         )
     output_dir.mkdir(parents=True, exist_ok=True)
+    if overwrite:
+        remove_previous_export(output_dir, protected=tuple(p for p in (source, media_dir) if p is not None and _inside(p, output_dir)))
+    # Until the checksums are written: what was here before the export, so that one that is cut can be cleared later.
+    there = sorted(p.relative_to(output_dir).as_posix() for p in output_dir.rglob("*") if p.is_file() or p.is_symlink())
+    _export_note(output_dir, "unfinished").write_text("".join(f"{name}\n" for name in there), encoding="utf-8")
 
 
 def copy_core_camtrapdp_files(source_dir: Path, target_dir: Path) -> None:
@@ -314,7 +414,28 @@ def write_checksums(output_dir: Path) -> Path:
                 continue
             rel = file_path.relative_to(output_dir).as_posix()
             f.write(f"{sha256_file(file_path)}  {rel}\n")
+    _list_exported_files(output_dir)
     return path
+
+
+def _list_exported_files(output_dir: Path) -> None:
+    """Ends an export: keeps the list of the files it wrote, those that were not there before it.
+
+    Only the first checksums of an export do it: what a file of the folder is cannot be told later.
+
+    Args:
+        output_dir: The folder of the export.
+    """
+    unfinished = _export_note(output_dir, "unfinished")
+    if not unfinished.is_file():
+        return
+    before = set(_names_in(unfinished))
+    names = sorted(p.relative_to(output_dir).as_posix() for p in output_dir.rglob("*") if p.is_file() or p.is_symlink())
+    written = [name for name in names if name not in before and name not in product.RECORD_FILENAMES]
+    _export_note(output_dir, "files").write_text(
+        "".join(f"{sha256_file(output_dir / name)}  {name}\n" for name in written if (output_dir / name).is_file()), encoding="utf-8",
+    )
+    unfinished.unlink()
 
 
 def check_repository_limits(

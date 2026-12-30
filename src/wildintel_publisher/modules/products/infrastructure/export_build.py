@@ -30,9 +30,9 @@ class FileProductExport(ProductExport):
         """See ``ProductExport.always_mirrors``."""
         return product.get_adapter(product_type).always_mirror
 
-    def ensure_output_dir(self, output_dir: Path, *, overwrite: bool) -> None:
+    def ensure_output_dir(self, output_dir: Path, *, overwrite: bool, source: Path | None = None, media_dir: Path | None = None) -> None:
         """See ``ProductExport.ensure_output_dir``."""
-        common.ensure_output_dir(output_dir, overwrite=overwrite)
+        common.ensure_output_dir(output_dir, overwrite=overwrite, source=source, media_dir=media_dir)
 
     def copy_product(
         self, input_dir: Path, export_dir: Path, *, product_type: str, mirror: bool, image_timeout: int,
