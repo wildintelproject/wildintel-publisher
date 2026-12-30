@@ -3456,7 +3456,7 @@ tag</a>). It is also the version of the record; when you publish a new version o
 wizard refuses a version that is not newer than the last one.</p>
 <h4 id="license"><code>license</code></h4>
 <p><strong>Required.</strong> An <a href="https://spdx.org/licenses/">SPDX</a> identifier (<code>MIT</code>, <code>Apache-2.0</code>, <code>AGPL-3.0-or-later</code>), as text (the first, if it is a list). It is the license of the
-record and of the generated <code>LICENSE</code>.</p>
+record and of the generated <code>LICENSE</code>. One that is not an identifier (<code>Apache 2.0</code>) is refused.</p>
 <h4 id="authors"><code>authors</code></h4>
 <p><strong>Required</strong>, at least one. A list; each is a <em>person</em>, with <code>given-names</code> and <code>family-names</code> (they are read as one name), or an <em>entity</em> (an
 organization), with just a <code>name</code>. They can have an <code>affiliation</code> and an <code>orcid</code> (an ORCID that is not valid is left out; the author stays). <code>software.yaml</code> can replace the list (see
