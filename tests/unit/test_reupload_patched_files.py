@@ -125,3 +125,25 @@ def test_a_new_version_on_b2share_loses_the_inherited_files_that_are_gone(tmp_pa
     service.upload(tmp_path, existing_record_id="before", **kwargs)
 
     assert sorted(api.held) == ["README.md"]
+
+
+def test_a_reused_b2share_draft_takes_the_metadata_of_now_and_keeps_its_doi(tmp_path):
+    (tmp_path / "README.md").write_text("readme", encoding="utf-8")
+    sent = []
+
+    class _Kept(_B2Share):
+        def _record(self, *args, **kwargs):
+            return {**_B2Share._record(self), "pids": {"doi": {"identifier": "10.1/x"}}}
+
+        get = create_draft = _record
+
+        def update_draft(self, environment, token, record_id, body):
+            sent.append(body)
+            return self._record()
+
+    service, kwargs = _service("b2share", _Kept())
+    service.upload(tmp_path, **kwargs)
+
+    service.upload(tmp_path, **kwargs)
+
+    assert [(b["metadata"]["title"], b["pids"]) for b in sent] == [("t", {"doi": {"identifier": "10.1/x"}})]
