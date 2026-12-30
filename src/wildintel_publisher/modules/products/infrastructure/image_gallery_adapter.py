@@ -337,6 +337,13 @@ class ImageGalleryAdapter(ProductAdapter):
         if card.privacy and card.privacy.strip_gps:
             for path in published:
                 _refuse_position(path, path.name)
+        if card.privacy and card.privacy.coordinates in ("generalized", "omitted"):
+            unread = [p.name for p in published if documentation.inspect_image(p).get("error")]
+            if unread:
+                raise InvalidProduct(
+                    f"privacy.coordinates is {card.privacy.coordinates} but {len(unread)} image(s) cannot be read, so it is not "
+                    f"known whether they carry their exact position: {', '.join(unread[:5])}",
+                )
         located = sum(has_gps(p) for p in published)
         if located:
             if card.privacy and card.privacy.coordinates in ("generalized", "omitted"):

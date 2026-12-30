@@ -772,7 +772,8 @@ def coherence_failures(card: Any, entries: list[dict[str, Any]], used: list[str]
         failures["acquisition_period"] = [e["filename"] for e in entries if e.get("captured_at") and not start <= e["captured_at"][:10] <= end]
     policy = card.privacy.coordinates if card.privacy else None
     if policy in ("omitted", "generalized") and not card.privacy.strip_gps:
-        failures["gps_privacy"] = [e["filename"] for e in entries if e["has_gps"]]
+        # One that cannot be read may say where it was taken too.
+        failures["gps_privacy"] = [e["filename"] for e in entries if e["has_gps"] or e.get("error")]
     if "license" in used:
         failures["image_licenses"] = [e["filename"] for e in entries if e.get("license") and e["license"] != card.license]
     return failures
