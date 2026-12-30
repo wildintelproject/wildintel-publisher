@@ -63,7 +63,7 @@ class Crossing:
         gbif_status = job.task["repos"].get("gbif")
         if not (
             gbif_cfg is not None and gbif_status and gbif_status.get("doi") and hfh_cfg is not None
-            and gbif_status.get("doi_synced_to_hfh") is None
+            and gbif_status.get("doi_synced_to_hfh") is not True  # one that failed is tried again on resume
         ):
             return
         try:

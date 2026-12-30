@@ -449,3 +449,33 @@ def test_a_dry_run_fills_an_output_folder_with_no_real_record():
         publish(world, repos({**ZENODO, "output_dir": "/out/zenodo"}), dry_run=True)
 
     assert world.files.read_json(Path("/out/zenodo") / "zenodo_record.json")["published"] is True
+
+
+def test_a_gbif_doi_that_could_not_reach_hugging_face_is_tried_again_on_resume():
+    world = World()
+    world.gbif.doi = "10.21373/abc"
+    chosen = repos(ZENODO, HFH, GBIF)
+    tried, uploads = [], []
+    write, call = world.gbif.publish_doi_to_hfh, world.calls.call
+
+    def fails_once(**options):
+        tried.append(1)
+        if len(tried) == 1:
+            raise RuntimeError("Hub down")
+        write(**options)
+
+    def second_hfh_upload_fails(repo, action):
+        if (repo, action) == ("hfh", "upload"):
+            uploads.append(1)
+            if len(uploads) == 2:  # the upload with the DOIs of the others, after GBIF's
+                raise RuntimeError("Hub down again")
+        call(repo, action)
+
+    world.gbif.publish_doi_to_hfh, world.calls.call = fails_once, second_hfh_upload_fails
+    task_id = publish(world, chosen, primary_doi_source="zenodo")
+    assert world.publishing.status(task_id)["status"] == "error"
+
+    resume(world, task_id, chosen)
+
+    assert len(tried) == 2
+    assert world.publishing.status(task_id)["repos"]["gbif"]["doi_synced_to_hfh"] is True
