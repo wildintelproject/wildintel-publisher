@@ -232,7 +232,8 @@ def weights_files(directory: Path) -> list[dict]:
     """
     root = directory / "weights"
     found = []
-    for path in sorted(p for p in root.rglob("*") if p.is_file()) if root.is_dir() else []:
+    visible = (p for p in root.rglob("*") if p.is_file() and not any(part.startswith(".") or part == "__MACOSX" for part in p.relative_to(root).parts))
+    for path in sorted(visible):
         digest = hashlib.sha256()
         with path.open("rb") as handle:
             for chunk in iter(lambda: handle.read(1024 * 1024), b""):

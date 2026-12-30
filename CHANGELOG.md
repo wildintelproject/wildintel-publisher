@@ -22,6 +22,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 - AI Dataset: an option, off by default, removes the GPS position from the published images; the originals are not changed.
 
 ### Security
+- AI Model: hidden files under `weights/` and `additional_info/`, such as `.env`, were published; they are now left out. ([#342](https://github.com/wildintelproject/wildintel-publisher/issues/342))
 - Image Gallery: an `images/` folder that was a link published the folder it pointed at; it is now refused. ([#340](https://github.com/wildintelproject/wildintel-publisher/issues/340))
 - AI Dataset: a symbolic link could publish a file from outside the dataset; it is now refused. ([#338](https://github.com/wildintelproject/wildintel-publisher/issues/338))
 - The settings files, which hold tokens and passwords, were readable by every user of the computer; they are now `0600`. ([#334](https://github.com/wildintelproject/wildintel-publisher/issues/334))
