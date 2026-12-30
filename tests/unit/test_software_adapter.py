@@ -478,3 +478,20 @@ def test_what_is_inside_a_folder_named_as_a_secrets_file_is_left_out(tmp_path):
     (tmp_path / "main.py").write_text("print()")
 
     assert [p.name for p in published_files(tmp_path)] == ["main.py"]
+
+
+def test_the_tag_is_looked_for_in_a_git_worktree_too(tmp_path):
+    def git(folder, *args):
+        subprocess.run(["git", "-C", str(folder), "-c", "user.name=a", "-c", "user.email=a@b", *args], check=True, capture_output=True)
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git(repo, "init", "-q")
+    (repo / "CITATION.cff").write_text("cff-version: 1.2.0\ntitle: T\nmessage: m\nversion: 9.9.9\nauthors: [{name: A}]\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "x")
+    git(repo, "worktree", "add", "-q", str(tmp_path / "worktree"), "-b", "other")
+
+    [result] = _adapter().run_source_checks(tmp_path / "worktree", ["release_tag"])
+
+    assert not result["ok"]
