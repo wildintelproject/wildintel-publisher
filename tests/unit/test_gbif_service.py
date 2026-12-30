@@ -8,6 +8,7 @@ import pytest
 
 from wildintel_publisher.entrypoints import wiring
 from wildintel_publisher.modules.repositories.gbif.domain.registry import RECORD_FILENAME, build_dataset_payload
+from wildintel_publisher.shared.errors import InvalidRequest
 
 
 def test_build_dataset_payload_shape():
@@ -331,3 +332,11 @@ def test_validate_camtrap_dp_archive_propagates_a_schema_validation_failure(camt
     with patch("httpx.stream", return_value=_fake_stream_response(200, zip_path.read_bytes())):
         with pytest.raises(RuntimeError, match="does not pass Camtrap DP validation"):
             wiring.build_gbif().validate_archive("https://example.org/camtrapdp-local.zip")
+
+
+def test_register_does_not_take_a_sandbox_dataset_for_the_production_one(tmp_path):
+    record = {"dataset_key": "of-sandbox", "environment": "sandbox"}
+    (tmp_path / RECORD_FILENAME).write_text(json.dumps(record), encoding="utf-8")
+
+    with pytest.raises(InvalidRequest, match="is of GBIF sandbox, not of production"):
+        wiring.build_gbif().register("https://example.org/x.zip", tmp_path, **_register_kwargs(environment="production"))
