@@ -232,6 +232,8 @@ def read_model_card(directory: Path) -> ModelCard:
         raise InvalidProduct(f"{directory} has no {MODEL_YAML_FILENAME}, which describes the model.")
     try:
         return ModelCard.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    except UnicodeDecodeError as exc:
+        raise InvalidProduct(f"{path} is not UTF-8 text: save it as UTF-8.") from exc
     except (OSError, yaml.YAMLError, ValidationError) as exc:
         raise InvalidProduct(f"{path} is not valid: {exc}") from exc
 
