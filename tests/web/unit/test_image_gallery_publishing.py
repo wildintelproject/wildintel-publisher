@@ -170,7 +170,7 @@ def test_the_wizard_can_ask_how_complete_a_gallery_is(tmp_path):
         assert any(f["key"] == "ethics" and not f["present"] for f in body["findings"])
 
         # A type with no checks answers none, and a folder that is not a product answers 400.
-        assert client.get("/api/product/completeness", params={"path": str(folder), "product_type": "yolo"}).json() == {"levels": [
+        assert client.get("/api/product/completeness", params={"path": str(folder), "product_type": "camtrapdp"}).json() == {"levels": [
             {"level": level, "met": 0, "total": 0} for level in ("required", "recommended", "advanced")], "findings": []}
         missing = client.get("/api/product/completeness", params={"path": str(tmp_path / "none"), "product_type": "image_gallery"})
         assert missing.status_code == 400

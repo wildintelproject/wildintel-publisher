@@ -78,3 +78,19 @@ def test_the_tag_a_software_was_checked_out_at_counts_for_its_completeness(tmp_p
                                          "authors": [{"name": "A"}], "release_tag": "v1.0.0"})
     after = check_completeness("software", store.completeness_data("software", tmp_path / "s"))
     assert "release_tag" not in _by_level(after)[Level.REQUIRED]
+
+
+def test_an_ai_dataset_has_its_own_list(tmp_path):
+    import yaml
+
+    from wildintel_publisher.modules.products.domain.completeness import check_completeness
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloAdapter
+
+    (tmp_path / "data.yaml").write_text(yaml.safe_dump({
+        "train": "images/train", "val": "images/val", "names": ["fox"], "title": "T", "description": "D", "version": "1.0",
+        "license": "CC-BY-4.0", "authors": [{"name": "A"}], "limitations": "Only night images.",
+    }), encoding="utf-8")
+
+    found = {f.key: f.present for f in check_completeness("yolo", YoloAdapter().completeness_data(tmp_path))}
+
+    assert found["title"] and found["limitations"] and not found["acquisition"] and not found["annotation"]
