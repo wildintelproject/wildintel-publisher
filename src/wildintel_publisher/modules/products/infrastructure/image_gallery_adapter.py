@@ -191,6 +191,8 @@ def refuse_links_out(directory: Path) -> None:
         InvalidProduct: a link points anywhere else, as at a private file of this computer.
     """
     root = images_root(directory)
+    if root != directory and root.is_symlink() and not root.resolve().is_relative_to(directory.resolve()):
+        raise InvalidProduct(f"{IMAGES_DIRNAME}/ is a link to a folder outside the gallery: put the folder itself there.")
     files = [directory / name for name in (GALLERY_YAML_FILENAME, documentation.CATALOG_INPUT_FILENAME)]
     allowed = [root.resolve(), *(path.resolve() for path in files if not path.is_symlink())]
     for path in (*files, root, *root.rglob("*")):

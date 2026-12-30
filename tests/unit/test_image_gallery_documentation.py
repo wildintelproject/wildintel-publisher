@@ -268,3 +268,25 @@ def test_a_file_that_is_not_an_image_has_no_thumbnail_and_a_size_out_of_range_is
     (gallery / "gallery.yaml").write_text("thumbnails:\n  size: 5\n", encoding="utf-8")
     with pytest.raises(InvalidProduct):
         ImageGalleryAdapter().validate(gallery)
+
+
+def test_an_images_folder_that_is_a_link_to_outside_is_refused(tmp_path):
+    gallery = tmp_path / "gallery"
+    outside = tmp_path / "private"
+    gallery.mkdir()
+    outside.mkdir()
+    Image.new("RGB", (8, 8), "red").save(outside / "photo.jpg")
+    (gallery / "images").symlink_to(outside)
+
+    with pytest.raises(InvalidProduct, match="link to a folder outside the gallery"):
+        ImageGalleryAdapter().validate(gallery)
+
+
+def test_an_images_folder_that_is_a_link_inside_the_gallery_is_accepted(tmp_path):
+    gallery = tmp_path / "gallery"
+    (gallery / "photos").mkdir(parents=True)
+    Image.new("RGB", (8, 8), "red").save(gallery / "photos" / "photo.jpg")
+    (gallery / "images").symlink_to("photos")
+    (gallery / "gallery.yaml").write_text(_DESCRIBED)
+
+    ImageGalleryAdapter().validate(gallery)
