@@ -169,7 +169,7 @@ class SdkTrapperGateway(TrapperGateway):
                 raise SourceError(f"Could not generate the Camtrap DP package: {message}" + (f"\n{errors}" if errors else ""))
 
             say(response.data.message)
-            say(f"Downloading from {response.data.package} ...")
+            say(f"Downloading from {response.data.package.split('?')[0]} ...")  # its query holds a token
             try:
                 for attempt in _retrying(retry_attempts, retry_wait_seconds, httpx.TimeoutException):
                     with attempt:

@@ -1,12 +1,15 @@
 """Cameras repeat file names across deployments: every image of the package is published."""
 import csv
+import json
 import shutil
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 from wildintel_publisher.entrypoints import wiring  # noqa: F401 — registers the adapters
 from wildintel_publisher.modules.products.infrastructure import common, product
+from wildintel_publisher.shared.errors import InvalidProduct
 
 _EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "camtrapdp" / "basic"
 
@@ -57,3 +60,15 @@ def test_with_every_media_private_their_observations_go_too(tmp_path):
     common.drop_observations_of_removed_media(package, common.keep_only_public_media(package))
 
     assert not [row for row in _table(package / "observations.csv") if row["mediaID"]]
+
+
+def test_a_token_in_an_address_of_the_datapackage_is_refused(tmp_path):
+    package = shutil.copytree(_EXAMPLE, tmp_path / "package")
+    path = package / "datapackage.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["homepage"] = "https://user:secret@example.org/x"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    (tmp_path / "out").mkdir()
+
+    with pytest.raises(InvalidProduct, match="datapackage.json has an address with a user or a token"):
+        product.get_adapter(product.CAMTRAPDP).prepare(package, tmp_path / "out", mirror=True, image_timeout=1)

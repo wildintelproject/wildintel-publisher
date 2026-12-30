@@ -11,6 +11,7 @@ from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.shared.errors import InvalidProduct, SourceError
 from wildintel_publisher.modules.products.domain.envelope import MEDIA_MANIFEST_FILENAME
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
+from wildintel_publisher.modules.products.infrastructure.card_yaml import refuse_credentials
 from wildintel_publisher.modules.products.infrastructure.yolo_adapter import remove_gps_from_copies
 from wildintel_publisher.modules.products.infrastructure import common, product
 
@@ -140,6 +141,7 @@ class CamtrapDPAdapter(ProductAdapter):
         Raises:
             SourceError: with ``mirror``, some public image could not be got.
         """
+        refuse_credentials(input_dir / common.DATAPACKAGE_FILENAME)
         common.copy_core_camtrapdp_files(input_dir, output_dir)
         # The record of where the images were hosted, if they were: it goes out with the package, so that whoever reads it knows
         # which file each address is.
