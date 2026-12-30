@@ -256,6 +256,8 @@ copyright_holders:
 
 Optional. `name` and `email`: who answers about the gallery. An `email` that does not look like an address (one `@` between two
 parts) makes `gallery.yaml` not valid. Only the name reaches the records and the citation; the email is kept in `gallery.yaml`.
+**That file is published** with the images, in the zip and on Hugging Face Hub: the address is public. Leave it out if it must
+not be.
 
 ```yaml
 contact:

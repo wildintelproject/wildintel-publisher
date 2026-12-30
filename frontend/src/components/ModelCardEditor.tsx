@@ -214,7 +214,7 @@ export default function ModelCardEditor({ value, onChange, weights, previousVers
             </div>
             {group('Contact', grid(<>
               {inGroup('contact', 'name', 'Contact name')}
-              {inGroup('contact', 'email', 'Contact email', { problem: problems.contact_email })}
+              {inGroup('contact', 'email', 'Contact email', { problem: problems.contact_email, hint: 'Public: the records leave it out, but the model.yaml that is published keeps it.' })}
             </>), 'Who answers about the model. Zenodo records it as the contact person.')}
           </div>
         )}

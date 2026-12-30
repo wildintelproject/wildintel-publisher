@@ -40,6 +40,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- The forms and the documentation of AI Model and Image Gallery say that the contact email is published inside `model.yaml` or `gallery.yaml` ([#316](https://github.com/wildintelproject/wildintel-publisher/issues/316))
 - Image Gallery: when a folder with too many images is spread for Hugging Face Hub, `catalog.csv` names them where they are ([#314](https://github.com/wildintelproject/wildintel-publisher/issues/314))
 - Image Gallery: the thumbnails are not counted as images; a row of `catalog.csv` with more fields than the header is told instead of cut ([#312](https://github.com/wildintelproject/wildintel-publisher/issues/312))
 - Image Gallery: a gallery without title, description, license or authors is not prepared for publication ([#310](https://github.com/wildintelproject/wildintel-publisher/issues/310))
