@@ -48,6 +48,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Image Gallery, AI Dataset: removing the GPS position of a TIFF, WebP or PNG with several frames kept only the first one. ([#348](https://github.com/wildintelproject/wildintel-publisher/issues/348))
 - Software: uncommitted changes of a git folder were published as the version of the tag; publishing now stops and lists them. ([#336](https://github.com/wildintelproject/wildintel-publisher/issues/336))
 - Software: with a private repository, looking for the version tag could open a password dialog and hang. ([#332](https://github.com/wildintelproject/wildintel-publisher/issues/332))
 - Software: the README left out release notes, build instructions, CI and issue tracker when no other technical field was given. ([#330](https://github.com/wildintelproject/wildintel-publisher/issues/330))
