@@ -12,6 +12,7 @@ import yaml
 from wildintel_publisher.modules.products.domain.ports import GalleryFolders
 from wildintel_publisher.modules.products.infrastructure import image_gallery_documentation as documentation, yolo_archives
 from wildintel_publisher.modules.products.infrastructure.image_gallery_adapter import (
+    refuse_links_out,
     GALLERY_YAML_FILENAME,
     IMAGES_DIRNAME,
     gallery_images,
@@ -68,6 +69,7 @@ class DiskGalleryFolders(GalleryFolders):
             raise InvalidProduct(f"{source} does not exist or is not a folder.")
         if target.resolve().is_relative_to(source.resolve()):
             raise InvalidProduct(f"{source} holds the application's own sessions: choose the folder of the images.")
+        refuse_links_out(source)
         images = gallery_images(source)
         if not images:
             raise InvalidProduct(f"{source} has no images.")

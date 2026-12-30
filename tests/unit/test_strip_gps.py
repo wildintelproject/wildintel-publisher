@@ -62,3 +62,19 @@ def _gallery(folder, privacy, image=None):
 def test_a_gallery_that_would_give_away_its_positions_is_not_prepared(tmp_path, privacy, image, match):
     with pytest.raises(InvalidProduct, match=match):
         ImageGalleryAdapter().prepare(_gallery(tmp_path / "g", privacy, image), tmp_path / "out", mirror=True, image_timeout=1)
+
+
+@pytest.mark.parametrize("name", ["images/x.jpg", "gallery.yaml"])
+def test_a_link_out_of_the_gallery_is_refused(tmp_path, name):
+    from wildintel_publisher.modules.products.infrastructure.image_gallery_folders import DiskGalleryFolders
+
+    gallery = _gallery(tmp_path / "g", "{}")
+    outside = tmp_path / "private"
+    outside.write_bytes((gallery / name).read_bytes() if (gallery / name).exists() else (gallery / "images" / "a.jpg").read_bytes())
+    (gallery / name).unlink(missing_ok=True)
+    (gallery / name).symlink_to(outside)
+
+    with pytest.raises(InvalidProduct, match="link"):
+        ImageGalleryAdapter().validate(gallery)
+    with pytest.raises(InvalidProduct, match="link"):
+        DiskGalleryFolders().create_working_copy(gallery, tmp_path / "copy")
