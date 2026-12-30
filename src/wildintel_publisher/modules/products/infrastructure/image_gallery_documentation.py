@@ -395,6 +395,8 @@ def read_catalog(path: Path) -> list[dict[str, str]]:
         raise InvalidProduct(f"{path} has columns that are not known: {', '.join(unknown)}. Known: {', '.join(USER_COLUMNS)}.")
     rows, problems, seen = [], [], set()
     for number, raw in enumerate(reader, start=2):
+        if any((value or "").strip() for value in raw.get(None) or []):
+            problems.append(f"row {number} has more fields than the header: put quotes around a value with a comma")
         row = {key: (value or "").strip() for key, value in raw.items() if key and (value or "").strip()}
         if not row.get("filename"):
             if row:

@@ -36,3 +36,25 @@ def test_a_gallery_that_says_nothing_of_itself_is_not_prepared(tmp_path):
 
     with pytest.raises(InvalidProduct, match="description, license, authors"):
         ImageGalleryAdapter().prepare(tmp_path / "g", tmp_path / "out", mirror=True, image_timeout=1)
+
+
+def test_the_thumbnails_of_a_zip_are_not_counted_as_images(tmp_path):
+    import zipfile
+
+    from wildintel_publisher.modules.products.infrastructure.image_gallery_adapter import ImageGalleryAdapter
+
+    with zipfile.ZipFile(tmp_path / "g.zip", "w") as zf:
+        zf.writestr("images/a.jpg", b"")
+        zf.writestr("thumbnails/a.jpg", b"")
+
+    assert ImageGalleryAdapter().readme_context(tmp_path)["image_count"] == 1
+
+
+def test_a_catalog_row_with_too_many_fields_is_told(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure.image_gallery_documentation import read_catalog
+    from wildintel_publisher.shared.errors import InvalidProduct
+
+    (tmp_path / "catalog.csv").write_text("filename,title\na.jpg,one,two\n", encoding="utf-8")
+
+    with pytest.raises(InvalidProduct, match="row 2 has more fields"):
+        read_catalog(tmp_path / "catalog.csv")

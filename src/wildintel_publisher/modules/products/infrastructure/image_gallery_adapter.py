@@ -495,7 +495,7 @@ class ImageGalleryAdapter(ProductAdapter):
         if not count:
             for zip_path in output_dir.glob("*.zip"):
                 with zipfile.ZipFile(zip_path) as zf:
-                    count += sum(Path(n).suffix.lower() in IMAGE_SUFFIXES for n in zf.namelist())
+                    count += sum(n.startswith(f"{IMAGES_DIRNAME}/") and Path(n).suffix.lower() in IMAGE_SUFFIXES for n in zf.namelist())
         sizes = [(1_000, "n<1K"), (10_000, "1K<n<10K"), (100_000, "10K<n<100K"), (1_000_000, "100K<n<1M")]
         return {
             "image_count": count, "hub_license": hub_license(card.license or ""),
