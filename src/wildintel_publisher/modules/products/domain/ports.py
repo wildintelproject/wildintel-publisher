@@ -83,6 +83,26 @@ class PackageMedia(ABC):
         """
 
     @abstractmethod
+    def distinct_file_names(self, package_dir: Path) -> bytes | None:
+        """Gives its own ``fileName`` in media.csv to each image, as images are kept and addressed by name.
+
+        Args:
+            package_dir: The folder of the package.
+
+        Returns:
+            The table as it was, if it was changed; else None.
+        """
+
+    @abstractmethod
+    def restore_table(self, package_dir: Path, table: bytes) -> None:
+        """Puts media.csv back as ``distinct_file_names`` found it.
+
+        Args:
+            package_dir: The folder of the package.
+            table: What it returned.
+        """
+
+    @abstractmethod
     def public_rows(self, package_dir: Path) -> list[dict[str, str]]:
         """The public rows of media.csv.
 

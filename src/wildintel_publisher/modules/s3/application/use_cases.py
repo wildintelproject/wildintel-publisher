@@ -13,7 +13,7 @@ import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Callable, Any
 
 from wildintel_publisher.modules.products.domain.ports import PackageMedia
 from wildintel_publisher.modules.s3.domain.objects import (
@@ -139,6 +139,29 @@ class S3UseCases(S3Service):
         prefix = prefix or ""
         retries = self._config.retries()
 
+        # Images are kept and addressed by name, and cameras repeat names. A dry run or a failure leaves the table as it found it.
+        table = self._media.distinct_file_names(input_dir)
+        done = False
+        try:
+            result = self._upload(
+                input_dir=input_dir, dry_run=dry_run, media_dir=media_dir, endpoint_url=endpoint_url, region=region, bucket=bucket,
+                prefix=prefix, public_base_url=public_base_url, access=access, secret=secret, verify_ssl=verify_ssl, retries=retries,
+                report=_report,
+            )
+            done = True
+            return result
+        finally:
+            # A dry run, or an upload that did not end, leaves the table as it found it.
+            if (dry_run or not done) and table is not None:
+                self._media.restore_table(input_dir, table)
+
+    def _upload(
+        self, *, input_dir: Path, dry_run: bool, media_dir: Path | None, endpoint_url: str | None, region: str | None, bucket: str,
+        prefix: str, public_base_url: str | None, access: str, secret: str, verify_ssl: bool | None, retries: Any,
+        report: Callable[..., None],
+    ) -> dict[str, Any]:
+        """The upload of ``run_upload``, once the names of the package are distinct."""
+        _report = report
         # Before the download: once the addresses are changed, where each image came from is not in media.csv any more.
         rows = self._media.public_rows(input_dir)
 
