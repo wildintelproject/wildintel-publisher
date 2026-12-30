@@ -89,12 +89,12 @@ def test_populate_cross_references_zenodo_and_b2share_as_alternates(tmp_path):
     zenodo_citation = yaml.safe_load((zenodo_dir / "CITATION.cff").read_text(encoding="utf-8"))
     assert zenodo_citation["doi"] == "10.5281/zenodo.1"  # own, untouched
     assert zenodo_citation["identifiers"] == [
-        {"type": "doi", "value": "https://doi.org/10.1234/b2share.1", "description": "B2SHARE (EUDAT) DOI"},
+        {"type": "doi", "value": "10.1234/b2share.1", "description": "B2SHARE (EUDAT) DOI"},
     ]
     b2share_citation = yaml.safe_load((b2share_dir / "CITATION.cff").read_text(encoding="utf-8"))
     assert b2share_citation["doi"] == "10.1234/b2share.1"  # own, untouched
     assert b2share_citation["identifiers"] == [
-        {"type": "doi", "value": "https://doi.org/10.5281/zenodo.1", "description": "Zenodo DOI"},
+        {"type": "doi", "value": "10.5281/zenodo.1", "description": "Zenodo DOI"},
     ]
     # update_checksums_entries only re-hashes CITATION.cff — media.csv's own
     # entry (never physically present here) survives completely untouched,
@@ -188,7 +188,7 @@ def test_populate_leaves_hfh_with_no_primary_when_two_candidates_and_none_chosen
     hfh_citation = yaml.safe_load((hfh_dir / "CITATION.cff").read_text(encoding="utf-8"))
     assert "doi" not in hfh_citation
     values = {item["value"] for item in hfh_citation["identifiers"]}
-    assert values == {"https://doi.org/10.5281/zenodo.1", "https://doi.org/10.1234/b2share.1"}
+    assert values == {"10.5281/zenodo.1", "10.1234/b2share.1"}
 
 
 def test_populate_honors_an_explicit_primary_doi_source_for_hfh(tmp_path):
@@ -209,7 +209,7 @@ def test_populate_honors_an_explicit_primary_doi_source_for_hfh(tmp_path):
     hfh_citation = yaml.safe_load((hfh_dir / "CITATION.cff").read_text(encoding="utf-8"))
     assert hfh_citation["doi"] == "10.1234/b2share.1"
     assert hfh_citation["identifiers"] == [
-        {"type": "doi", "value": "https://doi.org/10.5281/zenodo.1", "description": "Zenodo DOI"},
+        {"type": "doi", "value": "10.5281/zenodo.1", "description": "Zenodo DOI"},
     ]
 
 

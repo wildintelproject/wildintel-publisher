@@ -88,7 +88,7 @@ def test_the_first_doi_is_the_main_one_and_the_next_are_listed_once_each():
 def test_a_doi_not_allowed_as_main_is_listed():
     cff = citation.with_identifier({}, value="10/a", kind="doi", url="u", description="d", allow_as_primary=False)
 
-    assert "doi" not in cff and cff["identifiers"] == [{"type": "doi", "value": "u", "description": "d"}]
+    assert "doi" not in cff and cff["identifiers"] == [{"type": "doi", "value": "10/a", "description": "d"}]
 
 
 def test_the_readme_cites_the_new_address_keeping_what_follows_it():

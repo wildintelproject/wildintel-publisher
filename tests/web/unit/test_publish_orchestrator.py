@@ -1458,7 +1458,7 @@ def test_publish_all_gives_hfh_the_explicitly_chosen_primary_doi(tmp_path):
     hfh_citation = hfh_citations_seen[-1]
     assert hfh_citation["doi"] == "10.1234/b2share.1"
     assert hfh_citation["identifiers"] == [
-        {"type": "doi", "value": "https://doi.org/10.5281/zenodo.1", "description": "Zenodo DOI"},
+        {"type": "doi", "value": "10.5281/zenodo.1", "description": "Zenodo DOI"},
     ]
 
 
@@ -1543,7 +1543,7 @@ def test_publish_all_dry_run_never_touches_a_real_repo_but_still_populates_dois(
     hfh_citation = _read_citation(Path(body["repos"]["hfh"]["output_dir"]))
     assert hfh_citation["doi"] == body["repos"]["zenodo"]["doi"]
     assert hfh_citation["identifiers"] == [
-        {"type": "doi", "value": f"https://doi.org/{body['repos']['b2share']['pid']}", "description": "B2SHARE (EUDAT) DOI"},
+        {"type": "doi", "value": f"{body['repos']['b2share']['pid']}", "description": "B2SHARE (EUDAT) DOI"},
     ]
 
 
@@ -1923,7 +1923,7 @@ def test_publish_all_hfh_zenodo_gbif_gbifs_doi_always_wins_hfhs_primary_slot(tmp
     hfh_citation = hfh_citations_seen[-1]
     assert hfh_citation["doi"] == "10.21373/eet8jz"
     assert hfh_citation["identifiers"] == [
-        {"type": "doi", "value": "https://doi.org/10.5281/zenodo.1", "description": "Zenodo DOI"},
+        {"type": "doi", "value": "10.5281/zenodo.1", "description": "Zenodo DOI"},
     ]
 
 
