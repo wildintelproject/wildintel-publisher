@@ -22,6 +22,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 - AI Dataset: an option, off by default, removes the GPS position from the published images; the originals are not changed.
 
 ### Security
+- Image Gallery: the GPS position of multi-picture JPEGs (MPO, usual in cameras and phones) is now removed; before, it was published with no warning. A position written in XMP is detected and removed ([#302](https://github.com/wildintelproject/wildintel-publisher/issues/302))
 - AI Model: a link inside `weights/` or `additional_info/` that points at something that is not published is refused; before, the file it points at was published ([#282](https://github.com/wildintelproject/wildintel-publisher/issues/282))
 - YOLO: the user and password of an address that is refused are no longer kept in the session.
 - YOLO: hidden files and folders (`.env`, `.DS_Store`…) and the `__MACOSX` of a zip made on a Mac are no longer

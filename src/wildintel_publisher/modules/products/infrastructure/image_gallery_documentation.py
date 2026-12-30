@@ -20,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal, Optional
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, JpegImagePlugin
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from wildintel_publisher.modules.products.infrastructure.yolo_documentation import Text, TextList
@@ -180,6 +180,21 @@ def make_thumbnail(source: Path, target: Path, size: int) -> bool:
     return True
 
 
+def _positioned(image: Image.Image) -> bool:
+    """Whether an open image says where it was taken, in its EXIF or in its XMP.
+
+    Args:
+        image: The image.
+
+    Returns:
+        Whether it does.
+    """
+    xmp = (image.info.get("xmp"), image.info.get("XML:com.adobe.xmp"))
+    return bool(image.getexif().get_ifd(_GPS_IFD)) or any(
+        b"GPSLatitude" in (text.encode() if isinstance(text, str) else text) for text in xmp if text
+    )
+
+
 def has_gps(path: Path) -> bool:
     """Whether an image says where it was taken.
 
@@ -191,7 +206,7 @@ def has_gps(path: Path) -> bool:
     """
     try:
         with Image.open(path) as image:
-            return bool(image.getexif().get_ifd(_GPS_IFD))
+            return _positioned(image)
     except Exception:  # not an image Pillow reads: nothing can be said of it
         return False
 
@@ -209,17 +224,26 @@ def strip_gps(path: Path) -> bool:
     """
     try:
         with Image.open(path) as image:
+            if not _positioned(image):
+                return False
             exif = image.getexif()
-            if not exif.get_ifd(_GPS_IFD):
-                return False
-            del exif[_GPS_IFD]
+            if exif.get_ifd(_GPS_IFD):
+                del exif[_GPS_IFD]
             image.load()
-            options: dict[str, Any] = {"exif": exif}
-            if image.format == "JPEG":
+            kind = image.format
+            # The XMP is not written back: it can say the position too.
+            image.info.pop("xmp", None)
+            image.info.pop("XML:com.adobe.xmp", None)
+            options: dict[str, Any] = {"exif": exif, "icc_profile": image.info.get("icc_profile")}
+            if kind == "JPEG":
                 options["quality"] = "keep"
-            elif image.format not in ("PNG", "WEBP", "TIFF"):
+            elif kind == "MPO":
+                # The first picture, which is the photograph, as a plain JPEG of the same quality; the others go.
+                kind = "JPEG"
+                options.update(qtables=getattr(image, "quantization"), subsampling=JpegImagePlugin.get_sampling(image))
+            elif kind not in ("PNG", "WEBP", "TIFF"):
                 return False
-            image.save(path, format=image.format, **options)
+            image.save(path, format=kind, **options)
     except Exception:  # noqa: BLE001 — a file that cannot be rewritten is left as it is, and the report says it still has a position
         return False
     return True
@@ -280,7 +304,7 @@ def inspect_image(path: Path) -> dict[str, Any]:
     }
     try:
         with Image.open(path) as image:
-            found.update(file_format=image.format, mime_type=Image.MIME.get(image.format or ""), width=image.width, height=image.height, has_gps=bool(image.getexif().get_ifd(_GPS_IFD)))
+            found.update(file_format=image.format, mime_type=Image.MIME.get(image.format or ""), width=image.width, height=image.height, has_gps=_positioned(image))
     except Exception as exc:  # noqa: BLE001 — a file that cannot be read is a line of the report
         found["error"] = f"{type(exc).__name__}: {exc}"
     return found
