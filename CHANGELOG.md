@@ -37,6 +37,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Hugging Face Hub: a token that is not valid is told when looking for a repository, instead of saying it is not there ([#300](https://github.com/wildintelproject/wildintel-publisher/issues/300))
 - B2SHARE: the training dataset, the code, the related works, the references and the language are sent with the record ([#298](https://github.com/wildintelproject/wildintel-publisher/issues/298))
 - B2SHARE: a reused draft receives the metadata of now, not only the files ([#296](https://github.com/wildintelproject/wildintel-publisher/issues/296))
 - Zenodo and B2SHARE: files that are no longer in the output folder are removed from a reused draft or a new version, instead of being published ([#294](https://github.com/wildintelproject/wildintel-publisher/issues/294))
