@@ -183,6 +183,20 @@ CHECKS: dict[str, list[Check]] = {
         Check(Level.ADVANCED, "usage.operating_systems", "operating systems"),
         Check(Level.ADVANCED, "usage.min_gpu", "the least GPU it needs"),
     ],
+    "yolo": [
+        *_REQUIRED, *_COMMON_RECOMMENDED,
+        Check(Level.RECOMMENDED, "acquisition", "how the images were obtained"),
+        Check(Level.RECOMMENDED, "annotation", "how the images were annotated"),
+        Check(Level.RECOMMENDED, "limitations", "limitations"),
+        Check(Level.RECOMMENDED, "intended_use", "intended use"),
+        Check(Level.ADVANCED, "inclusion_criteria", "which images were included"),
+        Check(Level.ADVANCED, "preprocessing", "what was done to the images"),
+        Check(Level.ADVANCED, "split_method", "how the data was split"),
+        Check(Level.ADVANCED, "known_biases", "known biases"),
+        Check(Level.ADVANCED, "personal_data", "personal data in the images"),
+        Check(Level.ADVANCED, "usage", "how to use it"),
+        Check(Level.ADVANCED, "related_publications", "related publications"),
+    ],
     "image_gallery": [
         *_REQUIRED, *_COMMON_RECOMMENDED,
         Check(Level.RECOMMENDED, "credit", "how to credit the images"),
@@ -208,7 +222,7 @@ def check_completeness(product_type: str, data: dict) -> list[Finding]:
     """How complete a product is.
 
     Args:
-        product_type: ``software``, ``ai_model`` or ``image_gallery``.
+        product_type: ``software``, ``ai_model``, ``yolo`` or ``image_gallery``.
         data: What the adapter gives of it (see ``ProductAdapter.completeness_data``).
 
     Returns:

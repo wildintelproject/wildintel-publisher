@@ -2357,6 +2357,11 @@ class YoloAdapter(ProductAdapter):
         )
         return "".join(parts)
 
+    def completeness_data(self, input_dir: Path) -> dict:
+        """See ``ProductAdapter.completeness_data``: what the metadata says and the documentation sections of data.yaml."""
+        sections = self.documentation_sections(input_dir).model_dump(exclude_none=True)
+        return {**self.extract_metadata(input_dir), **{k: v for k, v in sections.items() if v not in ("", [], {})}}
+
     def documentation_sections(self, directory: Path) -> documentation.Documentation:
         """The optional documentation sections of a dataset's data.yaml; one that is not valid is left out.
 
