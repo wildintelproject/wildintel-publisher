@@ -54,6 +54,7 @@ import html
 import json
 import logging
 import os
+import re
 import shutil
 import struct
 import zipfile
@@ -2233,6 +2234,19 @@ def _acquisition_period(data: dict) -> Optional[dict]:
     return {"start": period.start, "end": period.end} if period and period.start and period.end else None
 
 
+def _drop_local_path(data_yaml: Path) -> None:
+    """Takes the ``path`` key out of a data.yaml to be published: it is a folder of the author's computer, and the splits of what
+    is published are beside the file. The rest of the file stays as written.
+
+    Args:
+        data_yaml: The copy in the export.
+    """
+    text = data_yaml.read_text(encoding="utf-8")
+    published = re.sub(r"(?m)^path[ \t]*:.*(\r?\n|$)", "", text)
+    if published != text:
+        data_yaml.write_text(published, encoding="utf-8")
+
+
 class YoloAdapter(ProductAdapter):
     """``ProductAdapter`` of a YOLO dataset, which is always published in mirror mode."""
     product_type = product.YOLO
@@ -2305,6 +2319,7 @@ class YoloAdapter(ProductAdapter):
         in a zip reads the images from.
         """
         shutil.copy2(_data_yaml_path(input_dir), _data_yaml_path(output_dir))
+        _drop_local_path(_data_yaml_path(output_dir))
         root = dataset_root(input_dir)
         remove_gps = removes_gps(input_dir)
         # An image that has to be cleaned cannot be zipped from where it is.

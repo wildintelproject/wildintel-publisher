@@ -1342,3 +1342,14 @@ def test_a_working_copy_linked_to_another_disk_is_accepted(tmp_path, monkeypatch
     YoloAdapter().prepare(working, tmp_path / "out", mirror=True, image_timeout=1)
 
     assert not any(path.is_symlink() for path in (tmp_path / "out").rglob("*"))
+
+
+def test_the_local_folder_of_the_author_is_not_published(tmp_path):
+    root = _write_yolo_dataset(tmp_path / "data", data_yaml_extra={"path": str(tmp_path / "data")})
+    (tmp_path / "out").mkdir()
+
+    YoloAdapter().prepare(root, tmp_path / "out", mirror=True, image_timeout=1)
+
+    published = yaml.safe_load((tmp_path / "out" / "data.yaml").read_text(encoding="utf-8"))
+    assert "path" not in published and published["train"]
+    assert "path" in yaml.safe_load((root / "data.yaml").read_text(encoding="utf-8"))  # the author's file is not touched
