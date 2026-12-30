@@ -48,6 +48,24 @@ def _refuse_credentials(input_dir: Path) -> None:
             )
 
 
+def _is_address(url: str) -> bool:
+    """Whether a remote is an address others can reach, not a folder of this computer.
+
+    Args:
+        url: The remote.
+
+    Returns:
+        True for http, https, ssh and git addresses, and ``user@host:path``.
+
+    Examples:
+        >>> _is_address("https://github.com/o/r.git"), _is_address("git@github.com:o/r.git"), _is_address("/home/me/r.git")
+        (True, True, False)
+        >>> _is_address("file:///home/me/r.git"), _is_address("../r"), _is_address("C:/repos/r")
+        (False, False, False)
+    """
+    return re.match(r"(?i)(https?|ssh|git)://|[\w.-]+@[\w.-]+:", url) is not None
+
+
 def _git_remote_url(input_dir: Path) -> str | None:
     """The address of the ``origin`` of a clone, without credentials.
 
@@ -65,7 +83,7 @@ def _git_remote_url(input_dir: Path) -> str | None:
     except (OSError, subprocess.SubprocessError):
         return None
     url = public_url(result.stdout.strip())
-    return url or None
+    return url if _is_address(url) else None
 
 
 def _has_tag(input_dir: Path, version: str) -> bool:
