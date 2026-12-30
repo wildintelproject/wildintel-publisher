@@ -2242,7 +2242,7 @@ def _drop_local_path(data_yaml: Path) -> None:
         data_yaml: The copy in the export.
     """
     text = data_yaml.read_text(encoding="utf-8")
-    published = re.sub(r"(?m)^path[ \t]*:.*(\r?\n|$)", "", text)
+    published = re.sub(r"""(?m)^(?:path|"path"|'path')[ \t]*:.*(\r?\n|$)""", "", text)
     if published != text:
         data_yaml.write_text(published, encoding="utf-8")
 
