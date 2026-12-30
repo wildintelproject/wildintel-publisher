@@ -147,3 +147,95 @@ def test_a_reused_b2share_draft_takes_the_metadata_of_now_and_keeps_its_doi(tmp_
     service.upload(tmp_path, **kwargs)
 
     assert [(b["metadata"]["title"], b["pids"]) for b in sent] == [("t", {"doi": {"identifier": "10.1/x"}})]
+
+
+@pytest.mark.parametrize("repo", ["zenodo", "b2share"])
+def test_retrying_a_cut_upload_goes_on_with_the_same_draft(repo, tmp_path):
+    (tmp_path / "README.md").write_text("readme", encoding="utf-8")
+    made = []
+
+    class _Cut(_Zenodo2 if repo == "zenodo" else _B2Share):
+        cut = True
+
+        def upload_file(self, *args):
+            if self.cut:
+                raise RuntimeError("connection lost")
+            super().upload_file(*args)
+
+        def create(self, *args, **kwargs):
+            made.append("draft")
+            return self._deposition() if repo == "zenodo" else self._record()
+
+        create_draft = create
+
+    api = _Cut()
+    service, kwargs = _service(repo, api)
+    with pytest.raises(RuntimeError, match="connection lost"):
+        service.upload(tmp_path, **kwargs)
+    with pytest.raises(RuntimeError, match="did not finish"):
+        service.release(tmp_path, token="x")
+    api.cut = False
+
+    record = service.upload(tmp_path, **kwargs)
+
+    assert made == ["draft"] and sorted(api.held) == ["README.md"] and "uploaded" not in record
+
+
+def test_a_b2share_draft_cut_before_joining_the_community_asks_again(tmp_path):
+    (tmp_path / "README.md").write_text("readme", encoding="utf-8")
+    asked = []
+
+    class _Refusing(_B2Share):
+        def request_review(self, environment, token, record_id, community_id):
+            asked.append(record_id)
+            if len(asked) == 1:
+                raise RuntimeError("connection lost")
+
+    service, kwargs = _service("b2share", _Refusing())
+    with pytest.raises(RuntimeError, match="connection lost"):
+        service.upload(tmp_path, **kwargs)
+
+    service.upload(tmp_path, **kwargs)
+    service.upload(tmp_path, **kwargs)
+
+    assert asked == ["r", "r"]
+
+
+@pytest.mark.parametrize("repo", ["zenodo", "b2share"])
+def test_a_draft_cut_while_being_uploaded_again_is_not_released(repo, tmp_path):
+    (tmp_path / "README.md").write_text("readme", encoding="utf-8")
+
+    class _Cut(_Zenodo2 if repo == "zenodo" else _B2Share):
+        cut = False
+
+        def upload_file(self, *args):
+            if self.cut:
+                raise RuntimeError("connection lost")
+            super().upload_file(*args)
+
+    api = _Cut()
+    service, kwargs = _service(repo, api)
+    service.upload(tmp_path, **kwargs)
+    (tmp_path / "README.md").write_text("changed", encoding="utf-8")
+    api.cut = True
+    with pytest.raises(RuntimeError, match="connection lost"):
+        service.upload(tmp_path, **kwargs)
+
+    with pytest.raises(RuntimeError, match="did not finish"):
+        service.release(tmp_path, token="x")
+
+
+def test_a_refused_second_request_to_join_does_not_stop_the_retries(tmp_path):
+    (tmp_path / "README.md").write_text("readme", encoding="utf-8")
+
+    class _Refusing(_B2Share):
+        def request_review(self, *args):
+            raise RuntimeError("already requested")
+
+    service, kwargs = _service("b2share", _Refusing())
+    with pytest.raises(RuntimeError, match="already requested"):
+        service.upload(tmp_path, **kwargs)
+
+    record = service.upload(tmp_path, **kwargs)
+
+    assert "uploaded" not in record and record["review_requested"] is False

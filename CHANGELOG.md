@@ -56,6 +56,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Zenodo and B2SHARE: a cut upload left a draft and retrying created another, and a draft cut while uploading again could be released half uploaded. ([#377](https://github.com/wildintelproject/wildintel-publisher/issues/377))
 - Camtrap DP: packages of version 1.0 could not be loaded (`InvalidAnchor`). ([#379](https://github.com/wildintelproject/wildintel-publisher/issues/379))
 - GBIF: the dataset registered in sandbox was taken for the production one when the output folder was the same. ([#376](https://github.com/wildintelproject/wildintel-publisher/issues/376))
 - Camtrap DP: images with the same `fileName` overwrote each other, so only one was published and the others were lost without notice. ([#366](https://github.com/wildintelproject/wildintel-publisher/issues/366))
