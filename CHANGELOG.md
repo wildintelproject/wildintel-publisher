@@ -52,6 +52,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Camtrap DP: images with the same `fileName` overwrote each other, so only one was published and the others were lost without notice. ([#366](https://github.com/wildintelproject/wildintel-publisher/issues/366))
 - Software: the check that the version has a tag was skipped for a git worktree. ([#362](https://github.com/wildintelproject/wildintel-publisher/issues/362))
 - B2SHARE: a record waiting for a moderator was reported as published, and `sync-pid` wrote its DOI, which did not resolve yet, to Hugging Face. ([#354](https://github.com/wildintelproject/wildintel-publisher/issues/354))
 - A GBIF DOI that could not be written to Hugging Face was not tried again when the run was resumed. ([#352](https://github.com/wildintelproject/wildintel-publisher/issues/352))

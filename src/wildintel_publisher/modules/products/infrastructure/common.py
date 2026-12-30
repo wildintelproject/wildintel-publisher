@@ -6,6 +6,7 @@ import gzip
 import hashlib
 import io
 import json
+import re
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -643,6 +644,43 @@ def make_working_copy(source_dir: Path, work_dir: Path) -> Path:
             target.parent.mkdir(parents=True, exist_ok=True)
             _link_or_copy(image, target)
     return work_dir
+
+
+def make_file_names_distinct(output_dir: Path) -> int:
+    """Gives its own ``fileName`` to each file of media.csv: images are stored by name, and cameras repeat them.
+
+    A row whose name another file already has is renamed after its media id; rows of one same file keep their name. Nothing
+    happens without the table or its columns.
+
+    Args:
+        output_dir: The folder of the package, a copy that may be changed.
+
+    Returns:
+        How many rows were renamed.
+    """
+    media_csv = output_dir / MEDIA_CSV_FILENAME
+    if not media_csv.is_file():
+        return 0
+    fieldnames, rows = read_csv(media_csv)
+    if FILE_NAME_COLUMN not in fieldnames or FILE_PATH_COLUMN not in fieldnames:
+        return 0
+    owners: dict[str, str] = {}
+    renamed = 0
+    for row in rows:
+        name, path = row.get(FILE_NAME_COLUMN), row.get(FILE_PATH_COLUMN) or ""
+        if not name or owners.setdefault(name.lower(), path) == path:
+            continue
+        stem, suffix = Path(name).stem, Path(name).suffix
+        marker = re.sub(r"[^A-Za-z0-9-]", "-", row.get(MEDIA_ID_COLUMN) or "") or "copy"
+        new, number = f"{stem}_{marker}{suffix}", 2
+        while owners.setdefault(new.lower(), path) != path:
+            new, number = f"{stem}_{marker}_{number}{suffix}", number + 1
+        row[FILE_NAME_COLUMN] = new
+        renamed += 1
+    if renamed:
+        write_csv(media_csv, fieldnames, rows)
+        output.say(f"  {MEDIA_CSV_FILENAME}: {renamed} file(s) with a repeated fileName renamed, so that none overwrites another.")
+    return renamed
 
 
 def anonymize_deployment_coordinates(output_dir: Path, *, decimals: int = DEFAULT_COORDINATE_DECIMALS) -> int:
