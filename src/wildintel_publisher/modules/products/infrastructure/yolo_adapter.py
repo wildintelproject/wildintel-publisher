@@ -142,7 +142,7 @@ def _link_or_copy(source: str, target: str) -> str:
             return target
         os.unlink(target)
     try:
-        os.link(source, target)
+        os.link(os.path.realpath(source), target)  # never a link to a link, which would be left behind
     except OSError:
         shutil.copy2(source, target)
     return target
@@ -1089,6 +1089,37 @@ def split_first_layout(source_dir: Path) -> dict[str, str]:
     return found
 
 
+# In a working copy whose files are links, where they point: private, so it is never published.
+LINKED_SOURCE_FILENAME = ".linked-source"
+
+
+def refuse_links_out(directory: Path) -> None:
+    """A link is followed when a dataset is published, so one may only point at a file of the dataset that is published too.
+
+    Args:
+        directory: The folder of the dataset.
+
+    Raises:
+        InvalidProduct: a link points anywhere else, as at a private file of this computer.
+    """
+    root = directory.resolve()
+    allowed = [root]
+    marker = directory / LINKED_SOURCE_FILENAME
+    if marker.is_file():
+        allowed.append(Path(marker.read_text(encoding="utf-8")).resolve())
+    for folder, folders, files in os.walk(directory):
+        folders[:] = [name for name in folders if not _is_private(name)]
+        for name in [*folders, *files]:
+            path = Path(folder) / name
+            if _is_private(name) or not path.is_symlink():
+                continue
+            target = path.resolve()
+            if not any(target.is_relative_to(base) and not _hidden_in(target, base) for base in allowed):
+                raise InvalidProduct(
+                    f"{path.relative_to(directory)} is a link to something that is not published: put the file itself there.",
+                )
+
+
 def _link_or_symlink(source: str, target: str) -> str:
     """Hard links a file, or makes a symbolic link where it can't, as to another disk: a working copy never holds a second
     copy of the images.
@@ -1125,11 +1156,14 @@ def _working_copy_by_split(source_dir: Path, working_dir: Path, layout: dict[str
     if source == target or source in target.parents or target in source.parents:
         raise InvalidProduct(f"The working folder {working_dir} cannot be the dataset or inside it.")
     shutil.rmtree(working_dir, ignore_errors=True)
+    working_dir.mkdir(parents=True)
+    (working_dir / LINKED_SOURCE_FILENAME).write_text(str(source), encoding="utf-8")
     for split, folder in layout.items():
         for kind in (IMAGES_DIRNAME, LABELS_DIRNAME):
             if (source_dir / folder / kind).is_dir():
                 shutil.copytree(
                     source_dir / folder / kind, working_dir / kind / split, copy_function=_link_or_symlink, ignore=_private_among,
+                    dirs_exist_ok=True,
                 )
     taken = {*layout.values(), DATA_YAML_FILENAME, SOURCE_POINTER_FILENAME}
     for entry in sorted(source_dir.iterdir()):
@@ -1173,6 +1207,7 @@ def create_working_copy(source_dir: Path, working_dir: Path) -> Path:
     source_yaml = _data_yaml_path(source_dir)
     if not source_yaml.is_file():
         raise InvalidProduct(f"{source_yaml} not found — a YOLO dataset needs a data.yaml at its root.")
+    refuse_links_out(source_dir)
     if layout := split_first_layout(source_dir):
         return _working_copy_by_split(source_dir, working_dir, layout)
     working_dir.mkdir(parents=True, exist_ok=True)
@@ -1196,6 +1231,7 @@ def check_dataset(directory: Path) -> list[str]:
     """
     config = parse_data_yaml(directory)
     root = dataset_root(directory)
+    refuse_links_out(root)
 
     images_dir = root / IMAGES_DIRNAME
     if not images_dir.is_dir():
