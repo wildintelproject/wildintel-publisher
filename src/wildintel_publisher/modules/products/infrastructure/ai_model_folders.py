@@ -14,6 +14,7 @@ from wildintel_publisher.modules.products.infrastructure.ai_model_adapter import
     ADDITIONAL_INFO_DIRNAME,
     MODEL_YAML_FILENAME,
     WEIGHTS_DIRNAME,
+    is_hidden,
     read_model_card,
     refuse_links_out,
 )
@@ -78,7 +79,10 @@ class DiskModelFolders(ModelFolders):
             (target / MODEL_YAML_FILENAME).write_text("{}\n", encoding="utf-8")
         for name in (WEIGHTS_DIRNAME, ADDITIONAL_INFO_DIRNAME):
             if (source / name).is_dir():
-                shutil.copytree(source / name, target / name, copy_function=_link)
+                shutil.copytree(
+                    source / name, target / name, copy_function=_link,
+                    ignore=shutil.ignore_patterns(".*", "__MACOSX"),
+                )
         return target
 
     def read_card(self, directory: Path) -> dict[str, Any]:
@@ -97,5 +101,5 @@ class DiskModelFolders(ModelFolders):
         folder = directory / WEIGHTS_DIRNAME
         return [
             {"name": p.relative_to(folder).as_posix(), "size": p.stat().st_size}
-            for p in sorted(folder.rglob("*")) if p.is_file()
+            for p in sorted(folder.rglob("*")) if p.is_file() and not is_hidden(p, directory)
         ]

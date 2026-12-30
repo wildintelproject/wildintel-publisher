@@ -240,6 +240,23 @@ SOURCE_CHECKS: dict[str, tuple[str, str, tuple[str, str], str]] = {
 }
 
 
+def is_hidden(path: Path, directory: Path) -> bool:
+    """Whether a file of a folder is one that is never published: hidden, inside a hidden folder, or what macOS adds to a zip.
+
+    Args:
+        path: The file.
+        directory: The folder.
+
+    Returns:
+        True when so.
+
+    Examples:
+        >>> is_hidden(Path("m/weights/.env"), Path("m")), is_hidden(Path("m/weights/best.pt"), Path("m"))
+        (True, False)
+    """
+    return any(part.startswith(".") or part == "__MACOSX" for part in path.relative_to(directory).parts)
+
+
 def refuse_links_out(directory: Path) -> None:
     """A link is followed when a model is published, so one may only point at something that is published too.
 
@@ -255,7 +272,9 @@ def refuse_links_out(directory: Path) -> None:
         entry = directory / name
         inside = entry.rglob("*") if entry.is_dir() and not entry.is_symlink() else []
         for path in (entry, *inside):
-            if path.is_symlink() and not any(path.resolve().is_relative_to(allowed) for allowed in published):
+            if path.is_symlink() and not is_hidden(path, directory) and not any(
+                path.resolve().is_relative_to(allowed) and not is_hidden(path.resolve(), root) for allowed in published
+            ):
                 raise InvalidProduct(
                     f"{path.relative_to(directory)} is a link to something that is not published: put the file itself there.",
                 )
@@ -276,7 +295,7 @@ def _published_files(directory: Path) -> list[Path]:
         if entry.is_file():
             found.append(entry)
         elif entry.is_dir():
-            found.extend(sorted(p for p in entry.rglob("*") if p.is_file()))
+            found.extend(sorted(p for p in entry.rglob("*") if p.is_file() and not is_hidden(p, directory)))
     return found
 
 
@@ -290,7 +309,7 @@ class AIModelAdapter(ProductAdapter):
         refuse_links_out(input_dir)
         read_model_card(input_dir)
         weights = input_dir / WEIGHTS_DIRNAME
-        if not weights.is_dir() or not any(p.is_file() for p in weights.rglob("*")):
+        if not weights.is_dir() or not any(p.is_file() and not is_hidden(p, input_dir) for p in weights.rglob("*")):
             raise InvalidProduct(f"{input_dir} has no files in {WEIGHTS_DIRNAME}/, where the weights of the model go.")
 
     def extract_metadata(self, input_dir: Path) -> dict:
