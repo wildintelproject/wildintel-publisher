@@ -21,6 +21,7 @@ from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.shared.orcid import normalize_orcid
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
 from wildintel_publisher.modules.products.infrastructure import product, software_manifest
+from wildintel_publisher.modules.products.infrastructure.card_yaml import load_card_yaml
 from wildintel_publisher.shared.errors import InvalidProduct, NotPrepared
 
 
@@ -199,7 +200,9 @@ def _parse_citation_cff(path: Path) -> dict:
         Title, description, version, licence (the first), authors (a person or an entity) and homepage; empty if it can't be read.
     """
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = load_card_yaml(path.read_text(encoding="utf-8"))
+    except UnicodeDecodeError as exc:
+        raise InvalidProduct(f"{path.name} is not UTF-8: save it with that encoding.") from exc
     except (OSError, yaml.YAMLError):
         return {}
     if not isinstance(data, dict):

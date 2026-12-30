@@ -428,3 +428,21 @@ def test_a_link_to_a_published_file_is_followed(tmp_path):
     (root / "link.py").symlink_to("main.py")
 
     assert _zipped(root, tmp_path) == ["CITATION.cff", "link.py", "main.py"]
+
+
+@pytest.mark.parametrize("name", ["CITATION.cff", "software.yaml"])
+def test_a_version_is_read_as_written(tmp_path, name):
+    root = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF, with_git_dir=False)
+    text = "version: 1.10\n" if name == "software.yaml" else "title: T\nversion: 1.10\n"
+    (root / name).write_text(text, encoding="utf-8")
+
+    assert _adapter().extract_metadata(root)["version"] == "1.10"
+
+
+@pytest.mark.parametrize("name", ["CITATION.cff", "software.yaml"])
+def test_a_file_that_is_not_utf8_is_named(tmp_path, name):
+    root = _write_repo(tmp_path / "repo", citation_cff=DEFAULT_CITATION_CFF, with_git_dir=False)
+    (root / name).write_bytes("title: Ñ\n".encode("latin-1"))
+
+    with pytest.raises(RuntimeError, match=name):
+        _adapter().extract_metadata(root)
