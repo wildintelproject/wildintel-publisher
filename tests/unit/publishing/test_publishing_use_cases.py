@@ -1,6 +1,8 @@
 """The rules of a publication to several repositories, over ports in memory (see fakes.py)."""
 from __future__ import annotations
 
+from pathlib import Path
+
 import asyncio
 import threading
 
@@ -426,3 +428,24 @@ def test_an_input_for_the_next_repository_that_was_cut_is_built_again(monkeypatc
     assert world.publishing.status(task_id)["status"] == "done"
     assert given == [("chain-after-zenodo", True)]
     assert [repo for repo, action in actions(world, "upload")].count("zenodo") == 1
+
+
+def test_a_dry_run_leaves_the_record_of_a_real_publication_as_it_is():
+    world = World()
+    real = {"deposition_id": 1, "doi": "10.5281/zenodo.1", "published": False}
+    record = Path("/out/zenodo") / "zenodo_record.json"
+    world.files.make_folder(record.parent)
+    world.files.write_json(record, real)
+
+    publish(world, repos({**ZENODO, "output_dir": "/out/zenodo"}), dry_run=True)
+
+    assert world.files.read_json(record) == real
+
+
+def test_a_dry_run_fills_an_output_folder_with_no_real_record():
+    world = World()
+
+    for _ in range(2):  # the second finds the made-up record of the first
+        publish(world, repos({**ZENODO, "output_dir": "/out/zenodo"}), dry_run=True)
+
+    assert world.files.read_json(Path("/out/zenodo") / "zenodo_record.json")["published"] is True

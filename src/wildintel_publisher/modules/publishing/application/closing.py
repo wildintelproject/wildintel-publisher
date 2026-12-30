@@ -65,6 +65,8 @@ class Closing:
         steps = self._steps[cfg["repo"]]
         if not steps.keeps_files:
             return str(output_dir)  # what it has to leave there it left on registering
+        if dry_run and self._session.holds_real_record(output_dir):
+            return None  # what is there is of a real publication: a dry run leaves it as it is
         await steps.copy_output(build_dir=build_dir, output_dir=output_dir)
         if cfg.get("output_mode", "prepared") == "passthrough":
             return previous_output_dir

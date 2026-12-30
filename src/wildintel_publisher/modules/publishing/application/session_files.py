@@ -188,6 +188,20 @@ class SessionFiles:
         captured = meta.get("repos", {}).get("hfh") or {}
         return captured.get("version") or meta.get("version") or hfh.DEFAULT_VERSION
 
+    def holds_real_record(self, folder: Path) -> bool:
+        """Whether a folder has the record of something sent to a repository, which a dry run must not write over.
+
+        Args:
+            folder: An output folder.
+
+        Returns:
+            True if it has a record that no dry run made.
+        """
+        return any(
+            self._files.is_file(folder / name) and not self._files.read_json(folder / name).get("dry_run")
+            for name in RECORD_FILENAME_BY_REPO.values()
+        )
+
     def lock_dir(self, cfg: dict, *, session_dir: Path, build_dir: Path) -> Path:
         """A folder with only the record, which is all releasing needs.
 

@@ -324,7 +324,10 @@ class RecordSteps(RepositorySteps):
         status.update(self._identifier(record))
         status["repo_url"] = record.get("record_url")
         self._session.capture_record(session_dir, self.name, lock_dir)
-        if cfg.get("output_dir") and self._files.is_directory(Path(cfg["output_dir"])):
+        if (
+            cfg.get("output_dir") and self._files.is_directory(Path(cfg["output_dir"]))
+            and not (dry_run and self._session.holds_real_record(Path(cfg["output_dir"])))
+        ):
             self._files.copy(record_path, Path(cfg["output_dir"]) / record_path.name)
 
     async def copy_output(self, *, build_dir: Path, output_dir: Path) -> None:
