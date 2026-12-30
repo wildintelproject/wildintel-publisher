@@ -40,9 +40,15 @@ class GitCli(GitRepositories):
                 ["git", "clone", "--depth", "1", url, str(destination)],
                 check=True, capture_output=True, text=True, timeout=timeout, env=_environment(),
             )
+            # A shallow clone holds no tag but that of its tip: the others are asked for too, which the source checks look at.
+            subprocess.run(
+                ["git", "fetch", "--depth", "1", "origin", "refs/tags/*:refs/tags/*"],
+                cwd=destination, check=True, capture_output=True, text=True, timeout=timeout, env=_environment(),
+            )
         except FileNotFoundError as exc:
             raise SourceError("git is not installed or not available on PATH.") from exc
         except subprocess.TimeoutExpired as exc:
+            shutil.rmtree(destination, ignore_errors=True)
             raise SourceError(f"Cloning {url!r} timed out after {timeout}s.") from exc
         except subprocess.CalledProcessError as exc:
             shutil.rmtree(destination, ignore_errors=True)
@@ -70,6 +76,51 @@ def _has_local_tag(repo_dir: Path, tag: str, timeout: int) -> bool:
     return True
 
 
+def _has_origin(repo_dir: Path, timeout: int) -> bool:
+    """Whether the repository has a remote to ask.
+
+    Args:
+        repo_dir: The repository.
+        timeout: Seconds to wait.
+
+    Returns:
+        True if it has ``origin``.
+    """
+    try:
+        subprocess.run(
+            ["git", "remote", "get-url", "origin"],
+            cwd=repo_dir, check=True, capture_output=True, timeout=timeout, env=_environment(),
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return True
+
+
+def _fetch_tag(repo_dir: Path, tag: str, timeout: int) -> Optional[str]:
+    """Asks the remote for a tag.
+
+    Args:
+        repo_dir: The repository.
+        tag: The name of the tag.
+        timeout: Seconds to wait.
+
+    Returns:
+        Why the remote could not be asked; None if it gave the tag or said it has none.
+    """
+    try:
+        subprocess.run(
+            ["git", "fetch", "--depth", "1", "origin", f"refs/tags/{tag}:refs/tags/{tag}"],
+            # In English: what it says is read.
+            cwd=repo_dir, check=True, capture_output=True, text=True, timeout=timeout, env={**_environment(), "LC_ALL": "C"},
+        )
+    except subprocess.CalledProcessError as exc:
+        said = (exc.stderr or "").strip()
+        return None if "couldn't find remote ref" in said else said or str(exc)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return str(exc)
+    return None
+
+
 def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAULT_TIMEOUT) -> Optional[str]:
     """Moves a shallow clone to the tag of a version, if the remote or the repository itself has one.
 
@@ -85,21 +136,20 @@ def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAUL
         The tag checked out, or None if there is neither.
 
     Raises:
-        SourceError: the tag was fetched but can't be checked out.
+        SourceError: there is no such tag here and the remote can't be asked, or the tag can't be checked out.
     """
+    remote = _has_origin(repo_dir, timeout)
+    unanswered = None
     for candidate in (version, f"v{version}"):
+        failure = _fetch_tag(repo_dir, candidate, timeout) if remote else None
+        # A repository that was given as a folder may have the tag itself.
+        if not _has_local_tag(repo_dir, candidate, timeout):
+            unanswered = unanswered or failure
+            continue
         try:
+            # By its full name: a branch may be called the same, and would win.
             subprocess.run(
-                ["git", "fetch", "--depth", "1", "origin", f"refs/tags/{candidate}:refs/tags/{candidate}"],
-                cwd=repo_dir, check=True, capture_output=True, text=True, timeout=timeout, env=_environment(),
-            )
-        except (OSError, subprocess.SubprocessError):
-            # Not on the remote (or no remote): a repository that was given as a folder may have the tag itself.
-            if not _has_local_tag(repo_dir, candidate, timeout):
-                continue
-        try:
-            subprocess.run(
-                ["git", "checkout", candidate],
+                ["git", "checkout", "--detach", f"refs/tags/{candidate}"],
                 cwd=repo_dir, check=True, capture_output=True, text=True, timeout=timeout, env=_environment(),
             )
         except subprocess.TimeoutExpired as exc:
@@ -107,4 +157,6 @@ def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAUL
         except subprocess.CalledProcessError as exc:
             raise SourceError(f"git checkout failed for tag {candidate!r}: {(exc.stderr or '').strip() or exc}") from exc
         return candidate
+    if unanswered:
+        raise SourceError(f"The remote could not be asked for the tag of version {version!r}: {unanswered}")
     return None
