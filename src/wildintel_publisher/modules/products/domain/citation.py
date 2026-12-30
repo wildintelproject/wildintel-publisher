@@ -205,7 +205,7 @@ def with_identifier(
         item for item in (citation.get("identifiers") or [])
         if not (isinstance(item, dict) and item.get("description") == description)
     ]
-    identifiers.append({"type": "doi" if kind == "doi" else "other", "value": url or value, "description": description})
+    identifiers.append({"type": "doi" if kind == "doi" else "other", "value": value if kind == "doi" else url or value, "description": description})
     citation["identifiers"] = identifiers
     return citation
 
