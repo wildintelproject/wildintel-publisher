@@ -137,6 +137,23 @@ class Visit:
     links: list[Link] = field(default_factory=list)
 
 
+def _zenodo_of(doi: str) -> Optional[Environment]:
+    """Which Zenodo gave a DOI, by its prefix.
+
+    Args:
+        doi: The DOI.
+
+    Returns:
+        The environment, or None for a prefix that is not one of Zenodo's two.
+
+    Examples:
+        >>> _zenodo_of("10.5072/zenodo.1"), _zenodo_of("10.5281/zenodo.1")
+        ('sandbox', 'production')
+    """
+    prefix = doi.split("/", 1)[0]
+    return "sandbox" if prefix == "10.5072" else "production" if prefix == "10.5281" else None
+
+
 def links_from(citation: Citation, related_urls: list[str]) -> list[Link]:
     """The repositories a record points at.
 
@@ -149,12 +166,12 @@ def links_from(citation: Citation, related_urls: list[str]) -> list[Link]:
 
     Examples:
         >>> links_from(Citation(dois=["10.5281/zenodo.42"], urls=["https://huggingface.co/datasets/me/lynx"]), [])
-        [('zenodo', '42', None), ('hfh', 'me/lynx', None)]
+        [('zenodo', '42', 'production'), ('hfh', 'me/lynx', None)]
     """
     links: list[Link] = []
     for doi in citation.dois:
         if match := _ZENODO_DOI.match(doi):
-            links.append(("zenodo", match.group(1), None))
+            links.append(("zenodo", match.group(1), _zenodo_of(doi)))
         elif match := _B2SHARE_DOI.match(doi):
             links.append(("b2share", match.group(1), None))
         else:
@@ -218,7 +235,7 @@ def normalize(repo: Repo, identifier: str) -> tuple[str, Optional[Environment]]:
         if match := _ZENODO_URL.search(value):
             return match.group(2), "sandbox" if match.group(1) else "production"
         if match := _ZENODO_DOI.match(value):
-            return match.group(1), None
+            return match.group(1), _zenodo_of(value)
         if value.isdigit():
             return value, None
         raise InvalidValue(f"{identifier!r} is not a Zenodo record (expected its numeric id, URL or DOI).")

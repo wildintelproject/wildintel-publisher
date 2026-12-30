@@ -103,7 +103,7 @@ def test_from_hfh_finds_zenodo_and_b2share_through_its_citation(fake_hfh):
     from wildintel_publisher.entrypoints import wiring
 
     fake_hfh["citation"] = _citation(
-        version="2.0", doi="10.5281/zenodo.200",
+        version="2.0", doi="10.5072/zenodo.200",
         identifiers=[{"type": "doi", "value": "10.80865/b2share.abcde-12345", "description": "B2SHARE"}],
     )
     routes = {
@@ -172,8 +172,8 @@ def test_endpoint_reports_404_when_the_starting_repository_cannot_be_read(fake_h
 
 @pytest.mark.parametrize(("repo", "identifier", "expected"), [
     ("zenodo", "609036", ("609036", None)),
-    ("zenodo", "10.5281/zenodo.609036", ("609036", None)),
-    ("zenodo", "https://doi.org/10.5281/zenodo.609036", ("609036", None)),
+    ("zenodo", "10.5281/zenodo.609036", ("609036", "production")),
+    ("zenodo", "https://doi.org/10.5281/zenodo.609036", ("609036", "production")),
     ("zenodo", "https://zenodo.org/records/609036", ("609036", "production")),
     ("b2share", "https://trng-b2share.eudat.eu/records/6zdgk-6nw15", ("6zdgk-6nw15", "sandbox")),
     ("b2share", "10.80865/b2share.6zdgk-6nw15", ("6zdgk-6nw15", None)),

@@ -383,6 +383,24 @@ def source_conflicts(directory: Path) -> list[str]:
     return warnings
 
 
+def _read_utf8(path: Path) -> str:
+    """The text of a file of a dataset.
+
+    Args:
+        path: The file.
+
+    Returns:
+        Its text.
+
+    Raises:
+        InvalidProduct: it is not UTF-8.
+    """
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise InvalidProduct(f"{path} is not UTF-8 text: save it as UTF-8.") from exc
+
+
 def _load_data_yaml(directory: Path) -> dict:
     """Reads data.yaml.
 
@@ -399,7 +417,7 @@ def _load_data_yaml(directory: Path) -> dict:
     if not path.is_file():
         raise InvalidProduct(f"{path} not found — a YOLO dataset needs a data.yaml at its root.")
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        data = yaml.safe_load(_read_utf8(path)) or {}
     except yaml.YAMLError as exc:
         raise InvalidProduct(f"{path} is not valid YAML: {exc}") from exc
     if not isinstance(data, dict):
@@ -874,7 +892,7 @@ def _label_rows(label_path: Path) -> tuple[list[int], list[dict]]:
         Their numbers, and class and coordinates of each.
     """
     line_numbers, rows = [], []
-    for number, line in enumerate(label_path.read_text(encoding="utf-8").splitlines(), start=1):
+    for number, line in enumerate(_read_utf8(label_path).splitlines(), start=1):
         tokens = line.split()
         if tokens:
             line_numbers.append(number)
@@ -2414,7 +2432,7 @@ class YoloAdapter(ProductAdapter):
         texts = {
             documentation.METHODOLOGY_FILENAME: documentation.render_methodology(title, sections),
             documentation.ANNOTATION_GUIDELINES_FILENAME: documentation.render_annotation_guidelines(title, sections),
-            documentation.DATA_DICTIONARY_FILENAME: documentation.render_data_dictionary(title, class_stats, stats["splits"], splits),
+            documentation.DATA_DICTIONARY_FILENAME: documentation.render_data_dictionary(title, class_stats, stats["splits"], splits, zipped=not folder),
             documentation.QUALITY_REPORT_FILENAME: documentation.render_quality_report(title, stats, checks),
             documentation.DATASET_METADATA_FILENAME: documentation.build_dataset_metadata(
                 metadata, sections, stats, [c["name"] for c in stats["classes"]],

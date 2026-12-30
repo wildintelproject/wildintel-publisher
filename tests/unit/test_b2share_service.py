@@ -128,7 +128,7 @@ def test_patch_citation_with_pid_does_not_overwrite_existing_doi(tmp_path):
 
     data = yaml.safe_load(citation_path.read_text(encoding="utf-8"))
     assert data["doi"] == "10.5281/zenodo.1"  # untouched
-    assert data["identifiers"][0]["value"] == "https://doi.org/10.1234/abcd"
+    assert data["identifiers"][0]["value"] == "10.1234/abcd"
 
 
 def test_patch_citation_with_pid_is_a_no_op_when_the_same_doi_is_already_the_top_level_one(tmp_path):

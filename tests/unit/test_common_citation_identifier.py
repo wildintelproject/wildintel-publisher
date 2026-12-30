@@ -36,7 +36,7 @@ def test_doi_goes_to_identifiers_when_primary_already_set(tmp_path):
 
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert data["doi"] == "10.5281/zenodo.1"  # untouched
-    assert data["identifiers"] == [{"type": "doi", "value": "https://doi.org/10.1234/b2share.1", "description": "B2SHARE DOI"}]
+    assert data["identifiers"] == [{"type": "doi", "value": "10.1234/b2share.1", "description": "B2SHARE DOI"}]
 
 
 def test_allow_as_primary_false_always_goes_to_identifiers(tmp_path):

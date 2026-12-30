@@ -14,3 +14,11 @@ from wildintel_publisher.modules.publishing.infrastructure import published
 def test_the_examples_hold(module):
     result = doctest.testmod(module)
     assert result.attempted > 0 and result.failed == 0
+
+
+def test_a_zenodo_doi_says_which_zenodo_it_is_from():
+    from wildintel_publisher.modules.publishing.domain.previous import Citation, links_from, normalize
+
+    assert normalize("zenodo", "10.5072/zenodo.42") == ("42", "sandbox")
+    assert normalize("zenodo", "https://doi.org/10.5281/zenodo.42") == ("42", "production")
+    assert links_from(Citation(dois=["10.5072/zenodo.42"]), []) == [("zenodo", "42", "sandbox")]
