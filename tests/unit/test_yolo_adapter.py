@@ -2,13 +2,15 @@
 ProductAdapter abstraction genuinely works for a product type that isn't
 Camtrap DP."""
 import json
+import os
 from pathlib import Path
 
 import pytest
 import yaml
 
 from wildintel_publisher.modules.products.infrastructure import product
-from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloAdapter, dataset_root
+from wildintel_publisher.modules.products.infrastructure.yolo_adapter import YoloAdapter, create_working_copy, dataset_root
+from wildintel_publisher.shared.errors import InvalidProduct
 
 
 def _write_yolo_dataset(root: Path, *, data_yaml_extra: dict | None = None, with_test_split: bool = True) -> Path:
@@ -1297,3 +1299,46 @@ def test_an_identifier_that_is_not_valid_leaves_the_other_and_is_told(tmp_path):
     assert authors[0]["orcid"] == "0000-0002-1825-0097" and "ror" not in authors[0]
     assert authors[1]["ror"] == "03yghzc09" and "orcid" not in authors[1]
     assert any("The ROR of A is left out" in w for w in warnings) and any("The ORCID of B" in w for w in warnings)
+
+
+@pytest.mark.parametrize("name", ["README.md", "images/val/extra.txt", "additional_info"])
+def test_a_link_to_a_file_outside_the_dataset_is_refused(tmp_path, name):
+    root = _write_yolo_dataset(tmp_path / "data")
+    outside = tmp_path / "private"
+    outside.mkdir()
+    (outside / "key.txt").write_text("private")
+    (root / name).symlink_to(outside if name == "additional_info" else outside / "key.txt")
+
+    with pytest.raises(InvalidProduct, match="is a link to something that is not published"):
+        YoloAdapter().validate(root)
+
+
+def test_a_link_between_two_files_of_the_dataset_is_accepted(tmp_path):
+    root = _write_yolo_dataset(tmp_path / "data")
+    first = next((root / "images" / "train").iterdir())
+    (root / "images" / "train" / "again.jpg").symlink_to(first.name)
+
+    YoloAdapter().validate(root)
+
+
+def test_a_working_copy_linked_to_another_disk_is_accepted(tmp_path, monkeypatch):
+    source = _write_yolo_dataset(tmp_path / "data")
+    for split in ("train", "val", "test"):
+        (source / split).mkdir()
+        (source / "images" / split).rename(source / split / "images")
+    (source / "images").rmdir()
+    real_link = os.link
+
+    def other_disk(old, new, **options):
+        if "working" in str(new):
+            raise OSError("cross-device link")
+        real_link(old, new, **options)
+
+    monkeypatch.setattr(os, "link", other_disk)
+    working = create_working_copy(source, tmp_path / "working")
+
+    YoloAdapter().validate(working)
+    (tmp_path / "out").mkdir()
+    YoloAdapter().prepare(working, tmp_path / "out", mirror=True, image_timeout=1)
+
+    assert not any(path.is_symlink() for path in (tmp_path / "out").rglob("*"))
