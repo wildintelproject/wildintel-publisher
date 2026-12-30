@@ -371,6 +371,7 @@ copyright_holders:
 
 Optional. `name` and `email`: who answers about the model. The name is the contact of the records and of the citation; the
 email is written only in the metadata of the model.
+**`model.yaml` is published** with the model: the address is public. Leave it out if it must not be.
 
 ```yaml
 contact:

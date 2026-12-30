@@ -228,7 +228,7 @@ export default function GalleryCardEditor({ value, onChange, images, previousVer
               </div>
               {group('Contact', grid(<>
                 {field('contactName', 'Contact name', { hint: 'Who answers about the images.' })}
-                {field('contactEmail', 'Contact email')}
+                {field('contactEmail', 'Contact email', { hint: 'Public: the records leave it out, but the gallery.yaml that is published keeps it.' })}
               </>))}
               {group('Other contributors', (
                 <div>
