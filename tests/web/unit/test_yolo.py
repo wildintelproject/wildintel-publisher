@@ -4,6 +4,7 @@ from pathlib import Path
 
 import yaml
 from fastapi.testclient import TestClient
+from PIL import Image
 
 
 def _client() -> TestClient:
@@ -15,7 +16,7 @@ def _write_yolo_dataset(root: Path, **data_yaml_extra) -> Path:
     for split in ("train", "val"):
         split_dir = root / "images" / split
         split_dir.mkdir(parents=True, exist_ok=True)
-        (split_dir / "img0.jpg").write_bytes(b"fake-image-bytes")
+        Image.new("RGB", (8, 8), "red").save(split_dir / "img0.jpg")  # one that can be read: the GPS check needs it
     data = {
         "train": "images/train", "val": "images/val", "nc": 2, "names": ["cat", "dog"],
         "title": "Original title", "version": "1.0", "license": "MIT",

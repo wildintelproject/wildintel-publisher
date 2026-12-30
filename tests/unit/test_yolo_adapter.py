@@ -1175,14 +1175,14 @@ def test_a_latitude_or_a_longitude_alone_is_a_position(tmp_path):
     assert result["failures"] == ["images/train/lat.jpg", "images/train/lon.jpg"]
 
 
-def test_an_unreadable_image_is_left_out_of_the_gps_check_and_said(tmp_path):
+def test_an_unreadable_image_fails_the_gps_check(tmp_path):
     from wildintel_publisher.modules.products.infrastructure import yolo_adapter
 
     root = _dataset_of_pictures(tmp_path / "yolo", {"train": {"a.png": (1, 0)}, "val": {"b.png": (2, 0)}})
     (root / "images" / "train" / "broken.jpg").write_bytes(b"not an image")
     (result,) = yolo_adapter.run_deep_checks(root, ["gps_images"])
-    assert result["ok"] is True
-    assert "1 image(s) could not be read and were left out" in result["message"]
+    assert result["ok"] is False  # what cannot be read may hold a position, and it is published
+    assert "1 image(s) could not be read" in result["message"]
 
 
 def test_the_gps_check_must_pass_by_default():
