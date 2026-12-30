@@ -551,6 +551,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#what-is-published" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is published
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-git-tag" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2684,6 +2695,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#what-is-published" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is published
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-git-tag" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3369,6 +3391,11 @@ the editor is not saved back to the source.</p>
 <code>software.yaml</code> in <a href="#33-the-softwareyaml-file">3.3</a>; a repository with the first and the last is <code>examples/software/full</code>, and <code>codemeta.json</code> is optional (a repository may have one; it
 is read for the technical data it says). The <code>examples/software/make_repos.py</code> script makes a git repository of each example, tagged
 with its version.</p>
+<h3 id="what-is-published">What is published</h3>
+<p>From a source with git history, only the files git follows: ignored and untracked files stay on your computer. From a folder or a
+zip without it, every file but those that usually hold a secret (<code>.env</code>, <code>*.pem</code>, <code>*.key</code>, SSH keys, <code>.netrc</code>, <code>.npmrc</code>,
+<code>.pypirc</code>, <code>.git-credentials</code>). A symbolic link must point at a file that is published too. Read the list of the files left out,
+and check that what stays holds no password or token: a published record can't be taken back.</p>
 <h3 id="the-git-tag">The git tag</h3>
 <p>A software application taken from <strong>git</strong> (a repository address, or a folder that has <code>.git/</code>) is published <strong>only at the git tag
 of its version</strong>. The initial clone fetches the tip of the default branch, but once the <code>version</code> of <code>CITATION.cff</code> is known the clone is switched to the tag with that name (<code>1.2.0</code> or <code>v1.2.0</code>,
