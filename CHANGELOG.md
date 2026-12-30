@@ -36,6 +36,17 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Publishing: when the second upload, the one that writes the DOIs of the other repositories, fails, resuming does it again; before, the draft could be released without them ([#256](https://github.com/wildintelproject/wildintel-publisher/issues/256))
+- Publishing: a run cut while handing the files to the next repository builds them again when resumed, instead of giving it half of them or the original input ([#276](https://github.com/wildintelproject/wildintel-publisher/issues/276))
+- `CITATION.cff`: a secondary DOI is written as the bare DOI, as the format asks; records already published with the address are still read ([#266](https://github.com/wildintelproject/wildintel-publisher/issues/266))
+- Previous version: a Zenodo DOI says whether it is from the sandbox or from production, so that the other one is not searched ([#268](https://github.com/wildintelproject/wildintel-publisher/issues/268))
+- AI Dataset (NDJSON): two images that would share a label file are refused; before, one overwrote the labels of the other ([#257](https://github.com/wildintelproject/wildintel-publisher/issues/257))
+- AI Dataset (NDJSON): a class number that is not whole is refused instead of being truncated ([#258](https://github.com/wildintelproject/wildintel-publisher/issues/258))
+- AI Dataset: a documentation section of `data.yaml` that is left out because of an invalid value is told among the warnings ([#259](https://github.com/wildintelproject/wildintel-publisher/issues/259))
+- AI Dataset: a `data.yaml` or label file that is not UTF-8 is named in the error ([#270](https://github.com/wildintelproject/wildintel-publisher/issues/270))
+- AI Dataset: `data_dictionary.md` no longer speaks of `yolo.zip` on Hugging Face Hub, where the files are loose ([#272](https://github.com/wildintelproject/wildintel-publisher/issues/272))
+- AI Dataset: an invalid ORCID or ROR is left out on its own, not with the other one, and an invalid ROR is told ([#274](https://github.com/wildintelproject/wildintel-publisher/issues/274))
+- AI Dataset: the completeness panel has a list for it ([#278](https://github.com/wildintelproject/wildintel-publisher/issues/278))
 - Camtrap DP: an author of the citation is a person, with its given and family names, when its contributor in `datapackage.json` carries `givenName` and `familyName` (the properties of Data Package v2), and the review of the metadata of the web app asks for them; before, every author was an entity in `CITATION.cff` and an organization in B2SHARE, because the title of a contributor is one text and it is not split by guessing ([#239](https://github.com/wildintelproject/wildintel-publisher/issues/239))
 - B2SHARE: the resource type of the record is the one of the product (*Model* for an AI model, *Software* for a software application, *Dataset* for the rest), as Zenodo already sends it, and not *Dataset* for all ([#234](https://github.com/wildintelproject/wildintel-publisher/issues/234))
 - Camtrap DP: the README no longer says that a package comes from Trapper when it does not (it names the `sources` of its `datapackage.json`, if it has them), lists the licenses of the `datapackage.json` other than the main one (the media often have their own), and the README of B2SHARE writes *Hugging Face Hub* ([#232](https://github.com/wildintelproject/wildintel-publisher/issues/232))
