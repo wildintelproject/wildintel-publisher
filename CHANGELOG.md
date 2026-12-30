@@ -41,6 +41,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Software: a release behind the tip of the branch failed the tag check; a branch named as the tag was packaged instead of it; a failed fetch of the tag was taken as no tag; a timed-out clone was reused. ([#324](https://github.com/wildintelproject/wildintel-publisher/issues/324))
 - Software: `version: 1.10` was read as `1.1`, so another commit could be packaged; a file that is not UTF-8 is named. ([#322](https://github.com/wildintelproject/wildintel-publisher/issues/322))
 - Image Gallery: the contact sheet shows the photographs upright ([#318](https://github.com/wildintelproject/wildintel-publisher/issues/318))
 - The forms and the documentation of AI Model and Image Gallery say that the contact email is published inside `model.yaml` or `gallery.yaml` ([#316](https://github.com/wildintelproject/wildintel-publisher/issues/316))
