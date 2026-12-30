@@ -2,6 +2,7 @@
 b2share.eudat.eu for real."""
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Optional
 
@@ -157,10 +158,56 @@ def draft_checksums(record: dict) -> dict[str, str]:
     return {name: entry["checksum"].removeprefix("md5:") for name, entry in entries.items() if entry.get("checksum")}
 
 
+def _bare_doi(value: str) -> Optional[str]:
+    """The DOI a text is, whether written bare or as an address.
+
+    Args:
+        value: The text.
+
+    Returns:
+        The bare DOI, or None if it is not one.
+
+    Examples:
+        >>> _bare_doi("https://doi.org/10.1/x"), _bare_doi("https://example.org")
+        ('10.1/x', None)
+    """
+    bare = re.sub(r"^(https?://(dx\.)?doi\.org/|doi:)", "", value.strip(), flags=re.IGNORECASE)
+    return bare if bare.startswith("10.") else None
+
+
+def _related_identifier(value: str, relation: str) -> dict:
+    """An entry of ``related_identifiers``.
+
+    Args:
+        value: A DOI or an address.
+        relation: The DataCite relation.
+
+    Returns:
+        The entry.
+    """
+    doi = _bare_doi(value)
+    return {"identifier": doi or value, "scheme": "doi" if doi else "url", "relation_type": {"id": relation.lower()}}
+
+
+def _reference(citation: str, doi: Optional[str]) -> str:
+    """A reference as text, with the address of its DOI if the text has not got it.
+
+    Args:
+        citation: The reference.
+        doi: Its DOI, if any.
+
+    Returns:
+        The text.
+    """
+    bare = _bare_doi(doi) if doi else None
+    return f"{citation} https://doi.org/{bare}" if bare and bare not in citation else citation
+
+
 def build_b2share_metadata(
     *, title: str, description: str, authors: list, license_id: str,
     related_identifier_url: Optional[str], version: Optional[str] = None, keywords: Optional[list] = None,
-    product_type: Optional[str] = None,
+    product_type: Optional[str] = None, training_dataset: Optional[str] = None, code_url: Optional[str] = None,
+    related_works: Optional[list] = None, references: Optional[list] = None, language: Optional[str] = None,
 ) -> dict:
     """The whole body of a new record, not only its metadata: B2SHARE also wants ``access`` and ``files``.
 
@@ -175,6 +222,11 @@ def build_b2share_metadata(
         version: The version of the dataset.
         keywords: The keywords of the record, which are its subjects.
         product_type: The product: a model or a software application has its own resource type, the rest are datasets.
+        training_dataset: DOI or address of what a model was trained with.
+        code_url: Address of the code of a model.
+        related_works: Other works of the ecosystem: ``identifier`` and ``relation`` each.
+        references: The publications related to it: ``citation`` and, if any, ``doi`` each.
+        language: Its language, three letters ISO 639-3.
 
     Returns:
         The body.
@@ -221,12 +273,15 @@ def build_b2share_metadata(
         metadata["version"] = version
     if keywords:
         metadata["subjects"] = [{"subject": keyword} for keyword in keywords]
-    if related_identifier_url:
-        metadata["related_identifiers"] = [{
-            "identifier": related_identifier_url,
-            "scheme": "url",
-            "relation_type": {"id": "isidenticalto"},
-        }]
+    related = [(related_identifier_url, "isIdenticalTo"), (training_dataset, "isDerivedFrom"), (code_url, "isSupplementedBy")]
+    related += [(work["identifier"], work["relation"]) for work in related_works or []]
+    related += [(reference.get("doi"), "references") for reference in references or []]
+    if identifiers := [_related_identifier(value, relation) for value, relation in related if value]:
+        metadata["related_identifiers"] = identifiers
+    if references:
+        metadata["references"] = [{"reference": _reference(r["citation"], r.get("doi"))} for r in references]
+    if language:
+        metadata["languages"] = [{"id": language}]
     return {
         "access": {"record": "public", "files": "public"},
         "files": {"enabled": True},
