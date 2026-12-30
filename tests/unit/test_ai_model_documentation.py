@@ -143,3 +143,38 @@ def test_an_author_with_given_and_family_names_has_the_name_made_from_them(tmp_p
     # a pair that is not complete is not used: the name stays as it is
     assert authors[1] == {"name": "Jane Doe"}
     assert "Ana María López Pérez" in documentation.render_model_card(read_model_card(folder), "Ana María López Pérez")
+
+
+def _bare_model(directory, card=b"title: T\n"):
+    (directory / "weights").mkdir(parents=True)
+    (directory / "weights" / "m.pt").write_bytes(b"w")
+    (directory / "model.yaml").write_bytes(card)
+    return directory
+
+
+@pytest.mark.parametrize("link,target", [
+    ("weights/x.bin", "../secret.txt"), ("additional_info", "../private"), ("weights/x.bin", "model/.env"),
+    ("model.yaml", "../other.yaml"),
+])
+def test_a_link_to_something_that_is_not_published_is_refused(tmp_path, link, target):
+    from wildintel_publisher.modules.products.infrastructure.ai_model_folders import DiskModelFolders
+
+    model = _bare_model(tmp_path / "model")
+    (model / ".env").write_text("TOKEN=1")
+    (tmp_path / "secret.txt").write_text("private")
+    (tmp_path / "other.yaml").write_text("title: Other\n")
+    (tmp_path / "private").mkdir()
+    (model / link).unlink(missing_ok=True)
+    (model / link).symlink_to(tmp_path / target.removeprefix("../") if target.startswith("../") else tmp_path / target)
+
+    with pytest.raises(RuntimeError, match="link"):
+        AIModelAdapter().validate(model)
+    with pytest.raises(RuntimeError, match="link"):
+        DiskModelFolders().create_working_copy(model, tmp_path / "copy")
+
+
+def test_a_link_between_published_files_is_kept(tmp_path):
+    model = _bare_model(tmp_path / "model")
+    (model / "weights" / "latest.pt").symlink_to("m.pt")
+
+    AIModelAdapter().validate(model)

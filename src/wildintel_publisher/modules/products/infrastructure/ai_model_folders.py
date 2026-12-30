@@ -15,6 +15,7 @@ from wildintel_publisher.modules.products.infrastructure.ai_model_adapter import
     MODEL_YAML_FILENAME,
     WEIGHTS_DIRNAME,
     read_model_card,
+    refuse_links_out,
 )
 from wildintel_publisher.shared.errors import InvalidProduct
 
@@ -63,6 +64,7 @@ class DiskModelFolders(ModelFolders):
         """See ``ModelFolders.create_working_copy``."""
         if not source.is_dir():
             raise InvalidProduct(f"{source} does not exist or is not a folder.")
+        refuse_links_out(source)
         if not self.weights(source):
             raise InvalidProduct(f"{source} has no files in {WEIGHTS_DIRNAME}/, where the weights of the model go.")
         if (source / MODEL_YAML_FILENAME).is_file():
