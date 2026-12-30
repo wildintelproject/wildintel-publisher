@@ -13,6 +13,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from wildintel_publisher.modules.products.infrastructure import product
+from wildintel_publisher.modules.products.infrastructure.card_yaml import load_card_yaml
 from wildintel_publisher.modules.products.infrastructure.yolo_documentation import Contact, Grant, Publication, Text, TextList
 from wildintel_publisher.shared.errors import InvalidProduct
 from wildintel_publisher.shared.keywords import normalize_keywords
@@ -95,8 +96,8 @@ def read_manifest(directory: Path) -> SoftwareManifest:
     if not path.is_file():
         return SoftwareManifest()
     try:
-        return SoftwareManifest.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
-    except (OSError, yaml.YAMLError, ValidationError) as exc:
+        return SoftwareManifest.model_validate(load_card_yaml(path.read_text(encoding="utf-8")) or {})
+    except (OSError, UnicodeDecodeError, yaml.YAMLError, ValidationError) as exc:
         raise InvalidProduct(f"{path} is not valid: {exc}") from exc
 
 
