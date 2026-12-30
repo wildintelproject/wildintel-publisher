@@ -188,19 +188,24 @@ def is_public(row: Row) -> bool:
 
 
 def signed(address: str) -> bool:
-    """Whether an address carries a signature or a token, so that it expires or is of one person.
+    """Whether an address carries a signature, a token or a user, so that it expires or is of one person.
 
     Args:
         address: The address.
 
     Returns:
-        True if its query has one.
+        True if its query has one, or it names a user or a password.
 
     Examples:
         >>> signed("https://x.org/a.jpg?X-Amz-Signature=abc&X-Amz-Expires=60"), signed("https://x.org/a.jpg?v=2"), signed("https://x.org/a.jpg")
         (True, False, False)
+        >>> signed("https://user:secret@x.org/a.jpg")
+        True
     """
-    return any(key.lower() in SIGNED_PARAMETERS for key in parse_qs(urlsplit(address).query))
+    parts = urlsplit(address)
+    if parts.scheme in ("http", "https") and "@" in parts.netloc:
+        return True
+    return any(key.lower() in SIGNED_PARAMETERS for key in parse_qs(parts.query))
 
 
 def check_package(
@@ -260,7 +265,7 @@ def check_package(
             add("error", "not-a-url", f"{len(not_urls)} public media do not have an http(s) address as filePath (GBIF keeps only that): {_examples(not_urls)}.")
         signed_ids = [r.get("mediaID", "?") for r in public if signed(r.get("filePath", ""))]
         if signed_ids:
-            add("error", "signed-url", f"{len(signed_ids)} public media have an address with a signature or a token, which expires: {_examples(signed_ids)}.")
+            add("error", "signed-url", f"{len(signed_ids)} public media have an address with a signature, a token or a user, which expires or is private: {_examples(signed_ids)}.")
     no_type = [r.get("mediaID", "?") for r in public if not r.get("fileMediatype", "").strip()]
     if no_type:
         add("warning", "no-mediatype", f"{len(no_type)} public media have no fileMediatype, so the type of file they are served as is not known: {_examples(no_type)}.")

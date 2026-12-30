@@ -78,3 +78,8 @@ def test_a_token_in_an_address_of_the_datapackage_is_refused(tmp_path):
 @pytest.mark.parametrize("query", ["rt=abc", "access_token=abc", "X-Goog-Signature=abc"])
 def test_an_address_with_a_token_is_told(query):
     assert camtrapdp_checks.signed(f"https://trapper.example/media/a.jpg?{query}")
+
+
+def test_an_address_with_a_user_and_a_password_is_told():
+    assert camtrapdp_checks.signed("https://alice:secret@example.org/a.jpg")
+    assert not camtrapdp_checks.signed("https://example.org/@alice/a.jpg")
