@@ -1270,3 +1270,15 @@ def test_the_gps_check_passes_when_the_position_will_be_removed(tmp_path):
     found = run_deep_checks(source, ["gps_images"])[0]
 
     assert found["ok"] and "removed from the published copies" in found["message"], found
+
+
+@pytest.mark.parametrize("name", ["data.yaml", "labels/train/img0.txt"])
+def test_a_file_that_is_not_utf8_is_named(tmp_path, name):
+    from wildintel_publisher.modules.products.infrastructure.yolo_adapter import check_dataset
+
+    root = _write_yolo_dataset(tmp_path / "yolo")
+    (root / name).parent.mkdir(parents=True, exist_ok=True)
+    (root / name).write_bytes("0 0.5 0.5 0.1 0.1 # caf\u00e9".encode("latin-1"))
+
+    with pytest.raises(RuntimeError, match=f"{Path(name).name} is not UTF-8"):
+        check_dataset(root)
