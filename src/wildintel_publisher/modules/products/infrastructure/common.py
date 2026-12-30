@@ -702,7 +702,10 @@ def make_file_names_distinct(output_dir: Path) -> int:
         row[FILE_NAME_COLUMN] = new
         renamed += 1
     if renamed:
-        write_csv(media_csv, fieldnames, rows)
+        # Written apart and swapped in: a write that is cut must not leave the user's table halfway.
+        partial = media_csv.with_name(f".{media_csv.name}.tmp")
+        write_csv(partial, fieldnames, rows)
+        partial.replace(media_csv)
         output.say(f"  {MEDIA_CSV_FILENAME}: {renamed} file(s) with a repeated fileName renamed, so that none overwrites another.")
     return renamed
 

@@ -72,6 +72,16 @@ class FilePackageMedia(PackageMedia):
             "warnings": [c.message for c in found if c.severity == "warning"],
         }
 
+    def distinct_file_names(self, package_dir: Path) -> bytes | None:
+        """See ``PackageMedia.distinct_file_names``."""
+        media_csv = package_dir / common.MEDIA_CSV_FILENAME
+        before = media_csv.read_bytes() if media_csv.is_file() else None
+        return before if common.make_file_names_distinct(package_dir) else None
+
+    def restore_table(self, package_dir: Path, table: bytes) -> None:
+        """See ``PackageMedia.restore_table``."""
+        (package_dir / common.MEDIA_CSV_FILENAME).write_bytes(table)
+
     def public_rows(self, package_dir: Path) -> list[dict[str, str]]:
         """See ``PackageMedia.public_rows``."""
         fieldnames, rows = common.read_csv(package_dir / common.MEDIA_CSV_FILENAME)

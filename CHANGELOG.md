@@ -56,6 +56,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- S3: two images with the same `fileName` were uploaded as one, and both rows pointed to it. ([#384](https://github.com/wildintelproject/wildintel-publisher/issues/384))
 - AI Dataset and Software: a license that is not an SPDX identifier, such as `Apache 2.0`, was accepted. ([#378](https://github.com/wildintelproject/wildintel-publisher/issues/378))
 - Zenodo and B2SHARE: a cut upload left a draft and retrying created another, and a draft cut while uploading again could be released half uploaded. ([#377](https://github.com/wildintelproject/wildintel-publisher/issues/377))
 - Camtrap DP: packages of version 1.0 could not be loaded (`InvalidAnchor`). ([#379](https://github.com/wildintelproject/wildintel-publisher/issues/379))
