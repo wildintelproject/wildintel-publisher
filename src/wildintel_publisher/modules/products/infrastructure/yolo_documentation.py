@@ -515,7 +515,9 @@ def render_annotation_guidelines(title: str, documentation: Documentation) -> Op
     return text
 
 
-def render_data_dictionary(title: str, class_stats: list[dict], splits: list[dict], split_dirs: list[str]) -> str:
+def render_data_dictionary(
+    title: str, class_stats: list[dict], splits: list[dict], split_dirs: list[str], *, zipped: bool = True,
+) -> str:
     """What each class and each file of the dataset is.
 
     Args:
@@ -523,6 +525,7 @@ def render_data_dictionary(title: str, class_stats: list[dict], splits: list[dic
         class_stats: ``name`` and ``objects`` of each class, in the order of its number.
         splits: ``split``, ``images``, ``labeled_images`` and ``objects`` of each split.
         split_dirs: The splits there are, such as ``train``.
+        zipped: Whether the files are in a zip, or loose as on Hugging Face Hub.
 
     Returns:
         The Markdown.
@@ -540,8 +543,11 @@ def render_data_dictionary(title: str, class_stats: list[dict], splits: list[dic
         f"## Files\n\n- `data.yaml`: the YOLO configuration: the splits, the number of classes (`nc`) and their names.\n"
         f"{layout}\n\n"
         f"## Labels\n\n{BOX_FORMAT}\n\n"
-        "## Where the files are\n\n"
-        "The images, labels and `data.yaml` are in `yolo.zip`; the README, the documents and the checksums are beside it.\n"
+        "## Where the files are\n\n" + (
+            "The images, labels and `data.yaml` are in `yolo.zip`; the README, the documents and the checksums are beside it.\n"
+            if zipped else
+            "The images, labels and `data.yaml` are loose files; the documents are in `documentation/`.\n"
+        )
     )
 
 

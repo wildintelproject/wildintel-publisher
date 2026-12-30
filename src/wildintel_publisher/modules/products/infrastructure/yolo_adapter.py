@@ -2391,7 +2391,7 @@ class YoloAdapter(ProductAdapter):
         texts = {
             documentation.METHODOLOGY_FILENAME: documentation.render_methodology(title, sections),
             documentation.ANNOTATION_GUIDELINES_FILENAME: documentation.render_annotation_guidelines(title, sections),
-            documentation.DATA_DICTIONARY_FILENAME: documentation.render_data_dictionary(title, class_stats, stats["splits"], splits),
+            documentation.DATA_DICTIONARY_FILENAME: documentation.render_data_dictionary(title, class_stats, stats["splits"], splits, zipped=not folder),
             documentation.QUALITY_REPORT_FILENAME: documentation.render_quality_report(title, stats, checks),
             documentation.DATASET_METADATA_FILENAME: documentation.build_dataset_metadata(
                 metadata, sections, stats, [c["name"] for c in stats["classes"]],

@@ -244,3 +244,12 @@ def test_the_annotators_are_people_and_a_bare_name_still_reads():
 
 def test_an_annotator_without_a_name_is_a_problem():
     assert docs.problems({"annotation": {"annotators": [{"affiliation": "UHU"}]}})
+
+
+def test_the_data_dictionary_speaks_of_the_zip_only_where_there_is_one():
+    from wildintel_publisher.modules.products.infrastructure.yolo_documentation import render_data_dictionary
+
+    loose = render_data_dictionary("D", [], [], ["train"], zipped=False)
+
+    assert "yolo.zip" not in loose and "documentation/" in loose
+    assert "yolo.zip" in render_data_dictionary("D", [], [], ["train"])
