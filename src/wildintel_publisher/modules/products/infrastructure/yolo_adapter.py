@@ -68,6 +68,7 @@ from pydantic import (
 )
 from pydantic_core import ErrorDetails
 
+from wildintel_publisher.modules.products.infrastructure.card_yaml import load_card_yaml
 from wildintel_publisher.shared.archives import member_path
 from wildintel_publisher.shared.keywords import normalize_keywords
 from wildintel_publisher.shared.orcid import normalize_orcid
@@ -417,7 +418,7 @@ def _load_data_yaml(directory: Path) -> dict:
     if not path.is_file():
         raise InvalidProduct(f"{path} not found — a YOLO dataset needs a data.yaml at its root.")
     try:
-        data = yaml.safe_load(_read_utf8(path)) or {}
+        data = load_card_yaml(_read_utf8(path)) or {}
     except yaml.YAMLError as exc:
         raise InvalidProduct(f"{path} is not valid YAML: {exc}") from exc
     if not isinstance(data, dict):

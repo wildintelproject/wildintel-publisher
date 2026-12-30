@@ -16,6 +16,7 @@ from typing import Optional
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from wildintel_publisher.modules.products.infrastructure.card_yaml import load_card_yaml, spdx_identifier
 from wildintel_publisher.shared import output
 from wildintel_publisher.modules.products.domain.hub import hub_license
 from wildintel_publisher.modules.products.domain.ports import ProductAdapter
@@ -69,6 +70,12 @@ class GalleryCard(BaseModel):
     # A small copy of each image under thumbnails/, if asked for.
     thumbnails: Thumbnails | None = None
 
+    @field_validator("license")
+    @classmethod
+    def _an_identifier(cls, value: str | None) -> str | None:
+        """See ``spdx_identifier``."""
+        return spdx_identifier(value)
+
     @field_validator("keywords", mode="before")
     @classmethod
     def _keywords_as_a_list(cls, value: object) -> list[str]:
@@ -92,7 +99,7 @@ def read_gallery_card(directory: Path) -> GalleryCard:
     if not path.is_file():
         raise InvalidProduct(f"{directory} has no {GALLERY_YAML_FILENAME}, which describes the gallery.")
     try:
-        return GalleryCard.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+        return GalleryCard.model_validate(load_card_yaml(path.read_text(encoding="utf-8")) or {})
     except (OSError, yaml.YAMLError, ValidationError) as exc:
         raise InvalidProduct(f"{path} is not valid: {exc}") from exc
 
