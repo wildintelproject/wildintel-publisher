@@ -317,6 +317,10 @@ class B2ShareUseCases(B2ShareService):
                     "For a new version, delete b2share_record.json and run 'b2share upload' again "
                     "(this will create a new draft, unrelated to the already-published one)."
                 )
+            # The metadata of now, not that of the first upload. The DOI already reserved is sent back: left out, it may be lost.
+            kept = {"pids": remote["pids"]} if remote.get("pids") else {}
+            api.update_draft(environment, token, record_id, {**body, **kept})
+            remote = api.get(environment, token, record_id, draft=True)
             # What the draft holds is the truth of what was sent, not any local state.
             held, checksums = draft_entries(remote), draft_checksums(remote)
         elif existing_record_id:
