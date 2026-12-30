@@ -88,6 +88,7 @@ def test_an_address_that_expired_is_told_without_its_secret(tmp_path):
     (lambda r: r[1].update(annotations={"boxes": [[9, 0.5, 0.5, 0.1, 0.1]]}), "does not list"),
     (lambda r: r[1].update(annotations={"boxes": [[0, 1.5, 0.5, 0.1, 0.1]]}), "between 0 and 1"),
     (lambda r: r.append(dict(r[1])), "is twice in"),
+    (lambda r: r.append({**r[1], "file": Path(r[1]["file"]).stem.upper() + ".png"}), "would share the label file"),
 ])
 def test_what_is_not_a_detection_dataset_is_told(tmp_path, change, says):
     found = _resolved(tmp_path, change=change)
