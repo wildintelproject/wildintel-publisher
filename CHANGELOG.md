@@ -22,6 +22,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 - AI Dataset: an option, off by default, removes the GPS position from the published images; the originals are not changed.
 
 ### Security
+- Camtrap DP: when every media was private, their observations were still published. ([#370](https://github.com/wildintelproject/wildintel-publisher/issues/370))
 - Camtrap DP: with anonymised coordinates, the published images still carried the exact GPS position. ([#368](https://github.com/wildintelproject/wildintel-publisher/issues/368))
 - Software: when `origin` was a folder of the author's computer, its path was published as the homepage and repository. ([#364](https://github.com/wildintelproject/wildintel-publisher/issues/364))
 - AI Dataset: the `path` key of data.yaml published the folder of the author's computer; it is taken out of the published copy. ([#360](https://github.com/wildintelproject/wildintel-publisher/issues/360))

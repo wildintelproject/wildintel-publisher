@@ -582,7 +582,11 @@ def drop_observations_of_removed_media(output_dir: Path, public_media_ids: set) 
         public_media_ids: The ids kept.
     """
     observations_csv = output_dir / OBSERVATIONS_CSV_FILENAME
-    if not observations_csv.is_file() or not public_media_ids:
+    media_csv = output_dir / MEDIA_CSV_FILENAME
+    # No ids kept may mean that all media were private, whose observations must go, or that there is no table to tell by.
+    if not observations_csv.is_file() or not public_media_ids and not (
+        media_csv.is_file() and MEDIA_ID_COLUMN in read_csv(media_csv)[0]
+    ):
         return
     fieldnames, rows = read_csv(observations_csv)
     if MEDIA_ID_COLUMN not in fieldnames:
