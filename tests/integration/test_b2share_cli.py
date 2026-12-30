@@ -659,3 +659,31 @@ def test_b2share_release_uses_the_token_of_the_records_own_environment(tmp_path)
     assert result.exit_code == 0, result.output
     mock_token.assert_called_once_with("production")
     mock_release.assert_called_once_with(tmp_path, token="prodtok")
+
+
+def test_b2share_a_record_waiting_for_a_moderator_is_not_synced(tmp_path, monkeypatch):
+    """The published view of a record does not exist until a moderator accepts it: its DOI does not resolve yet."""
+    monkeypatch.setenv("B2SHARE_TOKEN", "faketoken")
+    (tmp_path / "b2share_record.json").write_text(json.dumps({
+        "record_id": "rec-1", "environment": "sandbox", "pid": "10.1/x", "pid_kind": "doi", "record_url": "u", "published": False,
+    }), encoding="utf-8")
+    (tmp_path / "CITATION.cff").write_text("cff-version: 1.2.0\ntitle: T\nmessage: m\nauthors: [{name: A}]\n", encoding="utf-8")
+    draft = {"id": "rec-1", "links": {}, "pids": {"doi": {"identifier": "10.1/x"}}}
+
+    def fake_get(url, **kwargs):
+        return _fake_response(200, draft) if url.endswith("/draft") else _fake_response(404, {"message": "not found"})
+
+    with patch("httpx.post", return_value=_fake_response(200, {})), patch("httpx.get", side_effect=fake_get):
+        released = runner.invoke(app, ["b2share", "release", "--output-dir", str(tmp_path)])
+    assert released.exit_code == 0, released.output
+    assert "waiting for a moderator" in " ".join(released.output.split())
+
+    record = json.loads((tmp_path / "b2share_record.json").read_text(encoding="utf-8"))
+    assert (record["published"], record["accepted"]) == (True, False)
+
+    hfh_dir = tmp_path / "hfh"
+    hfh_dir.mkdir()
+    (hfh_dir / "CITATION.cff").write_text("cff-version: 1.2.0\ntitle: T\nmessage: m\nauthors: [{name: A}]\n", encoding="utf-8")
+    synced = runner.invoke(app, ["b2share", "sync-pid", "--b2share-output-dir", str(tmp_path), "--hfh-output-dir", str(hfh_dir)])
+    assert "nothing was written" in " ".join(synced.output.split()), synced.output
+    assert "10.1/x" not in (hfh_dir / "CITATION.cff").read_text(encoding="utf-8")
