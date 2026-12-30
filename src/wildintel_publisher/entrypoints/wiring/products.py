@@ -43,9 +43,22 @@ def _checkout_matching_tag(repository: Path, version: str) -> str | None:
     return git_source.checkout_matching_tag(repository, version)
 
 
+def _refuse_uncommitted(repository: Path, tag: str) -> None:
+    """Gives the software adapter git's check that a tag is published as it was committed.
+
+    Args:
+        repository: The clone.
+        tag: The tag.
+
+    Returns:
+        See ``git_source.refuse_uncommitted``.
+    """
+    git_source.refuse_uncommitted(repository, tag)
+
+
 product.register_adapter(YoloAdapter())
 product.register_adapter(CamtrapDPAdapter(download_workers=lambda: config.load_settings().TRAPPER.download_workers))
-product.register_adapter(SoftwareAdapter(checkout_tag=_checkout_matching_tag))
+product.register_adapter(SoftwareAdapter(checkout_tag=_checkout_matching_tag, refuse_uncommitted=_refuse_uncommitted))
 product.register_adapter(AIModelAdapter())
 product.register_adapter(ImageGalleryAdapter())
 

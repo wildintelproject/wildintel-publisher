@@ -771,6 +771,8 @@ def test_zenodo_prepare_software_self_contained_mode_zips_the_original_repo_file
     input_dir = _init_software_repo(tmp_path / "repo")
     (input_dir / "README.md").write_text("# my-app\n", encoding="utf-8")
     subprocess.run(["git", "add", "README.md"], cwd=input_dir, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qm", "readme"], cwd=input_dir, check=True)
+    subprocess.run(["git", "tag", "-f", "1.0.0"], cwd=input_dir, check=True)
     generate = runner.invoke(app, [
         "product", "generate-metadata", "--input-dir", str(input_dir), "--product-type", "software",
     ])

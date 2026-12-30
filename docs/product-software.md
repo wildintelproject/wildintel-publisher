@@ -58,6 +58,9 @@ zip without it, every file but those that usually hold a secret (`.env`, `*.pem`
 `.pypirc`, `.git-credentials`). A symbolic link must point at a file that is published too. Read the list of the files left out,
 and check that what stays holds no password or token: a published record can't be taken back.
 
+A version with a git tag is published as it was committed: with uncommitted changes in tracked files, or new files only staged,
+publishing stops and lists them. Nothing of yours is discarded.
+
 ### The git tag
 
 A software application taken from **git** (a repository address, or a folder that has `.git/`) is published **only at the git tag

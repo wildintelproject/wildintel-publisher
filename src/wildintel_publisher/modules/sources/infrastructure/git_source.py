@@ -142,6 +142,51 @@ def _fetch_tag(repo_dir: Path, tag: str, timeout: int) -> Optional[str]:
     return None
 
 
+def uncommitted_changes(repo_dir: Path, *, timeout: int = DEFAULT_TIMEOUT) -> list[str]:
+    """The files git follows that are not as in the last commit, staged or not.
+
+    ``metadata.json`` is not one of them: the application writes it.
+
+    Args:
+        repo_dir: The repository.
+        timeout: Seconds to wait.
+
+    Returns:
+        Their paths.
+
+    Raises:
+        SourceError: git can't tell.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "diff", "--name-only", "-z", "HEAD", "--", ".", ":(exclude)metadata.json"],
+            cwd=repo_dir, check=True, capture_output=True, timeout=timeout, env=_environment(),
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise SourceError(f"git can't compare {repo_dir} with its last commit.") from exc
+    return [os.fsdecode(name) for name in result.stdout.split(b"\0") if name]
+
+
+def refuse_uncommitted(repo_dir: Path, tag: str, *, timeout: int = DEFAULT_TIMEOUT) -> None:
+    """What is published under a tag must be what was committed; nothing is discarded to make it so.
+
+    Args:
+        repo_dir: The repository.
+        tag: The tag of the version.
+        timeout: Seconds to wait.
+
+    Raises:
+        SourceError: there are uncommitted changes.
+    """
+    changed = uncommitted_changes(repo_dir, timeout=timeout)
+    if changed:
+        shown = ", ".join(changed[:10]) + ("…" if len(changed) > 10 else "")
+        raise SourceError(
+            f"There are uncommitted changes, which are not part of version {tag!r}: {shown}. Commit them and move the tag, or "
+            "stash them, and load the source again.",
+        )
+
+
 def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAULT_TIMEOUT) -> Optional[str]:
     """Moves a shallow clone to the tag of a version, if the remote or the repository itself has one.
 
@@ -167,6 +212,7 @@ def checkout_matching_tag(repo_dir: Path, version: str, *, timeout: int = DEFAUL
             unanswered = unanswered or (_fetch_tag(repo_dir, candidate, timeout) if remote else None)
             if not _has_local_tag(repo_dir, candidate, timeout):
                 continue
+        refuse_uncommitted(repo_dir, candidate, timeout=timeout)  # before anything is moved
         try:
             # By its full name: a branch may be called the same, and would win.
             subprocess.run(
