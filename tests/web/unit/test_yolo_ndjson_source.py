@@ -144,3 +144,9 @@ def test_the_picker_lists_ndjson_files_only_when_asked(tmp_path):
     assert [f["name"] for f in browse(str(tmp_path), zips=True)["files"]] == ["a.zip"]
     assert [f["name"] for f in browse(str(tmp_path), zips=True, ndjson=True)["files"]] == ["a.zip", "b.ndjson"]
     assert "files" not in browse(str(tmp_path))
+
+
+@pytest.mark.parametrize("number", [1.7, True])
+def test_a_class_that_is_not_a_whole_number_is_told(tmp_path, number):
+    found = _resolved(tmp_path, change=lambda r: r[1].update(annotations={"boxes": [[number, 0.5, 0.5, 0.1, 0.1]]}))
+    assert found["status"] == "invalid" and "whole number" in found["error"], found
