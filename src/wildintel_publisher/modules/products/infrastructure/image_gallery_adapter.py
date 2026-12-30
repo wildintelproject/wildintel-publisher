@@ -134,6 +134,23 @@ def gallery_images(directory: Path) -> list[Path]:
     )
 
 
+def _move_in_catalog(catalog: Path, before: list[str], moved: dict[str, str]) -> None:
+    """Makes the rows of a catalog name the images where they are now.
+
+    Args:
+        catalog: The catalog of the export, if there is one.
+        before: The images, under ``images/``, before they were moved.
+        moved: Where each one went.
+    """
+    if not moved or not catalog.is_file():
+        return
+    rows = documentation.read_catalog(catalog)
+    matched, _ = documentation.match_rows(rows, before)
+    for name, row in matched.items():
+        row["filename"] = moved.get(name, name)
+    catalog.write_text(documentation.catalog_input_csv(rows), encoding="utf-8")
+
+
 def shard_large_folders(export_dir: Path, *, max_files: int = MAX_FILES_PER_FOLDER) -> list[str]:
     """Spreads, for the Hub, the images of a folder with too many of them over folders named by a hash.
 
@@ -148,6 +165,8 @@ def shard_large_folders(export_dir: Path, *, max_files: int = MAX_FILES_PER_FOLD
     if not images.is_dir():
         return []
     sharded = []
+    before = [p.relative_to(images).as_posix() for p in gallery_images(export_dir)]
+    moved: dict[str, str] = {}
     for folder in [images, *sorted(p for p in images.rglob("*") if p.is_dir())]:
         files = [p for p in folder.iterdir() if p.is_file()]
         if len(files) <= max_files:
@@ -156,7 +175,9 @@ def shard_large_folders(export_dir: Path, *, max_files: int = MAX_FILES_PER_FOLD
             bucket = folder / hashlib.sha1(path.name.encode()).hexdigest()[:2]
             bucket.mkdir(exist_ok=True)
             path.rename(bucket / path.name)
+            moved[path.relative_to(images).as_posix()] = (bucket / path.name).relative_to(images).as_posix()
         sharded.append(folder.relative_to(export_dir).as_posix())
+    _move_in_catalog(export_dir / documentation.CATALOG_INPUT_FILENAME, before, moved)
     return sharded
 
 
