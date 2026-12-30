@@ -181,7 +181,7 @@ def dry_run_zenodo_record(cfg: dict) -> dict:
     environment = cfg.get("environment") or "sandbox"
     return {
         "deposition_id": deposition_id, "environment": environment, "doi": f"{DRY_RUN_DOI_PREFIX}/zenodo.{deposition_id}",
-        "record_url": f"{zenodo.base_url(environment)}/records/{deposition_id}", "published": False,
+        "record_url": f"{zenodo.base_url(environment)}/records/{deposition_id}", "published": False, "dry_run": True,
     }
 
 
@@ -199,4 +199,5 @@ def dry_run_b2share_record(cfg: dict) -> dict:
     return {
         "record_id": record_id, "environment": environment, "pid": f"{DRY_RUN_DOI_PREFIX}/b2share.{record_id}",
         "pid_kind": "doi", "record_url": f"{b2share.base_url(environment)}/records/{record_id}", "published": False,
+        "dry_run": True,
     }
