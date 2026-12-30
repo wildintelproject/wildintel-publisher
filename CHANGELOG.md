@@ -40,6 +40,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Image Gallery: when a folder with too many images is spread for Hugging Face Hub, `catalog.csv` names them where they are ([#314](https://github.com/wildintelproject/wildintel-publisher/issues/314))
 - Image Gallery: the thumbnails are not counted as images; a row of `catalog.csv` with more fields than the header is told instead of cut ([#312](https://github.com/wildintelproject/wildintel-publisher/issues/312))
 - Image Gallery: a gallery without title, description, license or authors is not prepared for publication ([#310](https://github.com/wildintelproject/wildintel-publisher/issues/310))
 - An unquoted `version: 1.10` in `data.yaml`, `model.yaml` or `gallery.yaml` is no longer read as 1.1; a gallery license that is not an SPDX identifier is refused ([#308](https://github.com/wildintelproject/wildintel-publisher/issues/308))

@@ -58,3 +58,20 @@ def test_a_catalog_row_with_too_many_fields_is_told(tmp_path):
 
     with pytest.raises(InvalidProduct, match="row 2 has more fields"):
         read_catalog(tmp_path / "catalog.csv")
+
+
+def test_the_catalog_follows_the_images_spread_for_the_hub(tmp_path):
+    from wildintel_publisher.modules.products.infrastructure.image_gallery_adapter import gallery_images, shard_large_folders
+    from wildintel_publisher.modules.products.infrastructure.image_gallery_documentation import match_rows, read_catalog
+
+    (tmp_path / "images" / "day").mkdir(parents=True)
+    for name in ("a.jpg", "b.jpg", "c.jpg"):
+        (tmp_path / "images" / "day" / name).write_bytes(b"x")
+    (tmp_path / "catalog.csv").write_text("filename,title\nday/a.jpg,A\nb.jpg,B\n", encoding="utf-8")
+
+    shard_large_folders(tmp_path, max_files=2)
+
+    relative = [p.relative_to(tmp_path / "images").as_posix() for p in gallery_images(tmp_path)]
+    matched, lost = match_rows(read_catalog(tmp_path / "catalog.csv"), relative)
+    assert not lost and sorted(row["title"] for row in matched.values()) == ["A", "B"]
+    assert all(row["filename"] == name for name, row in matched.items())
