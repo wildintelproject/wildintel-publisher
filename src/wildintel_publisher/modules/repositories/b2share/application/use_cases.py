@@ -391,7 +391,7 @@ class B2ShareUseCases(B2ShareService):
             )
         return record
 
-    def _published_or_draft(self, environment: str, token: str, record_id: str) -> dict:
+    def _published_or_draft(self, environment: str, token: str, record_id: str) -> tuple[dict, bool]:
         # The published view does not exist until a moderator accepts the record.
         """A record as published, or its draft: the published view does not exist until a moderator accepts it.
 
@@ -401,15 +401,15 @@ class B2ShareUseCases(B2ShareService):
             record_id: The record.
 
         Returns:
-            The record.
+            The record, and whether it is the published one.
 
         Raises:
             RepositoryError: Neither can be read.
         """
         try:
-            return self._api.get(environment, token, record_id)
+            return self._api.get(environment, token, record_id), True
         except RuntimeError:
-            return self._api.get(environment, token, record_id, draft=True)
+            return self._api.get(environment, token, record_id, draft=True), False
 
     def release(self, output_dir: Path, *, token: str) -> dict:
         """See ``B2ShareService.release``."""
@@ -424,17 +424,25 @@ class B2ShareUseCases(B2ShareService):
             )
             self._api.submit_for_review(environment, token, record_id)
 
-        remote = self._published_or_draft(environment, token, record_id)
+        remote, accepted = self._published_or_draft(environment, token, record_id)
         pid, kind = extract_pid(remote)
         record.update({
             "pid": pid, "pid_kind": kind,
             "record_url": build_record_url(base_url(environment), remote) or record.get("record_url"), "published": True,
+            "accepted": accepted,
         })
         self._files.write_record(output_dir, RECORD_FILENAME, record)
         if pid:
             self.cite_pid(output_dir / CITATION_FILENAME, pid=pid, pid_kind=kind, record_url=record["record_url"])
             self._export.write_checksums(output_dir)
-            self._say(f"[green]✔  Published — PID/DOI: {pid} ({record['record_url']})[/green]")
+            if accepted:
+                self._say(f"[green]✔  Published — PID/DOI: {pid} ({record['record_url']})[/green]")
+            else:
+                self._say(
+                    f"[yellow]⚠ Submitted, and waiting for a moderator of the community: PID/DOI {pid} will not resolve until "
+                    f"the record is accepted ({record['record_url']}). Run 'b2share release' again later, and then "
+                    "'b2share sync-pid'.[/yellow]"
+                )
         else:
             self._say(
                 "[yellow]⚠ Record submitted for publication, but B2SHARE has not returned any "
@@ -456,6 +464,13 @@ class B2ShareUseCases(B2ShareService):
         """See ``B2ShareService.sync_pid``."""
         record = self._record(b2share_output_dir)
         pid, kind = record.get("pid"), record.get("pid_kind")
+        if record.get("accepted") is False:
+            self._say(
+                "[yellow]⚠ The B2SHARE record is still waiting for a moderator of the community, so its PID/DOI does not "
+                "resolve yet: nothing was written. Once it is accepted, run 'b2share release' again and then "
+                "'b2share sync-pid'.[/yellow]"
+            )
+            return None
         if not pid:
             self._say(
                 "[yellow]⚠ There's no PID/DOI in the B2SHARE record yet — it's only assigned upon "
@@ -477,9 +492,9 @@ class B2ShareUseCases(B2ShareService):
 
     def publish_pid_to_hfh(self, *, environment: str, record_id: str, token: str, hfh_repo_id: str, hfh_token: str) -> dict:
         """See ``B2ShareService.publish_pid_to_hfh``."""
-        remote = self._published_or_draft(environment, token, record_id)
+        remote, accepted = self._published_or_draft(environment, token, record_id)
         pid, kind = extract_pid(remote)
-        record = {
+        record = {"accepted": accepted,
             "environment": environment, "record_id": record_id, "pid": pid, "pid_kind": kind,
             "record_url": build_record_url(base_url(environment), remote), "published": bool(pid),
         }
