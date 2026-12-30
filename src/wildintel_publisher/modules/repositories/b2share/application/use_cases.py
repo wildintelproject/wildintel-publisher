@@ -319,6 +319,18 @@ class B2ShareUseCases(B2ShareService):
                     "For a new version, delete b2share_record.json and run 'b2share upload' again "
                     "(this will create a new draft, unrelated to the already-published one)."
                 )
+            # Until this upload ends the draft is not to be released: it may be left half changed.
+            record = {**record, "uploaded": False}
+            self._files.write_record(output_dir, RECORD_FILENAME, record)
+            if record.get("review_requested") is False:  # cut before it could ask to join the community
+                self._say(f"Requesting inclusion in community {community_id} ...")
+                try:
+                    api.request_review(environment, token, record_id, community_id)
+                    del record["review_requested"]
+                    self._files.write_record(output_dir, RECORD_FILENAME, record)
+                except RuntimeError as exc:
+                    # It may have been asked and only the answer lost: that must not stop every retry. Asked again next time.
+                    self._say(f"[yellow]⚠ Could not request inclusion in the community ({exc}).[/yellow]")
             # The metadata of now, not that of the first upload. The DOI already reserved is sent back: left out, it may be lost.
             kept = {"pids": remote["pids"]} if remote.get("pids") else {}
             api.update_draft(environment, token, record_id, {**body, **kept})
@@ -328,6 +340,7 @@ class B2ShareUseCases(B2ShareService):
         elif existing_record_id:
             self._say(f"Creating a new version of B2SHARE record {existing_record_id}...")
             record_id = api.new_version(environment, token, existing_record_id)["id"]
+            self._record_draft(output_dir, record_id, environment, {"id": record_id})
             # The draft starts with the previous version's metadata: replaced by what the product says now.
             api.update_draft(environment, token, record_id, body)
             # Whatever it got from the version before is compared with the folder, as in a draft used again.
@@ -337,8 +350,10 @@ class B2ShareUseCases(B2ShareService):
             self._say("Creating a new draft on B2SHARE...")
             remote = api.create_draft(environment, token, body)
             record_id = remote["id"]
+            self._record_draft(output_dir, record_id, environment, remote, review_requested=False)
             self._say(f"Requesting inclusion in community {community_id} ...")
             api.request_review(environment, token, record_id, community_id)
+            self._record_draft(output_dir, record_id, environment, remote)
 
         pid, kind = extract_pid(remote)
         if not pid:
@@ -377,9 +392,10 @@ class B2ShareUseCases(B2ShareService):
             api.upload_file(environment, token, record_id, path)
             self._say(f"  [green]✓[/green] {path.name}")
 
+        pending = {"review_requested": False} if record and record.get("review_requested") is False else {}
         record = {
             "record_id": record_id, "environment": environment, "pid": pid, "pid_kind": kind,
-            "record_url": build_record_url(base_url(environment), remote), "published": False,
+            "record_url": build_record_url(base_url(environment), remote), "published": False, **pending,
         }
         self._files.write_record(output_dir, RECORD_FILENAME, record)
         if pid:
@@ -390,6 +406,24 @@ class B2ShareUseCases(B2ShareService):
                 "one, possibly pending approval by a moderator of the EUDAT community).[/green]"
             )
         return record
+
+    def _record_draft(
+        self, output_dir: Path, record_id: str, environment: str, remote: dict, *, review_requested: bool = True,
+    ) -> None:
+        """Records a draft as soon as it exists, so that an upload that is cut goes on with it instead of making another.
+
+        Args:
+            output_dir: The folder of the record.
+            record_id: The draft.
+            environment: ``sandbox`` or ``production``.
+            remote: What B2SHARE says of it.
+            review_requested: False while a new draft has not asked to join its community.
+        """
+        self._files.write_record(output_dir, RECORD_FILENAME, {
+            "record_id": record_id, "environment": environment, "pid": None, "pid_kind": None,
+            "record_url": build_record_url(base_url(environment), remote), "published": False, "uploaded": False,
+            **({} if review_requested else {"review_requested": False}),
+        })
 
     def _published_or_draft(self, environment: str, token: str, record_id: str) -> tuple[dict, bool]:
         # The published view does not exist until a moderator accepts the record.
@@ -414,6 +448,8 @@ class B2ShareUseCases(B2ShareService):
     def release(self, output_dir: Path, *, token: str) -> dict:
         """See ``B2ShareService.release``."""
         record = self._record(output_dir)
+        if record.get("uploaded") is False:
+            raise NotPrepared("The upload to this B2SHARE draft did not finish: run 'b2share upload' again before releasing it.")
         environment, record_id = record["environment"], record["record_id"]
         if record.get("published"):
             self._say(f"Record {record_id} had already been submitted for publication.")

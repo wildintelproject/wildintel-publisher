@@ -324,6 +324,8 @@ class ZenodoUseCases(ZenodoService):
                     "For a new version, delete zenodo_record.json and run 'zenodo upload' again "
                     "(this will create a new deposition, unrelated to the already-published one)."
                 )
+            # Until this upload ends the draft is not to be released: it may be left half changed.
+            self._files.write_record(output_dir, RECORD_FILENAME, {**record, "uploaded": False})
             # What the deposition holds is the truth of what was sent, not any local state.
             checksums = {f["filename"]: f["checksum"].removeprefix("md5:") for f in deposition.get("files", []) if f.get("checksum")}
             held = {f["filename"]: f["id"] for f in deposition.get("files", [])}
@@ -331,11 +333,13 @@ class ZenodoUseCases(ZenodoService):
             self._say(f"Creating a new version of Zenodo deposition {existing_deposition_id}...")
             deposition = api.new_version(environment, token, existing_deposition_id)
             deposition_id = deposition["id"]
+            self._record_draft(output_dir, deposition_id, environment)
             for f in deposition.get("files", []):
                 api.delete_file(environment, token, deposition_id, f["id"])
         else:
             self._say("Creating a new deposition on Zenodo...")
             deposition_id = api.create(environment, token)["id"]
+            self._record_draft(output_dir, deposition_id, environment)
 
         # What the page shows if the README does not render: the classes, the files, how to cite.
         summary = self._export.record_summary(output_dir, meta.get("product_type") or "")
@@ -397,9 +401,24 @@ class ZenodoUseCases(ZenodoService):
         self._say(f"[green]✔  Deposition {deposition_id} prepared (reserved DOI: {doi or 'not yet available'}).[/green]")
         return record
 
+    def _record_draft(self, output_dir: Path, deposition_id: int, environment: str) -> None:
+        """Records a deposition as soon as it exists, so that an upload that is cut goes on with it instead of making another.
+
+        Args:
+            output_dir: The folder of the record.
+            deposition_id: The deposition.
+            environment: ``sandbox`` or ``production``.
+        """
+        self._files.write_record(output_dir, RECORD_FILENAME, {
+            "deposition_id": deposition_id, "environment": environment, "doi": None,
+            "record_url": f"{base_url(environment)}/deposit/{deposition_id}", "published": False, "uploaded": False,
+        })
+
     def release(self, output_dir: Path, *, token: str) -> dict:
         """See ``ZenodoService.release``."""
         record = self._record(output_dir)
+        if record.get("uploaded") is False:
+            raise NotPrepared("The upload to this Zenodo draft did not finish: run 'zenodo upload' again before releasing it.")
         environment, deposition_id = record["environment"], record["deposition_id"]
         deposition = self._api.get(environment, token, deposition_id)
         if is_already_published(deposition):
