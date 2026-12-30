@@ -109,6 +109,19 @@ def _holds_secrets(name: str) -> bool:
     return any(fnmatch(name, pattern) for pattern in _SECRET_NAMES) and not name.endswith(_SECRET_EXAMPLES)
 
 
+def _has_history(input_dir: Path) -> bool:
+    """Whether a source has git history: a clone (.git/HEAD), or a worktree or submodule (a .git file).
+
+    Args:
+        input_dir: The source.
+
+    Returns:
+        True when so; an empty .git folder has no history to ask.
+    """
+    git = input_dir / GIT_DIRNAME
+    return git.is_file() or (git / "HEAD").exists()
+
+
 def _tracked_files(input_dir: Path) -> set[str]:
     """The files git follows in a clone, those of its submodules too.
 
@@ -145,9 +158,7 @@ def published_files(input_dir: Path) -> list[Path]:
     Raises:
         InvalidProduct: a link points at something that is not published, or git can't list the files.
     """
-    git = input_dir / GIT_DIRNAME
-    # A clone (.git/HEAD) or a worktree or submodule (a .git file); an empty .git folder has no history to ask.
-    tracked = _tracked_files(input_dir) if git.is_file() or (git / "HEAD").exists() else None
+    tracked = _tracked_files(input_dir) if _has_history(input_dir) else None
     # A metadata.json of the project is renamed aside before publishing, so git does not know it under that name.
     renamed = tracked is not None and product.METADATA_FILENAME in tracked
     found: list[Path] = []
@@ -333,7 +344,7 @@ class SoftwareAdapter(ProductAdapter):
         failures: dict[str, list[str]] = {
             # Only a source with git history has tags to look for; the snapshot of one without is the version.
             "release_tag": [f"{version} (looked for {version} and v{version})"]
-            if version and (input_dir / GIT_DIRNAME).is_dir() and not _has_tag(input_dir, version) else [],
+            if version and _has_history(input_dir) and not _has_tag(input_dir, version) else [],
             "license_file": [] if any(p.is_file() and p.name.upper().split(".")[0] in ("LICENSE", "LICENCE", "COPYING") for p in input_dir.iterdir())
             else ["LICENSE"],
             "repository_code": [] if cff.get("repository_code") else ["repository-code"],
