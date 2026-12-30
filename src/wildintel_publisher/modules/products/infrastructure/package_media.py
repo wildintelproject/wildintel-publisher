@@ -10,6 +10,7 @@ from wildintel_publisher.modules.products.domain.envelope import MEDIA_MANIFEST_
 from wildintel_publisher.modules.products.domain.ports import PackageMedia
 from wildintel_publisher.modules.products.domain.tables import image_bucket
 from wildintel_publisher.shared.documents import Document
+from wildintel_publisher.modules.products.infrastructure.yolo_adapter import remove_gps_from_image
 from wildintel_publisher.modules.products.infrastructure import common
 
 
@@ -42,7 +43,11 @@ class FilePackageMedia(PackageMedia):
         names = {r.get(common.FILE_NAME_COLUMN) or r.get(common.MEDIA_ID_COLUMN) for r in rows}
         images = package_dir / common.IMAGES_DIRNAME
         found = (images / image_bucket(name) / name for name in names if name and name == Path(name).name)
-        return sorted(p for p in found if p.is_file())
+        files = sorted(p for p in found if p.is_file())
+        if common.coordinates_are_anonymised(package_dir):
+            for path in files:
+                remove_gps_from_image(path)  # before it goes to a public bucket
+        return files
 
     def content_hash(self, path: Path) -> str:
         """See ``PackageMedia.content_hash``."""
