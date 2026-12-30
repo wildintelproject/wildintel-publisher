@@ -71,3 +71,13 @@ def test_a_clone_that_times_out_leaves_nothing(tmp_path, monkeypatch):
     with pytest.raises(SourceError, match="timed out"):
         GitCli().clone("https://example.org/r.git", tmp_path / "clone", timeout=1)
     assert not (tmp_path / "clone").exists()
+
+
+def test_a_tag_already_there_asks_the_remote_nothing(origin, tmp_path, monkeypatch):
+    GitCli().clone(origin.as_uri(), tmp_path / "clone")
+    run, commands = subprocess.run, []
+    monkeypatch.setattr(subprocess, "run", lambda command, **kwargs: commands.append(command[1]) or run(command, **kwargs))
+
+    assert checkout_matching_tag(tmp_path / "clone", "1.0") == "v1.0"
+    # "1.0" is not there and is asked for; "v1.0" is, and is not.
+    assert commands.count("fetch") == 1

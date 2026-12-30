@@ -42,6 +42,7 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
   no longer works.
 
 ### Fixed
+- Software: with a private repository, looking for the version tag could open a password dialog and hang. ([#332](https://github.com/wildintelproject/wildintel-publisher/issues/332))
 - Software: the README left out release notes, build instructions, CI and issue tracker when no other technical field was given. ([#330](https://github.com/wildintelproject/wildintel-publisher/issues/330))
 - Software: saving the metadata form dropped every contact but the first. ([#328](https://github.com/wildintelproject/wildintel-publisher/issues/328))
 - Software: a release behind the tip of the branch failed the tag check; a branch named as the tag was packaged instead of it; a failed fetch of the tag was taken as no tag; a timed-out clone was reused. ([#324](https://github.com/wildintelproject/wildintel-publisher/issues/324))
