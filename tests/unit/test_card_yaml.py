@@ -75,3 +75,23 @@ def test_the_catalog_follows_the_images_spread_for_the_hub(tmp_path):
     matched, lost = match_rows(read_catalog(tmp_path / "catalog.csv"), relative)
     assert not lost and sorted(row["title"] for row in matched.values()) == ["A", "B"]
     assert all(row["filename"] == name for name, row in matched.items())
+
+
+def test_the_contact_sheet_shows_a_photograph_upright(tmp_path):
+    from PIL import Image
+
+    from wildintel_publisher.modules.products.infrastructure.image_gallery_documentation import contact_sheet
+
+    exif = Image.Exif()
+    exif[0x0112] = 6  # turned a quarter: a wide file of a tall photograph
+    Image.new("RGB", (200, 100), "red").save(tmp_path / "a.jpg", exif=exif)
+
+    assert contact_sheet([tmp_path / "a.jpg"], tmp_path / "sheet.jpg")
+
+    with Image.open(tmp_path / "sheet.jpg") as sheet:
+        red = sheet.convert("RGB").point(lambda v: v).split()
+        mask = Image.eval(red[0], lambda v: 255 if v > 200 else 0)
+        other = Image.eval(red[1], lambda v: 255 if v < 60 else 0)
+        from PIL import ImageChops
+        box = ImageChops.multiply(mask, other).getbbox()
+    assert box[3] - box[1] > box[2] - box[0], box

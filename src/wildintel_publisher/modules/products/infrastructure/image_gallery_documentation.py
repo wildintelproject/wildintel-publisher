@@ -269,6 +269,7 @@ def contact_sheet(images: list[Path], target: Path, *, tile: int = 200, columns:
         try:
             with Image.open(path) as image:
                 image.draft("RGB", (tile * 2, tile * 2))
+                ImageOps.exif_transpose(image, in_place=True)
                 thumb = image.convert("RGB")
                 thumb.thumbnail((tile, tile))
                 shown.append(thumb)
