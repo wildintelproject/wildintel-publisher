@@ -9423,6 +9423,46 @@
         "title": "YoloPublisher",
         "type": "object"
       },
+      "YoloRemoveGpsAnswer": {
+        "additionalProperties": true,
+        "description": "Whether the GPS position is removed.",
+        "properties": {
+          "remove": {
+            "title": "Remove",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "remove"
+        ],
+        "title": "YoloRemoveGpsAnswer",
+        "type": "object"
+      },
+      "YoloRemoveGpsRequest": {
+        "description": "Whether to remove the GPS position from the published images; without ``remove`` it is only asked.",
+        "properties": {
+          "input_dir": {
+            "title": "Input Dir",
+            "type": "string"
+          },
+          "remove": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remove"
+          }
+        },
+        "required": [
+          "input_dir"
+        ],
+        "title": "YoloRemoveGpsRequest",
+        "type": "object"
+      },
       "YoloStructureCheckRequest": {
         "description": "A working copy to check.",
         "properties": {
@@ -16766,6 +16806,68 @@
           }
         },
         "summary": "Deep Checks",
+        "tags": [
+          "yolo"
+        ]
+      }
+    },
+    "/api/yolo/remove-gps": {
+      "post": {
+        "description": "Reads or changes whether the GPS position is removed from the published images.",
+        "operationId": "remove_gps_api_yolo_remove_gps_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YoloRemoveGpsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YoloRemoveGpsAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request is not valid, or a record can't be."
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the request was refused."
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "A problem (RFC 9457): the app failed."
+          }
+        },
+        "summary": "Remove Gps",
         "tags": [
           "yolo"
         ]

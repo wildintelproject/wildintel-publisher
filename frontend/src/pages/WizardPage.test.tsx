@@ -35,6 +35,7 @@ vi.mock('../api', () => ({
     updateGalleryCatalog: vi.fn(),
     updateGalleryCard: vi.fn(),
     yoloDeepChecks: vi.fn(),
+    yoloRemoveGps: vi.fn(),
     reportUrl: (id: string, format: string) => `/api/reports/${id}/download?format=${format}`,
     yoloDataYamlFields: vi.fn(),
     updateYoloDataYaml: vi.fn(),
@@ -146,6 +147,7 @@ beforeEach(() => {
     class_names: ['cat', 'dog'], split_image_counts: { train: 2, val: 1 }, warnings: [],
   })
   mockedApi.updateYoloDataYaml.mockResolvedValue({ ok: true })
+  mockedApi.yoloRemoveGps.mockResolvedValue({ remove: false })
   mockedApi.hfhRepoExists.mockResolvedValue({ exists: false })
   mockedApi.generateProductMetadata.mockResolvedValue({ authors: [] })
   mockedApi.datapackageSummary.mockResolvedValue({ authors: [] })

@@ -86,6 +86,12 @@ class YoloUseCases(YoloService):
         """See ``YoloService.update_data_yaml``."""
         self._datasets.update_fields(input_dir, fields)
 
+    def remove_gps(self, input_dir: Path, remove: bool | None) -> bool:
+        """See ``YoloService.remove_gps``."""
+        if remove is not None:
+            self._datasets.set_remove_gps(input_dir, remove)
+        return self._datasets.removes_gps(input_dir)
+
     def structure_checks(self, input_dir: Path) -> dict[str, Any]:
         """See ``YoloService.structure_checks``."""
         checks = self._datasets.structure_checks(input_dir)

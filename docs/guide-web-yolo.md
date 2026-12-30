@@ -61,6 +61,8 @@ All of them start as in the table; change any of them before running the checks.
 
 ![Choosing the checks](img/web/yolo-source-checks.png)
 
+Under the list of checks, **Remove the GPS position from the published images** takes the EXIF position out of what is published. It is off by default and never changes your files: the images are copied into each export and cleaned there. With it ticked, the GPS check passes and says how many images will be cleaned; publishing stops at an image that cannot be read or cleaned. Only the EXIF position is removed: one written elsewhere in the file (XMP) or visible in the picture stays. The choice is kept as `remove_gps: true` in the published `data.yaml`, and a `data.yaml` that already has it starts with the box ticked.
+
 ### 2.3 Results
 
 How each check went, with the list of what failed it, and a link to download the report. **Continue** goes on to the

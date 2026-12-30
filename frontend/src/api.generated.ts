@@ -2109,6 +2109,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/yolo/remove-gps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Gps
+         * @description Reads or changes whether the GPS position is removed from the published images.
+         */
+        post: operations["remove_gps_api_yolo_remove_gps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/yolo/resolve-local-source": {
         parameters: {
             query?: never;
@@ -5817,6 +5837,26 @@ export interface components {
             name: string;
             /** Website */
             website?: string | null;
+        };
+        /**
+         * YoloRemoveGpsAnswer
+         * @description Whether the GPS position is removed.
+         */
+        YoloRemoveGpsAnswer: {
+            /** Remove */
+            remove: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * YoloRemoveGpsRequest
+         * @description Whether to remove the GPS position from the published images; without ``remove`` it is only asked.
+         */
+        YoloRemoveGpsRequest: {
+            /** Input Dir */
+            input_dir: string;
+            /** Remove */
+            remove?: boolean | null;
         };
         /**
          * YoloStructureCheckRequest
@@ -11373,6 +11413,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeepChecksAnswer"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the request was refused. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A problem (RFC 9457): the app failed. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_gps_api_yolo_remove_gps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YoloRemoveGpsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YoloRemoveGpsAnswer"];
                 };
             };
             /** @description A problem (RFC 9457): the request is not valid, or a record can't be. */

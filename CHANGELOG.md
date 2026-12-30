@@ -18,6 +18,9 @@ tags for the web app — so released entries below are labelled `CLI` or `Web` a
 
 ## Upcoming release
 
+### Added
+- AI Dataset: an option, off by default, removes the GPS position from the published images; the originals are not changed.
+
 ### Security
 - YOLO: the user and password of an address that is refused are no longer kept in the session.
 - YOLO: hidden files and folders (`.env`, `.DS_Store`…) and the `__MACOSX` of a zip made on a Mac are no longer
