@@ -30,6 +30,19 @@ def _secrets(model: type[BaseModel]) -> list[str]:
     ]
 
 
+def _private(path: Path) -> None:
+    """Leaves a settings file for its owner alone: it holds tokens and passwords.
+
+    Args:
+        path: The file.
+    """
+    try:
+        if path.stat().st_mode & 0o077:
+            path.chmod(0o600)
+    except OSError:
+        pass  # not ours to change, or a system without these permissions: it is read and written all the same
+
+
 class TomlSettingsFiles(SettingsFiles):
     """``SettingsFiles`` as TOML: the default file, one ``.toml`` per extra config in a folder, and a pointer naming the
     one chosen, each asked every time.
@@ -77,12 +90,15 @@ class TomlSettingsFiles(SettingsFiles):
         """
         if not path.exists():
             self.write(path, self.defaults())
+        _private(path)  # one written before, or by hand
         dynaconf_settings = Dynaconf(settings_files=[str(path)], envvar_prefix="WILDINTEL_PUBLISHER")
         return Settings.model_validate(dynaconf_settings.to_dict())
 
     def write(self, path: Path, settings: Settings) -> None:
         """See ``SettingsFiles.write``."""
         path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch(mode=0o600)  # there before anything secret is in it
+        _private(path)
         loaders.toml_loader.write(str(path), settings.model_dump(mode="json"), merge=False)
 
     def dump(self, settings: Settings) -> dict[str, Any]:
