@@ -19,6 +19,7 @@ from wildintel_publisher.modules.repositories.gbif.domain.registry import (
     ENVIRONMENTS,
     REGISTRY_BASE_URLS,
     build_dataset_payload,
+    RECORD_FILENAME,
     check_environment,
     check_media_paths_are_urls,
     dataset_summary,
@@ -153,7 +154,15 @@ class GBIFUseCases(GBIFService):
             )
 
         auth = (username, password)
-        dataset_key = dataset_key or (self._records.read(output_dir) or {}).get("dataset_key")
+        if not dataset_key:
+            previous = self._records.read(output_dir) or {}
+            recorded = previous.get("environment", environment)
+            if previous.get("dataset_key") and recorded != environment:
+                raise InvalidRequest(
+                    f"{RECORD_FILENAME} in this folder is of GBIF {recorded}, not of {environment}. Use another output folder, "
+                    "or delete that file to register a new dataset."
+                )
+            dataset_key = previous.get("dataset_key")
         payload = build_dataset_payload(
             publishing_organization_key=publishing_organization_key, installation_key=installation_key,
             title=title, description=description, license_url=license_url,
