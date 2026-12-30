@@ -108,12 +108,22 @@ class Crossing:
             )
             for cfg in job.repos if cfg["repo"] in build_dirs
         }
+        # Noted before patching: a repository whose second upload fails, or is never reached, is found patched by the next run,
+        # which would take it for up to date and release the draft as it was.
+        pending = {repo for repo in patched if job.status_of(repo).get("cross_pending")}
+        for repo in patched:
+            job.status_of(repo)["cross_pending"] = True
+        job.persist()
         changed = await asyncio.to_thread(
             self._doi.populate, folders, primary_doi_source=job.primary_doi_source, checksums_paths=checksums,
         )
         for cfg in job.repos:
             repo = cfg["repo"]
-            if changed.get(repo) and job.status_of(repo).get("stage") != "done":
+            if repo not in patched:
+                continue
+            if (changed.get(repo) or repo in pending) and job.status_of(repo).get("stage") != "done":
                 self._session.copy_patches_back(folders[repo], checksums[repo], job.build_dir(repo))
                 if not job.dry_run:  # in a dry run there is nowhere to upload again
                     await self._steps[repo].reupload(cfg, build_dir=job.build_dir(repo))
+            job.status_of(repo).pop("cross_pending", None)
+            job.persist()
