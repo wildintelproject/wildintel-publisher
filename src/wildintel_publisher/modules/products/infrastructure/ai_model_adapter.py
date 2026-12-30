@@ -231,6 +231,27 @@ SOURCE_CHECKS: dict[str, tuple[str, str, tuple[str, str], str]] = {
 }
 
 
+def refuse_links_out(directory: Path) -> None:
+    """A link is followed when a model is published, so one may only point at something that is published too.
+
+    Args:
+        directory: The folder of the model.
+
+    Raises:
+        InvalidProduct: a link points anywhere else, as at a private file of this computer.
+    """
+    root = directory.resolve()
+    published = [root / name for name in PUBLISHED_ENTRIES]
+    for name in PUBLISHED_ENTRIES:
+        entry = directory / name
+        inside = entry.rglob("*") if entry.is_dir() and not entry.is_symlink() else []
+        for path in (entry, *inside):
+            if path.is_symlink() and not any(path.resolve().is_relative_to(allowed) for allowed in published):
+                raise InvalidProduct(
+                    f"{path.relative_to(directory)} is a link to something that is not published: put the file itself there.",
+                )
+
+
 def _published_files(directory: Path) -> list[Path]:
     """The files of a model that are published.
 
@@ -257,6 +278,7 @@ class AIModelAdapter(ProductAdapter):
 
     def validate(self, input_dir: Path) -> None:
         """See ``ProductAdapter.validate``."""
+        refuse_links_out(input_dir)
         read_model_card(input_dir)
         weights = input_dir / WEIGHTS_DIRNAME
         if not weights.is_dir() or not any(p.is_file() for p in weights.rglob("*")):
